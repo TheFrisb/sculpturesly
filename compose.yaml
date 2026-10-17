@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:18
+    volumes:
+      - ecommerce_postgres_data_volume:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: ecommerce_app_user
+      POSTGRES_PASSWORD: ecommerce_app_user_password
+      POSTGRES_DB: ecommerce
+    ports:
+      - "5434:5432"
+
+  redis:
+    image: redis:8
+    volumes:
+      - ecommerce_redis_data_volume:/data
+    ports:
+      - "6379:6379"
+
+volumes:
+  ecommerce_postgres_data_volume:
+  ecommerce_redis_data_volume:
