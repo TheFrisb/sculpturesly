@@ -1,0 +1,187 @@
+from typing import Any
+
+from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
+from django.db.models import QuerySet
+from django.forms.models import BaseInlineFormSet
+from django.http import HttpRequest
+from django.utils import timezone
+from django.utils.html import format_html
+
+from catalog.models import (
+    Attribute,
+    AttributeValue,
+    Category,
+    Collection,
+    CollectionProduct,
+    Product,
+    ProductAttributeValue,
+    ProductImage,
+    ProductType,
+    ProductTypeAttribute,
+    ProductVariant,
+    VariantAttributeValue,
+)
+from catalog.services import publish_product
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ["name", "slug", "parent", "is_active", "sortable_order"]
+    list_filter = ["is_active"]
+    search_fields = ["name", "slug"]
+    autocomplete_fields = ["parent"]
+    prepopulated_fields = {"slug": ["name"]}
+
+
+class AttributeValueInline(admin.TabularInline):
+    model = AttributeValue
+    extra = 0
+    prepopulated_fields = {"slug": ["name"]}
+
+
+@admin.register(Attribute)
+class AttributeAdmin(admin.ModelAdmin):
+    list_display = ["name", "slug", "input_type", "is_filterable", "sortable_order"]
+    list_filter = ["input_type", "is_filterable"]
+    search_fields = ["name", "slug"]
+    prepopulated_fields = {"slug": ["name"]}
+    inlines = [AttributeValueInline]
+
+
+@admin.register(AttributeValue)
+class AttributeValueAdmin(admin.ModelAdmin):
+    list_display = ["name", "attribute", "slug"]
+    list_select_related = ["attribute"]
+    search_fields = ["name", "slug", "attribute__name"]
+    autocomplete_fields = ["attribute"]
+
+
+class ProductTypeAttributeInline(admin.TabularInline):
+    model = ProductTypeAttribute
+    extra = 0
+    autocomplete_fields = ["attribute"]
+
+
+@admin.register(ProductType)
+class ProductTypeAdmin(admin.ModelAdmin):
+    list_display = ["name", "slug", "is_shipping_required"]
+    search_fields = ["name", "slug"]
+    prepopulated_fields = {"slug": ["name"]}
+    inlines = [ProductTypeAttributeInline]
+
+
+class ProductAttributeValueInline(admin.TabularInline):
+    model = ProductAttributeValue
+    extra = 0
+    autocomplete_fields = ["value"]
+
+
+class ProductVariantInline(admin.TabularInline):
+    model = ProductVariant
+    extra = 0
+    fields = [
+        "sku",
+        "name",
+        "is_default",
+        "price",
+        "compare_at_price",
+        "track_inventory",
+        "is_freight_only",
+    ]
+    show_change_link = True
+
+
+class ProductImageInline(admin.TabularInline):
+    model = ProductImage
+    extra = 0
+    fields = ["preview", "image", "alt", "variants", "sortable_order"]
+    readonly_fields = ["preview"]
+
+    def get_formset(
+        self, request: HttpRequest, obj: Product | None = None, **kwargs: Any
+    ) -> type[BaseInlineFormSet]:
+        formset = super().get_formset(request, obj, **kwargs)
+        formset.form.base_fields["variants"].queryset = ProductVariant.objects.filter(
+            product=obj
+        )
+        return formset
+
+    @admin.display(description="Preview")
+    def preview(self, obj) -> str:
+        if not obj.pk or not obj.image:
+            return ""
+        return format_html('<img src="{}" style="height: 80px;">', obj.thumbnail.url)
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = [
+        "name",
+        "slug",
+        "product_type",
+        "category",
+        "is_published",
+        "published_at",
+    ]
+    list_filter = ["is_published", "product_type", "category"]
+    list_select_related = ["product_type", "category"]
+    search_fields = ["name", "slug", "variants__sku"]
+    autocomplete_fields = ["product_type", "category"]
+    prepopulated_fields = {"slug": ["name"]}
+    date_hierarchy = "published_at"
+    inlines = [ProductAttributeValueInline, ProductVariantInline, ProductImageInline]
+    actions = ["publish", "unpublish"]
+
+    @admin.action(description="Publish selected products")
+    def publish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
+        for product in queryset:
+            try:
+                publish_product(product=product)
+            except ValidationError as exc:
+                self.message_user(
+                    request, f"{product}: {' '.join(exc.messages)}", messages.ERROR
+                )
+
+    @admin.action(description="Unpublish selected products")
+    def unpublish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
+        queryset.update(is_published=False, last_updated_at=timezone.now())
+
+
+class VariantAttributeValueInline(admin.TabularInline):
+    model = VariantAttributeValue
+    extra = 0
+    autocomplete_fields = ["value"]
+
+
+@admin.register(ProductVariant)
+class ProductVariantAdmin(admin.ModelAdmin):
+    list_display = [
+        "sku",
+        "name",
+        "product",
+        "price",
+        "is_default",
+        "track_inventory",
+        "is_freight_only",
+    ]
+    list_filter = ["is_default", "track_inventory", "is_freight_only"]
+    list_select_related = ["product"]
+    search_fields = ["sku", "name", "product__name"]
+    autocomplete_fields = ["product"]
+    inlines = [VariantAttributeValueInline]
+
+
+class CollectionProductInline(admin.TabularInline):
+    model = CollectionProduct
+    extra = 0
+    autocomplete_fields = ["product"]
+
+
+@admin.register(Collection)
+class CollectionAdmin(admin.ModelAdmin):
+    list_display = ["name", "slug", "is_published"]
+    list_filter = ["is_published"]
+    search_fields = ["name", "slug"]
+    prepopulated_fields = {"slug": ["name"]}
+    inlines = [CollectionProductInline]

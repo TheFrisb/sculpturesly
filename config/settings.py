@@ -43,8 +43,17 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "drf_spectacular_sidecar",
     "django_vite",
+    "imagekit",
     "accounts",
     "common",
+    "catalog",
+    "suppliers",
+    "cart",
+    "orders",
+    "shipping",
+    "payments",
+    "discounts",
+    "mailer",
 ]
 
 MIDDLEWARE = [
@@ -160,6 +169,30 @@ DJANGO_VITE = {
 # Media files
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+STORE_CURRENCY = config("STORE_CURRENCY", default="EUR")
+STORE_NAME = config("STORE_NAME", default="Store")
+SITE_URL = config("SITE_URL", default="http://localhost:8000")
+
+DEFAULT_FROM_EMAIL = config("DJANGO_DEFAULT_FROM_EMAIL", default="store@example.com")
+
+TASKS = {
+    "default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"},
+}
+
+PAYMENT_PROVIDERS = {
+    "stripe": "payments.providers.stripe.StripeProvider",
+    "dummy": "payments.providers.dummy.DummyProvider",
+}
+PAYMENT_DEFAULT_PROVIDER = config("PAYMENT_DEFAULT_PROVIDER", default="stripe")
+STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
+
+SUPPLIER_FEED_PARSERS = {"baakman": "suppliers.feeds.baakman.BaakmanParser"}
+
+ORDER_UNPAID_TTL_HOURS = config("ORDER_UNPAID_TTL_HOURS", default=24, cast=int)
+
+IMAGEKIT_DEFAULT_CACHEFILE_STRATEGY = "imagekit.cachefiles.strategies.Optimistic"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

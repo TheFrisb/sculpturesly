@@ -1,0 +1,276 @@
+from __future__ import annotations
+
+from django.db import models
+from django.db.models import F, Q
+
+from common.models import ImageModel, SortableModel, TimestampedModel
+
+
+class Category(TimestampedModel, SortableModel):
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="children",
+    )
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255, unique=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sortable_order", "name"]
+        verbose_name_plural = "categories"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["parent", "name"],
+                nulls_distinct=False,
+                name="catalog_category_unique_name_per_parent",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Attribute(TimestampedModel, SortableModel):
+    class InputType(models.TextChoices):
+        DROPDOWN = "dropdown"
+        MULTISELECT = "multiselect"
+
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255, unique=True)
+    input_type = models.CharField(
+        max_length=20, choices=InputType.choices, default=InputType.DROPDOWN
+    )
+    is_filterable = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sortable_order", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class AttributeValue(TimestampedModel, SortableModel):
+    attribute = models.ForeignKey(
+        Attribute, on_delete=models.CASCADE, related_name="values"
+    )
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255)
+
+    class Meta:
+        ordering = ["sortable_order", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attribute", "slug"],
+                name="catalog_attributevalue_unique_slug_per_attribute",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.attribute.name}: {self.name}"
+
+
+class ProductType(TimestampedModel):
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255, unique=True)
+    is_shipping_required = models.BooleanField(default=True)
+    attributes = models.ManyToManyField(
+        Attribute, through="ProductTypeAttribute", related_name="product_types"
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ProductTypeAttribute(SortableModel):
+    class Scope(models.TextChoices):
+        PRODUCT = "product"
+        VARIANT = "variant"
+
+    product_type = models.ForeignKey(ProductType, on_delete=models.CASCADE)
+    attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE)
+    scope = models.CharField(
+        max_length=10, choices=Scope.choices, default=Scope.PRODUCT
+    )
+    is_variant_selection = models.BooleanField(default=False)
+    is_required = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["sortable_order"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product_type", "attribute"],
+                name="catalog_producttypeattribute_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_variant_selection=False) | Q(scope="variant"),
+                name="catalog_producttypeattribute_selection_requires_variant_scope",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.product_type} / {self.attribute} ({self.scope})"
+
+
+class Product(TimestampedModel):
+    product_type = models.ForeignKey(
+        ProductType, on_delete=models.PROTECT, related_name="products"
+    )
+    category = models.ForeignKey(
+        Category,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="products",
+    )
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255, unique=True)
+    is_published = models.BooleanField(default=False)
+    published_at = models.DateTimeField(null=True, blank=True)
+    attribute_values = models.ManyToManyField(
+        AttributeValue,
+        through="ProductAttributeValue",
+        related_name="products",
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ["-published_at", "-pk"]
+        indexes = [
+            models.Index(fields=["is_published", "published_at"]),
+            models.Index(fields=["category", "is_published"]),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ProductAttributeValue(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    value = models.ForeignKey(AttributeValue, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "value"],
+                name="catalog_productattributevalue_unique",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.product_id} -> {self.value_id}"
+
+
+class ProductVariant(TimestampedModel, SortableModel):
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="variants"
+    )
+    sku = models.CharField(max_length=64, unique=True)
+    name = models.CharField(max_length=255, blank=True)
+    is_default = models.BooleanField(default=False)
+    price = models.DecimalField(max_digits=12, decimal_places=2)
+    compare_at_price = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    track_inventory = models.BooleanField(default=True)
+    is_freight_only = models.BooleanField(default=False)
+    weight_grams = models.PositiveIntegerField(null=True, blank=True)
+    height_mm = models.PositiveIntegerField(null=True, blank=True)
+    width_mm = models.PositiveIntegerField(null=True, blank=True)
+    depth_mm = models.PositiveIntegerField(null=True, blank=True)
+    attribute_values = models.ManyToManyField(
+        AttributeValue,
+        through="VariantAttributeValue",
+        related_name="variants",
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+        indexes = [models.Index(fields=["product", "price"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product"],
+                condition=Q(is_default=True),
+                name="catalog_productvariant_one_default_per_product",
+            ),
+            models.CheckConstraint(
+                condition=Q(price__gte=0),
+                name="catalog_productvariant_price_gte_0",
+            ),
+            models.CheckConstraint(
+                condition=Q(compare_at_price__isnull=True)
+                | Q(compare_at_price__gte=F("price")),
+                name="catalog_productvariant_compare_at_price_gte_price",
+            ),
+            models.CheckConstraint(
+                condition=Q(weight_grams__isnull=False) | Q(is_freight_only=True),
+                name="catalog_productvariant_weight_required_unless_freight",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name or self.sku
+
+
+class VariantAttributeValue(models.Model):
+    variant = models.ForeignKey(ProductVariant, on_delete=models.CASCADE)
+    value = models.ForeignKey(AttributeValue, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["variant", "value"],
+                name="catalog_variantattributevalue_unique",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.variant_id} -> {self.value_id}"
+
+
+class Collection(TimestampedModel):
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255, unique=True)
+    is_published = models.BooleanField(default=False)
+    products = models.ManyToManyField(
+        Product, through="CollectionProduct", related_name="collections", blank=True
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class CollectionProduct(SortableModel):
+    collection = models.ForeignKey(Collection, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+
+    class Meta:
+        ordering = ["sortable_order"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["collection", "product"],
+                name="catalog_collectionproduct_unique",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.collection_id} -> {self.product_id}"
+
+
+class ProductImage(ImageModel):
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="images"
+    )
+    variants = models.ManyToManyField(ProductVariant, blank=True, related_name="images")
+
+    def __str__(self) -> str:
+        return self.alt or self.image.name or ""

@@ -1,0 +1,16 @@
+from django.tasks import task
+
+from catalog.models import Product
+from catalog.services import download_product_image
+
+
+@task
+def download_product_image_task(product_id: int, url: str, position: int = 0) -> None:
+    """Load the Product and call download_product_image for url at position.
+
+    Enqueue through enqueue_on_commit; arguments must be JSON-serializable. Errors,
+    including Product.DoesNotExist, are stored on the TaskResult, not raised.
+    """
+    download_product_image(
+        product=Product.objects.get(pk=product_id), url=url, position=position
+    )

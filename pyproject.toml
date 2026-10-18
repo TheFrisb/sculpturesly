@@ -16,11 +16,15 @@ dependencies = [
     "pillow>=13.0.0",
     "psycopg[binary,pool]>=3.3.6",
     "python-decouple>=3.8",
+    "stripe>=16.0.0",
 ]
 
 [dependency-groups]
 dev = [
+    "django-stubs>=6.1.2",
+    "djangorestframework-stubs>=3.18.1",
     "ruff>=0.17.1",
+    "ty>=0.0.89",
 ]
 
 [tool.ruff.lint]
@@ -46,8 +50,13 @@ extend-select = [
     "FURB",     # Suggest more idiomatic Python patterns
 ]
 
+[tool.ruff.lint.pyflakes]
+extend-generics = ["django.db.models.QuerySet"]
+
 [tool.ruff.lint.per-file-ignores]
 "**/migrations/*.py" = ["E501", "RUF012"]
+"**/admin.py" = ["RUF012"]
+"**/models.py" = ["RUF012"]
 "**/settings.py" = ["E501", "F403", "F405"]
 "**/tests.py" = ["S101"]
 "**/test_*.py" = ["S101"]

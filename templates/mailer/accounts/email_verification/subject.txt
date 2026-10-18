@@ -1,0 +1,1 @@
+{% autoescape off %}Verify your email for {{ store_name }}{% endautoescape %}

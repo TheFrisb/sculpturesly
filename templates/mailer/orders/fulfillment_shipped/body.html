@@ -1,0 +1,11 @@
+{% extends "mailer/base.html" %}
+{% block content %}
+<p>Good news: items from your order #{{ order.pk }} have shipped.</p>
+<ul>
+  {% for line in lines %}
+  <li>{{ line.quantity }} x {{ line.order_line.product_name }}{% if line.order_line.variant_name %} ({{ line.order_line.variant_name }}){% endif %}</li>
+  {% endfor %}
+</ul>
+{% if fulfillment.carrier %}<p>Carrier: {{ fulfillment.carrier }}</p>{% endif %}
+{% if fulfillment.tracking_number %}<p>Tracking number: {{ fulfillment.tracking_number }}</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% autoescape off %}Hi {{ user.first_name|default:user.email }},
+
+Please confirm your email address by opening this link:
+{{ verify_url }}
+
+The link is valid for 3 days.{% endautoescape %}
