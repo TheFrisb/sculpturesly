@@ -42,7 +42,6 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "drf_spectacular_sidecar",
-    "django_vite",
     "imagekit",
     "accounts",
     "common",
@@ -157,14 +156,6 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "collectstatic"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-
-DJANGO_VITE = {
-    "default": {
-        "dev_mode": config("DJANGO_VITE_DEV_MODE", default=DEBUG, cast=bool),
-        "static_url_prefix": "dist",
-        "manifest_path": BASE_DIR / "static" / "dist" / "manifest.json",
-    }
-}
 
 # Media files
 MEDIA_URL = "media/"
