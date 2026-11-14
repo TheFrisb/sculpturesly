@@ -39,9 +39,10 @@ class SupplierFeed(TimestampedModel):
     )
     sku_prefix = models.CharField(max_length=16, blank=True)
     price_multiplier = models.DecimalField(max_digits=6, decimal_places=3)
+    priority = models.PositiveSmallIntegerField(default=100)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["priority", "name"]
         constraints = [
             models.CheckConstraint(
                 condition=Q(price_multiplier__gt=0),
@@ -72,6 +73,7 @@ class SupplierFeedRun(TimestampedModel):
     unchanged_count = models.PositiveIntegerField(default=0)
     deactivated_count = models.PositiveIntegerField(default=0)
     invalid_count = models.PositiveIntegerField(default=0)
+    skipped_count = models.PositiveIntegerField(default=0)
     price_warnings = models.JSONField(default=list, blank=True)
     error = models.TextField(blank=True)
 
@@ -104,6 +106,10 @@ class SupplierStock(TimestampedModel):
     )
     quantity = models.PositiveIntegerField(default=0)
     feed_quantity = models.PositiveIntegerField(null=True, blank=True)
+    feed_price = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    pieces_per_carton = models.PositiveIntegerField(null=True, blank=True)
     quantity_allocated = models.PositiveIntegerField(default=0)
     quantity_available = models.GeneratedField(
         expression=F("quantity") - F("quantity_allocated"),

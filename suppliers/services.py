@@ -1,4 +1,5 @@
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
 from decimal import Decimal
 from itertools import batched
 from pathlib import Path
@@ -29,6 +30,13 @@ Reason = StockMovement.Reason
 BATCH_SIZE = 500
 MAX_DEACTIVATED_PERCENT = 20
 MAX_COST_JUMP_PERCENT = 50
+RUN_COUNTERS = (
+    "created_count",
+    "updated_count",
+    "unchanged_count",
+    "invalid_count",
+    "skipped_count",
+)
 
 
 def adjust_stock(
@@ -230,7 +238,8 @@ def import_feed(
 
     Args:
         feed: Feed to import; a new sku gets a product, variant and stock under the
-            feed's sku prefix, product type and price multiplier.
+            feed's sku prefix, product type and price multiplier. A sku whose active
+            stock belongs to a feed of equal or better priority is skipped.
         source: Open binary file; its basename is stored as the run's source.
         dry_run: Roll everything back at the end, dropping queued image downloads.
         force: Allow deactivating more than MAX_DEACTIVATED_PERCENT of the feed's
@@ -260,7 +269,7 @@ def import_feed(
 def _import_feed(
     *, feed: SupplierFeed, source: BinaryIO, force: bool
 ) -> SupplierFeedRun:
-    """Create the run row and import; on error save the run as FAILED and re-raise."""
+    """Create the run row and import; on any error or interrupt save it as FAILED."""
     run = SupplierFeedRun.objects.create(feed=feed, source=_source_name(source))
     try:
         rows = get_feed_parser(feed.parser).parse(source)
@@ -268,13 +277,20 @@ def _import_feed(
         run.deactivated_count = _deactivate_missing(
             feed=feed, seen_ids=seen_ids, force=force
         )
-    except Exception as exc:
+    except BaseException as exc:
         run.status = SupplierFeedRun.Status.FAILED
-        run.error = str(exc)
+        run.error = _error_text(exc)
         _finish_run(run=run)
         raise
     run.status = SupplierFeedRun.Status.SUCCEEDED
     return _finish_run(run=run)
+
+
+def _error_text(exc: BaseException) -> str:
+    """Return a ValidationError's joined messages, else str(exc) or the class name."""
+    if isinstance(exc, ValidationError):
+        return " ".join(exc.messages)
+    return str(exc) or type(exc).__name__
 
 
 def _source_name(source: BinaryIO) -> str:
@@ -298,10 +314,25 @@ def _import_rows(*, run: SupplierFeedRun, rows: Iterable[FeedProduct]) -> set[in
     existing = _existing_stock_ids(supplier=run.feed.supplier)
     seen_ids = set()
     for batch in batched(rows, BATCH_SIZE, strict=False):
-        with transaction.atomic():
+        with _atomic_batch(run=run):
             stocks = _import_batch(run=run, batch=batch, existing=existing)
-        seen_ids.update(stock.pk for stock in stocks)
+            seen_ids.update(stock.pk for stock in stocks)
     return seen_ids
+
+
+@contextmanager
+def _atomic_batch(*, run: SupplierFeedRun) -> Generator[None]:
+    """Open a transaction; on failure restore the run's counters and warnings."""
+    counts = {name: getattr(run, name) for name in RUN_COUNTERS}
+    warnings = len(run.price_warnings)
+    try:
+        with transaction.atomic():
+            yield
+    except BaseException:
+        for name, count in counts.items():
+            setattr(run, name, count)
+        del run.price_warnings[warnings:]
+        raise
 
 
 def _existing_stock_ids(*, supplier: Supplier) -> dict[str, int]:
@@ -313,17 +344,18 @@ def _existing_stock_ids(*, supplier: Supplier) -> dict[str, int]:
 def _import_batch(
     *, run: SupplierFeedRun, batch: tuple[FeedProduct, ...], existing: dict[str, int]
 ) -> list[SupplierStock]:
-    """Count invalid rows, update known skus (last duplicate wins) and create the rest.
+    """Count invalid rows, update known skus and create the rest; last duplicate wins.
 
     Returns:
-        The updated then created stocks; existing gains the newly created skus.
+        The updated then created stocks, without skipped ones; existing gains the
+        newly created skus.
     """
     rows = [row for row in batch if _is_valid(row)]
     run.invalid_count += len(batch) - len(rows)
     updates = {existing[row.sku]: row for row in rows if row.sku in existing}
-    creates = [row for row in rows if row.sku not in existing]
+    creates = {row.sku: row for row in rows if row.sku not in existing}
     updated = _update_stocks(run=run, rows=updates)
-    created = _create_stocks(run=run, rows=creates)
+    created = _create_stocks(run=run, rows=list(creates.values()))
     stocks = updated + created
     existing.update({stock.supplier_sku: stock.pk for stock in stocks})
     return stocks
@@ -331,7 +363,7 @@ def _import_batch(
 
 def _is_valid(row: FeedProduct) -> bool:
     """Return whether the row has a sku and a positive cost price."""
-    return bool(row.sku) and row.cost_price is not None and row.cost_price > 0
+    return bool(row.sku) and row.cost_price > 0
 
 
 def _update_stocks(
@@ -340,20 +372,25 @@ def _update_stocks(
     """Lock and bulk-update stocks from rows, reactivating them under the run's feed.
 
     Returns:
-        Every locked stock, changed or not. Quantity never drops below
-        quantity_allocated, feed_quantity keeps the feed's own figure and each
-        quantity change writes an IMPORT movement; variants still at the old feed
-        price are re-priced, prices not above cost add a run warning and image
-        downloads are queued for products without images.
+        Every locked stock the run's feed may claim, changed or not; stocks left to
+        another feed are counted as skipped. Quantity never drops below
+        quantity_allocated, feed_quantity and feed_price keep the feed's own figures
+        and each quantity change writes an IMPORT movement; variants still at the
+        last feed price are re-priced, prices not above cost add a run warning and
+        image downloads are queued for products without images.
     """
-    stocks = list(_lock_stocks(ids=list(rows)))
+    feed = run.feed
+    locked = list(_lock_stocks(ids=list(rows)))
+    stocks = [stock for stock in locked if not _is_outranked(stock=stock, feed=feed)]
+    run.skipped_count += len(locked) - len(stocks)
     changed, variants, movements = [], [], []
     for stock in stocks:
         row = rows[stock.pk]
-        old_cost, new_cost = stock.cost_price, quantize(row.cost_price)
+        new_cost = quantize(row.cost_price)
+        feed_price = _retail_price(cost_price=new_cost, feed=feed)
         quantity = max(row.quantity, stock.quantity_allocated)
         if variant := _repriced_variant(
-            run=run, variant=stock.variant, old_cost=old_cost, new_cost=new_cost
+            run=run, stock=stock, new_cost=new_cost, feed_price=feed_price
         ):
             variants.append(variant)
         if stock.variant.price <= new_cost:
@@ -371,10 +408,11 @@ def _update_stocks(
             _queue_images(product=stock.variant.product, urls=row.image_urls)
         if _update_stock(
             stock=stock,
+            row=row,
             cost_price=new_cost,
             quantity=quantity,
-            feed_quantity=row.quantity,
-            feed=run.feed,
+            feed_price=feed_price,
+            feed=feed,
         ):
             changed.append(stock)
     SupplierStock.objects.bulk_update(
@@ -383,6 +421,8 @@ def _update_stocks(
             "cost_price",
             "quantity",
             "feed_quantity",
+            "feed_price",
+            "pieces_per_carton",
             "is_active",
             "feed",
             "last_updated_at",
@@ -399,30 +439,42 @@ def _lock_stocks(*, ids: Iterable[int]) -> QuerySet[SupplierStock]:
     """Build a locked queryset of the stocks annotated with has_images.
 
     Returns:
-        An unevaluated select_for_update queryset in pk order with variant and
-        product joined; evaluate it inside a transaction.
+        An unevaluated select_for_update queryset in pk order with variant, product
+        and feed joined; evaluate it inside a transaction.
     """
     has_images = Exists(
         ProductImage.objects.filter(product=OuterRef("variant__product_id"))
     )
     return (
         SupplierStock.objects.filter(pk__in=ids)
-        .select_related("variant__product")
+        .select_related("variant__product", "feed")
         .annotate(has_images=has_images)
         .order_by("pk")
         .select_for_update(of=("self",))
     )
 
 
+def _is_outranked(*, stock: SupplierStock, feed: SupplierFeed) -> bool:
+    """Return whether another feed of equal or better priority owns the active stock."""
+    owner = stock.feed
+    return (
+        owner is not None
+        and owner.pk != feed.pk
+        and stock.is_active
+        and owner.priority <= feed.priority
+    )
+
+
 def _update_stock(
     *,
     stock: SupplierStock,
+    row: FeedProduct,
     cost_price: Decimal,
     quantity: int,
-    feed_quantity: int,
+    feed_price: Decimal,
     feed: SupplierFeed,
 ) -> bool:
-    """Apply cost, quantities, active flag and feed to the stock in memory.
+    """Apply cost, quantities, feed price, carton size, active flag and feed in memory.
 
     Returns:
         Whether anything changed; last_updated_at is set by hand because bulk_update
@@ -432,14 +484,27 @@ def _update_stock(
         stock.cost_price,
         stock.quantity,
         stock.feed_quantity,
+        stock.feed_price,
+        stock.pieces_per_carton,
         stock.is_active,
         stock.feed_id,
     )
-    if current == (cost_price, quantity, feed_quantity, True, feed.pk):
+    new = (
+        cost_price,
+        quantity,
+        row.quantity,
+        feed_price,
+        row.pieces_per_carton,
+        True,
+        feed.pk,
+    )
+    if current == new:
         return False
     stock.cost_price = cost_price
     stock.quantity = quantity
-    stock.feed_quantity = feed_quantity
+    stock.feed_quantity = row.quantity
+    stock.feed_price = feed_price
+    stock.pieces_per_carton = row.pieces_per_carton
     stock.is_active = True
     stock.feed = feed
     stock.last_updated_at = timezone.now()
@@ -449,29 +514,34 @@ def _update_stock(
 def _repriced_variant(
     *,
     run: SupplierFeedRun,
-    variant: ProductVariant,
-    old_cost: Decimal | None,
+    stock: SupplierStock,
     new_cost: Decimal,
+    feed_price: Decimal,
 ) -> ProductVariant | None:
-    """Re-price the variant in memory when its price still matches the old feed price.
+    """Re-price the stock's variant in memory while it still has the last feed price.
 
     Returns:
-        The variant with price and last_updated_at set, or None when the old cost is
-        unknown or unchanged, the price was edited or compare_at_price is set. A cost
-        change above MAX_COST_JUMP_PERCENT also returns None, adding a run warning.
+        The variant with price and last_updated_at set, or None when the price was
+        edited, already equals feed_price or compare_at_price is set. A cost change
+        above MAX_COST_JUMP_PERCENT within the same feed also returns None, adding a
+        run warning.
     """
-    feed = run.feed
-    if old_cost is None or old_cost == new_cost or variant.compare_at_price is not None:
+    variant, old_cost = stock.variant, stock.cost_price
+    if variant.compare_at_price is not None or variant.price != stock.feed_price:
         return None
-    if variant.price != _retail_price(cost_price=old_cost, feed=feed):
+    if variant.price == feed_price:
         return None
-    if abs(new_cost - old_cost) * 100 > old_cost * MAX_COST_JUMP_PERCENT:
+    if (
+        stock.feed_id == run.feed.pk
+        and old_cost is not None
+        and abs(new_cost - old_cost) * 100 > old_cost * MAX_COST_JUMP_PERCENT
+    ):
         run.price_warnings.append(
             f"{variant.sku}: price {variant.price} held, "
             f"cost jumped {old_cost} -> {new_cost}"
         )
         return None
-    variant.price = _retail_price(cost_price=new_cost, feed=feed)
+    variant.price = feed_price
     variant.last_updated_at = timezone.now()
     return variant
 
@@ -582,14 +652,17 @@ def _stock(
     *, variant: ProductVariant, row: FeedProduct, feed: SupplierFeed
 ) -> SupplierStock:
     """Build an unsaved SupplierStock for the variant from the feed row."""
+    cost_price = quantize(row.cost_price)
     return SupplierStock(
         supplier_id=feed.supplier_id,
         feed=feed,
         variant=variant,
         supplier_sku=row.sku,
-        cost_price=quantize(row.cost_price),
+        cost_price=cost_price,
         quantity=row.quantity,
         feed_quantity=row.quantity,
+        feed_price=_retail_price(cost_price=cost_price, feed=feed),
+        pieces_per_carton=row.pieces_per_carton,
     )
 
 

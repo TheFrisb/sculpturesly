@@ -10,12 +10,13 @@ class FeedProduct:
 
     sku: str
     name: str
-    cost_price: Decimal | None
+    cost_price: Decimal
     quantity: int
     weight_grams: int | None
     height_mm: int | None
     width_mm: int | None
     depth_mm: int | None
+    pieces_per_carton: int | None
     image_urls: tuple[str, ...]
 
 

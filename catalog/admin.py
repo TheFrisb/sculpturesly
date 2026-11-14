@@ -95,8 +95,8 @@ class ProductVariantInline(admin.TabularInline):
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
     extra = 0
-    fields = ["preview", "image", "alt", "variants", "sortable_order"]
-    readonly_fields = ["preview"]
+    fields = ["preview", "image", "alt", "variants", "sortable_order", "source_url"]
+    readonly_fields = ["preview", "source_url"]
 
     def get_formset(
         self, request: HttpRequest, obj: Product | None = None, **kwargs: Any

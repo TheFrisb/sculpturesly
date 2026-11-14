@@ -196,7 +196,8 @@ def download_product_image(
         position: sortable_order of the image.
 
     Returns:
-        The existing or newly saved ProductImage, its file run through imagekit.
+        The existing or newly saved ProductImage, its file run through imagekit and
+        url kept as source_url.
 
     Raises:
         urllib.error.URLError: including HTTPError, when the fetch fails.
@@ -209,7 +210,9 @@ def download_product_image(
         return existing
     with urlopen(url, timeout=30) as response:
         content = response.read()
-    image = ProductImage(product=product, alt=product.name, sortable_order=position)
+    image = ProductImage(
+        product=product, alt=product.name, sortable_order=position, source_url=url
+    )
     image.image.save(Path(urlparse(url).path).name, ContentFile(content))
     return image
 

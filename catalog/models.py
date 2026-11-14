@@ -271,6 +271,7 @@ class ProductImage(ImageModel):
         Product, on_delete=models.CASCADE, related_name="images"
     )
     variants = models.ManyToManyField(ProductVariant, blank=True, related_name="images")
+    source_url = models.URLField(max_length=500, blank=True)
 
     def __str__(self) -> str:
         return self.alt or self.image.name or ""

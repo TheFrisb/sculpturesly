@@ -32,6 +32,7 @@ class SupplierFeedInline(admin.TabularInline):
         "product_type",
         "sku_prefix",
         "price_multiplier",
+        "priority",
     ]
     autocomplete_fields = ["product_type"]
     prepopulated_fields = {"slug": ["name"]}
@@ -68,6 +69,7 @@ class SupplierFeedAdmin(admin.ModelAdmin):
         "parser",
         "product_type",
         "price_multiplier",
+        "priority",
         "last_run",
     ]
     list_filter = ["parser", "supplier"]
@@ -91,6 +93,7 @@ class SupplierFeedRunAdmin(admin.ModelAdmin):
         "created_count",
         "updated_count",
         "unchanged_count",
+        "skipped_count",
         "deactivated_count",
         "invalid_count",
         "created_at",
@@ -106,6 +109,7 @@ class SupplierFeedRunAdmin(admin.ModelAdmin):
         "created_count",
         "updated_count",
         "unchanged_count",
+        "skipped_count",
         "deactivated_count",
         "invalid_count",
         "price_warnings",
@@ -147,11 +151,13 @@ class SupplierStockAdmin(admin.ModelAdmin):
     list_display = [
         "variant",
         "supplier",
+        "feed",
         "supplier_sku",
         "cost_price",
         "quantity",
         "quantity_allocated",
         "quantity_available",
+        "pieces_per_carton",
         "is_active",
     ]
     list_filter = ["is_active", "supplier", "feed"]
@@ -166,6 +172,8 @@ class SupplierStockAdmin(admin.ModelAdmin):
     readonly_fields = [
         "feed",
         "feed_quantity",
+        "feed_price",
+        "pieces_per_carton",
         "quantity_allocated",
         "quantity_available",
     ]
