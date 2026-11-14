@@ -1,0 +1,55 @@
+from django.contrib import admin
+from django.http import HttpRequest
+
+from payments.models import Payment, PaymentEvent, WebhookEvent
+
+
+class PaymentEventInline(admin.TabularInline):
+    model = PaymentEvent
+    extra = 0
+    can_delete = False
+    fields = ["created_at", "kind", "amount", "provider_reference", "message"]
+    readonly_fields = fields
+
+    def has_add_permission(
+        self, request: HttpRequest, obj: Payment | None = None
+    ) -> bool:
+        return False
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = [
+        "token",
+        "order",
+        "provider",
+        "status",
+        "amount",
+        "paid_amount",
+        "refunded_amount",
+        "currency",
+        "created_at",
+    ]
+    list_filter = ["status", "provider"]
+    list_select_related = ["order"]
+    search_fields = ["token", "provider_reference", "order__email", "order__token"]
+    autocomplete_fields = ["order"]
+    readonly_fields = ["token"]
+    date_hierarchy = "created_at"
+    inlines = [PaymentEventInline]
+
+
+@admin.register(WebhookEvent)
+class WebhookEventAdmin(admin.ModelAdmin):
+    list_display = ["event_id", "provider", "event_type", "received_at", "processed_at"]
+    list_filter = ["provider", "event_type"]
+    search_fields = ["event_id", "event_type"]
+    date_hierarchy = "received_at"
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: WebhookEvent | None = None
+    ) -> bool:
+        return False

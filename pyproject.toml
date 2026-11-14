@@ -8,10 +8,6 @@ dependencies = [
     "django>=6.1.2",
     "django-debug-toolbar>=8.0.0",
     "django-imagekit>=6.1.1",
-    "djangorestframework>=3.18.3",
-    "drf-spectacular>=0.30.0",
-    "drf-spectacular-sidecar>=2026.10.1",
-    "markdown>=3.11.1",
     "pillow>=13.0.0",
     "psycopg[binary,pool]>=3.3.6",
     "python-decouple>=3.8",
@@ -21,7 +17,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "django-stubs>=6.1.2",
-    "djangorestframework-stubs>=3.18.1",
     "ruff>=0.17.1",
     "ty>=0.0.89",
 ]
@@ -42,7 +37,6 @@ extend-select = [
     "RET",      # Good return practices
     "SIM",      # Common simplification rules
     "TID",      # Some good import practices
-    "TC",       # Enforce importing certain types in a TYPE_CHECKING block
     "PTH",      # Use pathlib instead of os.path
     "TD",       # Be diligent with TODO comments
     "NPY",      # Some numpy-specific things
