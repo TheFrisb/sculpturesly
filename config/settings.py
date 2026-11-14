@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "payments",
     "discounts",
     "mailer",
+    "shop",
 ]
 
 MIDDLEWARE = [
@@ -155,7 +156,14 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "collectstatic"
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATICFILES_DIRS = [BASE_DIR / "static_build"]
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
+    },
+}
 
 # Media files
 MEDIA_URL = "media/"

@@ -1,0 +1,21 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}Store{% endblock %}</title>
+        <link rel="icon" href="{% static 'shop/favicon.svg' %}" type="image/svg+xml">
+        <link rel="stylesheet" href="{% static 'shop/css/app.css' %}">
+        <script src="{% static 'vendor/htmx.js' %}" defer></script>
+        <script type="module" src="{% static 'shop/js/app.js' %}"></script>
+        {% block head %}{% endblock %}
+    </head>
+    <body hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        {% include "shop/partials/header.html" %}
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+        {% block scripts %}{% endblock %}
+    </body>
+</html>

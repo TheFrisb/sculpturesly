@@ -30,6 +30,7 @@ urlpatterns = [
         name="swagger-ui",
     ),
     path("api-auth/", include("rest_framework.urls")),
+    path("", include("shop.urls")),
 ]
 
 if settings.DEBUG:

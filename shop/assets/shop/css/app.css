@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  /* Page background */
+  --color-background: oklch(0.985 0.003 85);
+  /* Default text on the page background */
+  --color-foreground: oklch(0.21 0.01 60);
+
+  /* Raised surfaces: cards, modals, dropdowns, drawers */
+  --color-card: oklch(1 0 0);
+  /* Text on raised surfaces */
+  --color-card-foreground: oklch(0.21 0.01 60);
+
+  /* Quiet fill: skeletons, disabled inputs, table stripes */
+  --color-muted: oklch(0.955 0.005 85);
+  /* Subdued text: captions, placeholders, secondary details */
+  --color-muted-foreground: oklch(0.52 0.01 60);
+
+  /* Borders and dividers */
+  --color-line: oklch(0.9 0.005 60);
+  /* Focus outline on interactive elements */
+  --color-ring: oklch(0.32 0.03 60);
+
+  /* Main call-to-action fill: add to cart, checkout */
+  --color-primary: oklch(0.32 0.03 60);
+  /* Text and icons on the primary fill */
+  --color-primary-foreground: oklch(0.985 0.003 85);
+
+  /* Lower-emphasis button fill */
+  --color-secondary: oklch(0.94 0.008 85);
+  /* Text and icons on the secondary fill */
+  --color-secondary-foreground: oklch(0.21 0.01 60);
+
+  /* Errors and destructive actions: form errors, remove, out of stock */
+  --color-destructive: oklch(0.55 0.2 27);
+  /* Text and icons on the destructive fill */
+  --color-destructive-foreground: oklch(0.985 0.003 85);
+
+  /* Positive states: in stock, order paid */
+  --color-success: oklch(0.55 0.13 150);
+  /* Cautionary states: low stock, payment pending */
+  --color-warning: oklch(0.75 0.15 75);
+}
+
+@layer base {
+  * {
+    @apply border-line;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+
+  .btn-destructive {
+    @apply bg-destructive text-destructive-foreground hover:bg-destructive/90;
+  }
+
+  .btn-outline {
+    @apply border bg-transparent text-foreground hover:bg-muted;
+  }
+}

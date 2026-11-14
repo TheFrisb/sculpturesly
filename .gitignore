@@ -224,3 +224,5 @@ media/
 collectstatic/
 logs/
 node_modules/
+static_build/*
+!static_build/.gitkeep
