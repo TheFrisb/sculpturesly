@@ -220,6 +220,9 @@ LOGGING = {
             "formatter": "verbose",
             "level": "ERROR",
         },
+        "null": {
+            "class": "logging.NullHandler",
+        },
     },
     "root": {
         "handlers": ["console", "file", "errors_file"],
@@ -235,6 +238,10 @@ LOGGING = {
         },
         "django.db.backends": {
             "level": "WARNING",
+        },
+        "django.security.DisallowedHost": {
+            "handlers": ["null"],
+            "propagate": False,
         },
     },
 }
