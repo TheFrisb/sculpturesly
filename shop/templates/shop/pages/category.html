@@ -1,0 +1,73 @@
+{% extends "shop/base.html" %}
+
+{% block title %}{{ category.name }}{% endblock %}
+
+{% block content %}
+    <section class="mx-auto max-w-5xl px-6 py-12">
+        <div class="flex items-end justify-between gap-4">
+            <h1 class="text-3xl font-semibold">{{ category.name }}</h1>
+            <form action="{{ request.path }}"
+                  hx-get="{{ request.path }}"
+                  hx-trigger="change"
+                  hx-target="#product-grid"
+                  hx-swap="outerHTML"
+                  hx-push-url="true">
+                <label class="text-sm text-muted-foreground">
+                    Sort by
+                    <select name="sort" class="ml-2 rounded-md border bg-card px-2 py-1 text-foreground">
+                        <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest</option>
+                        <option value="price" {% if sort == "price" %}selected{% endif %}>Price, low to high</option>
+                        <option value="-price" {% if sort == "-price" %}selected{% endif %}>Price, high to low</option>
+                    </select>
+                </label>
+                <noscript><button class="btn btn-outline">Apply</button></noscript>
+            </form>
+        </div>
+
+        {% if children %}
+            <ul class="mt-6 flex flex-wrap gap-2">
+                {% for child in children %}
+                    <li>
+                        <a href="{% url 'shop:category' child.slug %}" class="btn btn-secondary">{{ child.name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% partialdef grid inline %}
+            <div id="product-grid" class="mt-8">
+                <div class="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+                    {% for product in page %}
+                        {% include "shop/partials/product_card.html" %}
+                    {% empty %}
+                        <p class="col-span-full text-muted-foreground">No products in this category yet.</p>
+                    {% endfor %}
+                </div>
+
+                {% if page.has_other_pages %}
+                    <nav class="mt-10 flex items-center justify-between"
+                         aria-label="Pagination"
+                         hx-target:inherited="#product-grid"
+                         hx-swap:inherited="outerHTML show:top"
+                         hx-push-url:inherited="true">
+                        {% if page.has_previous %}
+                            <a href="{% querystring page=page.previous_page_number %}"
+                               hx-get="{% querystring page=page.previous_page_number %}"
+                               class="btn btn-outline">Previous</a>
+                        {% else %}
+                            <span></span>
+                        {% endif %}
+                        <span class="text-sm text-muted-foreground">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                        {% if page.has_next %}
+                            <a href="{% querystring page=page.next_page_number %}"
+                               hx-get="{% querystring page=page.next_page_number %}"
+                               class="btn btn-outline">Next</a>
+                        {% else %}
+                            <span></span>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            </div>
+        {% endpartialdef %}
+    </section>
+{% endblock %}
