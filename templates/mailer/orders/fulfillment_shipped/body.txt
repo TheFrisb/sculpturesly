@@ -1,7 +1,0 @@
-{% autoescape off %}Good news: items from your order #{{ order.pk }} have shipped.
-
-{% for line in lines %}{{ line.quantity }} x {{ line.order_line.product_name }}{% if line.order_line.variant_name %} ({{ line.order_line.variant_name }}){% endif %}
-{% endfor %}
-{% if fulfillment.carrier %}Carrier: {{ fulfillment.carrier }}
-{% endif %}{% if fulfillment.tracking_number %}Tracking number: {{ fulfillment.tracking_number }}
-{% endif %}{% endautoescape %}

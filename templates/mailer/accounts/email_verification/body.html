@@ -1,7 +1,0 @@
-{% extends "mailer/base.html" %}
-{% block content %}
-<p>Hi {{ user.first_name|default:user.email }},</p>
-<p>Please confirm your email address:</p>
-<p><a href="{{ verify_url }}">Verify email</a></p>
-<p>The link is valid for 3 days.</p>
-{% endblock %}
