@@ -1,0 +1,22 @@
+{% load static %}
+<li data-search-product
+    data-keywords="{{ title }} {{ detail }} {{ keywords }}"
+    class="border-b md:border-0">
+    <a href="{% url 'shop:product-mock' %}"
+       class="group flex items-center gap-4 py-3 md:block md:py-0">
+        <div class="aspect-[4/5] w-14 shrink-0 overflow-hidden bg-muted md:aspect-[3/4] md:w-full">
+            <img src="{% static image %}"
+                 alt=""
+                 width="600"
+                 height="800"
+                 loading="lazy"
+                 class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]">
+        </div>
+        <div class="min-w-0 flex-1 md:mt-3">
+            <h3 data-search-label="{{ title }}"
+                class="font-display text-lg leading-snug md:text-xl">{{ title }}</h3>
+            <p class="mt-0.5 text-xs text-muted-foreground">{{ detail }}</p>
+        </div>
+        <p class="shrink-0 text-sm tabular-nums md:mt-1.5">{{ price }}</p>
+    </a>
+</li>

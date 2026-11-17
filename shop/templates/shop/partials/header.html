@@ -4,7 +4,13 @@
     <div class="grid h-16 grid-cols-[1fr_auto_1fr] items-center px-6 transition-[height] duration-300 md:h-20 md:px-12 md:group-data-scrolled/header:h-14 lg:px-20">
         <div class="flex items-center justify-start gap-5">
             <button type="button" aria-label="Menu" class="md:hidden">{% icon 'menu' class="size-[1.375rem]" %}</button>
-            <button type="button" aria-label="Search">{% icon 'search' class="size-[1.375rem]" %}</button>
+            <button type="button"
+                    data-search-open
+                    aria-label="Search"
+                    class="flex items-center gap-2.5">
+                {% icon 'search' class="size-[1.375rem]" %}
+                <span class="hidden text-[0.6875rem] font-medium uppercase tracking-[0.2em] md:inline">Search</span>
+            </button>
         </div>
         <a href="{% url 'shop:home' %}"
            class="font-display text-2xl leading-none tracking-wide transition-[font-size] duration-300 md:text-3xl md:group-data-scrolled/header:text-2xl">sculpturesly</a>
@@ -49,3 +55,4 @@
         </ul>
     </nav>
 </header>
+{% include "shop/partials/search_panel.html" %}

@@ -1,0 +1,125 @@
+{% load icons %}
+<dialog data-search
+        aria-label="Search"
+        class="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none -translate-y-3 flex-col border-0 bg-card p-0 text-card-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-foreground/40 backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh]">
+    <form role="search"
+          method="get"
+          action="{% url 'shop:category-mock' %}"
+          class="flex h-16 shrink-0 items-center gap-4 border-b px-6 md:h-20 md:px-12 lg:px-20">
+        {% icon 'search' class="size-[1.375rem] shrink-0 text-muted-foreground" %}
+        <input type="text"
+               inputmode="search"
+               name="q"
+               aria-label="Search the collection"
+               placeholder="Search the collection"
+               autocomplete="off"
+               autocapitalize="off"
+               spellcheck="false"
+               enterkeyhint="search"
+               class="peer min-w-0 flex-1 bg-transparent font-display text-2xl leading-none outline-none placeholder:text-muted-foreground/60 md:text-3xl">
+        <button type="button"
+                data-search-clear
+                class="shrink-0 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent peer-placeholder-shown:hidden">
+            Clear
+        </button>
+        <button type="button"
+                data-search-close
+                aria-label="Close search"
+                class="-mr-2 grid h-10 shrink-0 place-items-center px-2 text-sm transition-colors hover:text-accent">
+            <span class="md:hidden">Cancel</span>
+            {% icon 'close' class="hidden size-5 md:block" %}
+        </button>
+    </form>
+    <div class="flex-1 overflow-y-auto overscroll-contain px-6 py-8 md:px-12 md:py-10 lg:px-20">
+        <div data-search-none hidden role="status" class="mb-10">
+            <p class="font-display text-2xl leading-tight md:text-3xl">
+                Nothing found for “<span data-search-query></span>”.
+            </p>
+            <p class="mt-2 text-sm text-muted-foreground">Check the spelling, or start from a theme below.</p>
+        </div>
+        <div data-search-idle
+             class="grid gap-10 md:grid-cols-[14rem_1fr] md:gap-16">
+            <div class="space-y-8">
+                <section data-search-recent hidden>
+                    <div class="flex items-baseline justify-between gap-4">
+                        <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Recent</h2>
+                        <button type="button"
+                                data-search-recent-clear
+                                class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">
+                            Clear
+                        </button>
+                    </div>
+                    <ul data-search-recent-list
+                        class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
+                    </ul>
+                    <template data-search-term-template>
+                        <li>
+                            <button type="button"
+                                    data-search-term
+                                    class="rounded-full border px-3.5 py-1.5 text-sm transition-colors hover:text-accent md:rounded-none md:border-0 md:p-0 md:font-display md:text-xl md:leading-snug">
+                            </button>
+                        </li>
+                    </template>
+                </section>
+                <section>
+                    <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Popular searches</h2>
+                    <ul class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
+                        {% include "shop/partials/search_term.html" with term="Heron" %}
+                        {% include "shop/partials/search_term.html" with term="Art Deco" %}
+                        {% include "shop/partials/search_term.html" with term="Garden fountain" %}
+                        {% include "shop/partials/search_term.html" with term="Greyhound" %}
+                        {% include "shop/partials/search_term.html" with term="Diana" %}
+                    </ul>
+                </section>
+            </div>
+            <section>
+                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Browse by theme</h2>
+                <ul class="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-5">
+                    {% include "shop/partials/search_theme.html" with slug="bronze" title="Bronze" %}
+                    {% include "shop/partials/search_theme.html" with slug="garden" title="Garden" %}
+                    {% include "shop/partials/search_theme.html" with slug="glass" title="Glass" %}
+                    {% include "shop/partials/search_theme.html" with slug="curiosities" title="Curiosities" %}
+                    {% include "shop/partials/search_theme.html" with slug="pop" title="Pop &amp; Colour" %}
+                    {% include "shop/partials/search_theme.html" with slug="lighting" title="Lighting" %}
+                </ul>
+            </section>
+        </div>
+        <div data-search-results
+             hidden
+             class="grid gap-8 md:grid-cols-[14rem_1fr] md:gap-16 [&_mark]:bg-transparent [&_mark]:text-accent">
+            <section data-search-suggestions>
+                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Suggestions</h2>
+                <ul class="-mx-6 mt-4 flex gap-2 overflow-x-auto px-6 md:mx-0 md:block md:space-y-2 md:px-0">
+                    {% include "shop/partials/search_suggestion.html" with label="Garden › Birds" keywords="heron pelican peacock rooster" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Bronze › Animals" keywords="heron stag horse greyhound dog deer" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Bronze › Figures" keywords="diana huntress goddess woman figure" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Bronze › Art Deco" keywords="horse dancer" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Garden &amp; Fountains" keywords="fountain outdoor" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Glass" keywords="vase murano" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Curiosities" keywords="skull cabinet" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Pop &amp; Colour" keywords="color resin" %}
+                    {% include "shop/partials/search_suggestion.html" with label="Lighting &amp; Decor" keywords="lamp light" %}
+                </ul>
+            </section>
+            <section data-search-found class="md:col-start-2">
+                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Products</h2>
+                <ul class="mt-4 border-t md:grid md:grid-cols-4 md:gap-6 md:border-0">
+                    {% include "shop/partials/search_product.html" with title="Standing Heron" detail="Bronze · 93 cm" price="415.00 EUR" keywords="bird garden" image="shop/images/product/related/heron-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Heron Among Reeds" detail="Bronze · 71 cm" price="349.00 EUR" keywords="bird garden" image="shop/images/product/related/heron-detail-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Diana the Huntress" detail="Bronze · 62 cm" price="489.00 EUR" keywords="goddess figure woman" image="shop/images/product/huntress-front-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Diana, Bust" detail="Bronze · 34 cm" price="259.00 EUR" keywords="huntress goddess figure woman" image="shop/images/product/huntress-face-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Art Deco Horse" detail="Bronze · 48 cm" price="279.00 EUR" keywords="animal rearing" image="shop/images/product/related/horse-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Horse Head Study" detail="Bronze · 29 cm" price="189.00 EUR" keywords="animal art deco" image="shop/images/product/related/horse-detail-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Stag on a Rock" detail="Bronze · 56 cm" price="329.00 EUR" keywords="animal deer garden" image="shop/images/product/related/stag-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Seated Greyhound" detail="Bronze · 44 cm" price="365.00 EUR" keywords="animal dog art deco" image="shop/images/product/related/greyhound-600.avif" %}
+                    {% include "shop/partials/search_product.html" with title="Greyhound, Garden Scale" detail="Bronze · 88 cm" price="729.00 EUR" keywords="animal dog" image="shop/images/product/related/greyhound-detail-600.avif" %}
+                </ul>
+                <a data-search-all
+                   href="{% url 'shop:category-mock' %}"
+                   class="mt-6 inline-block text-xs font-medium uppercase tracking-[0.2em] underline-offset-4 transition-colors hover:text-accent hover:underline md:mt-8">
+                    View all <span data-search-count></span> for “<span data-search-query></span>” →
+                </a>
+            </section>
+        </div>
+    </div>
+</dialog>

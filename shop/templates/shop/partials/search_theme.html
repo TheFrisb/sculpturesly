@@ -1,0 +1,20 @@
+{% load static %}
+<li>
+    <a href="{% url 'shop:category-mock' %}" class="group block">
+        <div class="aspect-[3/4] overflow-hidden bg-muted">
+            <picture>
+                <source type="image/avif"
+                        srcset="{% static 'shop/images/themes-colour/'|add:slug|add:'-600.avif' %}">
+                <img src="{% static 'shop/images/themes-colour/'|add:slug|add:'-600.webp' %}"
+                     alt=""
+                     width="600"
+                     height="800"
+                     loading="lazy"
+                     class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]">
+            </picture>
+        </div>
+        <p class="mt-2 font-display text-base leading-snug transition-colors group-hover:text-accent md:text-lg">
+            {{ title }}
+        </p>
+    </a>
+</li>
