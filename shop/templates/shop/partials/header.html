@@ -1,5 +1,17 @@
 {% load icons %}
-<header class="flex items-center justify-between border-b px-6 py-4">
-    <a href="{% url 'shop:home' %}" class="text-lg font-semibold">Store</a>
-    <span class="text-muted-foreground">{% icon "cart" %}</span>
+<header class="w-full p-4 border-b">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center justify-start gap-4">
+            {% icon 'menu' class="w-6 h-6" %}
+            {% icon 'search' class="w-6 h-6" %}
+        </div>
+        <a href="{% url 'shop:home' %}">sculpturesly</a>
+        <div class="flex items-center justify-end gap-4">
+            {% icon 'user' class="w-6 h-6" %}
+            <div class="relative">
+                <span class="absolute -top-1.5 -right-1.5 rounded-full bg-red-600 text-xs px-1">1</span>
+                {% icon 'cart' class="w-6 h-6" %}
+            </div>
+        </div>
+    </div>
 </header>
