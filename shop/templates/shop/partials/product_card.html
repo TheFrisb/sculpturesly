@@ -1,17 +1,27 @@
 {% load shop %}
 <article>
     <a href="#" class="group block">
-        <div class="aspect-[4/5] overflow-hidden bg-muted p-3 md:p-4">
+        <div class="relative aspect-[4/5] overflow-hidden bg-muted p-3 md:p-4">
             {% with image=product.images.all.0 %}
                 {% if image %}
                     <img src="{{ image.medium.url }}"
                          alt="{{ image.alt|default:product.name }}"
                          loading="lazy"
-                         class="size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.04]">
+                         class="size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.04] {% if is_sold_out %}opacity-50{% endif %}">
                 {% endif %}
             {% endwith %}
+            {% if is_sold_out %}
+                <span class="absolute top-3 left-3 bg-background px-2 py-1 text-[0.625rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Sold out</span>
+            {% endif %}
         </div>
-        <h3 class="mt-4 font-display text-lg leading-snug md:text-xl">{{ product.name }}</h3>
-        <p class="mt-1 text-sm text-muted-foreground">{{ product.min_price|money }}</p>
+        <h3 class="mt-4 font-display text-lg leading-snug md:text-xl">{{ product.name|without_article }}</h3>
+        {% if material or size_cm %}
+            <p class="mt-1 text-xs text-muted-foreground">
+                {{ material }}
+                {% if material and size_cm %}·{% endif %}
+                {% if size_cm %}{{ size_cm }} cm{% endif %}
+            </p>
+        {% endif %}
+        <p class="mt-1.5 text-sm">{{ product.min_price|money }}</p>
     </a>
 </article>

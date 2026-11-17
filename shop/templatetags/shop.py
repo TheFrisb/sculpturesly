@@ -14,3 +14,13 @@ def money(amount: Decimal | None) -> str:
     if amount is None:
         return ""
     return f"{quantize(amount)} {settings.STORE_CURRENCY}"
+
+
+@register.filter
+def without_article(name: str) -> str:
+    """Drop a leading "A " or "An " from name and capitalise what is left."""
+    for article in ("a ", "an "):
+        if name.lower().startswith(article):
+            name = name[len(article) :]
+            break
+    return name[:1].upper() + name[1:]

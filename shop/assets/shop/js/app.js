@@ -1,3 +1,5 @@
+import "./category-mock.js";
+
 htmx.onLoad((root) => {
   root
     .querySelectorAll("[data-autofocus]")

@@ -136,27 +136,6 @@
         </div>
     </section>
     <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
-        <ul class="grid grid-cols-2 gap-x-6 gap-y-10 border-y py-12 md:py-14 lg:grid-cols-4">
-            <li>
-                {% icon 'truck' class="size-6 text-accent" %}
-                <h3 class="mt-4 font-display text-xl leading-tight">Insured delivery</h3>
-                <p class="mt-1 text-sm text-muted-foreground">Tracked shipping across the EU.</p>
-            </li>
-            <li>
-                {% icon 'return' class="size-6 text-accent" %}
-                <h3 class="mt-4 font-display text-xl leading-tight">Easy returns</h3>
-                <p class="mt-1 text-sm text-muted-foreground">Within 14 days of delivery.</p>
-            </li>
-            <li>
-                {% icon 'lock' class="size-6 text-accent" %}
-                <h3 class="mt-4 font-display text-xl leading-tight">Secure payment</h3>
-                <p class="mt-1 text-sm text-muted-foreground">Cards handled by Stripe.</p>
-            </li>
-            <li>
-                {% icon 'receipt' class="size-6 text-accent" %}
-                <h3 class="mt-4 font-display text-xl leading-tight">VAT included</h3>
-                <p class="mt-1 text-sm text-muted-foreground">Every price includes VAT.</p>
-            </li>
-        </ul>
+        {% include "shop/partials/trust_strip.html" %}
     </section>
 {% endblock %}
