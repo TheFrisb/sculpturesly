@@ -1,0 +1,10 @@
+{% extends "shop/base.html" %}
+{% block content %}
+    <div data-account
+         class="mx-auto min-h-[70svh] max-w-6xl px-6 py-10 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:py-14">
+        {% include "accounts/partials/nav.html" %}
+        <div class="max-lg:mt-10">
+            {% block account %}{% endblock %}
+        </div>
+    </div>
+{% endblock %}

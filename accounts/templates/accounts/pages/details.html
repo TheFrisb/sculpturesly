@@ -1,0 +1,50 @@
+{% extends "accounts/layouts/account.html" %}
+{% block title %}Details · sculpturesly{% endblock %}
+{% block account %}
+    <h1 class="font-display text-5xl leading-none">Details</h1>
+    <div class="max-w-xl">
+        <section class="mt-10 border-t pt-8">
+            <h2 class="font-display text-3xl leading-none">Name</h2>
+            <form novalidate class="mt-6 space-y-6">
+                <div class="grid grid-cols-2 gap-x-4">
+                    {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter your first name" value=customer.first_name %}
+                    {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter your last name" value=customer.last_name %}
+                </div>
+                {% include "accounts/partials/save.html" with label="Save name" saved="Name saved" %}
+            </form>
+        </section>
+        <section class="mt-10 border-t pt-8">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                <h2 class="font-display text-3xl leading-none">Email</h2>
+                {% if customer.is_email_verified %}
+                    <p class="inline-flex items-center gap-2 text-sm">
+                        <span class="size-1.5 shrink-0 rounded-full bg-success"></span>
+                        Confirmed
+                    </p>
+                {% endif %}
+            </div>
+            <form novalidate class="mt-6 space-y-6">
+                {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" hint="We send a link to a new address, and it changes once you open it." value=customer.email %}
+                {% include "accounts/partials/save.html" with label="Change email" saved="Link sent. Check your inbox" %}
+            </form>
+        </section>
+        <section class="mt-10 border-t pt-8">
+            <h2 class="font-display text-3xl leading-none">Password</h2>
+            <form novalidate data-clear class="mt-6 space-y-6">
+                {% include "common/partials/field.html" with name="current_password" type="password" label="Current password" autocomplete="current-password" missing="Enter your current password" %}
+                {% include "common/partials/field.html" with name="new_password" type="password" label="New password" autocomplete="new-password" minlength="8" missing="Choose a new password" invalid="Use at least 8 characters" hint="At least 8 characters." %}
+                {% include "accounts/partials/save.html" with label="Change password" saved="Password changed" %}
+            </form>
+        </section>
+        <section class="mt-10 border-t pt-8">
+            <h2 class="font-display text-3xl leading-none">Delete account</h2>
+            <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                Removes your sign-in and saved addresses. We keep past orders for our records, as the law requires.
+            </p>
+            <button type="button"
+                    class="mt-4 text-sm text-destructive underline underline-offset-4 transition-colors hover:text-foreground">
+                Delete my account
+            </button>
+        </section>
+    </div>
+{% endblock %}

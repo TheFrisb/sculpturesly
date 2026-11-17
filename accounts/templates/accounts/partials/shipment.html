@@ -1,0 +1,42 @@
+{% load static %}
+<section class="border bg-card">
+    {% if shipment.status %}
+        <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b px-5 py-4">
+            <div>
+                {% if order.shipments|length > 1 %}
+                    <p class="mb-2 text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                        Parcel {{ forloop.counter }} of {{ order.shipments|length }}
+                    </p>
+                {% endif %}
+                <p>{% include "accounts/partials/order_status.html" with status=shipment.status %}</p>
+                <p class="mt-1 text-xs text-muted-foreground">{{ shipment.note }}</p>
+            </div>
+            {% if shipment.tracking_number %}
+                <p class="text-xs text-muted-foreground">
+                    {{ shipment.carrier }} · <span class="tabular-nums">{{ shipment.tracking_number }}</span>
+                    <a href="#"
+                       class="ml-2 text-foreground underline underline-offset-4 transition-colors hover:text-accent">Track parcel</a>
+                </p>
+            {% endif %}
+        </header>
+    {% endif %}
+    <ul class="divide-y px-5">
+        {% for line in shipment.lines %}
+            <li class="flex items-center gap-4 py-4">
+                <div class="aspect-[4/5] w-14 shrink-0 overflow-hidden bg-muted">
+                    <img src="{% static line.image %}"
+                         alt=""
+                         width="600"
+                         height="800"
+                         loading="lazy"
+                         class="size-full object-cover">
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="font-display text-lg leading-snug">{{ line.title }}</p>
+                    <p class="text-xs text-muted-foreground">{{ line.detail }} · Quantity {{ line.quantity }}</p>
+                </div>
+                <p class="shrink-0 text-sm tabular-nums">{{ line.total }}</p>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

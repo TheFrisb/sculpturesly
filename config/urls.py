@@ -24,6 +24,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("shop.urls")),
     path("", include("checkout.urls")),
+    path("", include("accounts.urls")),
 ]
 
 if settings.DEBUG:

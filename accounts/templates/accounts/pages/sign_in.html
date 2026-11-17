@@ -1,0 +1,28 @@
+{% extends "accounts/layouts/auth.html" %}
+{% block title %}Sign in · sculpturesly{% endblock %}
+{% block account %}
+    <h1 class="font-display text-5xl leading-none">Sign in</h1>
+    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">Follow your orders and check out faster.</p>
+    <div data-account-notice
+         hidden
+         tabindex="-1"
+         role="alert"
+         class="mt-8 scroll-mt-28 border-l-2 border-destructive bg-muted px-5 py-4 text-sm leading-relaxed focus:outline-none">
+        <p class="font-medium">That email and password don't match.</p>
+        <p class="text-muted-foreground">Check both and try again, or reset your password.</p>
+    </div>
+    <form novalidate class="mt-10 space-y-6">
+        {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
+        {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
+        <p class="-mt-2 text-right">
+            <a href="{% url 'accounts:password-forgot' %}"
+               class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Forgot your password?</a>
+        </p>
+        <button class="btn btn-primary w-full px-4 py-4 text-xs uppercase tracking-[0.2em]">Sign in</button>
+    </form>
+    <p class="mt-10 border-t pt-6 text-sm text-muted-foreground">
+        New here?
+        <a href="{% url 'accounts:create' %}"
+           class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Create an account</a>
+    </p>
+{% endblock %}

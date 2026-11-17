@@ -1,0 +1,11 @@
+{% load icons %}
+<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <button class="btn btn-primary px-7 py-3.5 text-xs uppercase tracking-[0.2em]">{{ label }}</button>
+    <p data-account-saved
+       hidden
+       role="status"
+       class="flex items-center gap-2 text-sm">
+        {% icon 'check' class="size-4 text-success" %}
+        {{ saved }}
+    </p>
+</div>

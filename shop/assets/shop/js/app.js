@@ -1,4 +1,6 @@
+import "./account-mock.js";
 import "./checkout-mock.js";
+import "./password.js";
 import "./cart-mock.js";
 import "./search-mock.js";
 import "./category-mock.js";

@@ -1,0 +1,48 @@
+{% extends "accounts/layouts/auth.html" %}
+{% block title %}Create account · sculpturesly{% endblock %}
+{% block account %}
+    <div data-account-entry>
+        <h1 class="font-display text-5xl leading-none">Create account</h1>
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Follow your orders and keep your delivery details for next time.
+        </p>
+        <form novalidate class="mt-10 space-y-6">
+            <div class="grid grid-cols-2 gap-x-4">
+                {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter your first name" %}
+                {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter your last name" %}
+            </div>
+            {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
+            {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="new-password" minlength="8" missing="Choose a password" invalid="Use at least 8 characters" hint="At least 8 characters." %}
+            <button class="btn btn-primary w-full px-4 py-4 text-xs uppercase tracking-[0.2em]">Create account</button>
+            <p class="text-xs leading-relaxed text-muted-foreground">
+                By creating an account you agree to our
+                <a href="#"
+                   class="underline underline-offset-4 transition-colors hover:text-accent">terms</a>
+                and
+                <a href="#"
+                   class="underline underline-offset-4 transition-colors hover:text-accent">privacy policy</a>.
+            </p>
+        </form>
+        <p class="mt-10 border-t pt-6 text-sm text-muted-foreground">
+            Already have an account?
+            <a href="{% url 'accounts:sign-in' %}"
+               class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Sign in</a>
+        </p>
+    </div>
+    <div data-account-done hidden tabindex="-1" class="focus:outline-none">
+        {% include "accounts/partials/status.html" with icon="mail" title="Check your email" %}
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            We've sent a link to <span data-account-email
+       class="text-foreground"></span>. Open it to confirm your address
+            and finish setting up your account.
+        </p>
+        <p class="mt-10 border-t pt-6 text-sm text-muted-foreground">
+            Nothing arrived?
+            <button type="button"
+                    data-account-resend
+                    class="text-foreground underline underline-offset-4 transition-colors hover:text-accent disabled:no-underline disabled:hover:text-foreground">
+                Send it again
+            </button>
+        </p>
+    </div>
+{% endblock %}

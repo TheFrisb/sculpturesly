@@ -1,0 +1,18 @@
+{% extends "accounts/layouts/account.html" %}
+{% block title %}Orders · sculpturesly{% endblock %}
+{% block account %}
+    <h1 class="font-display text-5xl leading-none">Orders</h1>
+    {% if orders %}
+        <ul class="mt-10 divide-y border-y">
+            {% for order in orders %}
+                {% include "accounts/partials/order_row.html" %}
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            You haven't ordered anything yet. When you do, you can follow each parcel from here.
+        </p>
+        <a href="{% url 'shop:home' %}"
+           class="btn btn-primary mt-10 px-7 py-4 text-xs uppercase tracking-[0.2em]">Browse the collection</a>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% load icons %}
+<div data-field>
+    <label for="country"
+           class="block text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Country</label>
+    <div class="relative mt-2">
+        <select id="country"
+                name="country"
+                autocomplete="country"
+                required
+                aria-describedby="country-error"
+                data-missing="Choose your country"
+                class="w-full scroll-mt-28 appearance-none rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">
+            <option value="">Select a country</option>
+            {% for country in countries %}
+                <option value="{{ country.code }}"
+                        {% if country.code == selected %}selected{% endif %}>{{ country.name }}</option>
+            {% endfor %}
+        </select>
+        {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
+    </div>
+    <p data-error
+       hidden
+       id="country-error"
+       class="mt-2 text-xs text-destructive"></p>
+</div>

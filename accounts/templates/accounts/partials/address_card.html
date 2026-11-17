@@ -1,0 +1,31 @@
+<li class="flex flex-col border bg-card p-6">
+    {% if address.is_default_shipping or address.is_default_billing %}
+        <p class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-accent">
+            {% if address.is_default_shipping %}<span>Default delivery</span>{% endif %}
+            {% if address.is_default_billing %}<span>Default billing</span>{% endif %}
+        </p>
+    {% endif %}
+    <p class="font-display text-2xl leading-none">{{ address.first_name }} {{ address.last_name }}</p>
+    <p class="mt-3 text-sm leading-relaxed">
+        {{ address.street }}
+        <br>
+        {{ address.postcode }} {{ address.city }}
+        <br>
+        {{ address.country }}
+    </p>
+    <p class="mt-2 mb-6 text-sm text-muted-foreground">{{ address.phone }}</p>
+    <p class="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t pt-4 text-xs text-muted-foreground">
+        <a href="{% url 'accounts:address-edit' address.id %}"
+           class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Edit</a>
+        {% if not address.is_default_shipping %}
+            <button type="button"
+                    class="underline underline-offset-4 transition-colors hover:text-accent">Use for delivery</button>
+        {% endif %}
+        {% if not address.is_default_billing %}
+            <button type="button"
+                    class="underline underline-offset-4 transition-colors hover:text-accent">Use for billing</button>
+        {% endif %}
+        <button type="button"
+                class="ml-auto underline underline-offset-4 transition-colors hover:text-destructive">Remove</button>
+    </p>
+</li>

@@ -1,0 +1,25 @@
+<nav aria-label="Account" class="lg:sticky lg:top-24 lg:self-start">
+    <p class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Your account</p>
+    <p class="mt-2 font-display text-2xl leading-none">{{ customer.first_name }} {{ customer.last_name }}</p>
+    <ul class="mt-6 flex gap-5 overflow-x-auto border-y py-4 text-xs font-medium uppercase tracking-[0.12em] whitespace-nowrap lg:flex-col lg:border-b-0 lg:pt-6 lg:pb-0 lg:tracking-[0.2em]">
+        <li>
+            <a href="{% url 'accounts:orders' %}"
+               {% if section == "orders" %}aria-current="page"{% endif %}
+               class="text-muted-foreground decoration-accent underline-offset-8 transition-colors hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline">Orders</a>
+        </li>
+        <li>
+            <a href="{% url 'accounts:addresses' %}"
+               {% if section == "addresses" %}aria-current="page"{% endif %}
+               class="text-muted-foreground decoration-accent underline-offset-8 transition-colors hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline">Addresses</a>
+        </li>
+        <li>
+            <a href="{% url 'accounts:details' %}"
+               {% if section == "details" %}aria-current="page"{% endif %}
+               class="text-muted-foreground decoration-accent underline-offset-8 transition-colors hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline">Details</a>
+        </li>
+        <li class="max-lg:ml-auto">
+            <a href="{% url 'accounts:sign-in' %}"
+               class="text-muted-foreground transition-colors hover:text-foreground">Sign out</a>
+        </li>
+    </ul>
+</nav>

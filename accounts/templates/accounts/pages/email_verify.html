@@ -1,0 +1,22 @@
+{% extends "accounts/layouts/auth.html" %}
+{% block title %}Confirm your email · sculpturesly{% endblock %}
+{% block account %}
+    {% if expired %}
+        {% include "accounts/partials/status.html" with icon="clock" title="This link has expired" %}
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Confirmation links work for a limited time. We can send a new one to the same address.
+        </p>
+        <button type="button"
+                data-account-resend
+                class="btn btn-primary mt-10 w-full px-4 py-4 text-xs uppercase tracking-[0.2em]">
+            Send a new link
+        </button>
+    {% else %}
+        {% include "accounts/partials/status.html" with icon="check" title="Email confirmed" %}
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Thank you. Orders placed with this address now appear in your account.
+        </p>
+        <a href="{% url 'shop:home' %}"
+           class="btn btn-primary mt-10 w-full px-4 py-4 text-xs uppercase tracking-[0.2em]">Continue shopping</a>
+    {% endif %}
+{% endblock %}

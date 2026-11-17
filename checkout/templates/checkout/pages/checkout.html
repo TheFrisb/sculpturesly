@@ -125,11 +125,11 @@
                         <span class="font-body text-xs font-medium tracking-[0.2em] text-accent">01</span>
                         Contact
                     </h2>
-                    <a href="#"
+                    <a href="{% url 'accounts:sign-in' %}?next={% url 'checkout:checkout-mock' %}"
                        class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Have an account? Sign in</a>
                 </div>
                 <div class="mt-6">
-                    {% include "checkout/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" hint="For your order confirmation and delivery updates." %}
+                    {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" hint="For your order confirmation and delivery updates." %}
                 </div>
             </section>
             <section class="mt-10 border-t pt-8">
@@ -140,7 +140,7 @@
                 <div class="mt-6 space-y-6">
                     {% include "checkout/partials/country.html" with name="shipping_country" section="shipping" %}
                     {% include "checkout/partials/address.html" with section="shipping" %}
-                    {% include "checkout/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
+                    {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
                     <label class="flex cursor-pointer items-center gap-3 text-sm">
                         <input type="checkbox"
                                name="billing_same"
