@@ -229,3 +229,6 @@ static_build/*
 
 # Ignore Supplier Feeds
 *.xml
+
+# Temporary project specific data
+temp-data/
