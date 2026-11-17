@@ -1,0 +1,62 @@
+{% load icons %}
+<div data-cart
+     class="group/cart invisible fixed inset-0 z-50 transition-[visibility] delay-300 duration-0 data-open:visible data-open:delay-0">
+    <div data-cart-close
+         class="absolute inset-0 bg-foreground/40 opacity-0 transition-opacity duration-300 group-data-open/cart:opacity-100">
+    </div>
+    <aside role="dialog"
+           aria-modal="true"
+           aria-labelledby="cart-title"
+           class="absolute inset-y-0 right-0 flex w-full flex-col bg-background shadow-2xl transition-[translate] duration-300 ease-out group-data-open/cart:translate-x-0 group-data-open/cart:translate-y-0 max-sm:translate-y-full sm:max-w-[26rem] sm:translate-x-full">
+        <div class="flex h-16 shrink-0 items-center justify-between border-b px-6">
+            <h2 id="cart-title" class="font-display text-2xl leading-none">
+                Your cart
+                <span data-cart-count class="font-body text-sm text-muted-foreground"></span>
+            </h2>
+            <button type="button"
+                    data-cart-close
+                    aria-label="Close cart"
+                    class="-mr-2 grid size-10 place-items-center">{% icon 'close' class="size-5" %}</button>
+        </div>
+        <p data-cart-notice
+           hidden
+           role="status"
+           class="flex shrink-0 items-center gap-2.5 border-b bg-muted px-6 py-3 text-sm">
+            <span class="size-2 rounded-full bg-success"></span>
+            Added to your cart
+        </p>
+        <ul data-cart-lines
+            class="flex-1 divide-y overflow-y-auto overscroll-contain px-6">
+            {% include "shop/partials/cart_line.html" with key="heron" title="Standing Heron" detail="Bronze · 93 cm" price="415.00" max=2 quantity=1 note="Only a few left" image="shop/images/product/related/heron-600.avif" %}
+            {% include "shop/partials/cart_line.html" with key="diana" title="Diana the Huntress" detail="Bronze · 62 cm" price="489.00" max=9 quantity=0 image="shop/images/product/huntress-front-600.avif" %}
+        </ul>
+        <div data-cart-empty hidden class="flex-1 overflow-y-auto px-6 py-10">
+            <p class="font-display text-3xl leading-tight">Your cart is empty.</p>
+            <p class="mt-3 text-sm text-muted-foreground">Start with a theme.</p>
+            <ul class="mt-8 divide-y border-y font-display text-xl">
+                <li><a href="#" class="block py-4 transition-colors hover:text-accent">Bronze Sculpture</a></li>
+                <li>
+                    <a href="{% url 'shop:category-mock' %}"
+                       class="block py-4 transition-colors hover:text-accent">Garden &amp; Fountains</a>
+                </li>
+                <li><a href="#" class="block py-4 transition-colors hover:text-accent">Glass</a></li>
+                <li><a href="#" class="block py-4 transition-colors hover:text-accent">Curiosities</a></li>
+                <li><a href="#" class="block py-4 transition-colors hover:text-accent">Pop &amp; Colour</a></li>
+                <li><a href="#" class="block py-4 transition-colors hover:text-accent">Lighting &amp; Decor</a></li>
+            </ul>
+        </div>
+        <div data-cart-footer class="shrink-0 border-t px-6 pt-5 pb-6">
+            <div class="flex items-baseline justify-between gap-4">
+                <p class="text-xs font-medium uppercase tracking-[0.2em]">Subtotal</p>
+                <p data-cart-subtotal class="text-xl tabular-nums"></p>
+            </div>
+            <p class="mt-1 text-xs text-muted-foreground">VAT included. Delivery calculated at checkout.</p>
+            <a href="#"
+               class="btn btn-primary mt-5 w-full px-7 py-4 text-xs uppercase tracking-[0.2em]">Checkout</a>
+            <p class="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                {% icon 'lock' class="size-3.5" %}
+                Secure payment by Stripe · 14-day returns
+            </p>
+        </div>
+    </aside>
+</div>

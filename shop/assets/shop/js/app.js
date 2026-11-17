@@ -1,3 +1,4 @@
+import "./cart-mock.js";
 import "./category-mock.js";
 
 htmx.onLoad((root) => {
