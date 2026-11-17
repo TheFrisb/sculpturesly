@@ -8,16 +8,25 @@
         <link rel="icon"
               href="{% static 'shop/favicon.svg' %}"
               type="image/svg+xml">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet"
+              href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
         <link rel="stylesheet" href="{% static 'shop/css/app.css' %}">
         <script src="{% static 'vendor/htmx.js' %}" defer></script>
         <script type="module" src="{% static 'shop/js/app.js' %}"></script>
         {% block head %}{% endblock %}
     </head>
     <body hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
-        {% include "shop/partials/header.html" %}
+        {% block header %}
+            {% include "shop/partials/header.html" %}
+        {% endblock %}
         <main>
             {% block content %}{% endblock %}
         </main>
+        {% block footer %}
+            {% include "shop/partials/footer.html" %}
+        {% endblock %}
         {% block scripts %}{% endblock %}
     </body>
 </html>

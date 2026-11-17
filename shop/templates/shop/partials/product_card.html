@@ -1,15 +1,17 @@
 {% load shop %}
 <article>
-    <div class="aspect-square overflow-hidden rounded-md bg-muted">
-        {% with image=product.images.all.0 %}
-            {% if image %}
-                <img src="{{ image.thumbnail.url }}"
-                     alt="{{ image.alt|default:product.name }}"
-                     loading="lazy"
-                     class="size-full object-cover">
-            {% endif %}
-        {% endwith %}
-    </div>
-    <h2 class="mt-3 text-sm font-medium">{{ product.name }}</h2>
-    <p class="text-sm text-muted-foreground">{{ product.min_price|money }}</p>
+    <a href="#" class="group block">
+        <div class="aspect-[4/5] overflow-hidden bg-muted p-3 md:p-4">
+            {% with image=product.images.all.0 %}
+                {% if image %}
+                    <img src="{{ image.medium.url }}"
+                         alt="{{ image.alt|default:product.name }}"
+                         loading="lazy"
+                         class="size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.04]">
+                {% endif %}
+            {% endwith %}
+        </div>
+        <h3 class="mt-4 font-display text-lg leading-snug md:text-xl">{{ product.name }}</h3>
+        <p class="mt-1 text-sm text-muted-foreground">{{ product.min_price|money }}</p>
+    </a>
 </article>

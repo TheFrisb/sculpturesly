@@ -12,34 +12,49 @@
   --color-card-foreground: oklch(0.21 0.01 60);
 
   /* Quiet fill: skeletons, disabled inputs, table stripes */
-  --color-muted: oklch(0.955 0.005 85);
+  --color-muted: oklch(0.94 0.01 85);
   /* Subdued text: captions, placeholders, secondary details */
-  --color-muted-foreground: oklch(0.52 0.01 60);
+  --color-muted-foreground: oklch(0.5 0.015 60);
 
   /* Borders and dividers */
-  --color-line: oklch(0.9 0.005 60);
+  --color-line: oklch(0.9 0.012 80);
   /* Focus outline on interactive elements */
-  --color-ring: oklch(0.32 0.03 60);
+  --color-ring: oklch(0.5 0.09 65);
 
   /* Main call-to-action fill: add to cart, checkout */
-  --color-primary: oklch(0.32 0.03 60);
+  --color-primary: oklch(0.27 0.015 60);
   /* Text and icons on the primary fill */
   --color-primary-foreground: oklch(0.985 0.003 85);
 
   /* Lower-emphasis button fill */
-  --color-secondary: oklch(0.94 0.008 85);
+  --color-secondary: oklch(0.94 0.01 85);
   /* Text and icons on the secondary fill */
   --color-secondary-foreground: oklch(0.21 0.01 60);
 
+  /* Highlights: links, small labels, hover states */
+  --color-accent: oklch(0.5 0.09 65);
+  /* Text and icons on the accent fill */
+  --color-accent-foreground: oklch(0.985 0.003 85);
+
+  /* Dark sections: hero, feature bands, footer */
+  --color-inverse: oklch(0.33 0.02 70);
+  /* Text and icons on dark sections */
+  --color-inverse-foreground: oklch(0.945 0.02 85);
+
   /* Errors and destructive actions: form errors, remove, out of stock */
-  --color-destructive: oklch(0.55 0.2 27);
+  --color-destructive: oklch(0.5 0.15 30);
   /* Text and icons on the destructive fill */
   --color-destructive-foreground: oklch(0.985 0.003 85);
 
   /* Positive states: in stock, order paid */
-  --color-success: oklch(0.55 0.13 150);
+  --color-success: oklch(0.56 0.06 175);
   /* Cautionary states: low stock, payment pending */
-  --color-warning: oklch(0.75 0.15 75);
+  --color-warning: oklch(0.75 0.12 75);
+
+  /* Serif for headlines, the wordmark and product names */
+  --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
+  /* Sans-serif for everything else: body text, prices, buttons, forms */
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -48,13 +63,13 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-body text-foreground;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xs px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-primary {

@@ -1,4 +1,162 @@
 {% extends "shop/base.html" %}
+{% load icons static %}
+{% block title %}sculpturesly{% endblock %}
+{% block header %}
+    {% include "shop/partials/header.html" with overlay=True %}
+{% endblock %}
 {% block content %}
-    <div></div>
+    <section class="relative isolate flex h-svh min-h-[36rem] items-end overflow-hidden bg-inverse text-inverse-foreground md:h-[80svh] md:max-h-[60vw] md:min-h-[30rem] md:items-center">
+        <picture>
+            <source media="(min-width: 768px)"
+                    type="image/avif"
+                    srcset="{% static 'shop/images/hero-hush-desktop-1600.avif' %} 1600w,
+                            {% static 'shop/images/hero-hush-desktop-2560.avif' %} 2560w"
+                    sizes="100vw">
+            <source media="(min-width: 768px)"
+                    type="image/webp"
+                    srcset="{% static 'shop/images/hero-hush-desktop-1600.webp' %} 1600w,
+                            {% static 'shop/images/hero-hush-desktop-2560.webp' %} 2560w"
+                    sizes="100vw">
+            <source media="(min-width: 768px)"
+                    srcset="{% static 'shop/images/hero-hush-desktop-1920.jpg' %}">
+            <source type="image/avif"
+                    srcset="{% static 'shop/images/hero-hush-mobile-720.avif' %} 720w,
+                            {% static 'shop/images/hero-hush-mobile-1080.avif' %} 1080w"
+                    sizes="100vw">
+            <source type="image/webp"
+                    srcset="{% static 'shop/images/hero-hush-mobile-720.webp' %} 720w,
+                            {% static 'shop/images/hero-hush-mobile-1080.webp' %} 1080w"
+                    sizes="100vw">
+            <img src="{% static 'shop/images/hero-hush-mobile-1080.jpg' %}"
+                 alt="Bronze sculpture of a fragmented face with a finger raised to its lips"
+                 width="1080"
+                 height="1920"
+                 fetchpriority="high"
+                 class="absolute inset-0 -z-10 size-full object-cover object-top md:object-right">
+        </picture>
+        <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/35 to-transparent to-60% md:block"></div>
+        <div class="w-full px-6 pb-12 md:px-12 md:pb-0 lg:px-20">
+            <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
+                <p class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-foreground/70">Bronze sculpture</p>
+                <h1 class="mt-4 font-display text-6xl leading-none md:text-7xl lg:text-8xl">Say less.</h1>
+                <p class="mt-4 text-base text-inverse-foreground/80 md:text-lg">Bronze sculpture that speaks for the room.</p>
+                <a href="#"
+                   class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">Explore the collection</a>
+            </div>
+        </div>
+    </section>
+    <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
+        <div class="flex items-end justify-between gap-6">
+            <div>
+                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Collections</p>
+                <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Shop by theme</h2>
+            </div>
+            <a href="#"
+               class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
+        </div>
+        <div class="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-3 md:gap-x-8 md:gap-y-14">
+            {% include "shop/partials/theme_card.html" with slug="bronze" title="Bronze Sculpture" text="Animals, dancers, mythology" alt="Bronze statuette of a huntress with bow and quiver" %}
+            {% include "shop/partials/theme_card.html" with slug="garden" title="Garden & Fountains" text="Fountains, benches, urns" alt="Bronze garden fountain with three standing figures" %}
+            {% include "shop/partials/theme_card.html" with slug="glass" title="Glass" text="Murano-style figures and vases" alt="Colourful art glass owl figurine" %}
+            {% include "shop/partials/theme_card.html" with slug="curiosities" title="Curiosities" text="Nautical brass, blades, tin models" alt="Copper and brass diving helmet" %}
+            {% include "shop/partials/theme_card.html" with slug="pop" title="Pop & Colour" text="Bulldogs, masks, steampunk" alt="Gold bulldog figurine wearing black sunglasses and a tie" %}
+            {% include "shop/partials/theme_card.html" with slug="lighting" title="Lighting & Decor" text="Tiffany lamps, mirrors, lanterns" alt="Stained glass table lamp with a floral shade" %}
+        </div>
+    </section>
+    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
+        <div class="border-t pt-16 md:pt-24">
+            <div class="flex items-end justify-between gap-6">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Selected</p>
+                    <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Selected pieces</h2>
+                </div>
+                <a href="#"
+                   class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
+            </div>
+            <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:gap-y-14 md:overflow-visible md:px-0">
+                {% for product in selected_products %}
+                    <div class="w-[62%] shrink-0 snap-start md:w-auto">{% include "shop/partials/product_card.html" %}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
+        <div class="border-t pt-16 md:pt-24">
+            <div>
+                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Rooms</p>
+                <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Shop by place</h2>
+            </div>
+            <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 md:mt-14 lg:grid-cols-4">
+                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
+                    {% include "shop/partials/place_card.html" with slug="garden" title="Garden & Terrace" text="Fountains, benches, large bronzes" alt="Bronze heron fountain beside a pond on a stone terrace" %}
+                </div>
+                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
+                    {% include "shop/partials/place_card.html" with slug="living-room" title="Living Room" text="For shelves, mantels and sideboards" alt="Bronze art deco horse on an oak sideboard" %}
+                </div>
+                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
+                    {% include "shop/partials/place_card.html" with slug="study" title="Study & Desk" text="Instruments, bookends, small bronzes" alt="Brass telescope on a tripod beside a writing desk" %}
+                </div>
+                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
+                    {% include "shop/partials/place_card.html" with slug="hallway" title="Hallway & Entrance" text="Mirrors, columns, statement pieces" alt="Bronze stag on a console table under a round mirror" %}
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="grid bg-inverse text-inverse-foreground md:grid-cols-2">
+        <div class="relative aspect-[4/3] md:aspect-auto md:min-h-[32rem]">
+            <picture>
+                <source type="image/avif"
+                        srcset="{% static 'shop/images/feature/chosen-800.avif' %} 800w,
+                                {% static 'shop/images/feature/chosen-1400.avif' %} 1400w"
+                        sizes="(min-width: 768px) 50vw,
+                               100vw">
+                <source type="image/webp"
+                        srcset="{% static 'shop/images/feature/chosen-800.webp' %} 800w,
+                                {% static 'shop/images/feature/chosen-1400.webp' %} 1400w"
+                        sizes="(min-width: 768px) 50vw,
+                               100vw">
+                <img src="{% static 'shop/images/feature/chosen-1000.jpg' %}"
+                     alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf"
+                     width="1000"
+                     height="750"
+                     loading="lazy"
+                     class="absolute inset-0 size-full object-cover">
+            </picture>
+        </div>
+        <div class="flex items-center px-6 py-16 md:px-12 md:py-24 lg:px-20">
+            <div class="max-w-md">
+                <p class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-foreground/70">About sculpturesly</p>
+                <h2 class="mt-4 font-display text-4xl leading-none md:text-5xl lg:text-6xl">Chosen, not just listed.</h2>
+                <p class="mt-6 text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
+                    We keep one rule: a piece goes on the site only if we would give it room at home. Bronze, glass, brass, and the occasional bulldog in sunglasses.
+                </p>
+                <a href="#"
+                   class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">Our story</a>
+            </div>
+        </div>
+    </section>
+    <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
+        <ul class="grid grid-cols-2 gap-x-6 gap-y-10 border-y py-12 md:py-14 lg:grid-cols-4">
+            <li>
+                {% icon 'truck' class="size-6 text-accent" %}
+                <h3 class="mt-4 font-display text-xl leading-tight">Insured delivery</h3>
+                <p class="mt-1 text-sm text-muted-foreground">Tracked shipping across the EU.</p>
+            </li>
+            <li>
+                {% icon 'return' class="size-6 text-accent" %}
+                <h3 class="mt-4 font-display text-xl leading-tight">Easy returns</h3>
+                <p class="mt-1 text-sm text-muted-foreground">Within 14 days of delivery.</p>
+            </li>
+            <li>
+                {% icon 'lock' class="size-6 text-accent" %}
+                <h3 class="mt-4 font-display text-xl leading-tight">Secure payment</h3>
+                <p class="mt-1 text-sm text-muted-foreground">Cards handled by Stripe.</p>
+            </li>
+            <li>
+                {% icon 'receipt' class="size-6 text-accent" %}
+                <h3 class="mt-4 font-display text-xl leading-tight">VAT included</h3>
+                <p class="mt-1 text-sm text-muted-foreground">Every price includes VAT.</p>
+            </li>
+        </ul>
+    </section>
 {% endblock %}

@@ -1,7 +1,5 @@
 {% extends "shop/base.html" %}
-
 {% block title %}{{ category.name }}{% endblock %}
-
 {% block content %}
     <section class="mx-auto max-w-5xl px-6 py-12">
         <div class="flex items-end justify-between gap-4">
@@ -14,16 +12,18 @@
                   hx-push-url="true">
                 <label class="text-sm text-muted-foreground">
                     Sort by
-                    <select name="sort" class="ml-2 rounded-md border bg-card px-2 py-1 text-foreground">
+                    <select name="sort"
+                            class="ml-2 rounded-md border bg-card px-2 py-1 text-foreground">
                         <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest</option>
                         <option value="price" {% if sort == "price" %}selected{% endif %}>Price, low to high</option>
                         <option value="-price" {% if sort == "-price" %}selected{% endif %}>Price, high to low</option>
                     </select>
                 </label>
-                <noscript><button class="btn btn-outline">Apply</button></noscript>
+                <noscript>
+                    <button class="btn btn-outline">Apply</button>
+                </noscript>
             </form>
         </div>
-
         {% if children %}
             <ul class="mt-6 flex flex-wrap gap-2">
                 {% for child in children %}
@@ -33,7 +33,6 @@
                 {% endfor %}
             </ul>
         {% endif %}
-
         {% partialdef grid inline %}
             <div id="product-grid" class="mt-8">
                 <div class="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
@@ -43,7 +42,6 @@
                         <p class="col-span-full text-muted-foreground">No products in this category yet.</p>
                     {% endfor %}
                 </div>
-
                 {% if page.has_other_pages %}
                     <nav class="mt-10 flex items-center justify-between"
                          aria-label="Pagination"

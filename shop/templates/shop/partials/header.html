@@ -1,16 +1,17 @@
 {% load icons %}
-<header class="w-full p-4 border-b">
-    <div class="flex items-center justify-between">
-        <div class="flex items-center justify-start gap-4">
-            {% icon 'menu' class="w-6 h-6" %}
-            {% icon 'search' class="w-6 h-6" %}
+<header class="w-full {% if overlay %}absolute inset-x-0 top-0 z-10 bg-linear-to-b from-black/30 to-transparent text-inverse-foreground{% else %}border-b bg-background{% endif %}">
+    <div class="grid h-16 grid-cols-[1fr_auto_1fr] items-center px-6 md:h-20 md:px-12 lg:px-20">
+        <div class="flex items-center justify-start gap-5">
+            {% icon 'menu' class="size-[1.375rem]" %}
+            {% icon 'search' class="size-[1.375rem]" %}
         </div>
-        <a href="{% url 'shop:home' %}">sculpturesly</a>
-        <div class="flex items-center justify-end gap-4">
-            {% icon 'user' class="w-6 h-6" %}
+        <a href="{% url 'shop:home' %}"
+           class="font-display text-2xl leading-none tracking-wide md:text-3xl">sculpturesly</a>
+        <div class="flex items-center justify-end gap-5">
+            {% icon 'user' class="size-[1.375rem]" %}
             <div class="relative">
-                <span class="absolute -top-1.5 -right-1.5 rounded-full bg-red-600 text-xs px-1">1</span>
-                {% icon 'cart' class="w-6 h-6" %}
+                <span class="absolute -top-1.5 -right-2 flex size-4 items-center justify-center rounded-full text-[0.625rem] font-medium leading-none {% if overlay %}bg-inverse-foreground text-foreground{% else %}bg-accent text-accent-foreground{% endif %}">1</span>
+                {% icon 'cart' class="size-[1.375rem]" %}
             </div>
         </div>
     </div>

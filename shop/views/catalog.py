@@ -12,11 +12,33 @@ SORTS = {
     "price": ["min_price", "pk"],
     "-price": ["-min_price", "-pk"],
 }
+SELECTED_SKUS = [
+    "YY-1",
+    "MG-75",
+    "TA-132",
+    "TBD-52",
+    "TBE-52",
+    "GV-87",
+    "IM-10",
+    "HL-228",
+]
 
 
 def home(request: HttpRequest) -> HttpResponse:
-    """Render the storefront home page."""
-    return render(request, "shop/pages/home.html")
+    """Render the storefront home page with its hand-picked products."""
+    positions = {
+        product_id: SELECTED_SKUS.index(sku)
+        for sku, product_id in ProductVariant.objects.filter(
+            sku__in=SELECTED_SKUS
+        ).values_list("sku", "product_id")
+    }
+    products = (
+        Product.objects.filter(pk__in=positions)
+        .annotate(min_price=Min("variants__price"))
+        .prefetch_related("images")
+    )
+    selected = sorted(products, key=lambda product: positions[product.pk])
+    return render(request, "shop/pages/home.html", {"selected_products": selected})
 
 
 def category(request: HttpRequest, slug: str) -> HttpResponse:
