@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "discounts",
     "mailer",
     "shop",
+    "checkout",
 ]
 
 MIDDLEWARE = [

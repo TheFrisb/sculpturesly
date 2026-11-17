@@ -1,3 +1,4 @@
+import "./checkout-mock.js";
 import "./cart-mock.js";
 import "./category-mock.js";
 

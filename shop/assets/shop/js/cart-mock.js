@@ -75,15 +75,27 @@ if (cart) {
     cart.querySelector("[data-cart-count]").textContent = count
       ? `(${count})`
       : "";
-    document.querySelectorAll("[data-cart-open]").forEach((button) => {
-      const badge = button.querySelector("[data-cart-badge]");
+    document.querySelectorAll("[data-cart-badge]").forEach((badge) => {
       badge.textContent = count;
       badge.hidden = count === 0;
-      button.setAttribute(
-        "aria-label",
-        `Cart, ${count} ${count === 1 ? "item" : "items"}`,
-      );
+      badge
+        .closest("[data-cart-open]")
+        .setAttribute(
+          "aria-label",
+          `Cart, ${count} ${count === 1 ? "item" : "items"}`,
+        );
     });
+    document.dispatchEvent(
+      new CustomEvent("cart:change", {
+        detail: {
+          count,
+          subtotal,
+          quantities: Object.fromEntries(
+            active.map((line) => [line.dataset.cartLine, quantityOf(line)]),
+          ),
+        },
+      }),
+    );
     save();
   };
 

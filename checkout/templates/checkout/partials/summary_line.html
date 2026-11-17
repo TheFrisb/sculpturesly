@@ -1,0 +1,21 @@
+{% load static %}
+<li data-summary-line="{{ key }}"
+    data-price="{{ price }}"
+    class="flex items-center gap-4 py-4">
+    <div class="relative w-14 shrink-0">
+        <div class="aspect-[4/5] overflow-hidden bg-muted">
+            <img src="{% static image %}"
+                 alt=""
+                 width="600"
+                 height="800"
+                 class="size-full object-cover">
+        </div>
+        <span data-line-quantity
+              class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-[0.625rem] font-medium tabular-nums text-primary-foreground"></span>
+    </div>
+    <div class="min-w-0 flex-1">
+        <p class="font-display text-lg leading-snug">{{ title }}</p>
+        <p class="text-xs text-muted-foreground">{{ detail }}</p>
+    </div>
+    <p data-line-total class="shrink-0 text-sm tabular-nums"></p>
+</li>

@@ -51,7 +51,7 @@
                 <p data-cart-subtotal class="text-xl tabular-nums"></p>
             </div>
             <p class="mt-1 text-xs text-muted-foreground">VAT included. Delivery calculated at checkout.</p>
-            <a href="#"
+            <a href="{% url 'checkout:checkout-mock' %}"
                class="btn btn-primary mt-5 w-full px-7 py-4 text-xs uppercase tracking-[0.2em]">Checkout</a>
             <p class="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 {% icon 'lock' class="size-3.5" %}

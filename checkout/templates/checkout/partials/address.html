@@ -1,0 +1,7 @@
+<div class="grid grid-cols-2 gap-x-4 gap-y-6">
+    {% include "checkout/partials/field.html" with name=section|add:"_first_name" label="First name" autocomplete=section|add:" given-name" missing="Enter your first name" %}
+    {% include "checkout/partials/field.html" with name=section|add:"_last_name" label="Last name" autocomplete=section|add:" family-name" missing="Enter your last name" %}
+    {% include "checkout/partials/field.html" with class="col-span-2" name=section|add:"_address" label="Street and house number" autocomplete=section|add:" address-line1" missing="Enter your street and house number" %}
+    {% include "checkout/partials/field.html" with name=section|add:"_postcode" label="Postcode" autocomplete=section|add:" postal-code" missing="Enter your postcode" %}
+    {% include "checkout/partials/field.html" with name=section|add:"_city" label="City" autocomplete=section|add:" address-level2" missing="Enter your city" %}
+</div>
