@@ -1,3 +1,15 @@
 htmx.onLoad((root) => {
-  root.querySelectorAll("[data-autofocus]").forEach((element) => element.focus());
+  root
+    .querySelectorAll("[data-autofocus]")
+    .forEach((element) => element.focus());
 });
+
+const header = document.querySelector("[data-header]");
+
+if (header) {
+  const update = () =>
+    header.toggleAttribute("data-scrolled", window.scrollY > 8);
+
+  update();
+  window.addEventListener("scroll", update, { passive: true });
+}

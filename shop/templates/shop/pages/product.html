@@ -1,0 +1,360 @@
+{% extends "shop/base.html" %}
+{% load icons static %}
+{% block title %}Diana the Huntress · sculpturesly{% endblock %}
+{% block content %}
+    <section class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
+        <nav aria-label="Breadcrumb" class="text-xs text-muted-foreground">
+            <ol class="flex flex-wrap items-center gap-2">
+                <li>
+                    <a href="{% url 'shop:home' %}"
+                       class="underline-offset-4 transition-colors hover:text-accent hover:underline">Home</a>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li>
+                    <a href="#"
+                       class="underline-offset-4 transition-colors hover:text-accent hover:underline">Bronze sculpture</a>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li aria-current="page" class="text-foreground">Diana the Huntress</li>
+            </ol>
+        </nav>
+        <div class="mt-6 grid gap-10 md:mt-8 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-12 lg:gap-20">
+            <div class="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0">
+                {% include "shop/partials/gallery_image.html" with slug="front" eager=True alt="Bronze statuette of Diana the Huntress, seen from the front" %}
+                {% include "shop/partials/gallery_image.html" with slug="face" alt="Detail of the face, hair and quiver of arrows" %}
+                {% include "shop/partials/gallery_image.html" with slug="drapery" alt="Detail of the tunic drapery and the hand holding the bow" %}
+                {% include "shop/partials/gallery_image.html" with slug="base" alt="Detail of the hand holding a game bird beside the tree stump and base" %}
+                {% include "shop/partials/gallery_image.html" with slug="room" wide=True alt="The statuette on an oak console table in a hallway" %}
+            </div>
+            <div class="md:sticky md:top-20 md:self-start md:py-4">
+                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Bronze sculpture</p>
+                <h1 class="mt-3 font-display text-5xl leading-none lg:text-6xl">Diana the Huntress</h1>
+                <p class="mt-4 max-w-sm leading-relaxed text-muted-foreground">
+                    The goddess at rest after the hunt, bow in hand, cast in solid bronze.
+                </p>
+                <div class="mt-8 flex items-baseline gap-3">
+                    <p class="text-2xl">489.00 EUR</p>
+                    <p class="text-xs text-muted-foreground">VAT included</p>
+                </div>
+                <dl class="mt-8 grid grid-cols-3 divide-x border-y py-5">
+                    <div class="pr-4">
+                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Height</dt>
+                        <dd class="mt-1.5 font-display text-2xl leading-none">
+                            62 cm
+                        </dd>
+                    </div>
+                    <div class="px-4">
+                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Weight</dt>
+                        <dd class="mt-1.5 font-display text-2xl leading-none">
+                            9.4 kg
+                        </dd>
+                    </div>
+                    <div class="pl-4">
+                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Material</dt>
+                        <dd class="mt-1.5 font-display text-2xl leading-none">
+                            Bronze
+                        </dd>
+                    </div>
+                </dl>
+                <button type="button"
+                        class="btn btn-primary mt-8 w-full px-7 py-4 text-xs uppercase tracking-[0.2em]">
+                    Add to cart
+                </button>
+                <p class="mt-4 flex items-center gap-2.5 text-sm">
+                    <span class="size-2 rounded-full bg-success"></span>
+                    In stock, dispatched within 3 to 5 working days
+                </p>
+                <ul class="mt-8 space-y-3 border-t pt-6 text-sm text-muted-foreground">
+                    <li class="flex items-center gap-3">
+                        {% icon 'truck' class="size-5 shrink-0 text-accent" %}
+                        Insured, tracked delivery across the EU
+                    </li>
+                    <li class="flex items-center gap-3">
+                        {% icon 'return' class="size-5 shrink-0 text-accent" %}
+                        Returns within 14 days of delivery
+                    </li>
+                </ul>
+                <p class="mt-6 text-xs text-muted-foreground">SKU YY-1</p>
+            </div>
+        </div>
+    </section>
+    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
+        <div class="border-t pt-16 md:pt-24">
+            <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">The piece</p>
+            <h2 class="mt-4 max-w-4xl font-display text-5xl leading-[0.95] md:text-7xl lg:text-8xl">
+                Here the chase is already over.
+            </h2>
+            <div class="mt-12 grid gap-14 md:mt-20 md:grid-cols-2 md:gap-12 lg:gap-20">
+                <div>
+                    <div class="max-w-md space-y-5 leading-relaxed text-muted-foreground">
+                        <p>
+                            Diana is usually shown mid-stride, bow drawn. Here she stands at ease beside a tree stump, a game bird hanging from one hand and the unstrung bow resting in the other. The quiver is still full. Her eyes are lowered, more thoughtful than triumphant.
+                        </p>
+                        <p>
+                            The short hunting tunic is gathered at the waist and falls in deep folds, which is where the patina does its best work: dark in the hollows, warm brown where the bronze has been rubbed back on the shoulders, knees and brow.
+                        </p>
+                    </div>
+                    <aside class="mt-10 max-w-md border-l-2 border-accent pl-6">
+                        <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Who is Diana?</p>
+                        <p class="mt-3 font-display text-xl leading-snug md:text-2xl">
+                            The Roman goddess of the hunt, the moon and wild places. The Greeks called her Artemis.
+                        </p>
+                        <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+                            The bow and quiver are how you recognise her. The bird is rarer: sculptors added it to show a hunt that has ended well.
+                        </p>
+                    </aside>
+                </div>
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Details</p>
+                    <div class="mt-6 grid items-center gap-8 sm:grid-cols-[9rem_minmax(0,1fr)] lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
+                        <svg viewBox="3 0 48 86"
+                             role="img"
+                             aria-label="Outline of the statuette: 62 cm high, 22 cm wide"
+                             class="mx-auto h-64 sm:h-auto sm:w-full">
+                            <image href="{% static 'shop/images/product/huntress-cutout.webp' %}"
+                                   x="26"
+                                   y="6"
+                                   width="20.1"
+                                   height="62"
+                                   class="opacity-30 grayscale" />
+                            <image href="{% static 'shop/images/product/huntress-outline.webp' %}"
+                                   x="25.3"
+                                   y="5.3"
+                                   width="21.5"
+                                   height="63.4" />
+                            <g class="stroke-accent" stroke-width="0.35" fill="none">
+                            <path d="M14 6 V68 M11.5 6 H16.5 M11.5 68 H16.5" />
+                            <path d="M26 76 H46 M26 73.5 V78.5 M46 73.5 V78.5" />
+                            </g>
+                            <text x="10" y="37" transform="rotate(-90 10 37)" text-anchor="middle" class="fill-accent font-body" font-size="4">62 cm</text>
+                            <text x="36" y="84" text-anchor="middle" class="fill-accent font-body" font-size="4">22 cm</text>
+                        </svg>
+                        <dl class="divide-y border-y text-sm">
+                            <div class="flex justify-between gap-6 py-4">
+                                <dt class="text-muted-foreground">Dimensions</dt>
+                                <dd class="text-right">
+                                    62 × 22 × 20 cm (H × W × D)
+                                </dd>
+                            </div>
+                            <div class="flex justify-between gap-6 py-4">
+                                <dt class="text-muted-foreground">Weight</dt>
+                                <dd class="text-right">
+                                    9.4 kg
+                                </dd>
+                            </div>
+                            <div class="flex justify-between gap-6 py-4">
+                                <dt class="text-muted-foreground">Material</dt>
+                                <dd class="text-right">
+                                    Solid cast bronze
+                                </dd>
+                            </div>
+                            <div class="flex justify-between gap-6 py-4">
+                                <dt class="text-muted-foreground">Finish</dt>
+                                <dd class="text-right">
+                                    Brown patina, hand-rubbed highlights
+                                </dd>
+                            </div>
+                            <div class="flex justify-between gap-6 py-4">
+                                <dt class="text-muted-foreground">Placement</dt>
+                                <dd class="text-right">
+                                    Indoors, or a sheltered terrace
+                                </dd>
+                            </div>
+                            <div class="flex justify-between gap-6 py-4">
+                                <dt class="text-muted-foreground">SKU</dt>
+                                <dd class="text-right">
+                                    YY-1
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
+        <div class="grid items-center gap-10 bg-muted px-6 py-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-12 md:px-12 md:py-16 lg:px-20">
+            <div>
+                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Scale</p>
+                <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">How big is it?</h2>
+                <p class="mt-6 max-w-sm leading-relaxed text-muted-foreground">
+                    At 62 cm she reaches about two thirds of the way up a dining chair. On a console or sideboard her head sits at roughly 140 cm, just below eye level.
+                </p>
+                <p class="mt-4 max-w-sm leading-relaxed text-muted-foreground">
+                    At 9.4 kg she is heavier than she looks. Lift from the base, not the bow.
+                </p>
+            </div>
+            <svg viewBox="0 0 232 186"
+                 role="img"
+                 aria-label="The statuette, 62 cm tall, drawn next to a 90 cm dining chair and standing on an 80 cm console table, where it reaches 142 cm"
+                 class="-mx-4 w-[calc(100%+2rem)] max-w-none md:mx-0 md:w-full">
+                <g class="stroke-foreground/15" stroke-width="0.4">
+                <line x1="24" y1="150" x2="228" y2="150" />
+                <line x1="24" y1="130" x2="228" y2="130" />
+                <line x1="24" y1="110" x2="228" y2="110" />
+                <line x1="24" y1="90" x2="228" y2="90" />
+                <line x1="24" y1="70" x2="228" y2="70" />
+                <line x1="24" y1="50" x2="228" y2="50" />
+                <line x1="24" y1="30" x2="228" y2="30" />
+                <line x1="24" y1="10" x2="228" y2="10" />
+                </g>
+                <line x1="24" y1="170" x2="228" y2="170" class="stroke-foreground/60" stroke-width="0.5" />
+                <g class="fill-muted-foreground font-body" font-size="6" text-anchor="end">
+                <text x="20" y="171.8">0</text>
+                <text x="20" y="151.8">20</text>
+                <text x="20" y="131.8">40</text>
+                <text x="20" y="111.80000000000001">60</text>
+                <text x="20" y="91.80000000000001">80</text>
+                <text x="20" y="71.80000000000001">100</text>
+                <text x="20" y="51.80000000000001">120</text>
+                <text x="20" y="31.80000000000001">140</text>
+                <text x="20" y="11.800000000000011">160 cm</text>
+                </g>
+                <g class="stroke-foreground/50" stroke-width="0.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M44 170 L45.5 124 L43 80 H46.5 L48.5 122" />
+                <path d="M45.5 122 H86 V125.5 H45.5" />
+                <path d="M48.5 125.5 L47 170" />
+                <path d="M83 125.5 L84 170 M80.5 125.5 L81.5 170" />
+                <path d="M47.5 152 H81" />
+                <path d="M140 90 H216 V93.5 H140 Z" />
+                <path d="M143 93.5 V170 M146.5 93.5 V170 M209.5 93.5 V170 M213 93.5 V170" />
+                <path d="M146.5 152 H209.5" />
+                </g>
+                <image href="{% static 'shop/images/product/huntress-cutout.webp' %}"
+                       x="92"
+                       y="108"
+                       width="40"
+                       height="62"
+                       preserveAspectRatio="xMidYMax meet" />
+                <image href="{% static 'shop/images/product/huntress-cutout.webp' %}"
+                       x="158"
+                       y="28"
+                       width="40"
+                       height="62"
+                       preserveAspectRatio="xMidYMax meet" />
+                <g class="stroke-accent" stroke-width="0.5" stroke-dasharray="2 2">
+                <line x1="96" y1="108" x2="128" y2="108" />
+                <line x1="162" y1="28" x2="194" y2="28" />
+                </g>
+                <g class="fill-accent font-body" font-size="6" text-anchor="middle">
+                <text x="112" y="104">62 cm</text>
+                <text x="178" y="24">142 cm</text>
+                </g>
+                <g class="fill-muted-foreground font-body" font-size="6" text-anchor="middle">
+                <text x="65" y="181">Chair, 90 cm</text>
+                <text x="112" y="181">Diana</text>
+                <text x="178" y="181">On an 80 cm console</text>
+                </g>
+            </svg>
+        </div>
+    </section>
+    <section class="bg-inverse px-6 py-16 text-inverse-foreground md:px-12 md:py-24 lg:px-20">
+        <div class="max-w-2xl">
+            <p class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-foreground/70">Material and making</p>
+            <h2 class="mt-4 font-display text-4xl leading-none md:text-5xl lg:text-6xl">Cast the old way.</h2>
+            <p class="mt-6 text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
+                Lost-wax casting has barely changed in five thousand years. It is slow, and it leaves small differences from one cast to the next, which is the point.
+            </p>
+        </div>
+        <ol class="mt-12 grid gap-10 border-t border-inverse-foreground/20 pt-10 md:mt-16 md:grid-cols-3 md:gap-12 md:pt-12">
+            <li>
+                <p class="font-display text-5xl leading-none text-inverse-foreground/40">1</p>
+                <h3 class="mt-5 font-display text-2xl leading-tight">Wax</h3>
+                <p class="mt-2 text-sm leading-relaxed text-inverse-foreground/70">
+                    A wax copy of the figure is coated in a ceramic shell, then fired until the wax runs out and leaves a hollow mould.
+                </p>
+            </li>
+            <li>
+                <p class="font-display text-5xl leading-none text-inverse-foreground/40">2</p>
+                <h3 class="mt-5 font-display text-2xl leading-tight">Bronze</h3>
+                <p class="mt-2 text-sm leading-relaxed text-inverse-foreground/70">
+                    Molten bronze is poured into the shell. Once it cools the shell is broken away and the seams are chased by hand.
+                </p>
+            </li>
+            <li>
+                <p class="font-display text-5xl leading-none text-inverse-foreground/40">3</p>
+                <h3 class="mt-5 font-display text-2xl leading-tight">Patina</h3>
+                <p class="mt-2 text-sm leading-relaxed text-inverse-foreground/70">
+                    The surface is coloured with heat and chemicals, then rubbed back on the high points and sealed with wax.
+                </p>
+            </li>
+        </ol>
+    </section>
+    <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
+        <div class="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:gap-20">
+            <div>
+                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Good to know</p>
+                <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Delivery, returns and care</h2>
+            </div>
+            <div class="divide-y border-y">
+                <details class="group" open>
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                        Delivery
+                        <span aria-hidden="true"
+                              class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
+                    </summary>
+                    <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
+                        <p>
+                            Dispatched within 3 to 5 working days, insured and tracked, to anywhere in the EU. Delivery is free on this piece.
+                        </p>
+                        <p>
+                            She travels double-boxed in moulded foam. The parcel weighs about 12 kg, so someone should be home to take it in.
+                        </p>
+                    </div>
+                </details>
+                <details class="group">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                        Returns
+                        <span aria-hidden="true"
+                              class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
+                    </summary>
+                    <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
+                        <p>
+                            You have 14 days from delivery to change your mind. Send the piece back in its original packaging and we refund the full price.
+                        </p>
+                        <p>If it arrives damaged, send us a photo and we replace or refund it, your choice.</p>
+                    </div>
+                </details>
+                <details class="group">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                        Care
+                        <span aria-hidden="true"
+                              class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
+                    </summary>
+                    <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
+                        <p>Dust with a soft dry cloth. Once or twice a year, a thin coat of clear wax polish keeps the patina deep.</p>
+                        <p>
+                            No metal polish and no abrasives: they strip the colour. Outdoors the bronze will slowly turn green, which some people prefer.
+                        </p>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </section>
+    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
+        <div>
+            <div class="flex items-end justify-between gap-6">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Bronze sculpture</p>
+                    <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">From the same theme</h2>
+                </div>
+                <a href="#"
+                   class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
+            </div>
+            <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
+                <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                    {% include "shop/partials/related_card.html" with slug="stag" title="Stag on a Rock" price="329.00 EUR" alt="Bronze stag standing on a rocky outcrop" %}
+                </div>
+                <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                    {% include "shop/partials/related_card.html" with slug="horse" title="Art Deco Horse" price="279.00 EUR" alt="Stylised bronze horse rearing on a slim base" %}
+                </div>
+                <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                    {% include "shop/partials/related_card.html" with slug="heron" title="Standing Heron" price="415.00 EUR" alt="Slender bronze heron standing among reeds" %}
+                </div>
+                <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                    {% include "shop/partials/related_card.html" with slug="greyhound" title="Seated Greyhound" price="365.00 EUR" alt="Bronze greyhound sitting upright on an oval base" %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

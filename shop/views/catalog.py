@@ -62,6 +62,11 @@ def category(request: HttpRequest, slug: str) -> HttpResponse:
     return render_page(request, "shop/pages/category.html", context, partial="grid")
 
 
+def product_mock(request: HttpRequest) -> HttpResponse:
+    """Render the static product page used while its design is worked out."""
+    return render(request, "shop/pages/product.html")
+
+
 def product(request: HttpRequest, slug: str) -> HttpResponse:
     """Render a published product with its variants and images."""
     product = get_object_or_404(
