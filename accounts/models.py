@@ -49,3 +49,17 @@ class Address(TimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.first_name} {self.last_name}, {self.city} {self.country}"
+
+
+class EmailConfirmation(TimestampedModel):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_confirmation",
+    )
+    email = models.EmailField()
+    token = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"{self.email} for user {self.user_id}"

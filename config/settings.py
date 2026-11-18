@@ -82,6 +82,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "shop.context_processors.categories",
+                "shop.context_processors.cart_summary",
             ],
         },
     },
@@ -137,6 +138,12 @@ AUTH_PASSWORD_VALIDATORS = [
 
 AUTH_USER_MODEL = "accounts.User"
 
+AUTHENTICATION_BACKENDS = ["accounts.backends.EmailOrUsernameBackend"]
+
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
+EMAIL_CONFIRMATION_TTL_HOURS = 48
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
@@ -169,6 +176,14 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 STORE_CURRENCY = config("STORE_CURRENCY", default="EUR")
+
+SITE_URL = config("SITE_URL", default="http://localhost:8000").rstrip("/")
+
+EMAIL_PROVIDER = "mailer.providers.django_mail.DjangoMailProvider"
+EMAIL_BACKEND = config(
+    "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
 
 TASKS = {
     "default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"},

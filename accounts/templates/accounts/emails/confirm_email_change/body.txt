@@ -1,0 +1,7 @@
+Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
+
+Open this link to confirm {{ email }} as the new email address of your account:
+
+{{ url }}
+
+The link works until {{ expires_at|date:"j F Y, H:i" }} UTC. Until you open it, your account keeps its current address. If you did not ask for this change, you can ignore this email.

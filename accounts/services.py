@@ -1,0 +1,371 @@
+import secrets
+import uuid
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.db import transaction
+from django.forms.models import model_to_dict
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+
+from accounts.exceptions import (
+    EmailConfirmationExpiredError,
+    EmailConfirmationInvalidError,
+    EmailNotVerifiedError,
+    EmailTakenError,
+    InvalidCredentialsError,
+    PasswordResetLinkInvalidError,
+    WrongPasswordError,
+)
+from accounts.models import Address, EmailConfirmation, User
+from mailer.services import send_email
+
+DEFAULT_FLAGS = ("is_default_shipping", "is_default_billing")
+
+
+def register_user(
+    *,
+    email: str,
+    password: str,
+    first_name: str = "",
+    last_name: str = "",
+    username: str | None = None,
+) -> User:
+    """Create an unconfirmed account and email its confirmation link.
+
+    Args:
+        email: Address to sign in with; stored lowercased.
+        password: Raw password, checked against AUTH_PASSWORD_VALIDATORS.
+        first_name: Given name.
+        last_name: Family name.
+        username: Sign-in name; a random one is generated when omitted.
+
+    Returns:
+        The saved user, with email_verified_at still empty.
+
+    Raises:
+        EmailTakenError: when another account uses the email.
+        ValidationError: when the password fails a validator.
+    """
+    user = User(
+        username=username or uuid.uuid4().hex,
+        email=_normalize_email(email=email),
+        first_name=first_name,
+        last_name=last_name,
+    )
+    validate_password(password, user)
+    user.set_password(password)
+    _check_email_free(email=user.email)
+    with transaction.atomic():
+        user.save()
+        _issue_email_confirmation(user=user, email=user.email)
+    return user
+
+
+def authenticate_user(*, identifier: str, password: str) -> User:
+    """Return the confirmed, active user matching a sign-in name and password.
+
+    Args:
+        identifier: The account's email or username.
+        password: Raw password.
+
+    Raises:
+        InvalidCredentialsError: when nothing matches or the account is inactive.
+        EmailNotVerifiedError: when the password is right but the email is not
+            confirmed yet; params carry email.
+    """
+    user = authenticate(username=identifier, password=password)
+    if not isinstance(user, User):
+        raise InvalidCredentialsError()
+    if user.email_verified_at is None:
+        raise EmailNotVerifiedError(email=user.email)
+    return user
+
+
+def resend_email_confirmation(*, email: str) -> None:
+    """Email a fresh confirmation link for an address that awaits confirmation.
+
+    Args:
+        email: Address the link was, or should have been, sent to.
+    """
+    email = _normalize_email(email=email)
+    pending = (
+        EmailConfirmation.objects.filter(email=email).select_related("user").first()
+    )
+    user = (
+        pending.user
+        if pending is not None
+        else User.objects.filter(
+            email=email, email_verified_at=None, is_active=True
+        ).first()
+    )
+    if user is not None:
+        _issue_email_confirmation(user=user, email=email)
+
+
+def confirm_email(*, token: str) -> User:
+    """Confirm the address a confirmation link was sent to and make it the email.
+
+    Args:
+        token: Token from the link.
+
+    Returns:
+        The user, with the confirmed email and email_verified_at set.
+
+    Raises:
+        EmailConfirmationInvalidError: when no pending confirmation has the token.
+        EmailConfirmationExpiredError: when the link is too old; params carry email.
+        EmailTakenError: when another account took the address in the meantime.
+    """
+    now = timezone.now()
+    with transaction.atomic():
+        confirmation = (
+            EmailConfirmation.objects.select_for_update(of=("self",))
+            .select_related("user")
+            .filter(token=token)
+            .first()
+        )
+        if confirmation is None:
+            raise EmailConfirmationInvalidError()
+        if confirmation.expires_at <= now:
+            raise EmailConfirmationExpiredError(email=confirmation.email)
+        user = confirmation.user
+        previous_email = user.email
+        _check_email_free(email=confirmation.email, user=user)
+        user.email = confirmation.email
+        user.email_verified_at = now
+        user.save(update_fields=["email", "email_verified_at", "last_updated_at"])
+        confirmation.delete()
+        if previous_email != user.email:
+            send_email(
+                to=previous_email,
+                template="accounts/emails/email_changed",
+                context={"user": user, "email": user.email},
+            )
+    return user
+
+
+def request_email_change(
+    *, user: User, email: str, current_password: str
+) -> EmailConfirmation:
+    """Store a new email as pending and send its confirmation link to it.
+
+    Args:
+        user: Signed-in user asking for the change.
+        email: New address; stored lowercased.
+        current_password: Raw current password, proving who is asking.
+
+    Returns:
+        The pending confirmation.
+
+    Raises:
+        WrongPasswordError: when current_password is wrong.
+        EmailTakenError: when an account already uses the email.
+    """
+    _check_password(user=user, password=current_password)
+    email = _normalize_email(email=email)
+    _check_email_free(email=email)
+    with transaction.atomic():
+        return _issue_email_confirmation(user=user, email=email)
+
+
+def change_password(*, user: User, current_password: str, new_password: str) -> User:
+    """Replace the password of a signed-in user.
+
+    Args:
+         user: Signed-in user.
+         current_password: Raw current password.
+         new_password: Raw new password, checked against AUTH_PASSWORD_VALIDATORS.
+
+     Raises:
+         WrongPasswordError: when current_password is wrong.
+         ValidationError: when new_password fails a validator.
+    """
+    _check_password(user=user, password=current_password)
+    validate_password(new_password, user)
+    user.set_password(new_password)
+    user.save(update_fields=["password", "last_updated_at"])
+    return user
+
+
+def request_password_reset(*, email: str) -> None:
+    """Email a password reset link to the active account with that address.
+
+    Args:
+         email: Address the visitor entered.
+    """
+    user = User.objects.filter(
+        email=_normalize_email(email=email), is_active=True
+    ).first()
+    if user is None:
+        return
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    send_email(
+        to=user.email,
+        template="accounts/emails/password_reset",
+        context={
+            "user": user,
+            "url": _absolute_url("accounts:password-reset", uidb64, token),
+        },
+    )
+
+
+def get_password_reset_user(*, uidb64: str, token: str) -> User:
+    """Return the user a password reset link belongs to.
+
+    Args:
+         uidb64: Encoded user id from the link.
+         token: Token from the link.
+
+     Raises:
+         PasswordResetLinkInvalidError: when the link is malformed, expired or used.
+    """
+    try:
+        user_id = int(urlsafe_base64_decode(uidb64))
+    except (ValueError, OverflowError):
+        raise PasswordResetLinkInvalidError() from None
+    user = User.objects.filter(pk=user_id, is_active=True).first()
+    if user is None or not default_token_generator.check_token(user, token):
+        raise PasswordResetLinkInvalidError()
+    return user
+
+
+def reset_password(*, uidb64: str, token: str, password: str) -> User:
+    """Set a new password through a password reset link.
+
+    Args:
+         uidb64: Encoded user id from the link.
+         token: Token from the link.
+         password: Raw new password, checked against AUTH_PASSWORD_VALIDATORS.
+
+     Raises:
+         PasswordResetLinkInvalidError: when the link is malformed, expired or used.
+         ValidationError: when the password fails a validator.
+    """
+    user = get_password_reset_user(uidb64=uidb64, token=token)
+    validate_password(password, user)
+    user.set_password(password)
+    user.email_verified_at = user.email_verified_at or timezone.now()
+    user.save(update_fields=["password", "email_verified_at", "last_updated_at"])
+    return user
+
+
+def delete_account(*, user: User) -> None:
+    """Delete the user with their saved addresses, cart and pending confirmation.
+
+    Args:
+         user: User to delete.
+
+     Raises:
+         ProtectedError: when an order points at one of the user's saved addresses
+             instead of a copy from copy_address.
+    """
+    user.delete()
+
+
+def save_address(*, address: Address) -> Address:
+    """Save a new or edited address and keep the owner's defaults consistent.
+
+    Args:
+         address: Address to save; its user decides whose defaults are touched.
+    """
+    with transaction.atomic():
+        if address.user_id is not None:
+            _lock_user(user_id=address.user_id)
+            others = Address.objects.filter(user_id=address.user_id).exclude(
+                pk=address.pk
+            )
+            if not others.exists():
+                address.is_default_shipping = address.is_default_billing = True
+            for flag in DEFAULT_FLAGS:
+                if getattr(address, flag):
+                    others.filter(**{flag: True}).update(**{flag: False})
+        address.save()
+    return address
+
+
+def set_default_address(
+    *, address: Address, shipping: bool = False, billing: bool = False
+) -> Address:
+    """Make a saved address its owner's default for delivery, billing or both.
+
+    Args:
+         address: Address to promote.
+         shipping: Make it the default delivery address.
+         billing: Make it the default billing address.
+    """
+    address.is_default_shipping = address.is_default_shipping or shipping
+    address.is_default_billing = address.is_default_billing or billing
+    return save_address(address=address)
+
+
+def copy_address(*, address: Address) -> Address:
+    """Save an ownerless copy of an address that is the default for nothing.
+
+    Args:
+         address: Address to copy; left untouched.
+    """
+    return Address.objects.create(
+        **model_to_dict(address, exclude=["id", "user", *DEFAULT_FLAGS])
+    )
+
+
+def _issue_email_confirmation(*, user: User, email: str) -> EmailConfirmation:
+    """Replace the user's pending confirmation with a new token and email its link."""
+    confirmation, _ = EmailConfirmation.objects.update_or_create(
+        user=user,
+        defaults={
+            "email": email,
+            "token": secrets.token_urlsafe(32),
+            "expires_at": timezone.now()
+            + timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS),
+        },
+    )
+    template = "confirm_email" if email == user.email else "confirm_email_change"
+    send_email(
+        to=email,
+        template=f"accounts/emails/{template}",
+        context={
+            "user": user,
+            "email": email,
+            "url": _absolute_url("accounts:email-verify", confirmation.token),
+            "expires_at": confirmation.expires_at,
+        },
+    )
+    return confirmation
+
+
+def _check_email_free(*, email: str, user: User | None = None) -> None:
+    """Raise EmailTakenError when an account other than user has the email."""
+    taken = User.objects.filter(email=email)
+    if user is not None:
+        taken = taken.exclude(pk=user.pk)
+    if taken.exists():
+        raise EmailTakenError()
+
+
+def _check_password(*, user: User, password: str) -> None:
+    """Raise WrongPasswordError when password is not the user's password."""
+    if not user.check_password(password):
+        raise WrongPasswordError()
+
+
+def _lock_user(*, user_id: int) -> None:
+    """Row-lock the user until commit by bumping its last_updated_at."""
+    User.objects.filter(pk=user_id).update(last_updated_at=timezone.now())
+
+
+def _normalize_email(*, email: str) -> str:
+    """Return the email trimmed and lowercased, the form it is stored in."""
+    return email.strip().lower()
+
+
+def _absolute_url(name: str, *args: str) -> str:
+    """Return the full URL of a named route, for links that leave the site."""
+    return f"{settings.SITE_URL}{reverse(name, args=args)}"
