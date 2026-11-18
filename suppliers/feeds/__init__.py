@@ -1,9 +1,9 @@
 from functools import cache
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
 from django.utils.module_loading import import_string
 
+from suppliers.exceptions import UnknownFeedParserError
 from suppliers.feeds.base import FeedParser
 
 
@@ -15,13 +15,11 @@ def get_feed_parser(key: str) -> FeedParser:
     process and key, so parsers must be stateless.
 
     Raises:
-        ValidationError: unknown_parser when key is not configured.
+        UnknownFeedParserError: when key is not configured.
         ImportError: when the configured dotted path cannot be imported.
     """
     try:
         path = settings.SUPPLIER_FEED_PARSERS[key]
     except KeyError:
-        raise ValidationError(
-            "Unknown feed parser %(key)s.", code="unknown_parser", params={"key": key}
-        ) from None
+        raise UnknownFeedParserError(key=key) from None
     return import_string(path)()

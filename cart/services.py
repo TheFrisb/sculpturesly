@@ -1,0 +1,150 @@
+from collections import Counter
+
+from django.db import transaction
+from django.utils import timezone
+
+from cart.exceptions import (
+    InvalidQuantityError,
+    ProductUnavailableError,
+    QuantityUnavailableError,
+)
+from cart.models import Cart, CartLine
+from catalog.models import ProductVariant
+from suppliers.selectors import get_available_quantities
+
+
+def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> CartLine:
+    """Add quantity units of the variant to the cart, on top of any existing line.
+
+    Use for the add-to-cart action; concurrent adds to one cart run one at a time.
+
+    Args:
+        cart: Saved cart to add to.
+        variant: Variant to add; load product__product_type to save two queries.
+        quantity: Units to add.
+
+    Returns:
+        The created or updated line, holding the summed quantity.
+
+    Raises:
+        InvalidQuantityError: when quantity is below 1.
+        ProductUnavailableError: when the product is not published.
+        QuantityUnavailableError: when the summed quantity exceeds stock;
+            params carry available.
+    """
+    _check_quantity(quantity=quantity, minimum=1)
+    with transaction.atomic():
+        _lock_cart(cart_id=cart.pk)
+        current = (
+            CartLine.objects.filter(cart=cart, variant=variant)
+            .values_list("quantity", flat=True)
+            .first()
+        )
+        return _set_line(
+            cart_id=cart.pk, variant=variant, quantity=(current or 0) + quantity
+        )
+
+
+def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
+    """Set the line to an absolute quantity; 0 removes it.
+
+    Use for the quantity stepper and the remove button of a cart line.
+
+    Args:
+        line: Line to change.
+        quantity: New quantity.
+
+    Returns:
+        The updated line, or None when it was removed.
+
+    Raises:
+        InvalidQuantityError: when quantity is negative.
+        ProductUnavailableError: when the product is not published.
+        QuantityUnavailableError: when quantity exceeds stock; params
+            carry available.
+    """
+    _check_quantity(quantity=quantity, minimum=0)
+    with transaction.atomic():
+        _lock_cart(cart_id=line.cart_id)
+        if quantity == 0:
+            line.delete()
+            return None
+        return _set_line(cart_id=line.cart_id, variant=line.variant, quantity=quantity)
+
+
+def merge_carts(*, source: Cart, target: Cart) -> Cart:
+    """Fold the source cart's lines into the target and delete the source.
+
+    Use right after sign-in with the guest cart as source and the user's cart as
+    target; never raises on stock, so signing in cannot fail on the cart.
+
+    Args:
+        source: Cart to empty and delete.
+        target: Cart that keeps the lines; its email and discount code win when set.
+
+    Returns:
+        The target, with quantities of shared variants summed, each capped at the
+        available stock; unpublished and out-of-stock variants are dropped.
+    """
+    if source.pk == target.pk:
+        return target
+    with transaction.atomic():
+        for cart_id in sorted((source.pk, target.pk)):
+            _lock_cart(cart_id=cart_id)
+        lines = list(
+            CartLine.objects.filter(cart_id__in=(source.pk, target.pk)).select_related(
+                "variant__product__product_type"
+            )
+        )
+        variants = {line.variant_id: line.variant for line in lines}
+        quantities = Counter()
+        for line in lines:
+            quantities[line.variant_id] += line.quantity
+        available = get_available_quantities(variants=variants.values())
+        merged = []
+        for variant_id, quantity in quantities.items():
+            variant = variants[variant_id]
+            limit = available[variant_id]
+            if not variant.product.is_published:
+                continue
+            if limit is not None:
+                quantity = min(quantity, limit)
+            if quantity:
+                merged.append(CartLine(cart=target, variant=variant, quantity=quantity))
+        CartLine.objects.filter(cart=target).delete()
+        source.delete()
+        CartLine.objects.bulk_create(merged)
+        target.email = target.email or source.email
+        target.discount_code = target.discount_code or source.discount_code
+        target.save(update_fields=["email", "discount_code", "last_updated_at"])
+    return target
+
+
+def _set_line(*, cart_id: int, variant: ProductVariant, quantity: int) -> CartLine:
+    """Validate and write the variant's line; the caller holds the cart lock.
+
+    Raises:
+        ProductUnavailableError or QuantityUnavailableError.
+    """
+    if not variant.product.is_published:
+        raise ProductUnavailableError(variant=variant)
+    available = get_available_quantities(variants=[variant])[variant.pk]
+    if available is not None and quantity > available:
+        raise QuantityUnavailableError(available=available, variant=variant)
+    return CartLine.objects.bulk_create(
+        [CartLine(cart_id=cart_id, variant=variant, quantity=quantity)],
+        update_conflicts=True,
+        unique_fields=["cart", "variant"],
+        update_fields=["quantity", "last_updated_at"],
+    )[0]
+
+
+def _lock_cart(*, cart_id: int) -> None:
+    """Row-lock the cart until commit by bumping its last_updated_at."""
+    Cart.objects.filter(pk=cart_id).update(last_updated_at=timezone.now())
+
+
+def _check_quantity(*, quantity: int, minimum: int) -> None:
+    """Raise InvalidQuantityError when quantity is below minimum."""
+    if quantity < minimum:
+        raise InvalidQuantityError(minimum=minimum)

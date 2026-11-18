@@ -3,9 +3,8 @@ from decimal import Decimal, InvalidOperation
 from typing import BinaryIO
 from xml.etree import ElementTree as ET
 
-from django.core.exceptions import ValidationError
-
 from common.money import ZERO
+from suppliers.exceptions import UnknownStockStatusError
 from suppliers.feeds.base import FeedProduct
 
 STOCK_QUANTITIES = {
@@ -28,7 +27,7 @@ class BaakmanParser:
 
         Raises:
             xml.etree.ElementTree.ParseError: on malformed XML, during iteration.
-            ValidationError: unknown_stock_status for a Stock word missing from
+            UnknownStockStatusError: for a Stock word missing from
                 STOCK_QUANTITIES, during iteration.
         """
         for _, element in ET.iterparse(source, events=("end",)):
@@ -72,11 +71,7 @@ def _quantity(stock: str) -> int:
     try:
         return STOCK_QUANTITIES[stock]
     except KeyError:
-        raise ValidationError(
-            "Unknown stock status %(stock)r.",
-            code="unknown_stock_status",
-            params={"stock": stock},
-        ) from None
+        raise UnknownStockStatusError(stock=stock) from None
 
 
 def _decimal(text: str) -> Decimal | None:

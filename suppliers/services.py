@@ -16,6 +16,7 @@ from catalog.models import Product, ProductImage, ProductVariant
 from catalog.tasks import download_product_image_task
 from common.money import quantize
 from common.tasks import enqueue_on_commit
+from suppliers.exceptions import InsufficientStockError, TooManyDeactivationsError
 from suppliers.feeds import get_feed_parser
 from suppliers.feeds.base import FeedProduct
 from suppliers.models import (
@@ -65,7 +66,7 @@ def adjust_stock(
         The locked, re-fetched SupplierStock, not the passed instance.
 
     Raises:
-        ValidationError: insufficient_stock when quantity or allocated would go
+        InsufficientStockError: when quantity or allocated would go
             negative or allocated would exceed quantity.
     """
     with transaction.atomic():
@@ -73,11 +74,7 @@ def adjust_stock(
         quantity = locked.quantity + quantity_delta
         allocated = locked.quantity_allocated + allocated_delta
         if quantity < 0 or allocated < 0 or allocated > quantity:
-            raise ValidationError(
-                "Insufficient stock for %(stock)s.",
-                code="insufficient_stock",
-                params={"stock": locked},
-            )
+            raise InsufficientStockError(stock=locked)
         locked.quantity = quantity
         locked.quantity_allocated = allocated
         locked.save(update_fields=["quantity", "quantity_allocated", "last_updated_at"])
@@ -116,7 +113,7 @@ def set_stock_quantity(
         The locked, re-fetched SupplierStock, not the passed instance.
 
     Raises:
-        ValidationError: insufficient_stock when quantity is negative or below the
+        InsufficientStockError: when quantity is negative or below the
             allocated quantity.
     """
     with transaction.atomic():
@@ -146,7 +143,7 @@ def allocate_stock(
         The locked, re-fetched SupplierStock, not the passed instance.
 
     Raises:
-        ValidationError: insufficient_stock if allocated would exceed quantity.
+        InsufficientStockError: if allocated would exceed quantity.
     """
     return adjust_stock(
         stock=stock,
@@ -174,7 +171,7 @@ def deallocate_stock(
         The locked, re-fetched SupplierStock, not the passed instance.
 
     Raises:
-        ValidationError: insufficient_stock when quantity exceeds the allocated units.
+        InsufficientStockError: when quantity exceeds the allocated units.
     """
     with transaction.atomic():
         locked = SupplierStock.objects.select_for_update().get(pk=stock.pk)
@@ -212,7 +209,7 @@ def fulfill_stock(
         The locked, re-fetched SupplierStock, not the passed instance.
 
     Raises:
-        ValidationError: insufficient_stock when quantity exceeds the allocated units.
+        InsufficientStockError: when quantity exceeds the allocated units.
     """
     return adjust_stock(
         stock=stock,
@@ -250,10 +247,10 @@ def import_feed(
         longer exists in the database.
 
     Raises:
-        ValidationError: unknown_parser when feed.parser is not configured.
-        ValidationError: too_many_deactivations when force is off and the feed drops
+        UnknownFeedParserError: when feed.parser is not configured.
+        TooManyDeactivationsError: when force is off and the feed drops
             too many active stocks; stock already imported stays, nothing deactivates.
-        ValidationError: raised by the parser, e.g. unknown_stock_status.
+        BusinessError: raised by the parser, e.g. UnknownStockStatusError.
         ImportError: when the configured parser class cannot be imported.
         xml.etree.ElementTree.ParseError: on malformed XML, raised mid-import.
         IntegrityError: on a conflicting product slug or variant sku.
@@ -693,17 +690,12 @@ def _deactivate_missing(*, feed: SupplierFeed, seen_ids: set[int], force: bool) 
     """Deactivate the feed's active stocks absent from seen_ids; return the count.
 
     Raises:
-        ValidationError: too_many_deactivations when force is off and more than
+        TooManyDeactivationsError: when force is off and more than
             MAX_DEACTIVATED_PERCENT of the active stocks are absent.
     """
     active = SupplierStock.objects.filter(feed=feed, is_active=True)
     missing = active.exclude(pk__in=seen_ids)
     total, count = active.count(), missing.count()
     if not force and count * 100 > total * MAX_DEACTIVATED_PERCENT:
-        raise ValidationError(
-            "Import would deactivate %(count)s of %(total)s active stocks; "
-            "use force if the feed really shrank.",
-            code="too_many_deactivations",
-            params={"count": count, "total": total},
-        )
+        raise TooManyDeactivationsError(count=count, total=total)
     return missing.update(is_active=False, last_updated_at=timezone.now())

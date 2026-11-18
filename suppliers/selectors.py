@@ -1,6 +1,8 @@
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+
+from django.db.models import Sum
 
 from catalog.models import ProductVariant
 from suppliers.models import Supplier, SupplierStock
@@ -96,6 +98,44 @@ def get_allocation_plan(
         if remaining:
             shortages[variant.pk] = remaining
     return AllocationPlan(items=items, shortages=shortages)
+
+
+def get_available_quantities(
+    *, variants: Iterable[ProductVariant]
+) -> dict[int, int | None]:
+    """Return the units each variant can currently be sold in, in one query.
+
+    Use for cart checks and display; nothing is locked or reserved, so place_order
+    decides again through get_allocation_plan.
+
+    Args:
+        variants: Variants with product__product_type loaded.
+
+    Returns:
+        Variant pk to the unallocated units across active stocks of active suppliers;
+        None means no limit: the product type needs no shipping, or the variant does
+        not track inventory and has a stock row.
+    """
+    variants = list(variants)
+    totals = dict(
+        SupplierStock.objects.filter(
+            is_active=True,
+            supplier__is_active=True,
+            variant_id__in=[variant.pk for variant in variants],
+        )
+        .values_list("variant_id")
+        .annotate(total=Sum("quantity_available"))
+        .order_by()
+    )
+    available = {}
+    for variant in variants:
+        if not variant.product.product_type.is_shipping_required:
+            available[variant.pk] = None
+        elif variant.track_inventory:
+            available[variant.pk] = totals.get(variant.pk, 0)
+        else:
+            available[variant.pk] = None if variant.pk in totals else 0
+    return available
 
 
 def _priority(stock: SupplierStock) -> tuple[int, int, int]:
