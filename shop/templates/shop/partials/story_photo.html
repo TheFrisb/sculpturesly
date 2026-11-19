@@ -1,0 +1,21 @@
+{% load static %}
+<div class="relative aspect-[4/3] lg:aspect-auto {{ class }}">
+    <picture>
+        <source type="image/avif"
+                srcset="{% static base|add:'-'|add:small|add:'.avif' %} {{ small }}w,
+                        {% static base|add:'-'|add:large|add:'.avif' %} {{ large }}w"
+                sizes="(min-width: 1024px) 50vw,
+                       100vw">
+        <source type="image/webp"
+                srcset="{% static base|add:'-'|add:small|add:'.webp' %} {{ small }}w,
+                        {% static base|add:'-'|add:large|add:'.webp' %} {{ large }}w"
+                sizes="(min-width: 1024px) 50vw,
+                       100vw">
+        <img src="{% static fallback %}"
+             alt="{{ alt }}"
+             width="{{ width }}"
+             height="{{ height }}"
+             {% if not eager %}loading="lazy"{% endif %}
+             class="absolute inset-0 size-full object-cover {{ position }}">
+    </picture>
+</div>

@@ -12,33 +12,100 @@ SORTS = {
     "price": ["min_price", "pk"],
     "-price": ["-min_price", "-pk"],
 }
-SELECTED_SKUS = [
-    "YY-1",
-    "MG-75",
-    "TA-132",
-    "TBD-52",
-    "TBE-52",
-    "GV-87",
-    "IM-10",
-    "HL-228",
+SELECTED_PIECES = {
+    "MG-75": {
+        "name": "Murano Bull",
+        "material": "Glass",
+        "size_cm": 48,
+        "hover": "bull",
+    },
+    "TA-132": {
+        "name": "Tiffany Table Lamp",
+        "material": "Stained glass",
+        "size_cm": 63,
+        "hover": "lamp",
+    },
+    "GV-87": {
+        "name": "Peony Cameo Vase",
+        "material": "Cameo glass",
+        "size_cm": 33,
+        "hover": "vase",
+    },
+    "HL-228": {
+        "name": "Bulldog in Sunglasses",
+        "material": "Resin",
+        "size_cm": 60,
+        "hover": "bulldog",
+    },
+}
+ROOMS = [
+    {
+        "slug": "garden",
+        "title": "Garden & Terrace",
+        "text": "Fountains, benches, large bronzes",
+        "alt": "Bronze heron fountain beside a pond on a stone terrace",
+        "pin_left": 60,
+        "pin_top": 37,
+        "piece": "Heron Fountain",
+        "detail": "Bronze · 93 cm",
+        "price": "671.50 EUR",
+    },
+    {
+        "slug": "living-room",
+        "title": "Living Room",
+        "text": "For shelves, mantels and sideboards",
+        "alt": "Bronze art deco horse on an oak sideboard",
+        "pin_left": 58,
+        "pin_top": 38,
+        "piece": "Art Deco Horse",
+        "detail": "Bronze · 50 cm",
+        "price": "382.23 EUR",
+    },
+    {
+        "slug": "study",
+        "title": "Study & Desk",
+        "text": "Instruments, bookends, small bronzes",
+        "alt": "Brass telescope on a tripod beside a writing desk",
+        "pin_left": 64,
+        "pin_top": 27,
+        "piece": "Brass Telescope on Stand",
+        "detail": "Brass and wood · 154 cm",
+        "price": "330.58 EUR",
+    },
+    {
+        "slug": "hallway",
+        "title": "Hallway & Entrance",
+        "text": "Mirrors, columns, statement pieces",
+        "alt": "Bronze stag on a console table under a round mirror",
+        "pin_left": 74,
+        "pin_top": 30,
+        "piece": "Stag on a Rock",
+        "detail": "Bronze · 38 cm",
+        "price": "309.93 EUR",
+    },
 ]
 
 
 def home(request: HttpRequest) -> HttpResponse:
-    """Render the storefront home page with its hand-picked products."""
-    positions = {
-        product_id: SELECTED_SKUS.index(sku)
-        for sku, product_id in ProductVariant.objects.filter(
-            sku__in=SELECTED_SKUS
-        ).values_list("sku", "product_id")
-    }
+    """Render the home page design with its hand-picked products and rooms."""
+    skus = dict(
+        ProductVariant.objects.filter(sku__in=SELECTED_PIECES).values_list(
+            "product_id", "sku"
+        )
+    )
     products = (
-        Product.objects.filter(pk__in=positions)
+        Product.objects.filter(pk__in=skus)
         .annotate(min_price=Min("variants__price"))
         .prefetch_related("images")
     )
-    selected = sorted(products, key=lambda product: positions[product.pk])
-    return render(request, "shop/pages/home.html", {"selected_products": selected})
+    by_sku = {skus[product.pk]: product for product in products}
+    selected = [
+        {"product": by_sku[sku], **piece}
+        for sku, piece in SELECTED_PIECES.items()
+        if sku in by_sku
+    ]
+    context = {"selected": selected, "rooms": ROOMS}
+    return render(request, "shop/pages/home.html", context)
 
 
 def category(request: HttpRequest, slug: str) -> HttpResponse:

@@ -16,9 +16,16 @@ if (cart) {
 
   const quantityOf = (line) => Number(line.dataset.quantity);
   const isRemoved = (line) => "removed" in line.dataset;
-  const money = (amount) => `${amount.toFixed(2)} EUR`;
+  const money = (amount) =>
+    `${amount.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
 
   const load = () => {
+    if (document.querySelector("[data-order-confirmed]")) {
+      lines.forEach((line) => {
+        line.dataset.quantity = 0;
+      });
+      return;
+    }
     try {
       const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY)) ?? {};
       lines.forEach((line) => {
@@ -73,8 +80,8 @@ if (cart) {
     footer.hidden = active.length === 0;
     cart.querySelector("[data-cart-subtotal]").textContent = money(subtotal);
     cart.querySelector("[data-cart-count]").textContent = count
-      ? `(${count})`
-      : "";
+      ? `${count} ${count === 1 ? "piece" : "pieces"}`
+      : "Empty";
     document.querySelectorAll("[data-cart-badge]").forEach((badge) => {
       badge.textContent = count;
       badge.hidden = count === 0;

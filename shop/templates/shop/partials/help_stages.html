@@ -1,0 +1,13 @@
+<section class="border border-foreground/20 bg-card p-6 lg:p-10">
+    {% include "common/partials/section_title.html" %}
+    <ol class="mt-8 grid gap-x-1.5 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+        {% for stage in stages %}
+            <li class="border-t-[3px] border-accent pt-4 lg:pr-6">
+                <p class="font-display text-xl leading-none text-accent lining-nums">{{ forloop.counter|stringformat:"02d" }}</p>
+                <h3 class="mt-3 font-display text-3xl leading-none lg:text-4xl">{{ stage.label }}</h3>
+                <p class="mt-2.5 text-sm font-medium">{{ stage.lead }}</p>
+                <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ stage.text }}</p>
+            </li>
+        {% endfor %}
+    </ol>
+</section>

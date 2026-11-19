@@ -1,0 +1,42 @@
+<section class="relative isolate flex flex-col overflow-hidden bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] lg:min-h-[calc(100svh-4.5rem)]">
+    {% include "common/partials/masthead_photo.html" with slug=photo tall=True %}
+    <p aria-hidden="true"
+       class="pointer-events-none absolute right-12 bottom-16 -z-10 font-display text-[26rem] leading-none text-inverse-accent/10 italic lining-nums max-xl:hidden">
+        {{ code }}
+    </p>
+    <div class="flex flex-1 flex-col justify-center px-6 pt-6 pb-10 md:px-12 lg:ml-[40%] lg:py-24 lg:pr-20 lg:pl-0">
+        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent lining-nums">
+            Error {{ code }} · {{ label }}
+        </p>
+        <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[6.5rem]">
+            {{ lead }} <em class="text-inverse-accent">{{ tail }}</em>
+        </h1>
+        <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">{{ text }}</p>
+        <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
+            {% url 'shop:home' as home_url %}
+            {% include "common/partials/action.html" with label="Back to the shop" href=home_url width="max-sm:w-full" %}
+            {% if link_url %}
+                <a href="{{ link_url }}"
+                   class="link-draw font-display text-xl leading-none after:bg-inverse-accent">{{ link_label }} <span aria-hidden="true">→</span></a>
+            {% endif %}
+        </div>
+    </div>
+    <ul class="grid grid-cols-2 border-t border-(color:--rule) bg-inverse font-display text-lg leading-none tracking-[0.012em] lg:flex lg:px-20 lg:text-2xl">
+        <li class="border-r border-b border-(color:--rule) lg:border-b-0 lg:border-l">
+            {% url 'shop:delivery' as delivery_url %}
+            {% include "shop/partials/error_link.html" with label="Delivery" href=delivery_url %}
+        </li>
+        <li class="border-b border-(color:--rule) lg:border-r lg:border-b-0">
+            {% url 'shop:returns' as returns_url %}
+            {% include "shop/partials/error_link.html" with label="Returns" href=returns_url %}
+        </li>
+        <li class="border-r border-(color:--rule)">
+            {% url 'shop:questions' as questions_url %}
+            {% include "shop/partials/error_link.html" with label="Questions" href=questions_url %}
+        </li>
+        <li class="border-(color:--rule) lg:border-r">
+            {% url 'shop:contact' as contact_url %}
+            {% include "shop/partials/error_link.html" with label="Write to us" href=contact_url %}
+        </li>
+    </ul>
+</section>

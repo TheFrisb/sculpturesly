@@ -1,0 +1,24 @@
+{% extends "shop/layouts/help.html" %}
+{% block help %}
+    {% include "shop/partials/help_stages.html" with lead="Sending a piece" tail="back" %}
+    <div class="mt-5 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8">
+        <article class="divide-y divide-foreground/15 border border-foreground/20 bg-card px-6 lg:px-10">
+            {% for section in sections %}
+                <section class="py-8 lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:py-11">
+                    <p class="font-display text-2xl leading-none text-accent lining-nums lg:pt-2.5 lg:text-3xl">
+                        {{ forloop.counter|stringformat:"02d" }}
+                    </p>
+                    <div class="max-lg:mt-2">
+                        <h2 class="font-display text-4xl leading-none lg:text-5xl">{{ section.title }}</h2>
+                        <div class="mt-5 max-w-[42rem] space-y-4 leading-relaxed">
+                            {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+                        </div>
+                    </div>
+                </section>
+            {% endfor %}
+        </article>
+        <aside class="mt-5 lg:mt-0">
+            {% include "shop/partials/help_answers.html" %}
+        </aside>
+    </div>
+{% endblock %}

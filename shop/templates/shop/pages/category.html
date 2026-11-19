@@ -1,51 +1,83 @@
 {% extends "shop/base.html" %}
-{% load icons %}
+{% load icons shop static %}
 {% block title %}Garden &amp; Fountains · sculpturesly{% endblock %}
 {% block content %}
-    <section class="px-6 pt-6 md:px-12 md:pt-8 lg:px-20">
-        <nav aria-label="Breadcrumb" class="text-xs text-muted-foreground">
-            <ol class="flex flex-wrap items-center gap-2">
-                <li>
-                    <a href="{% url 'shop:home' %}"
-                       class="underline-offset-4 transition-colors hover:text-accent hover:underline">Home</a>
+    <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+        <div class="grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div class="flex flex-col justify-center px-6 py-9 md:px-12 md:py-12 lg:px-20 lg:py-14">
+                <h1 class="font-display text-6xl leading-[0.9] lg:text-7xl 2xl:text-8xl">
+                    Garden &amp; <em class="text-inverse-accent">Fountains.</em>
+                </h1>
+                <p class="mt-5 max-w-md leading-relaxed text-inverse-foreground/80 md:text-lg">
+                    Fountains, benches, urns and planters in bronze, cast iron and marble, made to live outdoors.
+                </p>
+            </div>
+            <div class="relative h-48 border-(color:--rule) max-md:order-first max-md:border-b md:h-auto md:min-h-80 md:border-l 2xl:min-h-96">
+                <picture>
+                    <source type="image/avif"
+                            srcset="{% static 'shop/images/themes-colour/garden-600.avif' %} 600w,
+                                    {% static 'shop/images/themes-colour/garden-1000.avif' %} 1000w,
+                                    {% static 'shop/images/themes-colour/garden-1400.avif' %} 1400w"
+                            sizes="(min-width: 768px) 42vw,
+                                   100vw">
+                    <source type="image/webp"
+                            srcset="{% static 'shop/images/themes-colour/garden-600.webp' %} 600w,
+                                    {% static 'shop/images/themes-colour/garden-1000.webp' %} 1000w,
+                                    {% static 'shop/images/themes-colour/garden-1400.webp' %} 1400w"
+                            sizes="(min-width: 768px) 42vw,
+                                   100vw">
+                    <img src="{% static 'shop/images/themes-colour/garden-800.jpg' %}"
+                         alt="Three bronze figures standing on the rim of a garden fountain, against a terracotta wall"
+                         width="800"
+                         height="1072"
+                         fetchpriority="high"
+                         class="absolute inset-0 size-full object-cover object-top">
+                </picture>
+            </div>
+        </div>
+        <nav data-subcategories
+             aria-label="Subcategories"
+             class="overflow-x-auto border-t border-(color:--rule) [scrollbar-width:none]">
+            <ul class="flex h-14 whitespace-nowrap">
+                <li class="flex">
+                    <a href="#"
+                       data-subcategory=""
+                       aria-current="page"
+                       class="group/cell bar-cell gap-2.5 pl-6 aria-[current=page]:bg-inverse-accent aria-[current=page]:text-foreground md:pl-12 lg:pl-20 xl:pl-20">
+                        All
+                        <span class="font-body text-xs font-medium tabular-nums text-inverse-accent group-aria-[current=page]/cell:text-foreground/70">{{ cards|length }}</span>
+                    </a>
                 </li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" class="text-foreground">Garden &amp; Fountains</li>
-            </ol>
-        </nav>
-        <h1 class="mt-8 font-display text-5xl leading-none md:mt-10 lg:text-6xl">Garden &amp; Fountains</h1>
-        <p class="mt-4 max-w-xl leading-relaxed text-muted-foreground">
-            Fountains, benches, urns and planters in bronze, cast iron and marble, made to live outdoors.
-        </p>
-        <nav aria-label="Subcategories"
-             class="-mx-6 mt-8 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:px-0">
-            <ul class="flex gap-2 whitespace-nowrap">
                 {% for subcategory in subcategories %}
-                    <li>
+                    <li class="flex">
                         <a href="#"
-                           class="block border px-4 py-2.5 text-xs font-medium uppercase tracking-[0.2em] transition-colors hover:border-foreground">{{ subcategory }}</a>
+                           data-subcategory="{{ subcategory.label }}"
+                           class="group/cell bar-cell gap-2.5 aria-[current=page]:bg-inverse-accent aria-[current=page]:text-foreground">
+                            {{ subcategory.label }}
+                            <span class="font-body text-xs font-medium tabular-nums text-inverse-accent group-aria-[current=page]/cell:text-foreground/70">{{ subcategory.count }}</span>
+                        </a>
                     </li>
                 {% endfor %}
             </ul>
         </nav>
     </section>
     <div data-filters
-         class="group/filters sticky top-16 z-20 mt-8 border-y bg-background px-6 data-open:z-40 md:top-14 md:px-12 lg:px-20">
-        <form class="flex h-14 items-center justify-between gap-6 lg:justify-start xl:gap-10">
+         class="group/filters sticky top-16 z-20 border-b bg-background data-open:z-40 lg:top-18">
+        <form class="flex h-14 justify-between">
             <button type="button"
                     data-filters-open
-                    class="flex items-center gap-2.5 text-xs font-medium uppercase tracking-[0.2em] lg:hidden">
-                {% icon 'sliders' class="size-4" %}
+                    class="flex items-center gap-3 border-r pr-5 pl-6 font-display text-xl tracking-[0.012em] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:pl-12 lg:hidden">
+                {% icon 'sliders' class="size-5" %}
                 Filter &amp; sort
                 <span data-active-count
                       hidden
-                      class="grid size-5 place-items-center rounded-full bg-primary text-[0.625rem] tracking-normal text-primary-foreground"></span>
+                      class="grid size-5 place-items-center rounded-full bg-primary font-body text-[0.625rem] font-medium text-primary-foreground"></span>
             </button>
             <div role="group"
                  aria-label="Filter and sort"
                  class="max-lg:invisible max-lg:fixed max-lg:inset-0 max-lg:flex max-lg:translate-y-full max-lg:flex-col max-lg:bg-background max-lg:[transition:translate_300ms_ease-out,visibility_0s_300ms] max-lg:group-data-open/filters:[transition:translate_300ms_ease-out] max-lg:group-data-open/filters:visible max-lg:group-data-open/filters:translate-y-0 lg:contents">
                 <div class="flex h-16 shrink-0 items-center justify-between border-b px-6 lg:hidden">
-                    <h2 class="font-display text-2xl leading-none">Filter &amp; sort</h2>
+                    <h2 class="font-display text-3xl leading-none">Filter &amp; sort</h2>
                     <button type="button"
                             data-filters-close
                             aria-label="Close"
@@ -58,14 +90,15 @@
                                  data-key="{{ facet.key }}"
                                  data-kind="{{ facet.kind }}"
                                  class="group/facet relative max-lg:border-b">
-                            <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-5 text-xs font-medium uppercase tracking-[0.2em] lg:h-14 lg:py-0 [&::-webkit-details-marker]:hidden">
+                            <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14 lg:border-r lg:px-5 lg:py-0 lg:text-xl lg:tracking-[0.012em] lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:px-7 {% if forloop.first %}lg:pl-20 xl:pl-20{% endif %} [&::-webkit-details-marker]:hidden">
                                 <span>
                                     {{ facet.label }}
-                                    <span data-selected class="ml-1 text-accent"></span>
+                                    <span data-selected
+                                          class="ml-1 font-body text-xs font-medium tabular-nums text-accent"></span>
                                 </span>
                                 {% icon 'chevron-down' class="size-4 text-muted-foreground transition-transform duration-200 group-open/facet:rotate-180" %}
                             </summary>
-                            <fieldset class="pb-4 lg:absolute lg:top-full lg:-left-5 lg:w-64 lg:border lg:bg-card lg:p-2 lg:shadow-lg">
+                            <fieldset class="pb-4 lg:absolute lg:top-full lg:mt-px lg:w-64 lg:border lg:bg-card lg:p-2 lg:shadow-lg {% if forloop.first %}lg:left-15{% else %}lg:left-0 xl:left-2{% endif %}">
                                 <legend class="sr-only">{{ facet.label }}</legend>
                                 {% for value, label in facet.options %}
                                     <label class="flex cursor-pointer items-center gap-3 py-3 text-sm has-[:disabled]:cursor-default has-[:disabled]:opacity-40 lg:px-3 lg:py-2 lg:hover:bg-muted">
@@ -80,23 +113,17 @@
                             </fieldset>
                         </details>
                     {% endfor %}
-                    <label class="flex cursor-pointer items-center justify-between gap-2.5 py-5 text-xs font-medium uppercase tracking-[0.2em] max-lg:border-b lg:py-0">
-                        <span data-label>Include sold out</span>
-                        <input type="checkbox"
-                               name="sold_out"
-                               class="size-4 accent-primary lg:order-first">
-                    </label>
                     <details name="filter"
                              class="group/facet relative max-lg:order-first max-lg:border-b lg:order-2">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-5 text-xs font-medium uppercase tracking-[0.2em] lg:h-14 lg:py-0 [&::-webkit-details-marker]:hidden">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14 lg:border-l lg:py-0 lg:pr-20 lg:pl-5 lg:text-xl lg:tracking-[0.012em] lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:pl-7 [&::-webkit-details-marker]:hidden">
                             <span>
                                 Sort
                                 <span data-sort-label
-                                      class="ml-1 font-normal normal-case tracking-normal text-muted-foreground"></span>
+                                      class="ml-1.5 font-body text-sm tracking-normal text-muted-foreground"></span>
                             </span>
                             {% icon 'chevron-down' class="size-4 text-muted-foreground transition-transform duration-200 group-open/facet:rotate-180" %}
                         </summary>
-                        <fieldset class="pb-4 lg:absolute lg:top-full lg:-right-5 lg:w-56 lg:border lg:bg-card lg:p-2 lg:shadow-lg">
+                        <fieldset class="pb-4 lg:absolute lg:top-full lg:right-15 lg:mt-px lg:w-56 lg:border lg:bg-card lg:p-2 lg:shadow-lg">
                             <legend class="sr-only">Sort</legend>
                             <label class="flex cursor-pointer items-center gap-3 py-3 text-sm lg:px-3 lg:py-2 lg:hover:bg-muted">
                                 <input type="radio"
@@ -134,7 +161,8 @@
             </div>
             <p data-result-count
                aria-live="polite"
-               class="text-sm tabular-nums text-muted-foreground lg:order-1 lg:ml-auto"></p>
+               class="flex items-center px-6 font-display text-xl tracking-[0.012em] tabular-nums lining-nums md:px-12 lg:order-1 lg:ml-auto lg:px-7">
+            </p>
         </form>
     </div>
     <section aria-label="Pieces" class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
@@ -155,13 +183,70 @@
         </template>
         <ul data-grid
             class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
+            {% if lead %}
+                <li data-editorial class="col-span-2 row-start-1 md:row-span-2">
+                    <article class="h-full">
+                        <a href="#"
+                           class="group relative block h-full overflow-hidden bg-inverse text-inverse-foreground max-md:aspect-[4/5]">
+                            <picture>
+                                <source type="image/avif"
+                                        srcset="{% static 'shop/images/places/garden-600.avif' %} 600w,
+                                                {% static 'shop/images/places/garden-1000.avif' %} 1000w,
+                                                {% static 'shop/images/places/garden-1600.avif' %} 1600w"
+                                        sizes="(min-width: 1024px) 70vw,
+                                               (min-width: 768px) 100vw,
+                                               110vw">
+                                <source type="image/webp"
+                                        srcset="{% static 'shop/images/places/garden-600.webp' %} 600w,
+                                                {% static 'shop/images/places/garden-1000.webp' %} 1000w,
+                                                {% static 'shop/images/places/garden-1600.webp' %} 1600w"
+                                        sizes="(min-width: 1024px) 70vw,
+                                               (min-width: 768px) 100vw,
+                                               110vw">
+                                <img src="{% static 'shop/images/places/garden-800.jpg' %}"
+                                     alt="Bronze heron fountain beside a pond on a stone terrace"
+                                     width="800"
+                                     height="800"
+                                     class="absolute inset-0 size-full object-cover object-[70%_50%] transition-transform duration-700 ease-out group-hover:scale-[1.03]">
+                            </picture>
+                            <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent via-45% to-transparent">
+                            </div>
+                            <div class="absolute inset-x-5 bottom-5 md:inset-x-7 md:bottom-7">
+                                <h3 class="font-display text-4xl leading-none md:text-5xl">
+                                    {{ lead.name }}
+                                    <span aria-hidden="true"
+                                          class="ml-1 inline-block text-3xl transition-transform duration-300 group-hover:translate-x-1">→</span>
+                                </h3>
+                                <p class="mt-2.5 text-sm text-inverse-foreground/85">
+                                    {{ lead.material }} · {{ lead.size_cm }} cm · {{ lead.product.min_price|money }}
+                                </p>
+                            </div>
+                        </a>
+                    </article>
+                </li>
+            {% endif %}
+            <li data-editorial
+                class="col-span-full row-start-4 -mx-6 bg-inverse px-6 py-14 text-inverse-foreground md:-mx-12 md:px-12 md:py-20 lg:-mx-20 lg:px-20">
+                <div data-reveal
+                     class="grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-end lg:gap-20">
+                    <h2 class="font-display text-4xl leading-none md:text-5xl xl:text-6xl">
+                        Bronze turns green in the rain, cast iron goes rust-brown.
+                        <em class="text-inverse-accent">Both are part of the charm.</em>
+                    </h2>
+                    <p class="max-w-md text-sm leading-relaxed text-inverse-foreground/70">
+                        Bronze and cast iron stay outside all year. Every piece shows its largest dimension, so you can tell a table-top bird bath from a two-metre fountain at a glance. The largest pieces travel by freight carrier.
+                    </p>
+                </div>
+            </li>
             {% for card in cards %}
-                <li data-material="{{ card.material }}"
+                <li data-card
+                    data-subcategory="{{ card.subcategory }}"
+                    data-material="{{ card.material }}"
                     data-subject="{{ card.subject }}"
                     data-size="{{ card.size_cm|default_if_none:'' }}"
                     data-price="{{ card.product.min_price|stringformat:'s' }}"
                     {% if card.is_sold_out %}data-sold-out{% endif %}>
-                    {% include "shop/partials/product_card.html" with product=card.product material=card.material size_cm=card.size_cm is_sold_out=card.is_sold_out %}
+                    {% include "shop/partials/product_card.html" with product=card.product name=card.name material=card.material size_cm=card.size_cm is_sold_out=card.is_sold_out %}
                 </li>
             {% endfor %}
         </ul>
@@ -172,51 +257,49 @@
                     data-filters-clear
                     class="btn btn-outline mt-8 px-7 py-3.5 text-xs uppercase tracking-[0.2em]">Clear all filters</button>
         </div>
-        <nav aria-label="Pagination"
-             class="mt-16 flex items-center justify-between border-t pt-8 text-xs font-medium uppercase tracking-[0.2em] md:mt-24">
-            <span class="text-muted-foreground/50">← Previous</span>
-            <ol class="flex items-center gap-1 tabular-nums tracking-normal">
-                <li>
-                    <a href="#"
-                       aria-current="page"
-                       class="grid size-10 place-items-center border border-foreground">1</a>
-                </li>
-                <li>
-                    <a href="#"
-                       class="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">2</a>
-                </li>
-                <li class="max-sm:hidden">
-                    <a href="#"
-                       class="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">3</a>
-                </li>
-                <li aria-hidden="true"
-                    class="grid size-10 place-items-center text-muted-foreground">…</li>
-                <li>
-                    <a href="#"
-                       class="grid size-10 place-items-center text-muted-foreground transition-colors hover:text-foreground">9</a>
-                </li>
-            </ol>
-            <a href="#"
-               class="underline-offset-4 transition-colors hover:text-accent hover:underline">Next →</a>
-        </nav>
-    </section>
-    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
-        <div class="grid gap-6 border-t pt-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 md:pt-24 lg:gap-20">
-            <div>
-                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Good to know</p>
-                <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Made to live outdoors</h2>
+        <div data-more
+             hidden
+             class="mt-16 flex flex-col items-center text-center md:mt-24">
+            <p aria-live="polite"
+               class="font-display text-2xl leading-none tabular-nums lining-nums md:text-3xl">
+                <span data-shown-count></span> of <span data-result-count></span>
+            </p>
+            <div class="mt-5 h-0.5 w-64 bg-line">
+                <div data-more-progress
+                     class="h-full bg-accent transition-[width] duration-500 ease-out"></div>
             </div>
-            <div class="max-w-xl space-y-3 text-sm leading-relaxed text-muted-foreground">
-                <p>
-                    Bronze and cast iron stay outside all year. Bronze slowly turns green in the rain, and cast iron takes on a rust-brown skin; both are part of the charm.
-                </p>
-                <p>
-                    Every piece shows its largest dimension, so you can tell a table-top bird bath from a two-metre fountain at a glance. The largest pieces travel by freight carrier.
-                </p>
-            </div>
+            <button type="button"
+                    data-show-more
+                    class="btn btn-primary mt-8 w-full max-w-sm py-5 text-xs uppercase tracking-[0.2em]">
+                Show more pieces
+            </button>
         </div>
     </section>
-    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
-        {% include "shop/partials/trust_strip.html" %}
+    <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
+        <div data-reveal class="flex items-baseline justify-between gap-6">
+            <h2 class="font-display text-5xl leading-none md:text-6xl">
+                Other ways <em class="text-accent">in.</em>
+            </h2>
+            <a href="#"
+               class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">All themes →</a>
+        </div>
+        <div data-reveal
+             class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-5 md:gap-x-6 md:overflow-visible md:px-0">
+            <div class="w-[42%] shrink-0 snap-start md:w-auto">
+                {% include "shop/partials/theme_card.html" with slug="bronze" title="Bronze" alt="Bronze statuette of a huntress with bow and quiver" %}
+            </div>
+            <div class="w-[42%] shrink-0 snap-start md:w-auto">
+                {% include "shop/partials/theme_card.html" with slug="glass" title="Glass" alt="Colourful art glass owl figurine" %}
+            </div>
+            <div class="w-[42%] shrink-0 snap-start md:w-auto">
+                {% include "shop/partials/theme_card.html" with slug="curiosities" title="Curiosities" alt="Copper and brass diving helmet" %}
+            </div>
+            <div class="w-[42%] shrink-0 snap-start md:w-auto">
+                {% include "shop/partials/theme_card.html" with slug="pop" title="Pop & Colour" alt="Gold bulldog figurine wearing black sunglasses and a tie" %}
+            </div>
+            <div class="w-[42%] shrink-0 snap-start md:w-auto">
+                {% include "shop/partials/theme_card.html" with slug="lighting" title="Lighting" alt="Stained glass table lamp with a floral shade" %}
+            </div>
+        </div>
     </section>
 {% endblock %}

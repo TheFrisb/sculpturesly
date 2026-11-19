@@ -32,110 +32,350 @@
                  width="1080"
                  height="1920"
                  fetchpriority="high"
-                 class="absolute inset-0 -z-10 size-full object-cover object-top md:object-right">
+                 class="absolute inset-0 -z-10 size-full origin-top object-cover object-top motion-safe:animate-drift md:origin-right md:object-right">
         </picture>
         <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/35 to-transparent to-60% md:block"></div>
-        <div class="w-full px-6 pb-12 md:px-12 md:pb-0 lg:px-20">
+        <div class="w-full px-6 pb-10 md:px-12 md:pt-16 md:pb-0 lg:px-20">
             <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
-                <p class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-foreground/70">Bronze sculpture</p>
-                <h1 class="mt-4 font-display text-6xl leading-none md:text-7xl lg:text-8xl">Say less.</h1>
+                <h1 class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">
+                    Say <em>less.</em>
+                </h1>
                 <p class="mt-4 text-base text-inverse-foreground/80 md:text-lg">Bronze sculpture that speaks for the room.</p>
                 <a href="#"
                    class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">Explore the collection</a>
+                <a href="#"
+                   class="mt-6 text-xs text-inverse-foreground/70 underline-offset-4 transition-colors hover:text-inverse-foreground hover:underline md:hidden">Pictured: Hush, bronze, 34 cm · 189.00 EUR →</a>
+            </div>
+        </div>
+        <a href="#"
+           class="group absolute right-12 bottom-10 hidden flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-foreground/80 transition-colors hover:text-inverse-foreground md:flex lg:right-20 lg:bottom-16">
+            <span class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-foreground/60">Pictured</span>
+            <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">Hush</span>
+            <span class="mt-2">Bronze · 34 cm</span>
+            <span class="mt-0.5">
+                189.00 EUR
+                <span aria-hidden="true"
+                      class="ml-1 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
+            </span>
+        </a>
+    </section>
+    {% include "shop/partials/trust_line.html" %}
+    <section class="px-6 pt-12 pb-16 md:px-12 md:pt-16 md:pb-24 lg:px-20">
+        <div data-reveal class="flex items-baseline justify-between gap-6">
+            <h2 class="font-display text-3xl leading-none md:text-4xl">
+                Six ways <em class="text-accent">in.</em>
+            </h2>
+            <a href="#"
+               class="shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline">All themes →</a>
+        </div>
+        <div data-reveal
+             class="mt-8 grid grid-cols-3 gap-x-3 gap-y-8 md:mt-10 md:grid-cols-6 md:gap-x-4 lg:gap-x-6">
+            {% include "shop/partials/theme_card.html" with slug="bronze" title="Bronze" alt="Bronze statuette of a huntress with bow and quiver" %}
+            {% include "shop/partials/theme_card.html" with slug="garden" title="Garden" alt="Bronze garden fountain with three standing figures" %}
+            {% include "shop/partials/theme_card.html" with slug="glass" title="Glass" alt="Colourful art glass owl figurine" %}
+            {% include "shop/partials/theme_card.html" with slug="curiosities" title="Curiosities" alt="Copper and brass diving helmet" %}
+            {% include "shop/partials/theme_card.html" with slug="pop" title="Pop & Colour" alt="Gold bulldog figurine wearing black sunglasses and a tie" %}
+            {% include "shop/partials/theme_card.html" with slug="lighting" title="Lighting" alt="Stained glass table lamp with a floral shade" %}
+        </div>
+    </section>
+    <section class="bg-muted">
+        <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div class="relative z-10 aspect-[4/5] md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
+                <picture>
+                    <source type="image/avif"
+                            srcset="{% static 'shop/images/product/huntress-room-600.avif' %} 600w,
+                                    {% static 'shop/images/product/huntress-room-1000.avif' %} 1000w,
+                                    {% static 'shop/images/product/huntress-room-1400.avif' %} 1400w"
+                            sizes="(min-width: 1024px) 42vw,
+                                   (min-width: 768px) 50vw,
+                                   100vw">
+                    <source type="image/webp"
+                            srcset="{% static 'shop/images/product/huntress-room-600.webp' %} 600w,
+                                    {% static 'shop/images/product/huntress-room-1000.webp' %} 1000w,
+                                    {% static 'shop/images/product/huntress-room-1400.webp' %} 1400w"
+                            sizes="(min-width: 1024px) 42vw,
+                                   (min-width: 768px) 50vw,
+                                   100vw">
+                    <img src="{% static 'shop/images/product/huntress-room-800.jpg' %}"
+                         alt="Bronze statuette of Diana the Huntress on an oak console table in a hallway"
+                         width="800"
+                         height="1067"
+                         loading="lazy"
+                         class="absolute inset-0 size-full object-cover">
+                </picture>
+                <picture>
+                    <source type="image/avif"
+                            srcset="{% static 'shop/images/product/huntress-face-600.avif' %}">
+                    <source type="image/webp"
+                            srcset="{% static 'shop/images/product/huntress-face-600.webp' %}">
+                    <img src="{% static 'shop/images/product/huntress-face-800.jpg' %}"
+                         alt="Detail of the face, hair and quiver of arrows"
+                         width="800"
+                         height="1067"
+                         loading="lazy"
+                         class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-muted lg:block xl:w-44">
+                </picture>
+            </div>
+            <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:pr-20 lg:pl-32 2xl:pl-40">
+                <div data-reveal class="w-full">
+                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">In focus · Diana the Huntress</p>
+                    <h2 class="mt-5 font-display text-5xl leading-[0.95] lg:text-6xl xl:text-7xl 2xl:text-8xl">
+                        Here the chase is already <em class="text-accent">over.</em>
+                    </h2>
+                    <p class="mt-8 max-w-prose leading-relaxed text-muted-foreground">
+                        Diana is usually shown mid-stride, bow drawn. Here she stands at ease beside a tree stump, the unstrung bow resting in one hand and the quiver still full.
+                    </p>
+                    <dl class="mt-10 grid max-w-prose grid-cols-3 divide-x divide-foreground/15 border-y border-foreground/15 py-5">
+                        <div class="pr-4">
+                            <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Height</dt>
+                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                62 cm
+                            </dd>
+                        </div>
+                        <div class="px-4">
+                            <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Weight</dt>
+                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                9.4 kg
+                            </dd>
+                        </div>
+                        <div class="pl-4">
+                            <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Material</dt>
+                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                Bronze
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
+                        <a href="{% url 'shop:product-mock' %}"
+                           class="btn bg-accent px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-accent-foreground hover:bg-accent/90">Meet Diana</a>
+                        <p class="flex items-baseline gap-3">
+                            <span class="text-2xl">489.00 EUR</span>
+                            <span class="text-xs text-muted-foreground">VAT included</span>
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
-    <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
-        <div class="flex items-end justify-between gap-6">
-            <div>
-                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Collections</p>
-                <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Shop by theme</h2>
-            </div>
+    <section class="px-6 py-20 md:px-12 md:py-28 lg:px-20">
+        <div data-reveal class="flex items-end justify-between gap-6">
+            <h2 class="font-display text-5xl leading-none md:text-6xl">
+                Four we would <em class="text-accent">keep.</em>
+            </h2>
             <a href="#"
                class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
         </div>
-        <div class="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-3 md:gap-x-8 md:gap-y-14">
-            {% include "shop/partials/theme_card.html" with slug="bronze" title="Bronze Sculpture" text="Animals, dancers, mythology" alt="Bronze statuette of a huntress with bow and quiver" %}
-            {% include "shop/partials/theme_card.html" with slug="garden" title="Garden & Fountains" text="Fountains, benches, urns" alt="Bronze garden fountain with three standing figures" %}
-            {% include "shop/partials/theme_card.html" with slug="glass" title="Glass" text="Murano-style figures and vases" alt="Colourful art glass owl figurine" %}
-            {% include "shop/partials/theme_card.html" with slug="curiosities" title="Curiosities" text="Nautical brass, blades, tin models" alt="Copper and brass diving helmet" %}
-            {% include "shop/partials/theme_card.html" with slug="pop" title="Pop & Colour" text="Bulldogs, masks, steampunk" alt="Gold bulldog figurine wearing black sunglasses and a tie" %}
-            {% include "shop/partials/theme_card.html" with slug="lighting" title="Lighting & Decor" text="Tiffany lamps, mirrors, lanterns" alt="Stained glass table lamp with a floral shade" %}
+        <div data-reveal
+             class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
+            {% for card in selected %}
+                <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                    {% include "shop/partials/product_card.html" with product=card.product name=card.name material=card.material size_cm=card.size_cm hover=card.hover %}
+                </div>
+            {% endfor %}
         </div>
     </section>
-    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
-        <div class="border-t pt-16 md:pt-24">
-            <div class="flex items-end justify-between gap-6">
-                <div>
-                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Selected</p>
-                    <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Selected pieces</h2>
-                </div>
-                <a href="#"
-                   class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
+    <section id="places" class="scroll-mt-18 bg-muted py-20 md:py-28">
+        <div class="mx-auto max-w-[100rem] md:px-12 lg:px-20">
+            <div data-reveal
+                 class="flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-0">
+                <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
+                    Where will it <em class="text-accent">live?</em>
+                </h2>
+                <p class="leading-relaxed text-muted-foreground md:max-w-[40%]">
+                    Start from the room, not the catalogue. Pick a place and meet a piece that already feels at home there.
+                </p>
             </div>
-            <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:gap-y-14 md:overflow-visible md:px-0">
-                {% for product in selected_products %}
-                    <div class="w-[62%] shrink-0 snap-start md:w-auto">{% include "shop/partials/product_card.html" %}</div>
+            <div data-rooms
+                 data-reveal
+                 class="mt-10 flex flex-col gap-2 md:mt-14 md:h-[32rem] md:flex-row lg:h-[44rem]">
+                {% for room in rooms %}
+                    <div data-room
+                         {% if forloop.first %}data-active{% endif %}
+                         class="group relative aspect-[4/5] overflow-hidden bg-inverse text-inverse-foreground [container-type:size] md:aspect-auto md:min-w-0 md:grow md:basis-0 md:cursor-pointer md:transition-[flex-grow] md:duration-700 md:ease-out md:data-active:grow-[5] md:data-active:cursor-default">
+                        <div class="absolute top-1/2 left-1/2 size-[max(100cqw,100cqh)] -translate-x-1/2 -translate-y-1/2">
+                            <picture>
+                                <source type="image/avif"
+                                        srcset="{% static 'shop/images/places/'|add:room.slug|add:'-600.avif' %} 600w,
+                                                {% static 'shop/images/places/'|add:room.slug|add:'-1000.avif' %} 1000w,
+                                                {% static 'shop/images/places/'|add:room.slug|add:'-1600.avif' %} 1600w"
+                                        sizes="(min-width: 768px) 60vw,
+                                               100vw">
+                                <source type="image/webp"
+                                        srcset="{% static 'shop/images/places/'|add:room.slug|add:'-600.webp' %} 600w,
+                                                {% static 'shop/images/places/'|add:room.slug|add:'-1000.webp' %} 1000w,
+                                                {% static 'shop/images/places/'|add:room.slug|add:'-1600.webp' %} 1600w"
+                                        sizes="(min-width: 768px) 60vw,
+                                               100vw">
+                                <img src="{% static 'shop/images/places/'|add:room.slug|add:'-800.jpg' %}"
+                                     alt="{{ room.alt }}"
+                                     width="800"
+                                     height="800"
+                                     loading="lazy"
+                                     class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100">
+                            </picture>
+                            <a href="#"
+                               aria-label="{{ room.piece }}, {{ room.price }}"
+                               class="absolute grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center transition-opacity duration-500 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300"
+                               style="left: {{ room.pin_left }}%;
+                                      top: {{ room.pin_top }}%">
+                                <span class="absolute size-6 rounded-full bg-accent/70 motion-safe:animate-ping"></span>
+                                <span class="relative size-4 rounded-full bg-accent ring-4 ring-background/90"></span>
+                            </a>
+                        </div>
+                        <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-black/65 via-transparent via-35% to-transparent md:to-black/55">
+                        </div>
+                        <a href="#"
+                           class="group/piece absolute top-5 left-5 transition-opacity duration-500 md:top-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
+                            <h3 class="font-display text-3xl leading-none md:text-4xl">
+                                {{ room.piece }}
+                                <span aria-hidden="true"
+                                      class="ml-1 inline-block text-2xl transition-transform duration-300 group-hover/piece:translate-x-1">→</span>
+                            </h3>
+                            <p class="mt-2 text-sm text-inverse-foreground/80">{{ room.detail }} · {{ room.price }}</p>
+                        </a>
+                        <p aria-hidden="true"
+                           class="absolute bottom-7 left-1/2 hidden -translate-x-1/2 rotate-180 font-display text-2xl leading-none whitespace-nowrap transition-opacity duration-300 [writing-mode:vertical-rl] group-data-active:opacity-0 md:block lg:text-3xl">
+                            {{ room.title }}
+                        </p>
+                        <a href="#"
+                           class="absolute inset-x-4 bottom-4 flex items-baseline gap-4 bg-card px-5 py-4 text-card-foreground shadow-lg transition-opacity duration-500 md:right-auto md:bottom-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
+                            <span class="text-xs font-medium tabular-nums tracking-[0.2em] text-accent">0{{ forloop.counter }}</span>
+                            <span>
+                                <span class="block font-display text-2xl leading-tight">{{ room.title }}</span>
+                                <span class="mt-1 block text-xs text-muted-foreground">{{ room.text }}</span>
+                            </span>
+                        </a>
+                    </div>
                 {% endfor %}
             </div>
         </div>
     </section>
-    <section class="px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
-        <div class="border-t pt-16 md:pt-24">
+    <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+        <div class="grid md:grid-cols-2">
+            <div class="relative aspect-[4/3] md:aspect-auto md:min-h-[32rem]">
+                <picture>
+                    <source type="image/avif"
+                            srcset="{% static 'shop/images/feature/chosen-800.avif' %} 800w,
+                                    {% static 'shop/images/feature/chosen-1400.avif' %} 1400w"
+                            sizes="(min-width: 768px) 50vw,
+                                   100vw">
+                    <source type="image/webp"
+                            srcset="{% static 'shop/images/feature/chosen-800.webp' %} 800w,
+                                    {% static 'shop/images/feature/chosen-1400.webp' %} 1400w"
+                            sizes="(min-width: 768px) 50vw,
+                                   100vw">
+                    <img src="{% static 'shop/images/feature/chosen-1000.jpg' %}"
+                         alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf"
+                         width="1000"
+                         height="750"
+                         loading="lazy"
+                         class="absolute inset-0 size-full object-cover">
+                </picture>
+            </div>
+            <div class="flex items-center px-6 py-16 md:px-12 md:py-24 lg:px-20">
+                <div data-reveal class="w-full">
+                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-foreground/70">About sculpturesly</p>
+                    <h2 class="mt-4 font-display text-5xl leading-none md:text-6xl xl:text-7xl">
+                        Chosen, not just <em class="text-inverse-accent">listed.</em>
+                    </h2>
+                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
+                        We keep one rule: a piece goes on the site only if we would give it room at home. Bronze, glass, brass, and the occasional bulldog in sunglasses.
+                    </p>
+                    <a href="{% url 'shop:our-story' %}"
+                       class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">Our story</a>
+                </div>
+            </div>
+        </div>
+        <div class="grid border-t border-(color:--rule) md:grid-cols-2">
+            <div class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
+                <div data-reveal>
+                    <h3 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
+                        Cast the old <em class="text-inverse-accent">way.</em>
+                    </h3>
+                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
+                        Lost-wax casting has barely changed in five thousand years. It is slow, and no two casts come out quite alike, which is the point.
+                    </p>
+                </div>
+                <ol data-reveal class="mt-12 border-t border-(color:--rule)">
+                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">1</p>
+                        <div>
+                            <h4 class="font-display text-3xl leading-tight">Wax</h4>
+                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
+                                A wax copy of the figure is coated in a ceramic shell, then fired until the wax runs out and leaves a hollow mould.
+                            </p>
+                        </div>
+                    </li>
+                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">2</p>
+                        <div>
+                            <h4 class="font-display text-3xl leading-tight">Bronze</h4>
+                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
+                                Molten bronze is poured into the shell. Once it cools the shell is broken away and the seams are chased by hand.
+                            </p>
+                        </div>
+                    </li>
+                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">3</p>
+                        <div>
+                            <h4 class="font-display text-3xl leading-tight">Patina</h4>
+                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
+                                The surface is coloured with heat and chemicals, then rubbed back on the high points and sealed with wax.
+                            </p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+            <div class="relative aspect-[4/5] md:aspect-auto">
+                <picture>
+                    <source type="image/avif"
+                            srcset="{% static 'shop/images/feature/pour-800.avif' %} 800w,
+                                    {% static 'shop/images/feature/pour-1400.avif' %} 1400w"
+                            sizes="(min-width: 768px) 50vw,
+                                   100vw">
+                    <source type="image/webp"
+                            srcset="{% static 'shop/images/feature/pour-800.webp' %} 800w,
+                                    {% static 'shop/images/feature/pour-1400.webp' %} 1400w"
+                            sizes="(min-width: 768px) 50vw,
+                                   100vw">
+                    <img src="{% static 'shop/images/feature/pour-1000.jpg' %}"
+                         alt="Molten bronze poured from a crucible into a ceramic shell mould in a dark foundry"
+                         width="1000"
+                         height="1250"
+                         loading="lazy"
+                         class="absolute inset-0 size-full object-cover">
+                </picture>
+            </div>
+        </div>
+    </section>
+    <section class="bg-accent px-6 py-16 text-accent-foreground md:px-12 md:py-24 lg:px-20">
+        <div data-reveal
+             class="grid items-end gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-20">
             <div>
-                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Rooms</p>
-                <h2 class="mt-3 font-display text-4xl leading-none md:text-5xl">Shop by place</h2>
-            </div>
-            <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 md:mt-14 lg:grid-cols-4">
-                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
-                    {% include "shop/partials/place_card.html" with slug="garden" title="Garden & Terrace" text="Fountains, benches, large bronzes" alt="Bronze heron fountain beside a pond on a stone terrace" %}
-                </div>
-                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
-                    {% include "shop/partials/place_card.html" with slug="living-room" title="Living Room" text="For shelves, mantels and sideboards" alt="Bronze art deco horse on an oak sideboard" %}
-                </div>
-                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
-                    {% include "shop/partials/place_card.html" with slug="study" title="Study & Desk" text="Instruments, bookends, small bronzes" alt="Brass telescope on a tripod beside a writing desk" %}
-                </div>
-                <div class="w-[78%] shrink-0 snap-start sm:w-auto">
-                    {% include "shop/partials/place_card.html" with slug="hallway" title="Hallway & Entrance" text="Mirrors, columns, statement pieces" alt="Bronze stag on a console table under a round mirror" %}
-                </div>
-            </div>
-        </div>
-    </section>
-    <section class="grid bg-inverse text-inverse-foreground md:grid-cols-2">
-        <div class="relative aspect-[4/3] md:aspect-auto md:min-h-[32rem]">
-            <picture>
-                <source type="image/avif"
-                        srcset="{% static 'shop/images/feature/chosen-800.avif' %} 800w,
-                                {% static 'shop/images/feature/chosen-1400.avif' %} 1400w"
-                        sizes="(min-width: 768px) 50vw,
-                               100vw">
-                <source type="image/webp"
-                        srcset="{% static 'shop/images/feature/chosen-800.webp' %} 800w,
-                                {% static 'shop/images/feature/chosen-1400.webp' %} 1400w"
-                        sizes="(min-width: 768px) 50vw,
-                               100vw">
-                <img src="{% static 'shop/images/feature/chosen-1000.jpg' %}"
-                     alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf"
-                     width="1000"
-                     height="750"
-                     loading="lazy"
-                     class="absolute inset-0 size-full object-cover">
-            </picture>
-        </div>
-        <div class="flex items-center px-6 py-16 md:px-12 md:py-24 lg:px-20">
-            <div class="max-w-md">
-                <p class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-foreground/70">About sculpturesly</p>
-                <h2 class="mt-4 font-display text-4xl leading-none md:text-5xl lg:text-6xl">Chosen, not just listed.</h2>
-                <p class="mt-6 text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
-                    We keep one rule: a piece goes on the site only if we would give it room at home. Bronze, glass, brass, and the occasional bulldog in sunglasses.
+                <h2 class="font-display text-6xl leading-none md:text-7xl xl:text-8xl">
+                    New pieces, <em>first.</em>
+                </h2>
+                <p class="mt-5 max-w-prose leading-relaxed text-accent-foreground/85">
+                    New arrivals and the occasional offer, a few times a month. Nothing else.
                 </p>
-                <a href="#"
-                   class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">Our story</a>
             </div>
+            <form action="#" class="flex items-end gap-3">
+                <label class="flex-1">
+                    <span class="sr-only">Email address</span>
+                    <input type="email"
+                           name="email"
+                           required
+                           autocomplete="email"
+                           placeholder="Email address"
+                           class="w-full border-b border-accent-foreground/60 bg-transparent py-3 text-base text-accent-foreground placeholder:text-accent-foreground/75 focus:border-accent-foreground focus:outline-none">
+                </label>
+                <button class="btn bg-accent-foreground px-6 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-accent-foreground/90">
+                    Sign up
+                </button>
+            </form>
         </div>
     </section>
-    <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
-        {% include "shop/partials/trust_strip.html" %}
-    </section>
+{% endblock %}
+{% block footer %}
+    {% include "shop/partials/footer.html" with hide_newsletter=True %}
 {% endblock %}

@@ -3,10 +3,10 @@
     data-price="{{ price }}"
     data-max="{{ max }}"
     data-quantity="{{ quantity }}"
-    class="group/line py-5">
-    <div class="flex gap-4 group-data-removed/line:hidden">
+    class="group/line border-b border-inverse-accent/40 px-6 py-5.5 sm:px-8 sm:py-7">
+    <div class="flex gap-4.5 group-data-removed/line:hidden sm:gap-6">
         <a href="{% url 'shop:product-mock' %}"
-           class="block aspect-[4/5] w-20 shrink-0 overflow-hidden bg-muted">
+           class="block aspect-[4/5] w-25 shrink-0 self-start overflow-hidden bg-muted sm:w-30">
             <img src="{% static image %}"
                  alt=""
                  width="600"
@@ -15,46 +15,46 @@
                  class="size-full object-cover">
         </a>
         <div class="flex min-w-0 flex-1 flex-col">
-            <div class="flex items-baseline justify-between gap-3">
-                <a href="{% url 'shop:product-mock' %}"
-                   class="font-display text-lg leading-snug underline-offset-4 hover:underline">{{ title }}</a>
-                <p data-line-total class="shrink-0 text-sm tabular-nums"></p>
-            </div>
-            <p class="mt-0.5 text-xs text-muted-foreground">{{ detail }}</p>
-            {% if note %}<p class="mt-1 text-xs text-accent">{{ note }}</p>{% endif %}
-            <div class="mt-auto flex items-center justify-between pt-3">
-                <div class="flex items-center border">
+            <a href="{% url 'shop:product-mock' %}"
+               class="font-display text-[1.4375rem] leading-[1.12] underline-offset-4 hover:underline sm:text-[1.625rem]">{{ title }}</a>
+            <p class="mt-1.5 text-[0.8125rem] text-inverse-foreground/65">{{ detail }}</p>
+            {% if note %}<p class="mt-0.5 text-[0.8125rem] text-inverse-accent">{{ note }}</p>{% endif %}
+            <p data-line-total class="mt-2.5 tabular-nums"></p>
+            <div class="mt-auto flex items-center justify-between pt-4">
+                <div class="flex items-center border border-inverse-accent/40">
                     <button type="button"
                             data-line-step="-1"
                             aria-label="Decrease quantity of {{ title }}"
-                            class="grid size-9 place-items-center text-lg leading-none transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30">
+                            class="grid size-9.5 place-items-center text-lg leading-none transition-colors hover:bg-inverse-accent/15 disabled:pointer-events-none disabled:opacity-30">
                         −
                     </button>
                     <output data-line-quantity
                             aria-label="Quantity"
-                            class="w-8 text-center text-sm tabular-nums"></output>
+                            class="grid size-9.5 place-items-center border-x border-inverse-accent/40 text-[0.9375rem] tabular-nums"></output>
                     <button type="button"
                             data-line-step="1"
                             aria-label="Increase quantity of {{ title }}"
-                            class="grid size-9 place-items-center text-lg leading-none transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30">
+                            class="grid size-9.5 place-items-center text-lg leading-none transition-colors hover:bg-inverse-accent/15 disabled:pointer-events-none disabled:opacity-30">
                         +
                     </button>
                 </div>
                 <button type="button"
                         data-line-remove
                         aria-label="Remove {{ title }}"
-                        class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">
+                        class="text-xs text-inverse-foreground/70 underline underline-offset-4 transition-colors hover:text-inverse-accent">
                     Remove
                 </button>
             </div>
-            <p data-line-limit hidden class="mt-2 text-xs text-muted-foreground">Only {{ max }} available.</p>
+            <p data-line-limit
+               hidden
+               class="mt-2 text-xs text-inverse-foreground/65">Only {{ max }} available.</p>
         </div>
     </div>
-    <p class="hidden items-center justify-between gap-4 text-sm text-muted-foreground group-data-removed/line:flex">
+    <p class="hidden items-center justify-between gap-4 text-sm text-inverse-foreground/70 group-data-removed/line:flex">
         {{ title }} removed.
         <button type="button"
                 data-line-undo
-                class="text-xs font-medium uppercase tracking-[0.2em] text-foreground underline underline-offset-4 transition-colors hover:text-accent">
+                class="text-xs font-medium uppercase tracking-[0.2em] text-inverse-accent underline underline-offset-4 transition-colors hover:text-inverse-foreground">
             Undo
         </button>
     </p>

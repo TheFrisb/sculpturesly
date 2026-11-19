@@ -1,6 +1,6 @@
 from django.urls import path
 
-from shop.views import catalog, category_mock
+from shop.views import cart, catalog, category_mock, help, legal, pages
 
 app_name = "shop"
 
@@ -9,4 +9,15 @@ urlpatterns = [
     path("category/", category_mock.category_mock, name="category-mock"),
     path("category/<slug:slug>/", catalog.category, name="category"),
     path("product/", catalog.product_mock, name="product-mock"),
+    path("our-story/", pages.our_story, name="our-story"),
+    path("contact/", pages.contact, name="contact"),
+    path("delivery/", help.delivery, name="delivery"),
+    path("returns/", help.returns, name="returns"),
+    path("questions/", help.questions, name="questions"),
+    path("terms/", legal.terms, name="terms"),
+    path("privacy/", legal.privacy, name="privacy"),
+    path("cookies/", legal.cookies, name="cookies"),
+    path("cart/", cart.cart_drawer, name="cart"),
+    path("cart/add/", cart.cart_add, name="cart-add"),
+    path("cart/line/<int:pk>/", cart.cart_line_update, name="cart-line"),
 ]

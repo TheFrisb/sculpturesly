@@ -1,0 +1,29 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Something went wrong · sculpturesly</title>
+        <link rel="icon"
+              href="{% static 'shop/favicon.svg' %}"
+              type="image/svg+xml">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet"
+              href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap">
+        <link rel="stylesheet" href="{% static 'shop/css/app.css' %}">
+    </head>
+    <body>
+        <header class="sticky top-0 z-30 flex h-16 items-center justify-center border-b border-inverse-accent/40 bg-inverse text-inverse-foreground lg:h-18">
+            <a href="{% url 'shop:home' %}" aria-label="sculpturesly">
+                {% include "common/partials/wordmark.html" with class="block text-[1.625rem] tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
+            </a>
+        </header>
+        <main>
+            {% url 'shop:contact' as contact_url %}
+            {% include "shop/partials/error.html" with code="500" label="Something went wrong" photo="horse-night" lead="Something" tail="cracked." text="That one is on us, not on you. Try again in a moment, and if it keeps happening, write to us." link_label="Write to us" link_url=contact_url %}
+        </main>
+        {% include "common/partials/slim_footer.html" %}
+    </body>
+</html>

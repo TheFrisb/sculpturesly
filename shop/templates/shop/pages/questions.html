@@ -1,0 +1,48 @@
+{% extends "shop/layouts/help.html" %}
+{% block help %}
+    <div class="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
+        <nav aria-label="On this page"
+             data-contents
+             class="sticky top-28 max-lg:hidden">
+            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">On this page</p>
+            <ol class="mt-5 border-l border-foreground/20">
+                {% for group in groups %}
+                    <li>
+                        <a href="#section-{{ forloop.counter }}"
+                           {% if forloop.first %}aria-current="location"{% endif %}
+                           class="group -ml-px flex gap-3 border-l-2 border-transparent py-2 pl-5 text-sm leading-snug text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=location]:border-accent aria-[current=location]:font-medium aria-[current=location]:text-foreground">
+                            <span class="tabular-nums group-aria-[current=location]:text-accent">{{ forloop.counter|stringformat:"02d" }}</span>
+                            {{ group.title }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ol>
+        </nav>
+        <div class="space-y-5">
+            {% for group in groups %}
+                <section id="section-{{ forloop.counter }}"
+                         class="scroll-mt-20 border border-foreground/20 bg-card px-6 lg:scroll-mt-24 lg:px-10">
+                    <header class="flex items-baseline gap-4 border-b border-foreground/15 py-6 lg:gap-6 lg:py-8">
+                        <p class="font-display text-2xl leading-none text-accent lining-nums lg:text-3xl">
+                            {{ forloop.counter|stringformat:"02d" }}
+                        </p>
+                        <h2 class="font-display text-4xl leading-none lg:text-5xl">{{ group.title }}</h2>
+                    </header>
+                    <dl class="divide-y divide-foreground/15">
+                        {% for item in group.questions %}
+                            <div class="py-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-10 lg:py-7">
+                                <dt class="font-display text-2xl leading-tight lg:text-[1.75rem]">{{ item.question }}</dt>
+                                <dd class="mt-2.5 space-y-3 leading-relaxed text-foreground/85 lg:mt-1">
+                                    {% for paragraph in item.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+                                    {% if item.link %}
+                                        {% include "shop/partials/help_link.html" with link=item.link %}
+                                    {% endif %}
+                                </dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                </section>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

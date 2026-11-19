@@ -1,0 +1,6 @@
+{% extends "shop/base.html" %}
+{% block title %}No entry · sculpturesly{% endblock %}
+{% block content %}
+    {% url 'accounts:sign-in' as sign_in_url %}
+    {% include "shop/partials/error.html" with code="403" label="No entry" photo="greyhound-night" lead="This room" tail="is closed." text="You don’t have permission to see this page. If it belongs to your account, sign in and try again." link_label="Sign in" link_url=sign_in_url %}
+{% endblock %}

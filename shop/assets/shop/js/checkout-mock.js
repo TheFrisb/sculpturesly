@@ -8,10 +8,12 @@ if (checkout) {
   const country = form.elements.shipping_country;
   const billing = form.querySelector("[data-billing]");
   const submit = form.querySelector("[data-checkout-submit]");
-  const submitLabel = submit.textContent;
+  const submitText = submit.querySelector("[data-submit-label]");
+  const submitLabel = submitText.textContent;
   const notice = form.querySelector("[data-checkout-notice]");
   const summary = checkout.querySelector("[data-summary]");
   const summaryToggle = summary.querySelector("[data-summary-toggle]");
+  const discountForm = summary.querySelector("[data-discount-form]");
   const discountInput = summary.querySelector("#discount_code");
   const discountError = summary.querySelector("[data-discount-error]");
   let subtotal = 0;
@@ -19,7 +21,8 @@ if (checkout) {
   let discounted = false;
   let busy = false;
 
-  const money = (amount) => `${amount.toFixed(2)} EUR`;
+  const money = (amount) =>
+    `${amount.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
   const set = (selector, text) => {
     checkout.querySelectorAll(selector).forEach((element) => {
       element.textContent = text;
@@ -51,12 +54,12 @@ if (checkout) {
     set("[data-method-price]", delivery === null ? "" : money(delivery));
     set("[data-method-days]", country.selectedOptions[0].dataset.days ?? "");
     show("[data-discount-row]", discounted);
-    show("[data-discount-toggle]", !discounted);
+    show("[data-discount-toggle]", !discounted && discountForm.hidden);
     show("[data-method]", delivery !== null);
     show("[data-method-placeholder]", delivery === null);
     show("[data-checkout-empty]", count === 0);
     submit.disabled = busy || count === 0;
-    submit.textContent = busy ? "One moment…" : submitLabel;
+    submitText.textContent = busy ? "One moment…" : submitLabel;
   };
 
   const messageFor = (input) => {
@@ -80,8 +83,7 @@ if (checkout) {
     return message === "";
   };
 
-  const fieldOf = (target) =>
-    target.closest("[data-field]") ? target : null;
+  const fieldOf = (target) => (target.closest("[data-field]") ? target : null);
 
   form.addEventListener("focusout", (event) => {
     const input = fieldOf(event.target);
@@ -104,8 +106,9 @@ if (checkout) {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const invalid = [...form.querySelectorAll("[data-field] :is(input, select)")]
-      .filter((input) => !validate(input));
+    const invalid = [
+      ...form.querySelectorAll("[data-field] :is(input, select)"),
+    ].filter((input) => !validate(input));
 
     if (invalid.length > 0) {
       invalid[0].focus();

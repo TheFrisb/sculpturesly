@@ -4,6 +4,12 @@ import "./password.js";
 import "./cart-mock.js";
 import "./search-mock.js";
 import "./category-mock.js";
+import "./reveal.js";
+import "./rooms.js";
+import "./menu.js";
+import "./viewer.js";
+import "./buy-bar.js";
+import "./legal.js";
 
 htmx.onLoad((root) => {
   root

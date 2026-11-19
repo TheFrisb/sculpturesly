@@ -1,0 +1,34 @@
+{% extends "shop/base.html" %}
+{% block title %}{{ title }} · sculpturesly{% endblock %}
+{% block content %}
+    <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+        {% include "common/partials/masthead_photo.html" with slug=photo tall=True %}
+        <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-20 lg:pr-20 lg:pl-0">
+            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">{{ title }}</p>
+            <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
+                {{ lead }} <em class="text-inverse-accent">{{ tail }}</em>
+            </h1>
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">{{ intro }}</p>
+        </div>
+        <nav aria-label="Help pages"
+             class="border-t border-(color:--rule) bg-inverse">
+            <div class="mx-auto flex max-w-[100rem] font-display text-lg leading-none tracking-[0.012em] whitespace-nowrap lg:px-20 lg:text-2xl">
+                {% url 'shop:delivery' as delivery_url %}
+                {% include "shop/partials/legal_tab.html" with label="Delivery" name="delivery" href=delivery_url first=True %}
+                {% url 'shop:returns' as returns_url %}
+                {% include "shop/partials/legal_tab.html" with label="Returns" name="returns" href=returns_url %}
+                {% url 'shop:questions' as questions_url %}
+                {% include "shop/partials/legal_tab.html" with label="Questions" name="questions" href=questions_url %}
+                <a href="{% url 'accounts:orders' %}"
+                   class="ml-auto flex items-center gap-2 border-x border-(color:--rule) px-10 py-5 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent max-lg:hidden">
+                    Follow an order
+                    <span aria-hidden="true">→</span>
+                </a>
+            </div>
+        </nav>
+    </section>
+    <div class="mx-auto max-w-[100rem] px-6 py-10 md:px-12 lg:px-20 lg:py-16">
+        {% block help %}{% endblock %}
+        {% include "shop/partials/legal_help.html" with class="mt-5 lg:mt-8" %}
+    </div>
+{% endblock %}

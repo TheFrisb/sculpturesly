@@ -1,0 +1,43 @@
+{% extends "shop/layouts/help.html" %}
+{% block help %}
+    {% include "shop/partials/help_stages.html" with lead="From our hands" tail="to yours" %}
+    <div class="mt-5 lg:mt-8 {% if destinations %}lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8{% endif %}">
+        <section class="border border-foreground/20 bg-card p-6 lg:p-10">
+            <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+                {% include "common/partials/section_title.html" with lead="Where we" tail="deliver" %}
+                {% if destinations %}
+                    <p class="text-sm text-muted-foreground">
+                        {{ destinations|length }} countr{{ destinations|length|pluralize:"y,ies" }} · prices include VAT
+                    </p>
+                {% endif %}
+            </div>
+            {% if destinations %}
+                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                    Days count from the day your parcel leaves. The price is for the lightest parcel; yours shows at checkout before you pay.
+                </p>
+                <div class="mt-8 grid items-start gap-x-12 lg:grid-cols-2">
+                    {% for rows in destination_columns %}
+                        {% if rows %}
+                            {% if forloop.first %}
+                                {% include "shop/partials/delivery_table.html" with class="max-lg:border-b-0" %}
+                            {% else %}
+                                {% include "shop/partials/delivery_table.html" with class="max-lg:[&_thead]:hidden" %}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="mt-4 max-w-2xl leading-relaxed text-foreground/85">
+                    We deliver within the European Union. The delivery price and the days it takes show at checkout as soon as you choose a country, before you pay.
+                </p>
+            {% endif %}
+        </section>
+        <aside class="mt-5 {% if destinations %}lg:mt-0{% else %}lg:mt-8{% endif %}">
+            {% if destinations %}
+                {% include "shop/partials/help_answers.html" %}
+            {% else %}
+                {% include "shop/partials/help_answers.html" with grid=True %}
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

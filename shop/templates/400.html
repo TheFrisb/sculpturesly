@@ -1,0 +1,5 @@
+{% extends "shop/base.html" %}
+{% block title %}Bad request · sculpturesly{% endblock %}
+{% block content %}
+    {% include "shop/partials/error.html" with code="400" label="Bad request" photo="heron-night" lead="That didn’t" tail="come through." text="Something in the request was not right, so we could not read it. Go back and try again." %}
+{% endblock %}

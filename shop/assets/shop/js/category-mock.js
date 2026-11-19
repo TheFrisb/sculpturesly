@@ -1,21 +1,30 @@
 const root = document.querySelector("[data-filters]");
 
 if (root) {
+  const pageSize = 24;
   const form = root.querySelector("form");
   const facets = [...root.querySelectorAll("[data-facet]")];
-  const soldOut = form.elements.sold_out;
   const openButton = root.querySelector("[data-filters-open]");
   const closeButton = root.querySelector("[data-filters-close]");
   const activeCount = root.querySelector("[data-active-count]");
   const sortLabel = root.querySelector("[data-sort-label]");
+  const subcategories = [
+    ...document.querySelectorAll("[data-subcategories] a"),
+  ];
   const grid = document.querySelector("[data-grid]");
-  const cards = [...grid.children];
+  const cards = [...grid.querySelectorAll("[data-card]")];
+  const editorial = [...grid.querySelectorAll("[data-editorial]")];
   const empty = document.querySelector("[data-empty]");
   const chips = document.querySelector("[data-chips]");
   const chipTemplate = document.querySelector("[data-chip-template]");
+  const more = document.querySelector("[data-more]");
+  const moreButton = more.querySelector("[data-show-more]");
   const desktop = window.matchMedia("(min-width: 64rem)");
+  let subcategory = "";
+  let limit = pageSize;
 
   const price = (card) => Number(card.dataset.price);
+  const soldOut = (card) => "soldOut" in card.dataset;
   const sorts = {
     featured: (a, b) => cards.indexOf(a) - cards.indexOf(b),
     newest: (a, b) => cards.indexOf(b) - cards.indexOf(a),
@@ -45,7 +54,7 @@ if (root) {
   };
 
   const shown = (card, skipped) =>
-    (soldOut.checked || !("soldOut" in card.dataset)) &&
+    (subcategory === "" || card.dataset.subcategory === subcategory) &&
     facets.every((facet) => facet === skipped || passes(card, facet));
 
   const labelOf = (input) =>
@@ -57,21 +66,25 @@ if (root) {
     chip.setAttribute("aria-label", `Remove ${labelOf(input)}`);
     chip.addEventListener("click", () => {
       input.checked = false;
-      update();
+      refresh();
     });
     chips.insertBefore(chip, chips.lastElementChild);
   };
 
   const update = () => {
-    const visible = cards.filter((card) => shown(card));
-    const pieces = `${visible.length} ${visible.length === 1 ? "piece" : "pieces"}`;
+    const sort = form.elements.sort.value;
+    const matching = cards
+      .filter((card) => shown(card))
+      .sort((a, b) => soldOut(a) - soldOut(b) || sorts[sort](a, b));
+    const visible = matching.slice(0, limit);
+    const pieces = `${matching.length} ${matching.length === 1 ? "piece" : "pieces"}`;
     let active = 0;
 
     cards.forEach((card) => {
       card.hidden = !visible.includes(card);
     });
-    grid.append(...[...cards].sort(sorts[form.elements.sort.value]));
-    empty.hidden = visible.length > 0;
+    grid.append(...matching);
+    empty.hidden = matching.length > 0;
     document.querySelectorAll("[data-result-count]").forEach((element) => {
       element.textContent = pieces;
     });
@@ -98,13 +111,25 @@ if (root) {
       facet.querySelector("[data-selected]").textContent = selected || "";
       active += selected;
     });
-    if (soldOut.checked) {
-      active += 1;
-      addChip(soldOut);
-    }
     chips.hidden = active === 0;
     activeCount.hidden = active === 0;
     activeCount.textContent = active;
+
+    const curated = active === 0 && subcategory === "" && sort === "featured";
+    editorial.forEach((element) => {
+      element.hidden = !curated;
+    });
+
+    more.hidden = matching.length <= pageSize;
+    moreButton.hidden = visible.length === matching.length;
+    more.querySelector("[data-shown-count]").textContent = visible.length;
+    more.querySelector("[data-more-progress]").style.width =
+      `${(visible.length / Math.max(matching.length, 1)) * 100}%`;
+  };
+
+  const refresh = () => {
+    limit = pageSize;
+    update();
   };
 
   const closePopovers = (target) => {
@@ -123,7 +148,7 @@ if (root) {
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("change", (event) => {
     if (event.target.name === "sort" && desktop.matches) closePopovers(null);
-    update();
+    refresh();
   });
   openButton.addEventListener("click", () => setSheetOpen(true));
   document.querySelectorAll("[data-filters-close]").forEach((button) => {
@@ -134,9 +159,23 @@ if (root) {
       facets.flatMap(inputsOf).forEach((input) => {
         input.checked = false;
       });
-      soldOut.checked = false;
-      update();
+      refresh();
     });
+  });
+  subcategories.forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      subcategory = link.dataset.subcategory;
+      subcategories.forEach((other) => {
+        if (other === link) other.setAttribute("aria-current", "page");
+        else other.removeAttribute("aria-current");
+      });
+      refresh();
+    });
+  });
+  moreButton.addEventListener("click", () => {
+    limit += pageSize;
+    update();
   });
   document.addEventListener("click", (event) => {
     if (desktop.matches) closePopovers(event.target);

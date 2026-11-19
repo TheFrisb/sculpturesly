@@ -10,10 +10,10 @@ register = template.Library()
 
 @register.filter
 def money(amount: Decimal | None) -> str:
-    """Format amount with two decimals and the store currency, empty for None."""
+    """Format amount as 1,234.50 followed by the store currency, empty for None."""
     if amount is None:
         return ""
-    return f"{quantize(amount)} {settings.STORE_CURRENCY}"
+    return f"{quantize(amount):,} {settings.STORE_CURRENCY}"
 
 
 @register.filter

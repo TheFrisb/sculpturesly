@@ -1,19 +1,24 @@
 {% load static %}
-<div class="aspect-[3/4] w-[86%] shrink-0 snap-start overflow-hidden bg-muted md:w-auto{% if wide %} md:col-span-2{% endif %}">
+<button type="button"
+        data-viewer-open
+        aria-label="View larger: {{ alt }}"
+        class="group aspect-[3/4] w-[86%] shrink-0 cursor-zoom-in snap-start overflow-hidden bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:w-auto">
     <picture>
         <source type="image/avif"
                 srcset="{% static 'shop/images/product/huntress-'|add:slug|add:'-600.avif' %} 600w,
-                        {% static 'shop/images/product/huntress-'|add:slug|add:'-1000.avif' %} 1000w"
-                sizes="(min-width: 768px) {% if wide %}60vw{% else %}30vw{% endif %}, 86vw">
+                        {% static 'shop/images/product/huntress-'|add:slug|add:'-1000.avif' %} 1000w{% if large %}, {% static 'shop/images/product/huntress-'|add:slug|add:'-1600.avif' %} 1600w{% endif %}"
+                sizes="(min-width: 768px) 30vw,
+                       86vw">
         <source type="image/webp"
                 srcset="{% static 'shop/images/product/huntress-'|add:slug|add:'-600.webp' %} 600w,
-                        {% static 'shop/images/product/huntress-'|add:slug|add:'-1000.webp' %} 1000w"
-                sizes="(min-width: 768px) {% if wide %}60vw{% else %}30vw{% endif %}, 86vw">
+                        {% static 'shop/images/product/huntress-'|add:slug|add:'-1000.webp' %} 1000w{% if large %}, {% static 'shop/images/product/huntress-'|add:slug|add:'-1600.webp' %} 1600w{% endif %}"
+                sizes="(min-width: 768px) 30vw,
+                       86vw">
         <img src="{% static 'shop/images/product/huntress-'|add:slug|add:'-800.jpg' %}"
              alt="{{ alt }}"
              width="800"
              height="1067"
              {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
-             class="size-full object-cover">
+             class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]">
     </picture>
-</div>
+</button>

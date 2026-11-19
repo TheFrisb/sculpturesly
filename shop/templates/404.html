@@ -1,0 +1,5 @@
+{% extends "shop/base.html" %}
+{% block title %}Page not found · sculpturesly{% endblock %}
+{% block content %}
+    {% include "shop/partials/error.html" with code="404" label="Page not found" photo="stag-night" lead="Wrong" tail="room." text="The page you were looking for has moved, or was never here. The pieces are this way." %}
+{% endblock %}

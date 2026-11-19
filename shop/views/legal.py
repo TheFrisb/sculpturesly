@@ -1,0 +1,530 @@
+from datetime import date
+
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import render
+
+TERMS = [
+    {
+        "title": "Who we are",
+        "paragraphs": [
+            (
+                "sculpturesly is run by <mark>company name</mark>, registered at "
+                "<mark>registered address</mark>, company number <mark>number</mark>, "
+                "VAT number <mark>number</mark>."
+            ),
+            (
+                "These terms apply to every order placed on this site. To reach us, "
+                "write to us through the contact page."
+            ),
+        ],
+    },
+    {
+        "title": "Placing an order",
+        "paragraphs": [
+            (
+                "Placing an order is an offer to buy the pieces in your cart. The "
+                "contract between us begins when we send the order confirmation by "
+                "email."
+            ),
+            (
+                "We reserve each piece for you the moment you place the order. If the "
+                "payment is not completed, the reservation ends and the piece goes "
+                "back on sale."
+            ),
+            (
+                "If we cannot supply a piece you have paid for, we tell you and refund "
+                "it in full."
+            ),
+        ],
+    },
+    {
+        "title": "Prices and payment",
+        "paragraphs": [
+            (
+                "Prices are shown in euros and include VAT. The delivery cost is shown "
+                "at checkout before you pay."
+            ),
+            (
+                "Payment is taken on Stripe’s secure page, by card, Apple Pay or "
+                "Google Pay. We never see or store your card details."
+            ),
+        ],
+    },
+    {
+        "title": "Delivery",
+        "paragraphs": [
+            (
+                "We deliver within the European Union. Pieces in stock are dispatched "
+                "within 3 to 5 working days, and we email a tracking link the moment "
+                "your parcel leaves."
+            ),
+            (
+                "Every parcel is insured and tracked. The largest pieces travel by "
+                "freight carrier, who calls before delivering."
+            ),
+            (
+                "The piece is our responsibility until it is delivered to the address "
+                "you gave."
+            ),
+        ],
+    },
+    {
+        "title": "Returns",
+        "paragraphs": [
+            (
+                "You have 14 days from delivery to change your mind, without giving a "
+                "reason. Write to us with your order number and we arrange the return."
+            ),
+            (
+                "Send the piece back in its original packaging and we refund the full "
+                "price to the payment method you used."
+            ),
+            (
+                "<mark>Who pays for the return journey, and how quickly the refund is "
+                "made.</mark>"
+            ),
+        ],
+    },
+    {
+        "title": "Damaged or faulty pieces",
+        "paragraphs": [
+            (
+                "If a piece arrives damaged, send us a photo and your order number and "
+                "we replace it."
+            ),
+            (
+                "Nothing in these terms limits the rights the law gives you if a piece "
+                "is faulty or not as described."
+            ),
+        ],
+    },
+    {
+        "title": "About the pieces",
+        "paragraphs": [
+            (
+                "Each piece is cast and finished by hand. Patina, colour and small "
+                "details vary from one piece to the next, and from the photographs."
+            ),
+            (
+                "Sizes and weights on the site are measured by hand and may differ "
+                "slightly."
+            ),
+        ],
+    },
+    {
+        "title": "Your account",
+        "paragraphs": [
+            (
+                "You can order without an account. If you create one, keep your "
+                "password private and tell us if you think someone else has used it."
+            ),
+            "You can delete your account at any time from Addresses &amp; details.",
+        ],
+    },
+    {
+        "title": "Law and disputes",
+        "paragraphs": [
+            "These terms are governed by the law of <mark>country</mark>.",
+            (
+                "If you live elsewhere in the EU, you keep the consumer protections of "
+                "the country you live in."
+            ),
+            "If something goes wrong, write to us first so we can put it right.",
+        ],
+    },
+    {
+        "title": "Changes to these terms",
+        "paragraphs": [
+            (
+                "We may update these terms. The version published on the day you place "
+                "an order is the one that applies to it."
+            ),
+        ],
+    },
+]
+
+PRIVACY_QUESTIONS = [
+    {
+        "question": "Do you sell my data?",
+        "answer": "No",
+        "text": (
+            "We never sell it, rent it or pass it on for advertising. It goes to "
+            "those who complete your order, and no further."
+        ),
+    },
+    {
+        "question": "Do you track me?",
+        "answer": "No",
+        "text": (
+            "There are no advertising trackers and no analytics here. We set two "
+            "cookies, and the shop needs both to work."
+        ),
+    },
+    {
+        "question": "Do you hold my card details?",
+        "answer": "No",
+        "text": (
+            "You pay on Stripe’s secure page. Your card number never reaches our "
+            "servers."
+        ),
+    },
+    {
+        "question": "Do you ask for more than an order needs?",
+        "answer": "No",
+        "text": (
+            "A name, an address, an email and a phone number for the carrier. No "
+            "date of birth, no profile."
+        ),
+    },
+    {
+        "question": "Can I see what you hold about me?",
+        "answer": "Yes",
+        "text": (
+            "Ask us for a copy and we answer within one month. You can also have "
+            "it corrected, or take it elsewhere."
+        ),
+    },
+    {
+        "question": "Can I have it deleted?",
+        "answer": "Yes",
+        "text": (
+            "Delete your account yourself from Addresses &amp; details, or write "
+            "to us and we do it."
+        ),
+    },
+]
+
+PRIVACY_HABITS = [
+    {
+        "title": "A password used nowhere else",
+        "text": (
+            "Use a password here that you use nowhere else. A password manager "
+            "makes that easy."
+        ),
+    },
+    {
+        "title": "We never ask for it",
+        "text": (
+            "We will never ask for your password or your card number by email, by "
+            "phone or in a message. If someone does, it isn’t us."
+        ),
+    },
+    {
+        "title": "Only what’s needed",
+        "text": (
+            "Give any shop, ours included, only what it needs. If a form asks for "
+            "more than seems necessary, ask why."
+        ),
+    },
+]
+
+PRIVACY = [
+    {
+        "title": "Who is responsible",
+        "paragraphs": [
+            (
+                "<mark>company name</mark>, <mark>registered address</mark>, is "
+                "responsible for the data described here."
+            ),
+            "For anything about privacy, write to us through the contact page.",
+        ],
+    },
+    {
+        "title": "What we collect, and why",
+        "paragraphs": [
+            (
+                "To deliver an order: your name, your delivery and billing address, "
+                "your email address, and a phone number for the carrier."
+            ),
+            (
+                "To keep your account, if you choose to have one: your name, your "
+                "email address, the addresses you save, and your password, which "
+                "we store only in scrambled form and cannot read."
+            ),
+            (
+                "To keep you informed: the emails we send about your order, and "
+                "your email address if you sign up for news."
+            ),
+            (
+                "That is all. We don’t ask for your date of birth, we don’t build "
+                "a profile of you, and we don’t buy data about you from anyone."
+            ),
+            (
+                "The legal grounds are simple: we need this data to fulfil our "
+                "contract with you, the law requires us to keep invoices, and news "
+                "is sent only with your consent."
+            ),
+        ],
+    },
+    {
+        "title": "Your card details",
+        "paragraphs": [
+            (
+                "You pay on Stripe’s secure page. Your card number never reaches "
+                "our servers. We receive only the confirmation that the payment "
+                "went through."
+            ),
+        ],
+    },
+    {
+        "title": "Who we share it with",
+        "paragraphs": [
+            "Only those who need it to complete your order:",
+            "Stripe, to take your payment.",
+            (
+                "The partner who packs your piece and the carrier who delivers it. "
+                "They receive your name, address and phone number."
+            ),
+            "<mark>email provider</mark>, to send our emails.",
+            "<mark>hosting provider, and the country where the data is stored</mark>.",
+            (
+                "We never sell or rent your data, and we never pass it on for "
+                "advertising."
+            ),
+            (
+                "<mark>The site’s fonts load from Google Fonts, which receives your "
+                "IP address when a page opens. Host the fonts ourselves and delete "
+                "this sentence.</mark>"
+            ),
+        ],
+    },
+    {
+        "title": "Cookies",
+        "paragraphs": [
+            (
+                "We set two cookies, and the site needs both to work. One "
+                "remembers your cart and keeps you signed in. The other protects "
+                "the forms you send."
+            ),
+            "We set no advertising cookies and no analytics cookies.",
+            (
+                "The list of your recent searches is stored in your own browser, "
+                "not on our servers."
+            ),
+        ],
+    },
+    {
+        "title": "How long we keep it",
+        "paragraphs": [
+            (
+                "We keep data only as long as we need it or the law requires, then "
+                "we delete it."
+            ),
+            (
+                "<mark>How long orders and invoices are kept, and when accounts and "
+                "unfinished carts are deleted.</mark>"
+            ),
+        ],
+    },
+    {
+        "title": "Your rights",
+        "paragraphs": [
+            (
+                "You can ask us for a copy of your data, have it corrected or "
+                "deleted, ask us to stop using it, or take it elsewhere. Write to "
+                "us and we answer within one month."
+            ),
+            (
+                "You can change your details and delete your account yourself, "
+                "from Addresses &amp; details."
+            ),
+            (
+                "If you think we have got it wrong, you can complain to "
+                "<mark>data protection authority</mark>."
+            ),
+        ],
+    },
+    {
+        "title": "Changes to this page",
+        "paragraphs": [
+            (
+                "If we change how we handle your data, we update this page and the "
+                "date at the top."
+            ),
+        ],
+    },
+]
+
+COOKIE_PROMISES = {
+    "lead": "What we",
+    "tail": "don’t set.",
+    "lines": [
+        "No advertising cookies",
+        "No analytics cookies",
+        "No cookies from social networks",
+        "No banner to click away",
+    ],
+}
+
+COOKIES = [
+    {
+        "title": "What a cookie is",
+        "paragraphs": [
+            (
+                "A cookie is a small text file a site stores in your browser, so "
+                "the site can recognise you from one page to the next."
+            ),
+        ],
+    },
+    {
+        "title": "The two we set",
+        "paragraphs": [
+            (
+                "<strong>sessionid</strong> remembers your cart and keeps you "
+                "signed in. It is set when you add a piece to your cart or sign "
+                "in, and lasts two weeks."
+            ),
+            (
+                "<strong>csrftoken</strong> protects the forms you send, so nobody "
+                "can submit one in your name. It is set when you open the site, "
+                "and lasts one year."
+            ),
+            (
+                "The shop cannot run without these two, so there is nothing to "
+                "switch off and no banner to click away."
+            ),
+        ],
+    },
+    {
+        "title": "What we don’t set",
+        "paragraphs": [
+            (
+                "No advertising cookies, no analytics cookies and no cookies from "
+                "social networks. Nothing here follows you to another site."
+            ),
+        ],
+    },
+    {
+        "title": "Kept in your browser",
+        "paragraphs": [
+            (
+                "The list of your recent searches is kept in your browser’s own "
+                "storage, not in a cookie and not on our servers. You can clear it "
+                "from the search panel."
+            ),
+        ],
+    },
+    {
+        "title": "When you pay",
+        "paragraphs": [
+            (
+                "Payment happens on Stripe’s page. Stripe sets its own cookies "
+                "there, to keep the payment secure and prevent fraud, and its own "
+                "cookie policy applies."
+            ),
+            (
+                "<mark>The site’s fonts load from Google Fonts, which receives your "
+                "IP address when a page opens. Host the fonts ourselves and delete "
+                "this sentence.</mark>"
+            ),
+        ],
+    },
+    {
+        "title": "Clearing cookies",
+        "paragraphs": [
+            (
+                "You can delete or block cookies in your browser’s settings. If you "
+                "block ours, the cart and signing in stop working."
+            ),
+            (
+                "Clearing cookies now and then is a good habit, here and on every "
+                "other site."
+            ),
+        ],
+    },
+    {
+        "title": "Changes to this page",
+        "paragraphs": [
+            (
+                "If we ever add a cookie, we list it here first and update the date "
+                "at the top."
+            ),
+        ],
+    },
+]
+
+
+def terms(request: HttpRequest) -> HttpResponse:
+    """Render the terms and conditions page.
+
+    Used while the wording is a draft: the marked blanks wait for the company
+    details, the governing law and the return costs.
+    """
+    return render(
+        request,
+        "shop/pages/legal.html",
+        {
+            "page": "terms",
+            "title": "Terms & conditions",
+            "photo": "stag-night",
+            "eyebrow": "The small print",
+            "lead": "Terms &",
+            "tail": "conditions.",
+            "intro": (
+                "What you agree to when you buy from sculpturesly, and what we "
+                "agree to in return."
+            ),
+            "updated": date(2026, 11, 18),
+            "sections": TERMS,
+            "help": {
+                "lead": "A question about these",
+                "tail": "terms?",
+                "note": "Tell us which part and we’ll explain it.",
+            },
+        },
+    )
+
+
+def privacy(request: HttpRequest) -> HttpResponse:
+    """Render the privacy policy page.
+
+    Used while the wording is a draft: the marked blanks wait for the company
+    details, the providers we use and how long data is kept.
+    """
+    return render(
+        request,
+        "shop/pages/privacy.html",
+        {
+            "updated": date(2026, 11, 18),
+            "questions": PRIVACY_QUESTIONS,
+            "habits": PRIVACY_HABITS,
+            "sections": PRIVACY,
+            "help": {
+                "lead": "A question about your",
+                "tail": "data?",
+                "note": "Ask us what we hold about you, or ask us to delete it.",
+            },
+        },
+    )
+
+
+def cookies(request: HttpRequest) -> HttpResponse:
+    """Render the cookie policy page.
+
+    Used while the wording is a draft: the marked sentence waits for the fonts to
+    be hosted on our own server.
+    """
+    return render(
+        request,
+        "shop/pages/legal.html",
+        {
+            "page": "cookies",
+            "title": "Cookies",
+            "photo": "heron-night",
+            "eyebrow": "Cookie policy",
+            "lead": "Two cookies.",
+            "tail": "That’s all.",
+            "intro": (
+                "We set only the cookies the shop cannot run without. Neither of "
+                "them follows you anywhere."
+            ),
+            "updated": date(2026, 11, 18),
+            "promises": COOKIE_PROMISES,
+            "sections": COOKIES,
+            "help": {
+                "lead": "A question about",
+                "tail": "cookies?",
+                "note": "Ask us and we’ll explain what each one does.",
+            },
+        },
+    )

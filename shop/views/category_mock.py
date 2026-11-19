@@ -1,3 +1,5 @@
+import re
+from collections import Counter
 from collections.abc import Mapping
 
 from django.db.models import Max, Min, Sum
@@ -101,37 +103,38 @@ FACETS = [
         ],
     },
 ]
-SUBCATEGORIES = [
-    "Fountains",
-    "Benches & tables",
-    "Planters & urns",
-    "Bird baths",
-    "Garden ornaments",
-]
+SUBCATEGORIES = {
+    "Fountains": ("fountain",),
+    "Benches & tables": ("bench", "table"),
+    "Planters & urns": ("planter", "urn"),
+    "Bird baths": ("bird bath",),
+}
+OTHER_SUBCATEGORY = "Garden ornaments"
+LEAD_SKU = "TBD-52"
+SMALL_WORDS = {"a", "an", "and", "in", "of", "on", "the", "with"}
 
 
 def category_mock(request: HttpRequest) -> HttpResponse:
     """Render the category page design with hand-picked garden products.
 
     Used while the design is worked out: the filters run in the browser, and
-    material and subject are guessed from the product name because no attributes
-    exist yet.
+    material, subject, subcategory and the display name are guessed from the
+    product name because no attributes exist yet.
     """
-    positions = {
-        product_id: GARDEN_SKUS.index(sku)
-        for sku, product_id in ProductVariant.objects.filter(
-            sku__in=GARDEN_SKUS
-        ).values_list("sku", "product_id")
-    }
+    skus = dict(
+        ProductVariant.objects.filter(sku__in=GARDEN_SKUS).values_list(
+            "product_id", "sku"
+        )
+    )
     products = (
-        Product.objects.filter(pk__in=positions)
+        Product.objects.filter(pk__in=skus)
         .annotate(min_price=Min("variants__price"))
         .prefetch_related("images")
     )
     details = {
         product_id: (size_mm, available)
         for product_id, size_mm, available in Product.objects.filter(
-            pk__in=positions
+            pk__in=skus
         ).values_list(
             "pk",
             Greatest(
@@ -143,19 +146,53 @@ def category_mock(request: HttpRequest) -> HttpResponse:
         )
     }
     cards = []
-    for product in sorted(products, key=lambda product: positions[product.pk]):
+    lead = None
+    for product in sorted(
+        products, key=lambda product: GARDEN_SKUS.index(skus[product.pk])
+    ):
         size_mm, available = details[product.pk]
-        cards.append(
-            {
-                "product": product,
-                "material": _label(product.name, MATERIALS),
-                "subject": _label(product.name, SUBJECTS),
-                "size_cm": round(size_mm / 10) if size_mm else None,
-                "is_sold_out": not available or available <= 0,
-            }
-        )
-    context = {"cards": cards, "facets": FACETS, "subcategories": SUBCATEGORIES}
+        material = _label(product.name, MATERIALS)
+        card = {
+            "product": product,
+            "name": _display_name(product.name, material),
+            "material": material,
+            "subject": _label(product.name, SUBJECTS),
+            "subcategory": _label(product.name, SUBCATEGORIES) or OTHER_SUBCATEGORY,
+            "size_cm": round(size_mm / 10) if size_mm else None,
+            "is_sold_out": not available or available <= 0,
+        }
+        cards.append(card)
+        if skus[product.pk] == LEAD_SKU:
+            lead = card
+    cards.sort(key=lambda card: card["is_sold_out"])
+    counts = Counter(card["subcategory"] for card in cards)
+    context = {
+        "cards": cards,
+        "lead": lead,
+        "facets": FACETS,
+        "subcategories": [
+            {"label": label, "count": counts[label]}
+            for label in [*SUBCATEGORIES, OTHER_SUBCATEGORY]
+        ],
+    }
     return render(request, "shop/pages/category.html", context)
+
+
+def _display_name(name: str, material: str) -> str:
+    """Title-case name without its article, and its material if two words remain."""
+    title, _, finish = re.sub(r"^an? ", "", name.lower()).partition(" - ")
+    shorter = re.sub(rf"\b{re.escape(material.lower())}\b ?", "", title, count=1)
+    if material and len(shorter.split()) >= 2:
+        title = shorter
+    return ", ".join(_title_case(part) for part in (title, finish) if part)
+
+
+def _title_case(text: str) -> str:
+    """Capitalise each word of text except small words after the first."""
+    return " ".join(
+        word if index and word in SMALL_WORDS else word.capitalize()
+        for index, word in enumerate(text.split())
+    )
 
 
 def _label(name: str, labels: Mapping[str, tuple[str, ...]]) -> str:

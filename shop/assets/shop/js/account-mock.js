@@ -3,7 +3,7 @@ const account = document.querySelector("[data-account]");
 if (account) {
   const RESPONSE_MILLISECONDS = 900;
   const SAVED_MILLISECONDS = 4000;
-  const FIELDS = "[data-field] :is(input, select)";
+  const FIELDS = "[data-field] :is(input, select, textarea)";
   const entry = account.querySelector("[data-account-entry]");
   const done = account.querySelector("[data-account-done]");
   const notice = account.querySelector("[data-account-notice]");
@@ -55,7 +55,8 @@ if (account) {
 
   account.querySelectorAll("form").forEach((form) => {
     const submit = form.querySelector("button:not([type=button])");
-    const submitLabel = submit.textContent;
+    const label = submit.querySelector("[data-submit-label]") ?? submit;
+    const submitLabel = label.textContent;
 
     form.addEventListener("focusout", (event) => {
       const input = fieldOf(event.target);
@@ -79,10 +80,10 @@ if (account) {
       }
       if (notice) notice.hidden = true;
       submit.disabled = true;
-      submit.textContent = "One moment…";
+      label.textContent = "One moment…";
       setTimeout(() => {
         submit.disabled = false;
-        submit.textContent = submitLabel;
+        label.textContent = submitLabel;
         respond(form);
       }, RESPONSE_MILLISECONDS);
     });

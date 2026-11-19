@@ -1,12 +1,12 @@
 {% load icons %}
 <dialog data-search
         aria-label="Search"
-        class="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none -translate-y-3 flex-col border-0 bg-card p-0 text-card-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-foreground/40 backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh]">
+        class="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none -translate-y-3 flex-col border-0 border-(color:--rule) bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] backdrop:bg-foreground/50 backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh] md:border-b">
     <form role="search"
           method="get"
           action="{% url 'shop:category-mock' %}"
-          class="flex h-16 shrink-0 items-center gap-4 border-b px-6 md:h-20 md:px-12 lg:px-20">
-        {% icon 'search' class="size-[1.375rem] shrink-0 text-muted-foreground" %}
+          class="flex h-[4.0625rem] shrink-0 items-stretch border-b border-(color:--rule) lg:h-[4.5625rem]">
+        <span class="flex items-center pr-3.5 pl-6 text-inverse-foreground/70 md:pl-12 lg:pr-5 lg:pl-20">{% icon 'search' class="size-[1.375rem]" %}</span>
         <input type="text"
                inputmode="search"
                name="q"
@@ -16,18 +16,19 @@
                autocapitalize="off"
                spellcheck="false"
                enterkeyhint="search"
-               class="peer min-w-0 flex-1 bg-transparent font-display text-2xl leading-none outline-none placeholder:text-muted-foreground/60 md:text-3xl">
+               class="peer min-w-0 flex-1 bg-transparent font-display text-2xl leading-none caret-inverse-accent outline-none placeholder:text-inverse-foreground/45 md:text-[1.875rem]">
         <button type="button"
                 data-search-clear
-                class="shrink-0 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent peer-placeholder-shown:hidden">
+                class="bar-cell border-r-0 border-l peer-placeholder-shown:hidden max-md:px-4 max-md:text-lg">
             Clear
         </button>
         <button type="button"
                 data-search-close
                 aria-label="Close search"
-                class="-mr-2 grid h-10 shrink-0 place-items-center px-2 text-sm transition-colors hover:text-accent">
-            <span class="md:hidden">Cancel</span>
-            {% icon 'close' class="hidden size-5 md:block" %}
+                class="bar-cell gap-2.5 border-r-0 border-l pr-6 md:pr-12 lg:pr-20">
+            <span class="font-body text-[0.9375rem] md:hidden">Cancel</span>
+            <span class="max-md:hidden">Close</span>
+            {% icon 'close' class="size-5 max-md:hidden" %}
         </button>
     </form>
     <div class="flex-1 overflow-y-auto overscroll-contain px-6 py-8 md:px-12 md:py-10 lg:px-20">
@@ -35,17 +36,17 @@
             <p class="font-display text-2xl leading-tight md:text-3xl">
                 Nothing found for “<span data-search-query></span>”.
             </p>
-            <p class="mt-2 text-sm text-muted-foreground">Check the spelling, or start from a theme below.</p>
+            <p class="mt-2 text-sm text-inverse-foreground/65">Check the spelling, or start from a theme below.</p>
         </div>
         <div data-search-idle
              class="grid gap-10 md:grid-cols-[14rem_1fr] md:gap-16">
             <div class="space-y-8">
                 <section data-search-recent hidden>
                     <div class="flex items-baseline justify-between gap-4">
-                        <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Recent</h2>
+                        <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Recent</h2>
                         <button type="button"
                                 data-search-recent-clear
-                                class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">
+                                class="text-xs text-inverse-foreground/70 underline underline-offset-4 transition-colors hover:text-inverse-accent">
                             Clear
                         </button>
                     </div>
@@ -56,13 +57,13 @@
                         <li>
                             <button type="button"
                                     data-search-term
-                                    class="rounded-full border px-3.5 py-1.5 text-sm transition-colors hover:text-accent md:rounded-none md:border-0 md:p-0 md:font-display md:text-xl md:leading-snug">
+                                    class="border border-inverse-accent/40 px-3.5 py-2 text-sm transition-colors hover:text-inverse-accent md:border-0 md:p-0 md:font-display md:text-[1.375rem] md:leading-snug">
                             </button>
                         </li>
                     </template>
                 </section>
                 <section>
-                    <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Popular searches</h2>
+                    <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Popular searches</h2>
                     <ul class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
                         {% include "shop/partials/search_term.html" with term="Heron" %}
                         {% include "shop/partials/search_term.html" with term="Art Deco" %}
@@ -73,7 +74,7 @@
                 </section>
             </div>
             <section>
-                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Browse by theme</h2>
+                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Browse by theme</h2>
                 <ul class="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-5">
                     {% include "shop/partials/search_theme.html" with slug="bronze" title="Bronze" %}
                     {% include "shop/partials/search_theme.html" with slug="garden" title="Garden" %}
@@ -86,9 +87,9 @@
         </div>
         <div data-search-results
              hidden
-             class="grid gap-8 md:grid-cols-[14rem_1fr] md:gap-16 [&_mark]:bg-transparent [&_mark]:text-accent">
+             class="grid gap-8 md:grid-cols-[14rem_1fr] md:gap-16 [&_mark]:bg-transparent [&_mark]:text-inverse-accent">
             <section data-search-suggestions>
-                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Suggestions</h2>
+                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Suggestions</h2>
                 <ul class="-mx-6 mt-4 flex gap-2 overflow-x-auto px-6 md:mx-0 md:block md:space-y-2 md:px-0">
                     {% include "shop/partials/search_suggestion.html" with label="Garden › Birds" keywords="heron pelican peacock rooster" %}
                     {% include "shop/partials/search_suggestion.html" with label="Bronze › Animals" keywords="heron stag horse greyhound dog deer" %}
@@ -102,8 +103,8 @@
                 </ul>
             </section>
             <section data-search-found class="md:col-start-2">
-                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Products</h2>
-                <ul class="mt-4 border-t md:grid md:grid-cols-4 md:gap-6 md:border-0">
+                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Products</h2>
+                <ul class="mt-4 border-t border-inverse-accent/40 md:grid md:grid-cols-4 md:gap-6 md:border-0">
                     {% include "shop/partials/search_product.html" with title="Standing Heron" detail="Bronze · 93 cm" price="415.00 EUR" keywords="bird garden" image="shop/images/product/related/heron-600.avif" %}
                     {% include "shop/partials/search_product.html" with title="Heron Among Reeds" detail="Bronze · 71 cm" price="349.00 EUR" keywords="bird garden" image="shop/images/product/related/heron-detail-600.avif" %}
                     {% include "shop/partials/search_product.html" with title="Diana the Huntress" detail="Bronze · 62 cm" price="489.00 EUR" keywords="goddess figure woman" image="shop/images/product/huntress-front-600.avif" %}
@@ -116,8 +117,10 @@
                 </ul>
                 <a data-search-all
                    href="{% url 'shop:category-mock' %}"
-                   class="mt-6 inline-block text-xs font-medium uppercase tracking-[0.2em] underline-offset-4 transition-colors hover:text-accent hover:underline md:mt-8">
-                    View all <span data-search-count></span> for “<span data-search-query></span>” →
+                   class="mt-5 flex items-center justify-between gap-6 border-inverse-accent/40 font-display text-xl transition-colors hover:text-inverse-accent md:mt-10 md:border-t md:pt-4 md:text-[1.3125rem]">
+                    <span>View all <span data-search-count
+                                         class="text-inverse-accent"></span> for “<span data-search-query></span>”</span>
+                    <span aria-hidden="true">→</span>
                 </a>
             </section>
         </div>

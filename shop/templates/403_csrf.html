@@ -1,0 +1,5 @@
+{% extends "shop/base.html" %}
+{% block title %}Form expired · sculpturesly{% endblock %}
+{% block content %}
+    {% include "shop/partials/error.html" with code="403" label="Form expired" photo="greyhound-night" lead="This page" tail="sat too long." text="For your safety, forms expire after a while. Go back, reload the page and send it again." %}
+{% endblock %}

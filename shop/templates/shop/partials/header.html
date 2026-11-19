@@ -1,58 +1,97 @@
 {% load icons %}
 <header data-header
-        class="group/header top-0 z-30 w-full text-inverse-foreground transition-colors duration-300 {% if overlay %}fixed inset-x-0 bg-linear-to-b from-black/35 to-transparent data-scrolled:bg-inverse data-scrolled:bg-none{% else %}sticky bg-inverse{% endif %}">
-    <div class="grid h-16 grid-cols-[1fr_auto_1fr] items-center px-6 transition-[height] duration-300 md:h-20 md:px-12 md:group-data-scrolled/header:h-14 lg:px-20">
-        <div class="flex items-center justify-start gap-5">
-            <button type="button" aria-label="Menu" class="md:hidden">{% icon 'menu' class="size-[1.375rem]" %}</button>
+        class="group/header top-0 print:hidden z-30 w-full border-b border-(color:--rule) text-inverse-foreground transition-colors duration-300 {% if overlay %}fixed inset-x-0 bg-linear-to-b from-black/40 to-black/15 bg-no-repeat [--rule:color-mix(in_oklab,var(--color-inverse-foreground)_30%,transparent)] solid:bg-inverse solid:bg-none solid:[--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]{% else %}sticky bg-inverse [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]{% endif %}">
+    <div class="grid h-16 grid-cols-[auto_1fr_auto] lg:h-18 lg:grid-cols-[1fr_auto_1fr]">
+        <div class="flex">
+            <button type="button"
+                    data-menu-toggle
+                    aria-expanded="false"
+                    aria-controls="site-menu"
+                    aria-label="Menu"
+                    class="bar-cell w-14 justify-center px-0 lg:hidden">
+                {% icon 'menu' class="size-[1.375rem] group-data-menu-open/header:hidden" %}
+                {% icon 'close' class="hidden size-[1.375rem] group-data-menu-open/header:block" %}
+            </button>
+            <button type="button"
+                    data-menu-toggle
+                    data-menu-hover
+                    aria-expanded="false"
+                    aria-controls="site-menu"
+                    class="bar-cell pl-20 max-lg:hidden xl:pl-20">Shop</button>
+            <nav id="site-menu"
+                 data-menu
+                 aria-label="Shop"
+                 class="absolute inset-x-0 top-full hidden -translate-y-2 overflow-y-auto overscroll-contain border-y border-(color:--rule) bg-inverse opacity-0 shadow-xl transition-[translate,opacity,display] transition-discrete duration-300 ease-out group-data-menu-open/header:block group-data-menu-open/header:translate-y-0 group-data-menu-open/header:opacity-100 starting:group-data-menu-open/header:-translate-y-2 starting:group-data-menu-open/header:opacity-0 max-lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4.5rem)]">
+                <div class="px-6 pt-6 pb-10 md:px-12 lg:px-20 lg:py-10">
+                    <div class="flex items-baseline justify-between gap-6">
+                        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Browse by theme</p>
+                        <a href="{% url 'shop:category-mock' %}"
+                           class="link-draw text-xs font-medium uppercase tracking-[0.2em] after:bg-inverse-accent">View all →</a>
+                    </div>
+                    <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-6">
+                        {% include "shop/partials/search_theme.html" with slug="bronze" title="Bronze" %}
+                        {% include "shop/partials/search_theme.html" with slug="garden" title="Garden" %}
+                        {% include "shop/partials/search_theme.html" with slug="glass" title="Glass" %}
+                        {% include "shop/partials/search_theme.html" with slug="curiosities" title="Curiosities" %}
+                        {% include "shop/partials/search_theme.html" with slug="pop" title="Pop &amp; Colour" %}
+                        {% include "shop/partials/search_theme.html" with slug="lighting" title="Lighting" %}
+                    </ul>
+                    <ul class="mt-10 border-t border-(color:--rule) lg:hidden">
+                        <li class="border-b border-(color:--rule)">
+                            <a href="{% url 'shop:our-story' %}"
+                               class="block py-4 font-display text-2xl leading-none">Our story</a>
+                        </li>
+                        <li class="border-b border-(color:--rule)">
+                            {% if customer %}
+                                <a href="{% url 'accounts:orders' %}"
+                                   class="block py-4 font-display text-2xl leading-none">{{ customer.first_name }}’s account</a>
+                            {% else %}
+                                <a href="{% url 'accounts:sign-in' %}"
+                                   class="block py-4 font-display text-2xl leading-none">Account</a>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+            </nav>
             <button type="button"
                     data-search-open
                     aria-label="Search"
-                    class="flex items-center gap-2.5">
-                {% icon 'search' class="size-[1.375rem]" %}
-                <span class="hidden text-[0.6875rem] font-medium uppercase tracking-[0.2em] md:inline">Search</span>
-            </button>
+                    class="bar-cell w-14 justify-center px-0 lg:hidden">{% icon 'search' class="size-[1.375rem]" %}</button>
+            <a href="{% url 'shop:our-story' %}"
+               {% if request.resolver_match.view_name == "shop:our-story" %}aria-current="page"{% endif %}
+               class="bar-cell aria-[current=page]:bg-inverse-accent/15 max-lg:hidden">Our story</a>
         </div>
         <a href="{% url 'shop:home' %}"
-           class="font-display text-2xl leading-none tracking-wide transition-[font-size] duration-300 md:text-3xl md:group-data-scrolled/header:text-2xl">sculpturesly</a>
-        <div class="flex items-center justify-end gap-5">
-            <a href="{% url 'accounts:sign-in' %}" aria-label="Account">{% icon 'user' class="size-[1.375rem]" %}</a>
+           aria-label="sculpturesly"
+           class="flex items-center justify-center border-(color:--rule) px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:border-x lg:px-8 xl:px-13">
+            {% include "common/partials/wordmark.html" with class="block text-[1.625rem] tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
+        </a>
+        <div class="flex lg:justify-end">
+            <button type="button"
+                    data-search-open
+                    class="bar-cell max-lg:hidden xl:border-l">Search</button>
+            {% if customer %}
+                <a href="{% url 'accounts:orders' %}"
+                   class="bar-cell bg-inverse-accent/15 max-lg:hidden">{{ customer.first_name }}’s account</a>
+            {% else %}
+                <a href="{% url 'accounts:sign-in' %}" class="bar-cell max-lg:hidden">Account</a>
+            {% endif %}
             <button type="button"
                     data-cart-open
                     aria-label="Cart, 1 item"
-                    class="flex items-center gap-1.5">
+                    class="flex items-center gap-1.5 bg-inverse-accent pr-20 pl-5 font-display text-xl font-semibold tracking-[0.012em] text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground max-lg:hidden xl:pl-7">
+                Cart
+                <span data-cart-badge
+                      class="lining-nums tabular-nums before:content-['('] after:content-[')']">1</span>
+            </button>
+            <button type="button"
+                    data-cart-open
+                    aria-label="Cart, 1 item"
+                    class="flex items-center gap-1.5 bg-inverse-accent px-5 text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground lg:hidden">
                 {% icon 'cart' class="size-[1.375rem]" %}
-                <span data-cart-badge class="text-xs font-medium tabular-nums">1</span>
+                <span data-cart-badge class="text-sm font-medium tabular-nums">1</span>
             </button>
         </div>
     </div>
-    <nav aria-label="Themes"
-         class="mx-6 hidden h-11 overflow-hidden border-t border-inverse-foreground/15 transition-[height,opacity] duration-300 group-data-scrolled/header:h-0 group-data-scrolled/header:border-t-0 group-data-scrolled/header:opacity-0 md:mx-12 md:block lg:mx-20">
-        <ul class="flex h-full items-center justify-center gap-8 text-[0.6875rem] font-medium uppercase tracking-[0.2em] lg:gap-12">
-            <li>
-                <a href="#"
-                   class="text-inverse-foreground/80 transition-colors hover:text-inverse-foreground">Bronze</a>
-            </li>
-            <li>
-                <a href="#"
-                   class="text-inverse-foreground/80 transition-colors hover:text-inverse-foreground">Garden</a>
-            </li>
-            <li>
-                <a href="#"
-                   class="text-inverse-foreground/80 transition-colors hover:text-inverse-foreground">Glass</a>
-            </li>
-            <li>
-                <a href="#"
-                   class="text-inverse-foreground/80 transition-colors hover:text-inverse-foreground">Curiosities</a>
-            </li>
-            <li>
-                <a href="#"
-                   class="text-inverse-foreground/80 transition-colors hover:text-inverse-foreground">Pop &amp; Colour</a>
-            </li>
-            <li>
-                <a href="#"
-                   class="text-inverse-foreground/80 transition-colors hover:text-inverse-foreground">Lighting</a>
-            </li>
-        </ul>
-    </nav>
 </header>
 {% include "shop/partials/search_panel.html" %}
