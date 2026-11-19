@@ -22,6 +22,13 @@ class EmailTakenError(BusinessError):
     message = "An account with this email address already exists."
 
 
+class EmailUnchangedError(BusinessError):
+    """The new email address is the one the account already has."""
+
+    code = "email_unchanged"
+    message = "This is already your email address."
+
+
 class WrongPasswordError(BusinessError):
     """The current password given to authorize a change is wrong."""
 

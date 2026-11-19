@@ -15,7 +15,14 @@ class OrderLineInline(admin.TabularInline):
 class FulfillmentInline(admin.TabularInline):
     model = Fulfillment
     extra = 0
-    fields = ["supplier", "status", "carrier", "tracking_number", "shipped_at"]
+    fields = [
+        "supplier",
+        "status",
+        "carrier",
+        "tracking_number",
+        "tracking_url",
+        "shipped_at",
+    ]
     autocomplete_fields = ["supplier"]
     show_change_link = True
 

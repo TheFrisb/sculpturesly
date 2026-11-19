@@ -229,6 +229,26 @@ def reopen_checkout(*, order: Order) -> Cart:
     return cart
 
 
+def claim_guest_orders(*, user: User) -> int:
+    """Give the user the orders placed as a guest with the user's email address.
+
+    Use once the user has proven they own the address: after an email
+    confirmation and after each sign-in. A user whose email is not confirmed
+    claims nothing.
+
+    Args:
+        user: User to give the orders to.
+
+    Returns:
+        The number of orders claimed.
+    """
+    if user.email_verified_at is None:
+        return 0
+    return Order.objects.filter(user=None, email__iexact=user.email).update(
+        user=user, last_updated_at=timezone.now()
+    )
+
+
 def cancel_stale_orders() -> int:
     """Cancel every order left unpaid for longer than ORDER_UNPAID_TTL_HOURS.
 
@@ -259,6 +279,7 @@ def ship_fulfillment(
     fulfillment: Fulfillment,
     carrier: str = "",
     tracking_number: str = "",
+    tracking_url: str = "",
     user: User | None = None,
 ) -> Fulfillment:
     """Mark a pending fulfillment as shipped, consume its stock and email tracking.
@@ -269,6 +290,8 @@ def ship_fulfillment(
         fulfillment: Fulfillment that left; refreshed inside the call.
         carrier: Carrier name; an empty value keeps the one already stored.
         tracking_number: Tracking number; an empty value keeps the stored one.
+        tracking_url: Carrier page following the parcels; an empty value keeps
+            the stored one.
         user: Staff member who recorded it, stored on the event.
 
     Returns:
@@ -311,12 +334,14 @@ def ship_fulfillment(
         fulfillment.shipped_at = timezone.now()
         fulfillment.carrier = carrier or fulfillment.carrier
         fulfillment.tracking_number = tracking_number or fulfillment.tracking_number
+        fulfillment.tracking_url = tracking_url or fulfillment.tracking_url
         fulfillment.save(
             update_fields=[
                 "status",
                 "shipped_at",
                 "carrier",
                 "tracking_number",
+                "tracking_url",
                 "last_updated_at",
             ]
         )

@@ -115,6 +115,15 @@ Each supplier ships its own pieces on its cheapest active `ShippingMethod`, pric
 
 A guest has one Stripe customer per email; a signed-in account has one of its own. The first time an account with a confirmed email pays, the guest customer with that email becomes the account's, history included, and a changed account email is sent to Stripe before the next payment. Stripe cannot merge two customers, so an account that already has one keeps it.
 
+### Accounts
+
+- **Signing in**: the sign-in page takes an email address (the backend also accepts a username, for staff), and only once that email is confirmed. Signing in folds the guest cart into the account's cart (`merge_guest_cart`) and gives the account the guest orders placed with its email (`claim_guest_orders`), so an order placed before the account existed, or while signed out, joins it. Confirming an email claims them too.
+- **Links**: confirmation and email-change links carry an opaque token that points at an `EmailConfirmation` row; a new address replaces the old one only once its link is opened. Password reset uses Django's token generator and signs the visitor in.
+- **Account pages**: every view is wrapped in `account_required`, which sends anyone signed out to sign in and back; for an htmx request it answers with `HX-Redirect`, because htmx would follow a 302 inside the swap. Each row of the details page posts to its own URL and gets its partial back; a saved row is swapped whole with `HX-Reswap: innerHTML`, because a morph keeps typed values and the passwords would stay on the page. Saving the name also sends the header's account label out of band.
+- **Orders**: `list_account_orders` leaves out abandoned checkouts (canceled before payment). `get_order_details` loads any number of orders in seven queries and works out each one's stage and parcels. "Complete payment" posts to `checkout/resume/<token>/`, which hands the order to checkout, where it is reopened like an order whose customer came back from Stripe.
+- **Tracking**: staff paste the carrier's tracking page into `Fulfillment.tracking_url`; until they do, the parcel shows its carrier and number without a link.
+- **Order emails**: the confirmation and shipped emails link to the order through `{% order_path order %}` (`orders/templatetags/orders.py`): an account's order opens in the account, a guest's on its thank-you page. The shipped email's button follows the parcel when there is a tracking link.
+
 ## Guidelines
 
 - Business logic goes in `services.py` as plain keyword-only functions. Views stay thin: read input, call a service or selector, render.
@@ -146,7 +155,7 @@ Sources are in `shop/assets/shop/js/`, bundled by esbuild from `app.js`.
 |---|---|
 | `core/` | `mount.js`, the component registry; `events.js`, with `delegate` and `emit`; `page-lock.js`, the scroll lock; `fields.js`, the field error messages that `components/validate.js` shows. |
 | `components/` | One behaviour per file. |
-| `mocks/` | Browser-only stand-ins for the search and account forms. Delete one when its feature is wired to the server. |
+| `mocks/` | Browser-only stand-in for the search panel. Delete it when search is wired to the server. |
 
 - A component is `export function rooms(element, { signal })`, registered in `app.js` with the selector it mounts on: `register("[data-rooms]", rooms)`.
 - `mount` runs a component once for each matching element, on page load and after every HTMX swap, and aborts `signal` when the element leaves the page. Pass `{ signal }` to every listener on `document`, `window` or a media query, so the listener goes with the element.

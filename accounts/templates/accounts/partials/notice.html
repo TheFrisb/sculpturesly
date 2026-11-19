@@ -1,0 +1,8 @@
+<div data-account-notice
+     data-failure="Something went wrong and nothing was saved. Reload the page and try again."
+     {% if notice %}data-account-focus{% else %}hidden{% endif %}
+     tabindex="-1"
+     role="alert"
+     class="scroll-mt-28 border-l-2 border-destructive bg-muted px-5 py-4 text-sm leading-relaxed focus:outline-none">
+    {% if notice %}<p class="font-medium">{{ notice }}</p>{% endif %}
+</div>

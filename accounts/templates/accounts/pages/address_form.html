@@ -1,9 +1,9 @@
 {% extends "accounts/layouts/account.html" %}
 {% block title %}
-    {% if address %}
-        Edit address
-    {% else %}
+    {% if is_new %}
         Add an address
+    {% else %}
+        Edit address
     {% endif %}
     · sculpturesly
 {% endblock %}
@@ -16,47 +16,59 @@
            class="link-draw after:bg-inverse-accent"><span aria-hidden="true">←</span> Addresses &amp; details</a>
     </p>
     <h1 class="mt-5 font-display text-6xl leading-[0.95] lg:text-[5rem]">
-        {% if address %}
-            Edit <em class="text-inverse-accent">address.</em>
-        {% else %}
+        {% if is_new %}
             Add an <em class="text-inverse-accent">address.</em>
+        {% else %}
+            Edit <em class="text-inverse-accent">address.</em>
         {% endif %}
     </h1>
     <p class="mt-4 text-sm text-inverse-foreground/70">The carrier calls before delivering large pieces.</p>
 {% endblock %}
 {% block account %}
-    <form novalidate
-          data-next="{% url 'accounts:details' %}#addresses"
-          class="max-w-xl space-y-6 border border-foreground/20 bg-card p-5 lg:p-8">
-        {% include "accounts/partials/country.html" with selected=address.country_code %}
-        <div class="grid grid-cols-2 gap-x-4 gap-y-6">
-            {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter a first name" value=address.first_name %}
-            {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter a last name" value=address.last_name %}
-            {% include "common/partials/field.html" with class="col-span-2" name="street" label="Street and house number" autocomplete="address-line1" missing="Enter the street and house number" value=address.street %}
-            {% include "common/partials/field.html" with name="postcode" label="Postcode" autocomplete="postal-code" missing="Enter the postcode" value=address.postcode %}
-            {% include "common/partials/field.html" with name="city" label="City" autocomplete="address-level2" missing="Enter the city" value=address.city %}
-        </div>
-        {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" value=address.phone %}
-        <div class="space-y-3 border-t border-foreground/15 pt-6">
-            <label class="flex cursor-pointer items-center gap-3 text-sm">
-                <input type="checkbox"
-                       name="is_default_shipping"
-                       {% if address.is_default_shipping %}checked{% endif %}
-                       class="size-4 accent-primary">
-                Use as my default delivery address
-            </label>
-            <label class="flex cursor-pointer items-center gap-3 text-sm">
-                <input type="checkbox"
-                       name="is_default_billing"
-                       {% if address.is_default_billing %}checked{% endif %}
-                       class="size-4 accent-primary">
-                Use as my default billing address
-            </label>
-        </div>
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-foreground/15 pt-6">
-            {% include "common/partials/action.html" with label="Save address" width="max-sm:w-full" %}
-            <a href="{% url 'accounts:details' %}#addresses"
-               class="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Cancel</a>
-        </div>
+    <form method="post"
+          action="{{ request.path }}"
+          novalidate
+          data-validate
+          hx-post="{{ request.path }}"
+          hx-target="this"
+          hx-swap="innerMorph"
+          hx-sync="this:drop"
+          class="group/form max-w-xl space-y-6 border border-foreground/20 bg-card p-5 lg:p-8">
+        {% partialdef form inline %}
+            {% csrf_token %}
+            {% with label_class="text-sm font-medium" %}
+                {% include "accounts/partials/notice.html" with notice="" %}
+                {% include "common/partials/country.html" with name="country" %}
+                <div class="grid grid-cols-2 gap-x-4 gap-y-6">
+                    {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter a first name" %}
+                    {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter a last name" %}
+                    {% include "common/partials/field.html" with class="col-span-2" name="street_address_1" label="Street and house number" autocomplete="address-line1" missing="Enter the street and house number" %}
+                    {% include "common/partials/field.html" with name="postal_code" label="Postcode" autocomplete="postal-code" missing="Enter the postcode" %}
+                    {% include "common/partials/field.html" with name="city" label="City" autocomplete="address-level2" missing="Enter the city" %}
+                </div>
+                {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" %}
+                <div class="space-y-3 border-t border-foreground/15 pt-6">
+                    <label class="flex cursor-pointer items-center gap-3 text-sm">
+                        <input type="checkbox"
+                               name="is_default_shipping"
+                               {% if form.is_default_shipping.value %}checked{% endif %}
+                               class="size-4 accent-primary">
+                        Use as my default delivery address
+                    </label>
+                    <label class="flex cursor-pointer items-center gap-3 text-sm">
+                        <input type="checkbox"
+                               name="is_default_billing"
+                               {% if form.is_default_billing.value %}checked{% endif %}
+                               class="size-4 accent-primary">
+                        Use as my default billing address
+                    </label>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-foreground/15 pt-6">
+                    {% include "common/partials/action.html" with label="Save address" width="max-sm:w-full" %}
+                    <a href="{% url 'accounts:details' %}#addresses"
+                       class="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Cancel</a>
+                </div>
+            {% endwith %}
+        {% endpartialdef %}
     </form>
 {% endblock %}

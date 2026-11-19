@@ -1,3 +1,4 @@
+import { account } from "./components/account.js";
 import { autofocus } from "./components/autofocus.js";
 import { buyBar } from "./components/buy-bar.js";
 import { cart } from "./components/cart.js";
@@ -13,7 +14,6 @@ import { rooms } from "./components/rooms.js";
 import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
 import { mount, register } from "./core/mount.js";
-import { account } from "./mocks/account.js";
 import { search } from "./mocks/search.js";
 
 register("[data-autofocus]", autofocus);
@@ -30,9 +30,9 @@ register("[data-print]", print);
 register("[data-cart]", cart);
 register("[data-validate]", validate);
 register("[data-checkout]", checkout);
+register("[data-account]", account);
 
 register("[data-search]", search);
-register("[data-account]", account);
 
 mount();
 window.htmx.onLoad(mount);

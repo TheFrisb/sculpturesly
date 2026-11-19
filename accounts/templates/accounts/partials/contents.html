@@ -1,0 +1,5 @@
+{% load humanize %}
+{{ detail.piece_count|apnumber|capfirst }} piece{{ detail.piece_count|pluralize }}
+{% if detail.package_count %}
+    in {{ detail.package_count|apnumber }} parcel{{ detail.package_count|pluralize }}
+{% endif %}

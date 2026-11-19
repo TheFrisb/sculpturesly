@@ -171,7 +171,7 @@
                         <div class="mt-6 space-y-6">
                             <div class="space-y-3">
                                 {% url 'checkout:checkout' as refresh_url %}
-                                {% include "checkout/partials/country.html" with name="shipping_country" section="shipping" refresh=refresh_url %}
+                                {% include "common/partials/country.html" with name="shipping_country" section="shipping" refresh=refresh_url %}
                                 <div id="delivery-method">
                                     {% partialdef delivery inline %}
                                         {% if problem %}
@@ -252,7 +252,7 @@
                                       class="space-y-6 border-t pt-6">
                                 <legend class="sr-only">Billing address</legend>
                                 <p class="font-display text-2xl leading-none">Billing address</p>
-                                {% include "checkout/partials/country.html" with name="billing_country" section="billing" %}
+                                {% include "common/partials/country.html" with name="billing_country" section="billing" %}
                                 {% include "checkout/partials/address.html" with section="billing" %}
                             </fieldset>
                         </div>

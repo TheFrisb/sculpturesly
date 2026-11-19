@@ -1,11 +1,11 @@
 {% load forms icons %}
 {% with field=form|bound:name %}
     <div data-field>
-        <label for="{{ name }}" class="block text-sm">Country</label>
+        <label for="{{ name }}" class="block {{ label_class|default:'text-sm' }}">Country</label>
         <div class="relative mt-2">
             <select id="{{ name }}"
                     name="{{ name }}"
-                    autocomplete="{{ section }} country"
+                    autocomplete="{% if section %}{{ section }} {% endif %}country"
                     required
                     aria-describedby="{{ name }}-error"
                     {% if field.errors %}aria-invalid="true"{% endif %}

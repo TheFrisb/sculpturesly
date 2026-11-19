@@ -1,0 +1,24 @@
+<form method="post"
+      action="{% url 'accounts:email-resend' %}"
+      hx-post="{% url 'accounts:email-resend' %}"
+      hx-target="this"
+      hx-swap="innerHTML"
+      hx-sync="this:drop"
+      class="{% if large %}group/form{% else %}inline{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="email" value="{{ email }}">
+    {% if large %}
+        {% include "common/partials/action.html" with label=label %}
+    {% else %}
+        <button type="submit"
+                class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">
+            {{ label|default:"Send it again" }}
+        </button>
+    {% endif %}
+</form>
+{% partialdef sent %}
+    <span role="status"
+          tabindex="-1"
+          data-account-focus
+          class="text-sm text-foreground focus:outline-none">Sent. Check your inbox</span>
+{% endpartialdef %}

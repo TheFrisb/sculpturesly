@@ -1,7 +1,8 @@
 {% load forms %}
 {% with field=form|bound:name %}
+    {% firstof id name as field_id %}
     <div data-field class="{{ class }}">
-        <label for="{{ name }}"
+        <label for="{{ field_id }}"
                class="block {{ label_class|default:'text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground' }}">
             {{ label }}
             {% if optional %}
@@ -10,15 +11,15 @@
         </label>
         <div class="relative mt-2">
             {% firstof field.value value as current %}
-            <input id="{{ name }}"
+            <input id="{{ field_id }}"
                    name="{{ name }}"
                    type="{{ type|default:'text' }}"
-                   {% if current %}value="{{ current }}"{% endif %}
+                   {% if current and type != "password" %}value="{{ current }}"{% endif %}
                    autocomplete="{{ autocomplete }}"
                    {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
                    {% if minlength %}minlength="{{ minlength }}"{% endif %}
                    {% if not optional %}required{% endif %}
-                   aria-describedby="{{ name }}-error"
+                   aria-describedby="{{ field_id }}-error"
                    {% if field.errors %}aria-invalid="true"{% endif %}
                    data-missing="{{ missing }}"
                    {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
@@ -26,7 +27,7 @@
             {% if type == "password" %}
                 <button type="button"
                         data-password-toggle
-                        aria-controls="{{ name }}"
+                        aria-controls="{{ field_id }}"
                         aria-pressed="false"
                         class="absolute inset-y-0 right-0 px-4 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">
                     Show
@@ -36,7 +37,7 @@
         {% if hint %}<p class="mt-2 text-xs text-muted-foreground">{{ hint }}</p>{% endif %}
         <p data-error
            {% if not field.errors %}hidden{% endif %}
-           id="{{ name }}-error"
+           id="{{ field_id }}-error"
            class="mt-2 text-xs text-destructive">{{ field.errors.0 }}</p>
     </div>
 {% endwith %}

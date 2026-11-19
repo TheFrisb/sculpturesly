@@ -5,6 +5,11 @@
         {% if confirmed %}
             {% include "accounts/partials/chip.html" with label="Confirmed" tone="success" %}
         {% endif %}
+        {% if pending %}
+            <span class="basis-full text-xs text-muted-foreground">
+                Changing to {{ pending }} once you open the link we sent there.
+            </span>
+        {% endif %}
     </span>
     <span class="text-sm underline underline-offset-4 transition-colors group-hover:text-accent">
         <span class="group-open:hidden">Change</span>

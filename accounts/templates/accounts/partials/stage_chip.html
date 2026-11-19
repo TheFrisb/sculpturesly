@@ -1,0 +1,13 @@
+{% if detail.stage == "awaiting_payment" %}
+    {% include "accounts/partials/chip.html" with label="Awaiting payment" tone="warning" %}
+{% elif detail.stage == "preparing" %}
+    {% include "accounts/partials/chip.html" with label="Being prepared" tone="accent" %}
+{% elif detail.stage == "partly_shipped" %}
+    {% include "accounts/partials/chip.html" with label="Partly shipped" tone="accent" %}
+{% elif detail.stage == "shipped" %}
+    {% include "accounts/partials/chip.html" with label="On its way" tone="success" %}
+{% elif detail.stage == "delivered" %}
+    {% include "accounts/partials/chip.html" with label="Delivered" tone="success" %}
+{% else %}
+    {% include "accounts/partials/chip.html" with label="Cancelled" tone="muted" %}
+{% endif %}

@@ -1,11 +1,13 @@
 {% load icons %}
 <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
     {% include "common/partials/action.html" with width="max-sm:w-full" %}
-    <p data-account-saved
-       hidden
-       role="status"
-       class="flex items-center gap-2 text-sm">
-        {% icon 'check' class="size-4 text-success" %}
-        {{ saved }}
-    </p>
+    {% if saved and saved == row %}
+        <p role="status"
+           tabindex="-1"
+           data-account-focus
+           class="flex items-center gap-2 text-sm focus:outline-none">
+            {% icon 'check' class="size-4 text-success" %}
+            {{ saved_label }}
+        </p>
+    {% endif %}
 </div>

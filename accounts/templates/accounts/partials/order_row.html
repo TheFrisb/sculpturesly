@@ -1,19 +1,22 @@
+{% load shop %}
 <li>
-    <a href="{% url 'accounts:order' order.number %}"
+    <a href="{% url 'accounts:order' detail.order.pk %}"
        class="group grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-5 py-5 lg:grid-cols-[5.5rem_minmax(0,1fr)_11rem_8rem_5rem] lg:gap-8">
-        {% include "common/partials/tile.html" with image=order.shipments.0.lines.0.image %}
+        {% include "common/partials/tile.html" with image=detail.lines.0.variant.product.images.all.0 %}
         <div class="min-w-0">
-            <p class="font-display text-2xl leading-tight lg:text-3xl">{{ order.summary }}</p>
-            <p class="mt-1.5 text-sm text-muted-foreground">Order #{{ order.number }} · {{ order.placed }}</p>
+            <p class="font-display text-2xl leading-tight lg:text-3xl">
+                {% include "accounts/partials/order_summary.html" %}
+            </p>
+            <p class="mt-1.5 text-sm text-muted-foreground">
+                Order #{{ detail.order.pk }} · {{ detail.order.created_at|date:"j F Y" }}
+            </p>
             <p class="mt-3 flex items-center justify-between gap-4 lg:hidden">
-                {% include "accounts/partials/chip.html" with label=order.status.label tone=order.status.tone %}
-                <span class="text-sm tabular-nums">{{ order.total }}</span>
+                {% include "accounts/partials/stage_chip.html" %}
+                <span class="text-sm tabular-nums">{{ detail.order.total|money }}</span>
             </p>
         </div>
-        <p class="max-lg:hidden">
-            {% include "accounts/partials/chip.html" with label=order.status.label tone=order.status.tone %}
-        </p>
-        <p class="text-right tabular-nums max-lg:hidden">{{ order.total }}</p>
+        <p class="max-lg:hidden">{% include "accounts/partials/stage_chip.html" %}</p>
+        <p class="text-right tabular-nums max-lg:hidden">{{ detail.order.total|money }}</p>
         <p class="text-right font-display text-xl leading-none whitespace-nowrap transition-colors group-hover:text-accent max-lg:hidden">
             View <span aria-hidden="true">→</span>
         </p>

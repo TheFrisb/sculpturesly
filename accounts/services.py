@@ -19,6 +19,7 @@ from accounts.exceptions import (
     EmailConfirmationInvalidError,
     EmailNotVerifiedError,
     EmailTakenError,
+    EmailUnchangedError,
     InvalidCredentialsError,
     PasswordResetLinkInvalidError,
     WrongPasswordError,
@@ -166,10 +167,13 @@ def request_email_change(
 
     Raises:
         WrongPasswordError: when current_password is wrong.
+        EmailUnchangedError: when the email is the user's current one.
         EmailTakenError: when an account already uses the email.
     """
     _check_password(user=user, password=current_password)
     email = _normalize_email(email=email)
+    if email == user.email:
+        raise EmailUnchangedError()
     _check_email_free(email=email)
     with transaction.atomic():
         return _issue_email_confirmation(user=user, email=email)
@@ -257,16 +261,22 @@ def reset_password(*, uidb64: str, token: str, password: str) -> User:
     return user
 
 
-def delete_account(*, user: User) -> None:
+def delete_account(*, user: User, current_password: str) -> None:
     """Delete the user with their saved addresses, cart and pending confirmation.
 
-    Args:
-         user: User to delete.
+    Use when a customer closes their own account; their orders stay, without an
+    owner.
 
-     Raises:
-         ProtectedError: when an order points at one of the user's saved addresses
-             instead of a copy from copy_address.
+    Args:
+        user: User to delete.
+        current_password: Raw current password, proving who is asking.
+
+    Raises:
+        WrongPasswordError: when current_password is wrong.
+        ProtectedError: when an order points at one of the user's saved addresses
+            instead of a copy from copy_address.
     """
+    _check_password(user=user, password=current_password)
     user.delete()
 
 
@@ -304,6 +314,38 @@ def set_default_address(
     address.is_default_shipping = address.is_default_shipping or shipping
     address.is_default_billing = address.is_default_billing or billing
     return save_address(address=address)
+
+
+def delete_address(*, address: Address) -> None:
+    """Delete a saved address; another one takes over the defaults it held.
+
+    Use when a customer removes an address from their address book. The owner's
+    most recently changed remaining address becomes the default in its place.
+
+    Args:
+        address: Address to delete.
+
+    Raises:
+        ProtectedError: when an order points at the address instead of a copy
+            from copy_address.
+    """
+    with transaction.atomic():
+        user_id = address.user_id
+        if user_id is not None:
+            _lock_user(user_id=user_id)
+        flags = [flag for flag in DEFAULT_FLAGS if getattr(address, flag)]
+        address.delete()
+        if user_id is None or not flags:
+            return
+        heir = (
+            Address.objects.filter(user_id=user_id)
+            .order_by("-last_updated_at", "-pk")
+            .first()
+        )
+        if heir is not None:
+            Address.objects.filter(pk=heir.pk).update(
+                **dict.fromkeys(flags, True), last_updated_at=timezone.now()
+            )
 
 
 def copy_address(*, address: Address) -> Address:

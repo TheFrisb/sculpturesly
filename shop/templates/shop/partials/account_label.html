@@ -1,0 +1,7 @@
+<span id="{{ id }}" {% if oob %}hx-swap-oob="true"{% endif %}>
+    {% if user.first_name %}
+        {{ user.first_name }}’s account
+    {% else %}
+        Your account
+    {% endif %}
+</span>

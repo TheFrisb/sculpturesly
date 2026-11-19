@@ -39,9 +39,11 @@
                                class="block py-4 font-display text-2xl leading-none">Our story</a>
                         </li>
                         <li class="border-b border-(color:--rule)">
-                            {% if customer %}
+                            {% if user.is_authenticated %}
                                 <a href="{% url 'accounts:orders' %}"
-                                   class="block py-4 font-display text-2xl leading-none">{{ customer.first_name }}’s account</a>
+                                   class="block py-4 font-display text-2xl leading-none">
+                                    {% include "shop/partials/account_label.html" with id="menu-account-label" %}
+                                </a>
                             {% else %}
                                 <a href="{% url 'accounts:sign-in' %}"
                                    class="block py-4 font-display text-2xl leading-none">Account</a>
@@ -67,9 +69,11 @@
             <button type="button"
                     data-search-open
                     class="bar-cell max-lg:hidden xl:border-l">Search</button>
-            {% if customer %}
+            {% if user.is_authenticated %}
                 <a href="{% url 'accounts:orders' %}"
-                   class="bar-cell bg-inverse-accent/15 max-lg:hidden">{{ customer.first_name }}’s account</a>
+                   class="bar-cell bg-inverse-accent/15 max-lg:hidden">
+                    {% include "shop/partials/account_label.html" with id="header-account-label" %}
+                </a>
             {% else %}
                 <a href="{% url 'accounts:sign-in' %}" class="bar-cell max-lg:hidden">Account</a>
             {% endif %}

@@ -174,6 +174,7 @@ class Fulfillment(TimestampedModel):
     supplier_reference = models.CharField(max_length=128, blank=True)
     carrier = models.CharField(max_length=64, blank=True)
     tracking_number = models.CharField(max_length=128, blank=True)
+    tracking_url = models.URLField(max_length=2048, blank=True)
     shipped_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

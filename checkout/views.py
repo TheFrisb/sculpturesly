@@ -1,24 +1,30 @@
 import json
 from contextlib import suppress
+from typing import Any
 from uuid import UUID
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.core.exceptions import ValidationError
+from django.http import Http404, HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.exceptions import EmailTakenError
+from accounts.models import User
+from accounts.services import register_user
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
 from cart.selectors import get_cart_summary, get_cart_totals
 from cart.services import set_checkout_details
 from cart.session import adopt_guest_cart, get_request_cart
 from catalog.selectors import list_products
-from checkout.forms import CheckoutForm, initial_details
+from checkout.forms import CheckoutForm, OrderAccountForm, initial_details
 from common.countries import COUNTRIES
 from common.exceptions import BusinessError
-from common.htmx import render_page, wants_fragment
+from common.htmx import redirect_page, render_page, wants_fragment
 from orders.exceptions import DeliveryUnavailableError, OrderCanceledError
 from orders.models import Order
 from orders.selectors import get_order_detail
@@ -75,18 +81,23 @@ def checkout(request: HttpRequest) -> HttpResponse:
 
 
 @never_cache
-@require_GET
+@sensitive_post_parameters("password")
+@require_http_methods(["GET", "POST"])
 def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
     """Render the page a customer lands on after paying, for the order's token.
 
     The payment is checked with the provider once, so the page is right before
     the webhook arrives. While the payment is still being confirmed the page
     asks again every few seconds and reloads when it is through. An order that
-    was canceled sends the visitor back to checkout.
+    was canceled sends the visitor back to checkout. A guest can keep the order
+    in an account: the password they post creates one under the order's email,
+    and confirming that email brings the order into it.
     """
     order = get_object_or_404(
         Order.objects.select_related("shipping_address"), token=token
     )
+    if request.method == "POST":
+        return _keep_order(request, order=order)
     is_paid = order.payment_status == Order.PaymentStatus.PAID
     if wants_fragment(request):
         response = HttpResponse(status=204)
@@ -105,21 +116,87 @@ def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
         return redirect("checkout:checkout")
     if is_paid and request.session.get(ORDER_SESSION_KEY) == str(order.token):
         del request.session[ORDER_SESSION_KEY]
-    detail = get_order_detail(order=order)
-    address = order.shipping_address
-    ordered = [line.variant.product_id for line in detail.lines if line.variant]
-    context = {
+    return _render_thank_you(request, order=order)
+
+
+@never_cache
+@require_POST
+def resume(request: HttpRequest, token: UUID) -> HttpResponse:
+    """Take a customer back to checkout to pay an order they left unpaid.
+
+    The checkout page then closes the order's payment page and reopens the order,
+    as it does for a customer who comes back from the payment page. An order of an
+    account can only be resumed by that account.
+    """
+    order = get_object_or_404(Order, token=token)
+    if order.user_id is not None and order.user_id != request.user.pk:
+        raise Http404
+    request.session[ORDER_SESSION_KEY] = str(order.token)
+    return redirect("checkout:checkout")
+
+
+def _keep_order(request: HttpRequest, *, order: Order) -> HttpResponse:
+    """Create an account under the order's email with the posted password.
+
+    The account box then shows the next step for whichever account now has that
+    email: confirm the address, or sign in.
+    """
+    form = OrderAccountForm(request.POST)
+    if form.is_valid() and not request.user.is_authenticated:
+        address = order.shipping_address
+        try:
+            register_user(
+                email=order.email,
+                password=form.cleaned_data["password"],
+                first_name=address.first_name if address else "",
+                last_name=address.last_name if address else "",
+            )
+        except EmailTakenError:
+            pass
+        except ValidationError as exc:
+            form.add_error("password", exc)
+    return _render_thank_you(request, order=order, account_form=form)
+
+
+def _render_thank_you(
+    request: HttpRequest,
+    *,
+    order: Order,
+    account_form: OrderAccountForm | None = None,
+) -> HttpResponse:
+    """Render the thank-you page, or only its account box when htmx asked for it.
+
+    Args:
+        request: The current request.
+        order: Order the page is about, with its shipping address loaded.
+        account_form: Posted password to show again with its error; None for an
+            empty one.
+    """
+    context: dict[str, Any] = {
         "order": order,
-        "detail": detail,
-        "is_paid": is_paid,
         "is_own": request.user.is_authenticated and order.user_id == request.user.pk,
-        "piece_count": sum(line.quantity for line in detail.lines),
-        "country_name": COUNTRIES.get(address.country, "") if address else "",
-        "suggestions": annotate_sold_out(
-            products=list_products().exclude(pk__in=ordered)
-        ).filter(is_sold_out=False)[:SUGGESTION_LIMIT],
+        "order_account": (
+            None
+            if request.user.is_authenticated
+            else User.objects.filter(email=order.email.strip().lower()).first()
+        ),
+        "account_form": account_form or OrderAccountForm(),
     }
-    return render(request, "checkout/pages/thank_you.html", context)
+    if not wants_fragment(request):
+        detail = get_order_detail(order=order)
+        address = order.shipping_address
+        ordered = [line.variant.product_id for line in detail.lines if line.variant]
+        context |= {
+            "detail": detail,
+            "is_paid": order.payment_status == Order.PaymentStatus.PAID,
+            "country_name": COUNTRIES.get(address.country, "") if address else "",
+            "suggestions": annotate_sold_out(
+                products=list_products().exclude(pk__in=ordered)
+            ).filter(is_sold_out=False)[:SUGGESTION_LIMIT],
+        }
+    return render_page(
+        request, "checkout/pages/thank_you.html", context, partial="account"
+    )
 
 
 def _place(request: HttpRequest) -> HttpResponse:
@@ -157,7 +234,7 @@ def _place(request: HttpRequest) -> HttpResponse:
     except PaymentUnavailableError as exc:
         _reopen(request, order=order)
         return _render(request, form=form, error=exc.messages[0], is_changed=True)
-    return _leave(request, url=payment.checkout_url)
+    return redirect_page(request, payment.checkout_url)
 
 
 def _resume(request: HttpRequest, *, form: CheckoutForm) -> HttpResponse:
@@ -172,7 +249,7 @@ def _resume(request: HttpRequest, *, form: CheckoutForm) -> HttpResponse:
     )
     if payment is None:
         return _render(request, form=form)
-    return _leave(request, url=payment.checkout_url)
+    return redirect_page(request, payment.checkout_url)
 
 
 def _waiting_order(request: HttpRequest) -> Order | None:
@@ -274,15 +351,6 @@ def _render(
     )
     if is_changed and wants_fragment(request):
         response["HX-Trigger"] = json.dumps({"cart:change": {"target": "body"}})
-    return response
-
-
-def _leave(request: HttpRequest, *, url: str) -> HttpResponse:
-    """Send the browser to another address, also when htmx made the request."""
-    if not wants_fragment(request):
-        return redirect(url)
-    response = HttpResponse()
-    response["HX-Redirect"] = url
     return response
 
 

@@ -1,57 +1,213 @@
+from typing import Any
+
+from django.contrib.auth import login, logout
+from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+)
 
-EXPIRED_TOKEN = "expired"
+from accounts.exceptions import (
+    EmailConfirmationExpiredError,
+    EmailNotVerifiedError,
+    EmailTakenError,
+    InvalidCredentialsError,
+    PasswordResetLinkInvalidError,
+)
+from accounts.forms import CreateAccountForm, EmailForm, PasswordForm, SignInForm
+from accounts.models import User
+from accounts.services import (
+    authenticate_user,
+    confirm_email,
+    get_password_reset_user,
+    register_user,
+    request_password_reset,
+    resend_email_confirmation,
+    reset_password,
+)
+from cart.session import merge_guest_cart
+from common.exceptions import BusinessError
+from common.htmx import redirect_page, render_page, wants_fragment
+from orders.services import claim_guest_orders
 
 
+@never_cache
+@sensitive_post_parameters("password")
+@require_http_methods(["GET", "POST"])
 def sign_in(request: HttpRequest) -> HttpResponse:
-    """Render the sign-in page design.
+    """Render the sign-in page, and sign in the visitor whose details it posts.
 
-    Used while the design is worked out: validation and the failed sign-in notice
-    run in the browser.
+    ?next= names the page to go to afterwards; one on another site is ignored. A
+    visitor who is signed in already goes straight there. A visitor whose email is
+    not confirmed yet is offered the confirmation link again.
     """
-    return render(request, "accounts/pages/sign_in.html")
+    next_url = _next_url(request)
+    if request.user.is_authenticated:
+        return redirect_page(request, next_url)
+    form = SignInForm(request.POST or None)
+    notice = unconfirmed = ""
+    if form.is_valid():
+        try:
+            user = authenticate_user(
+                identifier=form.cleaned_data["email"],
+                password=form.cleaned_data["password"],
+            )
+        except EmailNotVerifiedError as exc:
+            notice = exc.messages[0]
+            unconfirmed = (exc.params or {}).get("email", "")
+        except InvalidCredentialsError as exc:
+            notice = exc.messages[0]
+        else:
+            _sign_in(request, user=user)
+            return redirect_page(request, next_url)
+    context = {
+        "form": form,
+        "next_url": next_url,
+        "notice": notice,
+        "unconfirmed": unconfirmed,
+    }
+    return render_page(request, "accounts/pages/sign_in.html", context, partial="flow")
 
 
+@require_POST
+def sign_out(request: HttpRequest) -> HttpResponse:
+    """Sign the visitor out and go to the home page."""
+    logout(request)
+    return redirect("shop:home")
+
+
+@never_cache
+@sensitive_post_parameters("password")
+@require_http_methods(["GET", "POST"])
 def create_account(request: HttpRequest) -> HttpResponse:
-    """Render the create-account page design.
+    """Render the create-account page, and open the account it posts.
 
-    Used while the design is worked out: validation and the check-your-email step
-    run in the browser.
+    The account can be used once its email is confirmed: the page then says where
+    the link went and offers to send it again.
     """
-    return render(request, "accounts/pages/create_account.html")
+    if request.user.is_authenticated:
+        return redirect_page(request, "accounts:orders")
+    form = CreateAccountForm(request.POST or None)
+    sent_to = ""
+    if form.is_valid():
+        try:
+            user = register_user(**form.cleaned_data)
+        except EmailTakenError as exc:
+            form.add_error("email", exc)
+        except ValidationError as exc:
+            form.add_error("password", exc)
+        else:
+            sent_to = user.email
+    context = {"form": form, "sent_to": sent_to}
+    return render_page(
+        request, "accounts/pages/create_account.html", context, partial="flow"
+    )
 
 
+@never_cache
+@require_http_methods(["GET", "POST"])
 def password_forgot(request: HttpRequest) -> HttpResponse:
-    """Render the forgot-password page design.
+    """Render the forgot-password page, and email a reset link to the posted address.
 
-    Used while the design is worked out: validation and the link-sent step run in
-    the browser.
+    The page answers the same whether or not an account has the address, so it
+    does not tell who has one.
     """
-    return render(request, "accounts/pages/password_forgot.html")
+    form = EmailForm(request.POST or None)
+    sent_to = ""
+    if form.is_valid():
+        sent_to = form.cleaned_data["email"]
+        request_password_reset(email=sent_to)
+    context = {"form": form, "sent_to": sent_to}
+    return render_page(
+        request, "accounts/pages/password_forgot.html", context, partial="flow"
+    )
 
 
+@never_cache
+@sensitive_post_parameters("password")
+@require_http_methods(["GET", "POST"])
 def password_reset(request: HttpRequest, uidb64: str, token: str) -> HttpResponse:
-    """Render the reset-password page design, or its expired-link state.
+    """Render the page a password reset link opens, and save the password it posts.
 
-    Used while the design is worked out: nothing is checked, and the token
-    "expired" shows the expired state.
+    The visitor is signed in once the password is saved. A link that is malformed,
+    used already or older than PASSWORD_RESET_TIMEOUT shows the expired state.
     """
-    return render(
-        request,
-        "accounts/pages/password_reset.html",
-        {"expired": token == EXPIRED_TOKEN},
+    form = PasswordForm(request.POST or None)
+    is_expired = is_done = False
+    try:
+        get_password_reset_user(uidb64=uidb64, token=token)
+        if form.is_valid():
+            user = reset_password(
+                uidb64=uidb64, token=token, password=form.cleaned_data["password"]
+            )
+            _sign_in(request, user=user)
+            is_done = True
+    except PasswordResetLinkInvalidError:
+        is_expired = True
+    except ValidationError as exc:
+        form.add_error("password", exc)
+    context = {"form": form, "is_expired": is_expired, "is_done": is_done}
+    return render_page(
+        request, "accounts/pages/password_reset.html", context, partial="flow"
     )
 
 
+@never_cache
+@require_GET
 def email_verify(request: HttpRequest, token: str) -> HttpResponse:
-    """Render the email-confirmed page design, or its expired-link state.
+    """Confirm the address a confirmation link was sent to, and say how it went.
 
-    Used while the design is worked out: nothing is checked, and the token
-    "expired" shows the expired state.
+    The account then holds the orders placed as a guest with that address. An
+    expired link offers a new one; a used or unknown link, or an address another
+    account took meanwhile, says why it cannot be confirmed.
     """
-    return render(
-        request,
-        "accounts/pages/email_verify.html",
-        {"expired": token == EXPIRED_TOKEN},
-    )
+    context: dict[str, Any] = {}
+    try:
+        user = confirm_email(token=token)
+    except EmailConfirmationExpiredError as exc:
+        context["expired_email"] = (exc.params or {}).get("email", "")
+    except BusinessError as exc:
+        context["problem"] = exc.messages[0]
+    else:
+        claim_guest_orders(user=user)
+        context["confirmed"] = user
+    return render(request, "accounts/pages/email_verify.html", context)
+
+
+@require_POST
+def email_resend(request: HttpRequest) -> HttpResponse:
+    """Email a fresh confirmation link to the posted address, if one is awaited.
+
+    The answer is the same either way, so it does not tell which addresses have an
+    account. htmx gets a short status; a plain form post goes to the sign-in page.
+    """
+    form = EmailForm(request.POST)
+    if form.is_valid():
+        resend_email_confirmation(email=form.cleaned_data["email"])
+    if not wants_fragment(request):
+        return redirect("accounts:sign-in")
+    return render(request, "accounts/partials/resend.html#sent")
+
+
+def _sign_in(request: HttpRequest, *, user: User) -> None:
+    """Sign the user in, bring their guest cart along and claim their guest orders."""
+    login(request, user)
+    merge_guest_cart(request)
+    claim_guest_orders(user=user)
+
+
+def _next_url(request: HttpRequest) -> str:
+    """Return where to go after signing in: ?next= when it is on this site."""
+    url = request.POST.get("next") or request.GET.get("next", "")
+    if url and url_has_allowed_host_and_scheme(
+        url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return url
+    return reverse("accounts:orders")

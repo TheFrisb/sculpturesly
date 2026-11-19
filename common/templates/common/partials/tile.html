@@ -1,9 +1,7 @@
-{% load static %}
 <div class="aspect-[4/5] shrink-0 overflow-hidden bg-muted {{ class }}">
-    <img src="{% static image %}"
-         alt=""
-         width="600"
-         height="800"
-         loading="lazy"
-         class="size-full object-cover">
+    {% if image.is_styled %}
+        {% include "common/partials/picture.html" with picture=image.picture sizes=sizes|default:"7rem" alt="" class="size-full object-cover" %}
+    {% elif image %}
+        {% include "common/partials/picture.html" with picture=image.picture sizes=sizes|default:"7rem" alt="" class="size-full object-contain p-1.5 mix-blend-multiply" %}
+    {% endif %}
 </div>

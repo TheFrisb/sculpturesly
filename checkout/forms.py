@@ -70,6 +70,12 @@ class CheckoutForm(forms.Form):
         )
 
 
+class OrderAccountForm(forms.Form):
+    """Password a guest picks on the thank-you page to keep the order in an account."""
+
+    password = forms.CharField(strip=False, max_length=4096)
+
+
 def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
     """Return what the checkout form starts with for a visitor.
 

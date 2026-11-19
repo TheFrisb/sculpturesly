@@ -1,3 +1,4 @@
+{% load countries %}
 <li class="flex flex-col border border-foreground/20 bg-card p-6">
     {% if address.is_default_shipping or address.is_default_billing %}
         <p class="mb-4 text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-accent">
@@ -12,25 +13,41 @@
     {% endif %}
     <p class="font-display text-2xl leading-none">{{ address.first_name }} {{ address.last_name }}</p>
     <p class="mt-3 text-sm leading-relaxed">
-        {{ address.street }}
+        {{ address.street_address_1 }}
         <br>
-        {{ address.postcode }} {{ address.city }}
+        {{ address.postal_code }} {{ address.city }}
         <br>
-        {{ address.country }}
+        {{ address.country|country_name }}
     </p>
     <p class="mt-2 mb-6 text-sm text-muted-foreground">{{ address.phone }}</p>
-    <p class="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-foreground/15 pt-4 text-sm text-muted-foreground">
-        <a href="{% url 'accounts:address-edit' address.id %}"
+    <form method="post"
+          action="{% url 'accounts:address-default' address.pk %}"
+          hx-post="{% url 'accounts:address-default' address.pk %}"
+          hx-target="#address-book"
+          hx-swap="innerMorph"
+          hx-sync="this:drop"
+          class="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-foreground/15 pt-4 text-sm text-muted-foreground">
+        {% csrf_token %}
+        <a href="{% url 'accounts:address-edit' address.pk %}"
            class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Edit</a>
         {% if not address.is_default_shipping %}
-            <button type="button"
+            <button type="submit"
+                    name="use"
+                    value="delivery"
                     class="underline underline-offset-4 transition-colors hover:text-accent">Use for delivery</button>
         {% endif %}
         {% if not address.is_default_billing %}
-            <button type="button"
+            <button type="submit"
+                    name="use"
+                    value="billing"
                     class="underline underline-offset-4 transition-colors hover:text-accent">Use for billing</button>
         {% endif %}
-        <button type="button"
+        <button type="submit"
+                formaction="{% url 'accounts:address-remove' address.pk %}"
+                hx-post="{% url 'accounts:address-remove' address.pk %}"
+                hx-target="#address-book"
+                hx-swap="innerMorph"
+                hx-confirm="Remove this address?"
                 class="ml-auto underline underline-offset-4 transition-colors hover:text-destructive">Remove</button>
-    </p>
+    </form>
 </li>

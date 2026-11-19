@@ -4,46 +4,58 @@
     {% include "accounts/partials/photo.html" with slug="horse-night" title="Art Deco Horse" detail="Bronze · 48 cm" alt="Art Deco Horse, a bronze sculpture of a rearing horse, lit against a dark wall" %}
 {% endblock %}
 {% block account %}
-    <div data-account-entry>
-        {% include "accounts/partials/switch.html" with current="create" %}
-        <div class="mt-9">
-            {% include "accounts/partials/heading.html" with lead="Come on" tail="in." %}
-            <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Follow your orders and keep your delivery details for next time.
-            </p>
-        </div>
-        <form novalidate class="mt-8 space-y-5">
-            <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter your first name" %}
-                {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter your last name" %}
-            </div>
-            {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
-            {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="new-password" minlength="8" missing="Choose a password" invalid="Use at least 8 characters" hint="At least 8 characters." %}
-            <div class="pt-2">{% include "common/partials/action.html" with label="Create account" %}</div>
-            <p class="text-xs leading-relaxed text-muted-foreground">
-                By creating an account you agree to our
-                <a href="{% url 'shop:terms' %}"
-                   class="underline underline-offset-4 transition-colors hover:text-accent">terms</a>
-                and
-                <a href="{% url 'shop:privacy' %}"
-                   class="underline underline-offset-4 transition-colors hover:text-accent">privacy policy</a>.
-            </p>
-        </form>
-    </div>
-    <div data-account-done hidden tabindex="-1" class="focus:outline-none">
-        {% include "accounts/partials/heading.html" with lead="Check your" tail="email." %}
-        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-            We've sent a link to <span data-account-email
-                                       class="text-foreground"></span>. Open it to confirm your address
-            and finish setting up your account.
-        </p>
-        <p class="mt-8 border-t pt-6 text-sm text-muted-foreground">
-            Nothing arrived?
-            <button type="button"
-                    data-account-resend
-                    class="text-foreground underline underline-offset-4 transition-colors hover:text-accent disabled:no-underline disabled:hover:text-foreground">
-                Send it again
-            </button>
-        </p>
+    <div id="account-flow">
+        {% partialdef flow inline %}
+            {% with label_class="text-sm font-medium" %}
+                {% if sent_to %}
+                    <div data-account-focus tabindex="-1" class="focus:outline-none">
+                        {% include "accounts/partials/heading.html" with lead="Check your" tail="email." %}
+                        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                            We've sent a link to <span class="text-foreground">{{ sent_to }}</span>. Open it to confirm your address
+                            and finish setting up your account.
+                        </p>
+                    </div>
+                    <div class="mt-8 border-t pt-6 text-sm text-muted-foreground">
+                        Nothing arrived?
+                        {% include "accounts/partials/resend.html" with email=sent_to %}
+                    </div>
+                {% else %}
+                    {% include "accounts/partials/switch.html" with current="create" %}
+                    <div class="mt-9">
+                        {% include "accounts/partials/heading.html" with lead="Come on" tail="in." %}
+                        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                            Follow your orders and keep your delivery details for next time.
+                        </p>
+                    </div>
+                    <form method="post"
+                          action="{% url 'accounts:create' %}"
+                          novalidate
+                          data-validate
+                          hx-post="{% url 'accounts:create' %}"
+                          hx-target="#account-flow"
+                          hx-swap="innerMorph"
+                          hx-sync="this:drop"
+                          class="group/form mt-8 space-y-5">
+                        {% csrf_token %}
+                        {% include "accounts/partials/notice.html" with notice="" %}
+                        <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                            {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter your first name" %}
+                            {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter your last name" %}
+                        </div>
+                        {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
+                        {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="new-password" minlength="8" missing="Choose a password" invalid="Use at least 8 characters" hint="At least 8 characters." %}
+                        <div class="pt-2">{% include "common/partials/action.html" with label="Create account" %}</div>
+                        <p class="text-xs leading-relaxed text-muted-foreground">
+                            By creating an account you agree to our
+                            <a href="{% url 'shop:terms' %}"
+                               class="underline underline-offset-4 transition-colors hover:text-accent">terms</a>
+                            and
+                            <a href="{% url 'shop:privacy' %}"
+                               class="underline underline-offset-4 transition-colors hover:text-accent">privacy policy</a>.
+                        </p>
+                    </form>
+                {% endif %}
+            {% endwith %}
+        {% endpartialdef %}
     </div>
 {% endblock %}

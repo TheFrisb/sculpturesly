@@ -1,0 +1,5 @@
+{% if detail.payment_due_at > now %}
+    We're holding {{ detail.piece_count|pluralize:"it,them" }} for you until {{ detail.payment_due_at|date:"j F, H:i" }}.
+{% else %}
+    We can't hold {{ detail.piece_count|pluralize:"it,them" }} any longer, but checkout still has your details.
+{% endif %}
