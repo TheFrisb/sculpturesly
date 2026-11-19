@@ -1,24 +1,12 @@
-{% load static %}
-<button type="button"
-        data-viewer-open
-        aria-label="View larger: {{ alt }}"
-        class="group aspect-[3/4] w-[86%] shrink-0 cursor-zoom-in snap-start overflow-hidden bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:w-auto">
-    <picture>
-        <source type="image/avif"
-                srcset="{% static 'shop/images/product/huntress-'|add:slug|add:'-600.avif' %} 600w,
-                        {% static 'shop/images/product/huntress-'|add:slug|add:'-1000.avif' %} 1000w{% if large %}, {% static 'shop/images/product/huntress-'|add:slug|add:'-1600.avif' %} 1600w{% endif %}"
-                sizes="(min-width: 768px) 30vw,
-                       86vw">
-        <source type="image/webp"
-                srcset="{% static 'shop/images/product/huntress-'|add:slug|add:'-600.webp' %} 600w,
-                        {% static 'shop/images/product/huntress-'|add:slug|add:'-1000.webp' %} 1000w{% if large %}, {% static 'shop/images/product/huntress-'|add:slug|add:'-1600.webp' %} 1600w{% endif %}"
-                sizes="(min-width: 768px) 30vw,
-                       86vw">
-        <img src="{% static 'shop/images/product/huntress-'|add:slug|add:'-800.jpg' %}"
-             alt="{{ alt }}"
-             width="800"
-             height="1067"
-             {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
-             class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]">
-    </picture>
+<button type="button" data-viewer-open data-viewer-src="{{ image.image.url }}" {% if not image.is_styled %}data-viewer-cutout{% endif %} aria-label="View larger: {{ image.alt|default:name }}" class="group shrink-0 cursor-zoom-in snap-start overflow-hidden bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring {% if alone %}aspect-[4/5] w-full md:col-span-2 {% if not image.is_styled %}md:aspect-square{% endif %}{% elif wide %}aspect-[3/4] w-[86%] md:col-span-2 md:aspect-[4/3] md:w-auto{% else %}aspect-[3/4] w-[86%] md:w-auto{% endif %}">
+    {% if alone or wide %}
+        {% firstof "(min-width: 768px) 60vw, 100vw" as tile_sizes %}
+    {% else %}
+        {% firstof "(min-width: 768px) 30vw, 86vw" as tile_sizes %}
+    {% endif %}
+    {% if image.is_styled %}
+        {% include "common/partials/picture.html" with picture=image.picture sizes=tile_sizes alt=image.alt|default:name class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" %}
+    {% else %}
+        {% include "common/partials/picture.html" with picture=image.picture sizes=tile_sizes alt=image.alt|default:name class="size-full object-contain p-6 mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.03] md:p-10" %}
+    {% endif %}
 </button>

@@ -1,4 +1,3 @@
-import { cartState } from "./cart.js";
 import { fieldMessage, money, showFieldMessage } from "./lib.js";
 
 const DISCOUNT_CODE = "WELCOME10";
@@ -58,7 +57,6 @@ export function checkout(root, { signal }) {
     show("[data-discount-toggle]", !discounted && discountForm.hidden);
     show("[data-method]", delivery !== null);
     show("[data-method-placeholder]", delivery === null);
-    show("[data-checkout-empty]", count === 0);
     submit.disabled = busy || count === 0;
     submitText.textContent = busy ? "One moment…" : submitLabel;
   };
@@ -80,18 +78,11 @@ export function checkout(root, { signal }) {
 
   const fieldOf = (target) => (target.closest("[data-field]") ? target : null);
 
-  const applyCart = (cart) => {
-    subtotal = cart.subtotal;
-    count = cart.count;
-    for (const line of summary.querySelectorAll("[data-summary-line]")) {
-      const quantity = cart.quantities[line.dataset.summaryLine] ?? 0;
+  const readOrder = () => {
+    const lines = summary.querySelector("[data-order-lines]");
 
-      line.hidden = quantity === 0;
-      line.querySelector("[data-line-quantity]").textContent = quantity;
-      line.querySelector("[data-line-total]").textContent = money(
-        quantity * Number(line.dataset.price),
-      );
-    }
+    subtotal = Number(lines.dataset.subtotal);
+    count = Number(lines.dataset.count);
     render();
   };
 
@@ -201,9 +192,7 @@ export function checkout(root, { signal }) {
     { signal },
   );
 
-  document.addEventListener("cart:change", (event) => applyCart(event.detail), {
-    signal,
-  });
+  document.addEventListener("htmx:after:swap", readOrder, { signal });
 
-  applyCart(cartState());
+  readOrder();
 }

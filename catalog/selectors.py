@@ -16,6 +16,7 @@ from catalog.models import (
     ProductAttributeValue,
     ProductImage,
     ProductVariant,
+    VariantAttributeValue,
 )
 
 DEFAULT_SORT = "newest"
@@ -38,16 +39,48 @@ RESERVED_KEYS = frozenset({"size", "price", "sort", "page", "q"})
 
 
 @dataclass(frozen=True, slots=True)
-class ProductDetail:
-    """What a product page shows: every variant, the one shown and its images.
+class ProductAttribute:
+    """One attribute of a product with the values it has."""
 
-    variant is None only when the product has no variants left.
+    attribute: Attribute
+    values: list[AttributeValue]
+
+
+@dataclass(frozen=True, slots=True)
+class ProductDetail:
+    """What a product page shows: the variants, the one shown, its images and facts.
+
+    variant is None only when the product has no variants left. attributes holds
+    the product's values and the shown variant's, grouped per attribute.
     """
 
     product: Product
     variants: list[ProductVariant]
     variant: ProductVariant | None
     images: list[ProductImage]
+    attributes: list[ProductAttribute]
+
+    @property
+    def gallery(self) -> list[ProductImage]:
+        """The styled photos, or every photo when none is styled."""
+        return [image for image in self.images if image.is_styled] or self.images
+
+    @property
+    def cutout(self) -> ProductImage | None:
+        """The first photo on a plain background, if there is one."""
+        return next((image for image in self.images if not image.is_styled), None)
+
+    @property
+    def materials(self) -> list[AttributeValue]:
+        """The values of the material attribute."""
+        return next(
+            (
+                row.values
+                for row in self.attributes
+                if row.attribute.slug == MATERIAL_SLUG
+            ),
+            [],
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,9 +360,9 @@ def get_category_branches(*, category: Category | None) -> CategoryBranches:
 def get_product_detail(
     *, product: Product, variant_id: int | None = None
 ) -> ProductDetail:
-    """Collect a product's variants, the one to show and that variant's images.
+    """Collect a product's variants, the one to show, its images and attributes.
 
-    Use in the product view once the published product is loaded; two queries.
+    Use in the product view once the published product is loaded; three queries.
 
     Args:
         product: Product to show.
@@ -339,7 +372,7 @@ def get_product_detail(
     Returns:
         A ProductDetail whose variants have product and product type loaded, as
         get_available_quantities needs; images are those tied to the shown variant
-        or to no variant at all.
+        or to no variant at all, and attributes follow the attribute order.
     """
     variants = list(
         ProductVariant.objects.filter(product=product).select_related(
@@ -352,8 +385,35 @@ def get_product_detail(
             Q(variants=None) | Q(variants=variant), product=product
         )
     )
+    values = (
+        AttributeValue.objects.filter(
+            Q(
+                pk__in=ProductAttributeValue.objects.filter(product=product).values(
+                    "value_id"
+                )
+            )
+            | Q(
+                pk__in=VariantAttributeValue.objects.filter(variant=variant).values(
+                    "value_id"
+                )
+            )
+        )
+        .select_related("attribute")
+        .order_by(
+            "attribute__sortable_order", "attribute__name", "sortable_order", "name"
+        )
+    )
+    attributes = {}
+    for value in values:
+        attributes.setdefault(
+            value.attribute_id, ProductAttribute(attribute=value.attribute, values=[])
+        ).values.append(value)
     return ProductDetail(
-        product=product, variants=variants, variant=variant, images=images
+        product=product,
+        variants=variants,
+        variant=variant,
+        images=images,
+        attributes=list(attributes.values()),
     )
 
 

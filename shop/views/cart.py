@@ -1,30 +1,46 @@
+import json
+
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart, CartLine
 from cart.selectors import get_cart_summary
 from cart.services import add_to_cart, set_cart_line_quantity
 from cart.session import get_or_create_request_cart, get_request_cart
+from catalog.models import Product
 from common.exceptions import BusinessError
+from common.htmx import wants_fragment
 from shop.forms import AddToCartForm, CartLineQuantityForm
+from shop.templatetags.shop import without_article
 
 
 @require_GET
+@never_cache
 def cart_drawer(request: HttpRequest) -> HttpResponse:
-    """Render the cart drawer for the visitor's current cart."""
-    return _render_drawer(request, cart=get_request_cart(request))
+    """Render the cart region again for a page that may show an old cart.
+
+    The drawer asks for it when the browser restores a page from its back/forward
+    cache. The cart has no page of its own, so any other visitor is sent home.
+    """
+    if not wants_fragment(request):
+        return redirect("shop:home")
+    return _render_cart(request, cart=get_request_cart(request))
 
 
 @require_POST
+@never_cache
 def cart_add(request: HttpRequest) -> HttpResponse:
-    """Add the posted variant to the visitor's cart and render the drawer.
+    """Add the posted variant to the visitor's cart and render the cart region.
 
-    The cart is created on the first add; a broken business rule re-renders the
-    drawer with its message as error.
+    The cart is created on the first add. The response asks the page to open the
+    drawer, where a broken business rule shows its message in place of the
+    "added" notice.
 
     Returns:
-        The drawer, or 400 when the posted variant or quantity is malformed.
+        The cart region, or 400 when the posted variant or quantity is malformed.
     """
     form = AddToCartForm(request.POST)
     if not form.is_valid():
@@ -34,19 +50,28 @@ def cart_add(request: HttpRequest) -> HttpResponse:
     try:
         add_to_cart(cart=cart, **form.cleaned_data)
     except BusinessError as exc:
-        error = exc.messages[0]
-    return _render_drawer(request, cart=cart, error=error, is_added=not error)
+        error = _error_text(exc, product=form.cleaned_data["variant"].product)
+    return _render_cart(
+        request,
+        cart=cart,
+        error=error,
+        is_added=not error,
+        is_changed=not error,
+        opens=True,
+    )
 
 
 @require_POST
+@never_cache
 def cart_line_update(request: HttpRequest, pk: int) -> HttpResponse:
-    """Set the quantity of one of the visitor's cart lines and render the drawer.
+    """Set the quantity of one of the visitor's cart lines and render the cart region.
 
-    A quantity of 0 removes the line; a line that is already gone or belongs to
-    another cart changes nothing, so repeated requests are harmless.
+    A quantity of 0 removes the line and offers to undo that while its piece can
+    still be bought. A line that is already gone or belongs to another cart
+    changes nothing, so repeated requests are harmless.
 
     Returns:
-        The drawer, or 400 when the posted quantity is malformed.
+        The cart region, or 400 when the posted quantity is malformed.
     """
     form = CartLineQuantityForm(request.POST)
     if not form.is_valid():
@@ -60,25 +85,68 @@ def cart_line_update(request: HttpRequest, pk: int) -> HttpResponse:
         else None
     )
     error = ""
+    removed = None
+    is_changed = False
     if line:
         try:
-            set_cart_line_quantity(line=line, **form.cleaned_data)
+            kept = set_cart_line_quantity(line=line, **form.cleaned_data)
         except BusinessError as exc:
-            error = exc.messages[0]
-    return _render_drawer(request, cart=cart, error=error)
+            error = _error_text(exc, product=line.variant.product)
+        else:
+            is_changed = True
+            if kept is None and line.variant.product.is_published:
+                removed = line
+    return _render_cart(
+        request, cart=cart, error=error, removed=removed, is_changed=is_changed
+    )
 
 
-def _render_drawer(
+def _render_cart(
     request: HttpRequest,
     *,
     cart: Cart | None,
     error: str = "",
     is_added: bool = False,
+    removed: CartLine | None = None,
+    is_changed: bool = False,
+    opens: bool = False,
 ) -> HttpResponse:
-    """Render the drawer partial with the cart's summary as cart_summary."""
+    """Render the cart region with the header's cart button and the piece count.
+
+    Args:
+        request: The current request.
+        cart: Cart to show; None shows the empty state.
+        error: Message for the customer about a change that was refused.
+        is_added: Show the "added" notice.
+        removed: Deleted line to offer an undo for.
+        is_changed: Tell the page the cart changed, through the cart:change event.
+        opens: Ask the page to open the drawer, through the cart:open event.
+    """
     context = {
         "cart_summary": get_cart_summary(cart=cart),
         "cart_error": error,
         "is_added": is_added,
+        "removed": removed,
     }
-    return render(request, "shop/partials/cart_drawer.html", context)
+    response = render(request, "shop/partials/cart_drawer.html#response", context)
+    events = {
+        name: {"target": "body"}
+        for name, fires in (("cart:change", is_changed), ("cart:open", opens))
+        if fires
+    }
+    if events:
+        response["HX-Trigger"] = json.dumps(events)
+    return response
+
+
+def _error_text(error: BusinessError, *, product: Product) -> str:
+    """Word a cart error for the customer, naming the piece instead of its SKU."""
+    name = without_article(product.name)
+    if isinstance(error, QuantityUnavailableError):
+        available = (error.params or {}).get("available")
+        if available:
+            return f"Only {available} of {name} available."
+        return f"{name} is sold out."
+    if isinstance(error, ProductUnavailableError):
+        return f"{name} is no longer available."
+    return error.messages[0]

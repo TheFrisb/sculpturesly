@@ -1,21 +1,22 @@
-{% load static %}
-<li data-summary-line="{{ key }}"
-    data-price="{{ price }}"
-    class="flex items-center gap-4 border-b border-foreground/15 py-4">
-    <div class="relative w-18 shrink-0">
-        <div class="aspect-[4/5] overflow-hidden bg-card">
-            <img src="{% static image %}"
-                 alt=""
-                 width="600"
-                 height="800"
-                 class="size-full object-cover">
+{% load shop %}
+{% with variant=priced.line.variant product=priced.line.variant.product %}
+    <li class="flex items-center gap-4 border-b border-foreground/15 py-4">
+        <div class="relative w-18 shrink-0">
+            <div class="aspect-[4/5] overflow-hidden bg-card">
+                {% with image=product.images.all.0 %}
+                    {% if image.is_styled %}
+                        {% include "common/partials/picture.html" with picture=image.picture sizes="4.5rem" alt="" class="size-full object-cover" %}
+                    {% elif image %}
+                        {% include "common/partials/picture.html" with picture=image.picture sizes="4.5rem" alt="" class="size-full object-contain p-1 mix-blend-multiply" %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+            <span class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-[0.625rem] font-medium tabular-nums text-primary-foreground">{{ priced.line.quantity }}</span>
         </div>
-        <span data-line-quantity
-              class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-[0.625rem] font-medium tabular-nums text-primary-foreground"></span>
-    </div>
-    <div class="min-w-0 flex-1">
-        <p class="font-display text-xl leading-snug">{{ title }}</p>
-        <p class="mt-0.5 text-xs text-muted-foreground">{{ detail }}</p>
-    </div>
-    <p data-line-total class="shrink-0 text-sm tabular-nums"></p>
-</li>
+        <div class="min-w-0 flex-1">
+            <p class="font-display text-xl leading-snug">{{ product.name|without_article }}</p>
+            <p class="mt-0.5 text-xs text-muted-foreground">{{ variant|variant_specs }}</p>
+        </div>
+        <p class="shrink-0 text-sm tabular-nums">{{ priced.total|money }}</p>
+    </li>
+{% endwith %}

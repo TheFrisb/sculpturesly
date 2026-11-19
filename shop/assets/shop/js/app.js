@@ -1,5 +1,6 @@
 import { autofocus } from "./components/autofocus.js";
 import { buyBar } from "./components/buy-bar.js";
+import { cart } from "./components/cart.js";
 import { contents } from "./components/contents.js";
 import { filters } from "./components/filters.js";
 import { header } from "./components/header.js";
@@ -11,7 +12,6 @@ import { rooms } from "./components/rooms.js";
 import { viewer } from "./components/viewer.js";
 import { mount, register } from "./core/mount.js";
 import { account } from "./mocks/account.js";
-import { cart } from "./mocks/cart.js";
 import { checkout } from "./mocks/checkout.js";
 import { search } from "./mocks/search.js";
 
@@ -26,8 +26,8 @@ register("[data-buy-bar]", buyBar);
 register("[data-password-toggle]", passwordToggle);
 register("[data-contents]", contents);
 register("[data-print]", print);
-
 register("[data-cart]", cart);
+
 register("[data-checkout]", checkout);
 register("[data-search]", search);
 register("[data-account]", account);

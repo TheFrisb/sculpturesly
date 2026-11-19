@@ -15,11 +15,12 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make check-format`, `make build`, `make down`.
 
-Once a supplier feed is imported, two commands fill the storefront. Both only add what is missing, so they are safe to run again.
+Once a supplier feed is imported, three commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
 ```sh
 uv run python manage.py seed_catalog    # categories, filter attributes, and the pieces the pages show
 uv run python manage.py seed_home       # the home page content
+uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
 ```
 
@@ -54,7 +55,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email and addresses, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
-| `content` | What the home page shows: the hero, the piece in focus, the selected pieces and the rooms. |
+| `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, and the making and care of a material. |
 | `suppliers` | Stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
 | `mailer` | The outbound email log and its queued delivery. |
@@ -105,6 +106,7 @@ Two files in domain apps touch HTTP:
 - A fragment used by one page is a `{% partialdef %}` in that page's template; one used by several goes in `templates/<app>/partials/`.
 - Icons are symbols in `common/static/common/icons.svg`, used with `{% icon "name" %}`.
 - An uploaded photo is an `image_field()` with a `Renditions` attribute beside it, which keeps AVIF, WebP and JPEG copies; templates render it with `common/partials/picture.html`.
+- A product photo is a cut-out on a plain background unless `is_styled` is set. Cut-outs sit padded on a muted tile and are drawn to scale on the product page; styled photos fill their tile, and a product that has any shows only those in its gallery.
 - URL paths use full words: `product/`, `category/`.
 - No code comments; public functions get a short Google-style docstring.
 - Run `make format` before committing; change formatting rules in the project settings, not in your editor.
@@ -121,13 +123,13 @@ Sources are in `shop/assets/shop/js/`, bundled by esbuild from `app.js`.
 |---|---|
 | `core/` | `mount.js`, the component registry; `events.js`, with `delegate` and `emit`; `page-lock.js`, the scroll lock. |
 | `components/` | One behaviour per file. |
-| `mocks/` | Browser-only stand-ins for the cart, checkout, search and account forms. Delete one when its feature is wired to the server. |
+| `mocks/` | Browser-only stand-ins for the checkout, search and account forms. Delete one when its feature is wired to the server. |
 
 - A component is `export function rooms(element, { signal })`, registered in `app.js` with the selector it mounts on: `register("[data-rooms]", rooms)`.
 - `mount` runs a component once for each matching element, on page load and after every HTMX swap, and aborts `signal` when the element leaves the page. Pass `{ signal }` to every listener on `document`, `window` or a media query, so the listener goes with the element.
 - Find elements by `data-*` attributes, never by class. Keep state in `data-*` or ARIA attributes, such as `data-open` and `aria-expanded`, and style it with Tailwind variants.
 - Lock the page with `lockPage(owner, { inert, signal })` and `unlockPage(owner)`. Never set `overflow` or `inert` on the page directly.
-- Components talk through DOM events, such as `emit(document, "cart:change", detail)`, not through each other's variables.
+- Components talk through DOM events, not through each other's variables. The server can send one too: see `cart:open` below.
 
 ### HTMX
 
@@ -135,8 +137,11 @@ HTMX 4 is copied to `static_build/vendor/htmx.js` by `npm run vendor`.
 
 - Attributes are not inherited: write `hx-target:inherited` on a parent that sets it for its children.
 - A region HTMX swaps is a `{% partialdef %}` returned through `render_page`. A view that serves several picks one with `fragment_target(request)`.
-- Swap a region that holds form controls or open panels with `outerMorph`, so focus and scroll stay. An attribute the browser sets, such as `open`, must be listed under `morphIgnore` in `base.html`, or the morph removes it. A morph leaves a ticked box ticked; `components/filters.js` shows how to follow the server.
-- A second region in the same response is an `<hx-partial hx-target="…">`.
+- Swap a region that holds form controls or open panels with `innerMorph`, so focus and scroll stay. The region's own element, such as `#listing` or `#cart`, is never replaced; the partial holds what is inside it. An attribute the browser sets, such as `open`, must be listed under `morphIgnore` in `base.html`, or the morph removes it. A morph leaves a ticked box ticked; `components/filters.js` shows how to follow the server.
+- A second region in the same response is an `<hx-partial hx-target="…">`. A single element that lives elsewhere on the page, such as the header's cart button, travels in the response with `hx-swap-oob`; a page without that element ignores it.
+- A view tells the page that something happened with the `HX-Trigger` header, aimed at `body` so the event arrives even when the clicked element was swapped away: `cart:change` after every change to the cart, `cart:open` to open the drawer. Listen in a component, or in a template with `hx-trigger="cart:change from:body"`.
+- A 4xx or 5xx response is never swapped in (`noSwap` in `base.html`). Show a broken business rule in a 200 response; `components/cart.js` shows how to react to a failed request.
+- Do not put `hx-disable` on a button whose `disabled` the server renders: HTMX enables it again after the request. Drop double clicks with `hx-sync="…:drop"`.
 - A link that swaps a region is a plain `<a href>` under an `hx-boost:inherited="true"` parent, so it works without JavaScript. Do not boost a parent that also holds links to other pages.
 - The view sends the URL to show with `HX-Push-Url` or `HX-Replace-Url`.
 - Event names are colon-separated, such as `htmx:after:swap`. A GET started by an element inside a form does not send the form's fields; add `hx-include="closest form"`.

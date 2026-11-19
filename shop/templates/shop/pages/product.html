@@ -1,459 +1,429 @@
 {% extends "shop/base.html" %}
-{% load icons static %}
-{% block title %}Diana the Huntress · sculpturesly{% endblock %}
+{% load icons shop %}
+{% block title %}{{ product.name|without_article }} · sculpturesly{% endblock %}
+{% block head %}
+    {% if product.description %}<meta name="description" content="{{ product.description }}">{% endif %}
+{% endblock %}
 {% block content %}
-    <section class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
-        <nav aria-label="Breadcrumb" class="text-xs text-muted-foreground">
-            <ol class="flex flex-wrap items-center gap-2">
-                <li>
-                    <a href="{% url 'shop:home' %}"
-                       class="underline-offset-4 transition-colors hover:text-accent hover:underline">Home</a>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li>
-                    <a href="#"
-                       class="underline-offset-4 transition-colors hover:text-accent hover:underline">Bronze sculpture</a>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" class="text-foreground">Diana the Huntress</li>
-            </ol>
-        </nav>
-        <div class="mt-6 grid gap-10 md:mt-8 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-12 lg:gap-20">
-            <div class="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:self-start md:overflow-visible md:px-0">
-                {% include "shop/partials/gallery_image.html" with slug="front" eager=True alt="Bronze statuette of Diana the Huntress, seen from the front" %}
-                {% include "shop/partials/gallery_image.html" with slug="face" large=True alt="Detail of the face, hair and quiver of arrows" %}
-                {% include "shop/partials/gallery_image.html" with slug="drapery" large=True alt="Detail of the tunic drapery and the hand holding the bow" %}
-                {% include "shop/partials/gallery_image.html" with slug="base" large=True alt="Detail of the hand holding a game bird beside the tree stump and base" %}
-            </div>
-            <div class="md:sticky md:top-24 md:self-start md:py-4">
-                <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">Bronze sculpture</p>
-                <h1 class="mt-3 font-display text-5xl leading-none lg:text-6xl">Diana the Huntress</h1>
-                <p class="mt-4 max-w-sm leading-relaxed text-muted-foreground">
-                    The goddess at rest after the hunt, bow in hand, cast in solid bronze.
-                </p>
-                <div class="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                    <p class="font-display text-4xl leading-none whitespace-nowrap lining-nums sm:text-5xl md:text-4xl lg:text-5xl">489.00 EUR</p>
-                    <p class="text-xs text-muted-foreground">VAT included</p>
-                </div>
-                <dl class="mt-8 grid grid-cols-3 divide-x border-y py-5">
-                    <div class="pr-4">
-                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Height</dt>
-                        <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
-                            62 cm
-                        </dd>
-                    </div>
-                    <div class="px-4">
-                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Weight</dt>
-                        <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
-                            9.4 kg
-                        </dd>
-                    </div>
-                    <div class="pl-4">
-                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Material</dt>
-                        <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
-                            Bronze
-                        </dd>
-                    </div>
-                </dl>
-                <button type="button"
-                        data-cart-add="diana"
-                        data-buy-anchor
-                        class="mt-8 flex h-17 w-full items-center justify-between bg-inverse-accent px-6 font-display text-[1.625rem] leading-none font-semibold text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                    Add to cart
-                    <span aria-hidden="true">+</span>
-                </button>
-                <p class="mt-4 flex items-center gap-2.5 text-sm">
-                    <span class="size-2 rounded-full bg-success"></span>
-                    In stock, dispatched within 3 to 5 working days
-                </p>
-                <ul class="mt-8 space-y-3 border-t pt-6 text-sm text-muted-foreground">
-                    <li class="flex items-center gap-3">
-                        {% icon 'truck' class="size-5 shrink-0 text-accent" %}
-                        Insured, tracked delivery across the EU
+    {% with name=product.name|without_article story=editorial.story craft=editorial.craft %}
+        <section class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
+            <nav aria-label="Breadcrumb" class="text-xs text-muted-foreground">
+                <ol class="flex flex-wrap items-center gap-2">
+                    <li>
+                        <a href="{% url 'shop:home' %}"
+                           class="underline-offset-4 transition-colors hover:text-accent hover:underline">Home</a>
                     </li>
-                    <li class="flex items-center gap-3">
-                        {% icon 'return' class="size-5 shrink-0 text-accent" %}
-                        Returns within 14 days of delivery
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </section>
-    <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
-        <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:px-20 lg:py-28">
-                <div data-reveal class="w-full">
-                    <h2 class="font-display text-5xl leading-[0.95] lg:text-6xl xl:text-7xl 2xl:text-8xl">
-                        Here the chase is already <em class="text-inverse-accent">over.</em>
-                    </h2>
-                    <div class="mt-8 max-w-prose space-y-5 leading-relaxed text-inverse-foreground/80">
-                        <p>
-                            Diana is usually shown mid-stride, bow drawn. Here she stands at ease beside a tree stump, a game bird hanging from one hand and the unstrung bow resting in the other. The quiver is still full. Her eyes are lowered, more thoughtful than triumphant.
-                        </p>
-                        <p>
-                            The short hunting tunic is gathered at the waist and falls in deep folds, which is where the patina does its best work: dark in the hollows, warm brown where the bronze has been rubbed back on the shoulders, knees and brow.
-                        </p>
-                    </div>
-                    <aside class="mt-10 max-w-prose border-l-2 border-inverse-accent pl-6">
-                        <h3 class="font-display text-2xl leading-none text-inverse-accent italic">Who is Diana?</h3>
-                        <p class="mt-3 font-display text-xl leading-snug md:text-2xl">
-                            The Roman goddess of the hunt, the moon and wild places. The Greeks called her Artemis.
-                        </p>
-                        <p class="mt-3 text-sm leading-relaxed text-inverse-foreground/70">
-                            The bow and quiver are how you recognise her. The bird is rarer: sculptors added it to show a hunt that has ended well.
-                        </p>
-                    </aside>
-                </div>
-            </div>
-            <button type="button"
-                    data-viewer-open
-                    aria-label="View larger: The statuette on an oak console table in a hallway"
-                    class="group relative aspect-[4/5] cursor-zoom-in overflow-hidden border-(color:--rule) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent max-md:order-first md:aspect-auto md:min-h-[36rem] md:border-l">
-                <picture>
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/product/huntress-room-600.avif' %} 600w,
-                                    {% static 'shop/images/product/huntress-room-1000.avif' %} 1000w,
-                                    {% static 'shop/images/product/huntress-room-1400.avif' %} 1400w"
-                            sizes="(min-width: 1024px) 42vw,
-                                   (min-width: 768px) 50vw,
-                                   100vw">
-                    <source type="image/webp"
-                            srcset="{% static 'shop/images/product/huntress-room-600.webp' %} 600w,
-                                    {% static 'shop/images/product/huntress-room-1000.webp' %} 1000w,
-                                    {% static 'shop/images/product/huntress-room-1400.webp' %} 1400w"
-                            sizes="(min-width: 1024px) 42vw,
-                                   (min-width: 768px) 50vw,
-                                   100vw">
-                    <img src="{% static 'shop/images/product/huntress-room-800.jpg' %}"
-                         alt="The statuette on an oak console table in a hallway"
-                         width="800"
-                         height="1067"
-                         loading="lazy"
-                         class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]">
-                </picture>
-            </button>
-        </div>
-    </section>
-    <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
-        <div class="grid gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center lg:gap-20">
-            <div class="max-lg:contents lg:col-start-2">
-                <div data-reveal class="max-lg:order-1">
-                    <h2 class="font-display text-5xl leading-none md:text-6xl">
-                        How big is <em class="text-accent">it?</em>
-                    </h2>
-                    <p class="mt-6 max-w-md leading-relaxed text-muted-foreground">
-                        At 62 cm she reaches about two thirds of the way up a dining chair. On a console or sideboard her head sits at roughly 140 cm, just below eye level.
-                    </p>
-                    <p class="mt-4 max-w-md leading-relaxed text-muted-foreground">
-                        At 9.4 kg she is heavier than she looks. Lift from the base, not the bow.
-                    </p>
-                </div>
-                <dl class="divide-y divide-foreground/15 border-y border-foreground/15 text-sm max-lg:order-3 lg:mt-10">
-                    <div class="flex justify-between gap-6 py-4">
-                        <dt class="text-muted-foreground">Dimensions</dt>
-                        <dd class="text-right">
-                            62 × 22 × 20 cm (H × W × D)
-                        </dd>
-                    </div>
-                    <div class="flex justify-between gap-6 py-4">
-                        <dt class="text-muted-foreground">Weight</dt>
-                        <dd class="text-right">
-                            9.4 kg
-                        </dd>
-                    </div>
-                    <div class="flex justify-between gap-6 py-4">
-                        <dt class="text-muted-foreground">Material</dt>
-                        <dd class="text-right">
-                            Solid cast bronze
-                        </dd>
-                    </div>
-                    <div class="flex justify-between gap-6 py-4">
-                        <dt class="text-muted-foreground">Finish</dt>
-                        <dd class="text-right">
-                            Brown patina, hand-rubbed highlights
-                        </dd>
-                    </div>
-                    <div class="flex justify-between gap-6 py-4">
-                        <dt class="text-muted-foreground">Placement</dt>
-                        <dd class="text-right">
-                            Indoors, or a sheltered terrace
-                        </dd>
-                    </div>
-                    <div class="flex justify-between gap-6 py-4">
-                        <dt class="text-muted-foreground">SKU</dt>
-                        <dd class="text-right">
-                            YY-1
-                        </dd>
-                    </div>
-                </dl>
-            </div>
-            <svg viewBox="0 0 232 186"
-                 role="img"
-                 aria-label="The statuette, 62 cm tall, drawn next to a 90 cm dining chair and standing on an 80 cm console table, where it reaches 142 cm"
-                 class="-mx-4 w-[calc(100%+2rem)] max-w-none max-lg:order-2 md:mx-0 md:w-full lg:col-start-1 lg:row-start-1">
-                <g class="stroke-foreground/15" stroke-width="0.4">
-                <line x1="24" y1="150" x2="228" y2="150" />
-                <line x1="24" y1="130" x2="228" y2="130" />
-                <line x1="24" y1="110" x2="228" y2="110" />
-                <line x1="24" y1="90" x2="228" y2="90" />
-                <line x1="24" y1="70" x2="228" y2="70" />
-                <line x1="24" y1="50" x2="228" y2="50" />
-                <line x1="24" y1="30" x2="228" y2="30" />
-                <line x1="24" y1="10" x2="228" y2="10" />
-                </g>
-                <line x1="24" y1="170" x2="228" y2="170" class="stroke-foreground/60" stroke-width="0.5" />
-                <g class="fill-muted-foreground font-body" font-size="6" text-anchor="end">
-                <text x="20" y="171.8">0</text>
-                <text x="20" y="151.8">20</text>
-                <text x="20" y="131.8">40</text>
-                <text x="20" y="111.80000000000001">60</text>
-                <text x="20" y="91.80000000000001">80</text>
-                <text x="20" y="71.80000000000001">100</text>
-                <text x="20" y="51.80000000000001">120</text>
-                <text x="20" y="31.80000000000001">140</text>
-                <text x="20" y="11.800000000000011">160 cm</text>
-                </g>
-                <g class="stroke-foreground/50" stroke-width="0.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M44 170 L45.5 124 L43 80 H46.5 L48.5 122" />
-                <path d="M45.5 122 H86 V125.5 H45.5" />
-                <path d="M48.5 125.5 L47 170" />
-                <path d="M83 125.5 L84 170 M80.5 125.5 L81.5 170" />
-                <path d="M47.5 152 H81" />
-                <path d="M140 90 H216 V93.5 H140 Z" />
-                <path d="M143 93.5 V170 M146.5 93.5 V170 M209.5 93.5 V170 M213 93.5 V170" />
-                <path d="M146.5 152 H209.5" />
-                </g>
-                <image href="{% static 'shop/images/product/huntress-cutout.webp' %}"
-                       x="92"
-                       y="108"
-                       width="40"
-                       height="62"
-                       preserveAspectRatio="xMidYMax meet" />
-                <image href="{% static 'shop/images/product/huntress-cutout.webp' %}"
-                       x="158"
-                       y="28"
-                       width="40"
-                       height="62"
-                       preserveAspectRatio="xMidYMax meet" />
-                <g class="stroke-accent" stroke-width="0.5" stroke-dasharray="2 2">
-                <line x1="96" y1="108" x2="128" y2="108" />
-                <line x1="162" y1="28" x2="194" y2="28" />
-                </g>
-                <g class="fill-accent font-body" font-size="6" text-anchor="middle">
-                <text x="112" y="104">62 cm</text>
-                <text x="178" y="24">142 cm</text>
-                </g>
-                <g class="fill-muted-foreground font-body" font-size="6" text-anchor="middle">
-                <text x="65" y="181">Chair, 90 cm</text>
-                <text x="112" y="181">Diana</text>
-                <text x="178" y="181">On an 80 cm console</text>
-                </g>
-            </svg>
-        </div>
-    </section>
-    <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
-        <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div class="px-6 py-16 md:px-12 md:py-20 lg:px-20 lg:py-28">
-                <div data-reveal>
-                    <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
-                        Cast the old <em class="text-inverse-accent">way.</em>
-                    </h2>
-                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
-                        Lost-wax casting has barely changed in five thousand years. It is slow, and it leaves small differences from one cast to the next, which is the point.
-                    </p>
-                </div>
-                <ol data-reveal class="mt-12 border-t border-(color:--rule)">
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">1</p>
-                        <div>
-                            <h3 class="font-display text-3xl leading-tight">Wax</h3>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
-                                A wax copy of the figure is coated in a ceramic shell, then fired until the wax runs out and leaves a hollow mould.
-                            </p>
-                        </div>
-                    </li>
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">2</p>
-                        <div>
-                            <h3 class="font-display text-3xl leading-tight">Bronze</h3>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
-                                Molten bronze is poured into the shell. Once it cools the shell is broken away and the seams are chased by hand.
-                            </p>
-                        </div>
-                    </li>
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">3</p>
-                        <div>
-                            <h3 class="font-display text-3xl leading-tight">Patina</h3>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
-                                The surface is coloured with heat and chemicals, then rubbed back on the high points and sealed with wax.
-                            </p>
-                        </div>
-                    </li>
+                    {% for category in path %}
+                        <li aria-hidden="true">/</li>
+                        <li>
+                            <a href="{% url 'shop:category' category.slug %}"
+                               class="underline-offset-4 transition-colors hover:text-accent hover:underline">{{ category.name }}</a>
+                        </li>
+                    {% endfor %}
+                    <li aria-hidden="true">/</li>
+                    <li aria-current="page" class="text-foreground">{{ name }}</li>
                 </ol>
-            </div>
-            <div class="relative aspect-[4/5] border-(color:--rule) md:aspect-auto md:border-l">
-                <picture>
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/product/huntress-patina-600.avif' %} 600w,
-                                    {% static 'shop/images/product/huntress-patina-1000.avif' %} 1000w,
-                                    {% static 'shop/images/product/huntress-patina-1400.avif' %} 1400w"
-                            sizes="(min-width: 1024px) 42vw,
-                                   (min-width: 768px) 50vw,
-                                   100vw">
-                    <source type="image/webp"
-                            srcset="{% static 'shop/images/product/huntress-patina-600.webp' %} 600w,
-                                    {% static 'shop/images/product/huntress-patina-1000.webp' %} 1000w,
-                                    {% static 'shop/images/product/huntress-patina-1400.webp' %} 1400w"
-                            sizes="(min-width: 1024px) 42vw,
-                                   (min-width: 768px) 50vw,
-                                   100vw">
-                    <img src="{% static 'shop/images/product/huntress-patina-800.jpg' %}"
-                         alt="The folds of the bronze tunic in low light, dark in the hollows and warm brown on the ridges"
-                         width="800"
-                         height="1000"
-                         loading="lazy"
-                         class="absolute inset-0 size-full object-cover">
-                </picture>
-            </div>
-        </div>
-    </section>
-    <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
-        <div class="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:gap-20">
-            <h2 data-reveal class="font-display text-5xl leading-none md:text-6xl">
-                Delivery, returns and <em class="text-accent">care.</em>
-            </h2>
-            <div class="divide-y border-y">
-                <details class="group" open>
-                    <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
-                        Delivery
-                        <span aria-hidden="true"
-                              class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
-                    </summary>
-                    <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
-                        <p>
-                            Dispatched within 3 to 5 working days, insured and tracked, to anywhere in the EU. Delivery is free on this piece.
-                        </p>
-                        <p>
-                            She travels double-boxed in moulded foam. The parcel weighs about 12 kg, so someone should be home to take it in.
-                        </p>
+            </nav>
+            <div class="mt-6 grid gap-10 md:mt-8 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-12 lg:gap-20">
+                {% with count=detail.gallery|length %}
+                    <div class="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:self-start md:overflow-visible md:px-0">
+                        {% for image in detail.gallery %}
+                            {% if count == 1 %}
+                                {% include "shop/partials/gallery_image.html" with alone=True eager=True %}
+                            {% elif forloop.last and not count|divisibleby:2 %}
+                                {% include "shop/partials/gallery_image.html" with wide=True %}
+                            {% else %}
+                                {% include "shop/partials/gallery_image.html" with eager=forloop.first %}
+                            {% endif %}
+                        {% endfor %}
                     </div>
-                </details>
-                <details class="group">
-                    <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
-                        Returns
-                        <span aria-hidden="true"
-                              class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
-                    </summary>
-                    <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
-                        <p>
-                            You have 14 days from delivery to change your mind. Send the piece back in its original packaging and we refund the full price.
-                        </p>
-                        <p>If it arrives damaged, send us a photo and we replace or refund it, your choice.</p>
+                {% endwith %}
+                <div class="md:sticky md:top-24 md:self-start md:py-4">
+                    {% if product.category %}
+                        <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">{{ product.category.name }}</p>
+                    {% endif %}
+                    <h1 class="mt-3 font-display text-5xl leading-none lg:text-6xl">{{ name }}</h1>
+                    {% if product.description %}
+                        <p class="mt-4 max-w-sm leading-relaxed text-muted-foreground">{{ product.description }}</p>
+                    {% endif %}
+                    {% if variant %}
+                        <div class="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+                            <p class="font-display text-4xl leading-none whitespace-nowrap lining-nums sm:text-5xl md:text-4xl lg:text-5xl">
+                                {{ variant.price|money }}
+                            </p>
+                            <p class="text-xs text-muted-foreground">VAT included</p>
+                        </div>
+                        {% if variant.height_mm or variant.weight_grams or detail.materials %}
+                            <dl class="mt-8 grid auto-cols-fr grid-flow-col divide-x border-y py-5">
+                                {% if variant.height_mm %}
+                                    <div class="px-4 first:pl-0 last:pr-0">
+                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Height</dt>
+                                        <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
+                                            {{ variant.height_mm|centimetres }} cm
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                                {% if variant.weight_grams %}
+                                    <div class="px-4 first:pl-0 last:pr-0">
+                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Weight</dt>
+                                        <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
+                                            {{ variant.weight_grams|kilograms }} kg
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                                {% if detail.materials %}
+                                    <div class="px-4 first:pl-0 last:pr-0">
+                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Material</dt>
+                                        <dd class="mt-1.5 font-display text-2xl leading-none md:text-xl lg:text-2xl">
+                                            {{ detail.materials|names }}
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                        {% endif %}
+                        {% if detail.variants|length > 1 %}
+                            <nav aria-label="Size" class="mt-8">
+                                <p class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Size</p>
+                                <ul class="mt-3 flex flex-wrap gap-2">
+                                    {% for option in detail.variants %}
+                                        <li>
+                                            <a href="?variant={{ option.pk }}"
+                                               {% if option == variant %}aria-current="true"{% endif %}
+                                               class="block border px-4 py-2.5 text-sm transition-colors hover:border-foreground aria-[current=true]:border-foreground aria-[current=true]:bg-foreground aria-[current=true]:text-background">
+                                                {% if option.name %}
+                                                    {{ option.name }}
+                                                {% elif option.height_mm %}
+                                                    {{ option.height_mm|centimetres }} cm
+                                                {% else %}
+                                                    {{ option.sku }}
+                                                {% endif %}
+                                            </a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </nav>
+                        {% endif %}
+                        {% if is_available %}
+                            <form hx-post="{% url 'shop:cart-add' %}"
+                                  hx-target="#cart"
+                                  hx-swap="innerMorph"
+                                  hx-sync="#cart:drop"
+                                  class="group mt-8">
+                                <input type="hidden" name="variant" value="{{ variant.pk }}">
+                                <button type="submit"
+                                        data-buy-anchor
+                                        class="flex h-17 w-full items-center justify-between bg-inverse-accent px-6 font-display text-[1.625rem] leading-none font-semibold text-foreground transition-[background-color,opacity] hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-[.htmx-request]:cursor-progress group-[.htmx-request]:opacity-70">
+                                    Add to cart
+                                    <span aria-hidden="true">+</span>
+                                </button>
+                            </form>
+                            <p class="mt-4 flex items-center gap-2.5 text-sm">
+                                <span class="size-2 rounded-full bg-success"></span>
+                                In stock, dispatched within 3 to 5 working days
+                            </p>
+                        {% else %}
+                            <button type="button"
+                                    disabled
+                                    class="mt-8 flex h-17 w-full items-center bg-muted px-6 font-display text-[1.625rem] leading-none font-semibold text-muted-foreground">
+                                Sold out
+                            </button>
+                        {% endif %}
+                        <ul class="mt-8 space-y-3 border-t pt-6 text-sm text-muted-foreground">
+                            <li class="flex items-center gap-3">
+                                {% icon 'truck' class="size-5 shrink-0 text-accent" %}
+                                {% if variant.is_freight_only %}
+                                    Travels by freight carrier, who calls before delivering
+                                {% elif product.has_free_shipping %}
+                                    Free insured, tracked delivery across the EU
+                                {% else %}
+                                    Insured, tracked delivery across the EU
+                                {% endif %}
+                            </li>
+                            <li class="flex items-center gap-3">
+                                {% icon 'return' class="size-5 shrink-0 text-accent" %}
+                                Returns within 14 days of delivery
+                            </li>
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+        {% if story %}
+            <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+                <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+                    <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:px-20 lg:py-28">
+                        <div data-reveal class="w-full">
+                            <h2 class="font-display text-5xl leading-[0.95] lg:text-6xl xl:text-7xl 2xl:text-8xl [&_em]:text-inverse-accent">
+                                {{ story.title|accent }}
+                            </h2>
+                            <div class="mt-8 max-w-prose space-y-5 leading-relaxed text-inverse-foreground/80">
+                                {{ story.text|linebreaks }}
+                            </div>
+                            {% if story.aside_title %}
+                                <aside class="mt-10 max-w-prose border-l-2 border-inverse-accent pl-6">
+                                    <h3 class="font-display text-2xl leading-none text-inverse-accent italic">{{ story.aside_title }}</h3>
+                                    {% if story.aside_lead %}
+                                        <p class="mt-3 font-display text-xl leading-snug md:text-2xl">{{ story.aside_lead }}</p>
+                                    {% endif %}
+                                    {% if story.aside_text %}
+                                        <p class="mt-3 text-sm leading-relaxed text-inverse-foreground/70">{{ story.aside_text }}</p>
+                                    {% endif %}
+                                </aside>
+                            {% endif %}
+                        </div>
                     </div>
-                </details>
-                <details class="group">
-                    <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
-                        Care
-                        <span aria-hidden="true"
-                              class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
-                    </summary>
-                    <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
-                        <p>Dust with a soft dry cloth. Once or twice a year, a thin coat of clear wax polish keeps the patina deep.</p>
-                        <p>
-                            No metal polish and no abrasives: they strip the colour. Outdoors the bronze will slowly turn green, which some people prefer.
-                        </p>
+                    <button type="button"
+                            data-viewer-open
+                            data-viewer-src="{{ story.image.url }}"
+                            aria-label="View larger: {{ story.alt|default:name }}"
+                            class="group relative aspect-[4/5] cursor-zoom-in overflow-hidden border-(color:--rule) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent max-md:order-first md:aspect-auto md:min-h-[36rem] md:border-l">
+                        {% include "common/partials/picture.html" with picture=story.picture sizes="(min-width: 1024px) 42vw, (min-width: 768px) 50vw, 100vw" alt=story.alt|default:name class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" %}
+                    </button>
+                </div>
+            </section>
+        {% endif %}
+        {% if variant %}
+            <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
+                <div class="grid gap-12 lg:gap-20 {% if scale %}lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center{% else %}lg:grid-cols-2{% endif %}">
+                    <div class="{% if scale %}max-lg:contents lg:col-start-2{% else %}contents{% endif %}">
+                        <div data-reveal class="max-lg:order-1">
+                            <h2 class="font-display text-5xl leading-none md:text-6xl">
+                                How big is <em class="text-accent">it?</em>
+                            </h2>
+                            {% if story.size_text %}
+                                <div class="mt-6 max-w-md space-y-4 leading-relaxed text-muted-foreground">
+                                    {{ story.size_text|linebreaks }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <dl class="divide-y divide-foreground/15 border-y border-foreground/15 text-sm max-lg:order-3 {% if scale %}lg:mt-10{% endif %}">
+                            {% with sizes=variant|dimensions %}
+                                {% if sizes %}
+                                    <div class="flex justify-between gap-6 py-4">
+                                        <dt class="text-muted-foreground">Dimensions</dt>
+                                        <dd class="text-right">
+                                            {{ sizes }}
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                            {% if variant.weight_grams %}
+                                <div class="flex justify-between gap-6 py-4">
+                                    <dt class="text-muted-foreground">Weight</dt>
+                                    <dd class="text-right">
+                                        {{ variant.weight_grams|kilograms }} kg
+                                    </dd>
+                                </div>
+                            {% endif %}
+                            {% for row in detail.attributes %}
+                                <div class="flex justify-between gap-6 py-4">
+                                    <dt class="text-muted-foreground">{{ row.attribute.name }}</dt>
+                                    <dd class="text-right">
+                                        {{ row.values|names }}
+                                    </dd>
+                                </div>
+                            {% endfor %}
+                            <div class="flex justify-between gap-6 py-4">
+                                <dt class="text-muted-foreground">SKU</dt>
+                                <dd class="text-right">
+                                    {{ variant.sku }}
+                                </dd>
+                            </div>
+                        </dl>
                     </div>
-                </details>
+                    {% if scale %}
+                        {% include "shop/partials/scale_drawing.html" with image=detail.cutout %}
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+        {% if craft %}
+            <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+                <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+                    <div class="px-6 py-16 md:px-12 md:py-20 lg:px-20 lg:py-28">
+                        <div data-reveal>
+                            <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl [&_em]:text-inverse-accent">
+                                {{ craft.title|accent }}
+                            </h2>
+                            {% if craft.text %}
+                                <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-foreground/80 md:text-lg">{{ craft.text }}</p>
+                            {% endif %}
+                        </div>
+                        {% if craft.steps.all %}
+                            <ol data-reveal class="mt-12 border-t border-(color:--rule)">
+                                {% for step in craft.steps.all %}
+                                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">
+                                            {{ forloop.counter }}
+                                        </p>
+                                        <div>
+                                            <h3 class="font-display text-3xl leading-tight">{{ step.title }}</h3>
+                                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">{{ step.text }}</p>
+                                        </div>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        {% endif %}
+                    </div>
+                    <div class="relative aspect-[4/5] border-(color:--rule) md:aspect-auto md:border-l">
+                        {% include "common/partials/picture.html" with picture=craft.picture sizes="(min-width: 1024px) 42vw, (min-width: 768px) 50vw, 100vw" alt=craft.alt class="absolute inset-0 size-full object-cover" %}
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+        <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
+            <div class="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:gap-20">
+                <h2 data-reveal class="font-display text-5xl leading-none md:text-6xl">
+                    {% if craft.care_text %}
+                        Delivery, returns and <em class="text-accent">care.</em>
+                    {% else %}
+                        Delivery and <em class="text-accent">returns.</em>
+                    {% endif %}
+                </h2>
+                <div class="divide-y border-y">
+                    <details class="group" open>
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                            Delivery
+                            <span aria-hidden="true"
+                                  class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
+                        </summary>
+                        <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
+                            <p>
+                                Every piece is dispatched within 3 to 5 working days and travels insured and tracked, anywhere in the EU.
+                                {% if product.has_free_shipping %}Delivery is free on this piece.{% endif %}
+                            </p>
+                            {% if variant.is_freight_only %}
+                                <p>
+                                    This piece travels by freight carrier, who calls before delivering. Leave a phone number at checkout so they can reach you.
+                                </p>
+                            {% endif %}
+                            <p>
+                                <a href="{% url 'shop:delivery' %}"
+                                   class="underline underline-offset-4 transition-colors hover:text-accent">How delivery works</a>
+                            </p>
+                        </div>
+                    </details>
+                    <details class="group">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                            Returns
+                            <span aria-hidden="true"
+                                  class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
+                        </summary>
+                        <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
+                            <p>
+                                You have 14 days from delivery to change your mind. Send the piece back in its original packaging and we refund the full price.
+                            </p>
+                            <p>If it arrives damaged, send us a photo and your order number and we replace the piece or refund it.</p>
+                            <p>
+                                <a href="{% url 'shop:returns' %}"
+                                   class="underline underline-offset-4 transition-colors hover:text-accent">How returns work</a>
+                            </p>
+                        </div>
+                    </details>
+                    {% if craft.care_text %}
+                        <details class="group">
+                            <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                                Care
+                                <span aria-hidden="true"
+                                      class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
+                            </summary>
+                            <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
+                                {{ craft.care_text|linebreaks }}
+                            </div>
+                        </details>
+                    {% endif %}
+                </div>
             </div>
-        </div>
-    </section>
-    <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
-        <div data-reveal class="flex items-end justify-between gap-6">
-            <h2 class="font-display text-5xl leading-none md:text-6xl">
-                From the same <em class="text-accent">theme.</em>
-            </h2>
-            <a href="#"
-               class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
-        </div>
-        <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
-            <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                {% include "shop/partials/related_card.html" with slug="stag" title="Stag on a Rock" price="329.00 EUR" alt="Bronze stag standing on a rocky outcrop" %}
+        </section>
+        {% if related %}
+            <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
+                <div data-reveal class="flex items-end justify-between gap-6">
+                    <h2 class="font-display text-5xl leading-none md:text-6xl">
+                        From the same <em class="text-accent">theme.</em>
+                    </h2>
+                    <a href="{% url 'shop:category' path.0.slug %}"
+                       class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
+                </div>
+                <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
+                    {% for product in related %}
+                        <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                            {% include "shop/partials/product_card.html" with tile="bg-background" sizes="(min-width: 768px) 25vw, 62vw" %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+        {% if variant and is_available %}
+            <div data-buy-bar
+                 inert
+                 class="invisible fixed inset-x-0 z-20 flex h-16 border-(color:--rule) bg-inverse text-inverse-foreground opacity-0 shadow-xl transition-[translate,opacity,visibility] duration-300 ease-out [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] data-visible:visible data-visible:translate-y-0 data-visible:opacity-100 max-lg:bottom-0 max-lg:translate-y-full max-lg:border-t lg:top-18 lg:h-14 lg:-translate-y-full lg:border-b">
+                <div class="flex min-w-0 flex-1 max-lg:flex-col max-lg:justify-center max-lg:px-6 md:max-lg:px-12">
+                    <p class="font-display text-xl tracking-[0.012em] max-lg:truncate max-lg:leading-none lg:flex lg:flex-1 lg:items-center lg:pl-20">
+                        {{ name }}
+                    </p>
+                    <p class="font-display tracking-[0.012em] lining-nums max-lg:mt-1.5 max-lg:leading-none max-lg:text-inverse-foreground/75 lg:flex lg:items-center lg:border-l lg:border-(color:--rule) lg:px-5 lg:text-xl xl:px-7">
+                        {{ variant.price|money }}
+                    </p>
+                </div>
+                <form hx-post="{% url 'shop:cart-add' %}"
+                      hx-target="#cart"
+                      hx-swap="innerMorph"
+                      hx-sync="#cart:drop"
+                      class="group flex">
+                    <input type="hidden" name="variant" value="{{ variant.pk }}">
+                    <button type="submit"
+                            class="flex items-center bg-inverse-accent px-6 font-display text-xl font-semibold tracking-[0.012em] text-foreground transition-[background-color,opacity] hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground group-[.htmx-request]:cursor-progress group-[.htmx-request]:opacity-70 lg:pr-20 lg:pl-5 xl:pl-7">
+                        Add to cart
+                    </button>
+                </form>
             </div>
-            <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                {% include "shop/partials/related_card.html" with slug="horse" title="Art Deco Horse" price="279.00 EUR" alt="Stylised bronze horse rearing on a slim base" %}
+        {% endif %}
+        <dialog data-viewer
+                aria-label="Photographs of {{ name }}"
+                class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-inverse p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] open:flex open:opacity-100 starting:open:opacity-0">
+            <div class="flex h-16 shrink-0 items-stretch border-b border-(color:--rule) lg:h-18">
+                <p class="flex min-w-0 flex-1 items-center px-6 font-display text-xl leading-none sm:text-2xl md:px-12 lg:px-20 lg:text-3xl">
+                    <span class="truncate">{{ name }}</span>
+                </p>
+                <p data-viewer-count
+                   aria-live="polite"
+                   class="flex items-center border-l border-(color:--rule) px-5 font-display text-xl text-inverse-accent tabular-nums lining-nums xl:px-7">
+                </p>
+                <button type="button"
+                        data-viewer-close
+                        class="bar-cell border-r-0 border-l pr-6 md:pr-12 lg:pr-20">Close</button>
             </div>
-            <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                {% include "shop/partials/related_card.html" with slug="heron" title="Standing Heron" price="415.00 EUR" alt="Slender bronze heron standing among reeds" %}
+            <div data-viewer-track
+                 tabindex="-1"
+                 class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain outline-none [scrollbar-width:none]">
             </div>
-            <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                {% include "shop/partials/related_card.html" with slug="greyhound" title="Seated Greyhound" price="365.00 EUR" alt="Bronze greyhound sitting upright on an oval base" %}
+            <div class="flex h-14 shrink-0 items-stretch border-t border-(color:--rule)">
+                <button type="button"
+                        data-viewer-step="-1"
+                        aria-label="Previous photograph"
+                        class="bar-cell gap-2.5 pl-6 disabled:pointer-events-none disabled:text-inverse-foreground/30 md:pl-12 lg:pl-20 xl:pl-20">
+                    <span aria-hidden="true">←</span>
+                    <span class="max-sm:hidden">Previous</span>
+                </button>
+                <p data-viewer-caption
+                   class="flex min-w-0 flex-1 items-center justify-center px-4 text-center text-xs leading-snug text-inverse-foreground/70 sm:text-sm">
+                </p>
+                <button type="button"
+                        data-viewer-step="1"
+                        aria-label="Next photograph"
+                        class="bar-cell gap-2.5 border-r-0 border-l pr-6 disabled:pointer-events-none disabled:text-inverse-foreground/30 md:pr-12 lg:pr-20 xl:pr-20">
+                    <span class="max-sm:hidden">Next</span>
+                    <span aria-hidden="true">→</span>
+                </button>
             </div>
-        </div>
-    </section>
-    <div data-buy-bar
-         inert
-         class="invisible fixed inset-x-0 z-20 flex h-16 border-(color:--rule) bg-inverse text-inverse-foreground opacity-0 shadow-xl transition-[translate,opacity,visibility] duration-300 ease-out [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] data-visible:visible data-visible:translate-y-0 data-visible:opacity-100 max-lg:bottom-0 max-lg:translate-y-full max-lg:border-t lg:top-18 lg:h-14 lg:-translate-y-full lg:border-b">
-        <div class="flex min-w-0 flex-1 max-lg:flex-col max-lg:justify-center max-lg:px-6 md:max-lg:px-12">
-            <p class="font-display text-xl tracking-[0.012em] max-lg:truncate max-lg:leading-none lg:flex lg:flex-1 lg:items-center lg:pl-20">
-                Diana the Huntress
-            </p>
-            <p class="font-display tracking-[0.012em] lining-nums max-lg:mt-1.5 max-lg:leading-none max-lg:text-inverse-foreground/75 lg:flex lg:items-center lg:border-l lg:border-(color:--rule) lg:px-5 lg:text-xl xl:px-7">
-                489.00 EUR
-            </p>
-        </div>
-        <button type="button"
-                data-cart-add="diana"
-                class="flex items-center bg-inverse-accent px-6 font-display text-xl font-semibold tracking-[0.012em] text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground lg:pr-20 lg:pl-5 xl:pl-7">
-            Add to cart
-        </button>
-    </div>
-    <dialog data-viewer
-            aria-label="Photographs of Diana the Huntress"
-            class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-inverse p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] open:flex open:opacity-100 starting:open:opacity-0">
-        <div class="flex h-16 shrink-0 items-stretch border-b border-(color:--rule) lg:h-18">
-            <p class="flex min-w-0 flex-1 items-center px-6 font-display text-xl leading-none sm:text-2xl md:px-12 lg:px-20 lg:text-3xl">
-                <span class="truncate">Diana the Huntress</span>
-            </p>
-            <p data-viewer-count
-               aria-live="polite"
-               class="flex items-center border-l border-(color:--rule) px-5 font-display text-xl text-inverse-accent tabular-nums lining-nums xl:px-7">
-            </p>
-            <button type="button"
-                    data-viewer-close
-                    class="bar-cell border-r-0 border-l pr-6 md:pr-12 lg:pr-20">Close</button>
-        </div>
-        <div data-viewer-track
-             tabindex="-1"
-             class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain outline-none [scrollbar-width:none]">
-        </div>
-        <div class="flex h-14 shrink-0 items-stretch border-t border-(color:--rule)">
-            <button type="button"
-                    data-viewer-step="-1"
-                    aria-label="Previous photograph"
-                    class="bar-cell gap-2.5 pl-6 disabled:pointer-events-none disabled:text-inverse-foreground/30 md:pl-12 lg:pl-20 xl:pl-20">
-                <span aria-hidden="true">←</span>
-                <span class="max-sm:hidden">Previous</span>
-            </button>
-            <p data-viewer-caption
-               class="flex min-w-0 flex-1 items-center justify-center px-4 text-center text-xs leading-snug text-inverse-foreground/70 sm:text-sm">
-            </p>
-            <button type="button"
-                    data-viewer-step="1"
-                    aria-label="Next photograph"
-                    class="bar-cell gap-2.5 border-r-0 border-l pr-6 disabled:pointer-events-none disabled:text-inverse-foreground/30 md:pr-12 lg:pr-20 xl:pr-20">
-                <span class="max-sm:hidden">Next</span>
-                <span aria-hidden="true">→</span>
-            </button>
-        </div>
-        <template data-viewer-slide
-                  data-sizes="(min-aspect-ratio: 3/4) 70vh, 100vw"
-                  data-image-class="absolute inset-0 size-full object-contain p-4 md:p-8">
-            <div class="relative h-full w-full shrink-0 snap-center"></div>
-        </template>
-    </dialog>
+            <template data-viewer-slide
+                      data-image-class="absolute inset-0 size-full object-contain p-4 group-data-cutout/slide:mix-blend-multiply md:p-8">
+                <div class="group/slide relative h-full w-full shrink-0 snap-center data-cutout:bg-muted"></div>
+            </template>
+        </dialog>
+    {% endwith %}
 {% endblock %}
 {% block footer %}
     {{ block.super }}
-    <div aria-hidden="true" class="h-16 bg-inverse lg:hidden"></div>
+    {% if variant and is_available %}<div aria-hidden="true" class="h-16 bg-inverse lg:hidden"></div>{% endif %}
 {% endblock %}

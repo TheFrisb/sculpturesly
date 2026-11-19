@@ -1,7 +1,7 @@
 {% load shop %}
 <article>
     <a href="{% url 'shop:product' product.slug %}" class="group block">
-        <div class="relative aspect-[4/5] overflow-hidden bg-muted p-3 md:p-4 {% if product.is_sold_out %}[&>picture:first-of-type>img]:opacity-50{% endif %}">
+        <div class="relative aspect-[4/5] overflow-hidden p-3 md:p-4 {{ tile|default:'bg-muted' }} {% if product.is_sold_out %}[&>picture:first-of-type>img]:opacity-50{% endif %}">
             {% with image=product.images.all.0 %}
                 {% if image %}
                     {% firstof sizes "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" as card_sizes %}

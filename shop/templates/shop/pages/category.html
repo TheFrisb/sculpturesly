@@ -27,13 +27,13 @@
             </div>
         </section>
     {% endwith %}
-    {% partialdef listing inline %}
-        <div id="listing"
-             class="group/listing"
-             hx-target:inherited="#listing"
-             hx-swap:inherited="outerMorph show:none"
-             hx-sync:inherited="#listing:replace"
-             hx-indicator:inherited="#listing">
+    <div id="listing"
+         class="group/listing"
+         hx-target:inherited="#listing"
+         hx-swap:inherited="innerMorph show:none"
+         hx-sync:inherited="#listing:replace"
+         hx-indicator:inherited="#listing">
+        {% partialdef listing inline %}
             {% if branches.links %}
                 <nav id="subcategories"
                      aria-label="Subcategories"
@@ -263,8 +263,8 @@
                     </div>
                 {% endpartialdef %}
             </section>
-        </div>
-    {% endpartialdef %}
+        {% endpartialdef %}
+    </div>
     {% partialdef fragment %}
         <title>{{ title }} · sculpturesly</title>
         {% partial listing %}

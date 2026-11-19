@@ -123,7 +123,15 @@ class ProductVariantInline(admin.TabularInline):
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
     extra = 0
-    fields = ["preview", "image", "alt", "variants", "sortable_order", "source_url"]
+    fields = [
+        "preview",
+        "image",
+        "alt",
+        "is_styled",
+        "variants",
+        "sortable_order",
+        "source_url",
+    ]
     readonly_fields = ["preview", "source_url"]
 
     def get_formset(

@@ -5,6 +5,7 @@ from common.images import Renditions
 from common.models import ImageModel, SortableModel, TimestampedModel, image_field
 
 ACCENT_HELP = "Wrap the accented words in *asterisks*."
+PARAGRAPH_HELP = "Leave an empty line between paragraphs."
 
 
 class Hero(TimestampedModel):
@@ -91,6 +92,68 @@ class Room(TimestampedModel, SortableModel):
         help_text="Where the room's card leads; empty leads to the piece.",
     )
     picture = Renditions(source="image", widths=(600, 1000, 1600))
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class Story(TimestampedModel):
+    product = models.OneToOneField(
+        "catalog.Product", on_delete=models.CASCADE, related_name="+"
+    )
+    title = models.CharField(max_length=255, help_text=ACCENT_HELP)
+    text = models.TextField(help_text=PARAGRAPH_HELP)
+    aside_title = models.CharField(max_length=255, blank=True)
+    aside_lead = models.CharField(max_length=255, blank=True)
+    aside_text = models.TextField(blank=True)
+    image = image_field()
+    alt = models.CharField(max_length=255, blank=True)
+    size_text = models.TextField(
+        blank=True,
+        help_text=f'Shown under "How big is it?". {PARAGRAPH_HELP}',
+    )
+    picture = Renditions(source="image", widths=(600, 1000, 1400))
+
+    class Meta:
+        ordering = ["-pk"]
+        verbose_name_plural = "stories"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class Craft(TimestampedModel):
+    material = models.OneToOneField(
+        "catalog.AttributeValue",
+        on_delete=models.CASCADE,
+        related_name="+",
+        limit_choices_to={"attribute__slug": "material"},
+        help_text="Shown on every product of this material.",
+    )
+    title = models.CharField(max_length=255, help_text=ACCENT_HELP)
+    text = models.TextField(blank=True)
+    image = image_field()
+    alt = models.CharField(max_length=255, blank=True)
+    care_text = models.TextField(
+        blank=True,
+        help_text=f"Shown under Care on the product page. {PARAGRAPH_HELP}",
+    )
+    picture = Renditions(source="image", widths=(600, 1000, 1400))
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class CraftStep(SortableModel):
+    craft = models.ForeignKey(Craft, on_delete=models.CASCADE, related_name="steps")
+    title = models.CharField(max_length=255)
+    text = models.TextField()
 
     class Meta:
         ordering = ["sortable_order", "pk"]

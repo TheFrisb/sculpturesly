@@ -1,0 +1,66 @@
+{% load l10n %}
+{% localize off %}
+    <svg viewBox="-10 0 242 186"
+         role="img"
+         aria-label="The piece, {{ scale.piece.label }} tall, drawn next to a 90 cm dining chair{% if scale.raised %} and standing on an 80 cm console table, where it reaches {{ scale.raised.label }}{% endif %}"
+         class="-mx-4 w-[calc(100%+2rem)] max-w-none max-lg:order-2 md:mx-0 md:w-full lg:col-start-1 lg:row-start-1">
+        <rect x="-10" width="242" height="186" class="fill-muted" />
+        <g class="stroke-foreground/15" stroke-width="0.4">
+        {% for mark in scale.marks %}<line x1="24" y1="{{ mark.y }}" x2="228" y2="{{ mark.y }}" />{% endfor %}
+        </g>
+        <line x1="24" y1="170" x2="228" y2="170" class="stroke-foreground/60" stroke-width="0.5" />
+        <g class="fill-muted-foreground font-body" font-size="6" text-anchor="end">
+        <text x="20" y="170" dy="1.8">0</text>
+        {% for mark in scale.marks %}<text x="20" y="{{ mark.y }}" dy="1.8">{{ mark.label }}</text>{% endfor %}
+        </g>
+        <g class="stroke-foreground/50" stroke-width="{{ scale.stroke }}" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate({{ scale.chair }} 170) scale({{ scale.factor }})">
+        <path d="M1 0 L2.5 -46 L0 -90 H3.5 L5.5 -48" />
+        <path d="M2.5 -48 H43 V-44.5 H2.5" />
+        <path d="M5.5 -44.5 L4 0" />
+        <path d="M40 -44.5 L41 0 M37.5 -44.5 L38.5 0" />
+        <path d="M4.5 -18 H38" />
+        </g>
+        {% if scale.raised %}
+            <g transform="translate({{ scale.console }} 170) scale({{ scale.factor }})">
+            <path d="M0 -80 H76 V-76.5 H0 Z" />
+            <path d="M3 -76.5 V0 M6.5 -76.5 V0 M69.5 -76.5 V0 M73 -76.5 V0" />
+            <path d="M6.5 -18 H69.5" />
+            </g>
+        {% endif %}
+        </g>
+        <image href="{{ image.trimmed.url }}"
+               x="{{ scale.piece.x }}"
+               y="{{ scale.piece.y }}"
+               width="{{ scale.piece.width }}"
+               height="{{ scale.piece.height }}"
+               preserveAspectRatio="xMidYMax meet"
+               class="mix-blend-multiply" />
+        {% if scale.raised %}
+            <image href="{{ image.trimmed.url }}"
+                   x="{{ scale.raised.x }}"
+                   y="{{ scale.raised.y }}"
+                   width="{{ scale.raised.width }}"
+                   height="{{ scale.raised.height }}"
+                   preserveAspectRatio="xMidYMax meet"
+                   class="mix-blend-multiply" />
+        {% endif %}
+        <g class="stroke-accent" stroke-width="0.5" stroke-dasharray="2 2">
+        <line x1="{{ scale.piece.rule_start }}" y1="{{ scale.piece.y }}" x2="{{ scale.piece.rule_end }}" y2="{{ scale.piece.y }}" />
+        {% if scale.raised %}
+            <line x1="{{ scale.raised.rule_start }}" y1="{{ scale.raised.y }}" x2="{{ scale.raised.rule_end }}" y2="{{ scale.raised.y }}" />
+        {% endif %}
+        </g>
+        <g class="fill-accent font-body" font-size="6" text-anchor="middle">
+        <text x="{{ scale.piece.centre }}" y="{{ scale.piece.y }}" dy="-4">{{ scale.piece.label }}</text>
+        {% if scale.raised %}
+            <text x="{{ scale.raised.centre }}" y="{{ scale.raised.y }}" dy="-4">{{ scale.raised.label }}</text>
+        {% endif %}
+        </g>
+        <g class="fill-muted-foreground font-body" font-size="6" text-anchor="middle">
+        <text x="{{ scale.chair_centre }}" y="181">Chair, 90 cm</text>
+        <text x="{{ scale.piece.centre }}" y="181">This piece</text>
+        {% if scale.raised %}<text x="{{ scale.console_centre }}" y="181">On an 80 cm console</text>{% endif %}
+        </g>
+    </svg>
+{% endlocalize %}

@@ -1,23 +1,28 @@
 from collections.abc import Mapping, Sequence
 from functools import partial
 
+from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, render
 
-from catalog.models import Category, Product, ProductImage, ProductVariant
+from catalog.models import Category, Product
 from catalog.selectors import (
     DEFAULT_SORT,
     SORTS,
     filter_products,
     get_category_branches,
+    get_category_path,
+    get_product_detail,
     get_product_facets,
     list_products,
 )
 from common.htmx import fragment_target, render_page, wants_fragment
-from content.selectors import get_home_page
-from suppliers.selectors import annotate_sold_out
+from content.selectors import get_home_page, get_product_editorial
+from shop.scale import get_scale_drawing
+from suppliers.selectors import annotate_sold_out, get_available_quantities
 
 PAGE_SIZE = 24
+RELATED_LIMIT = 4
 MAX_RESTORED_PAGES = 10
 GRID_TARGET = "ul#grid"
 CONTROL_KEYS = ("sort", "page")
@@ -124,22 +129,65 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     return response
 
 
-def product_mock(request: HttpRequest) -> HttpResponse:
-    """Render the static product page used while its design is worked out."""
-    return render(request, "shop/pages/product.html")
-
-
 def product(request: HttpRequest, slug: str) -> HttpResponse:
-    """Render a published product with its variants and images."""
+    """Render a published product with the variant picked by ?variant=.
+
+    The page shows the variant's photos, facts and stock, the written parts the
+    product and its material have, a drawing of its size and four related pieces
+    from its top-level category, those of its own category first.
+    """
     product = get_object_or_404(
-        Product.objects.select_related("category"), slug=slug, is_published=True
+        Product.objects.select_related("category", "product_type"),
+        slug=slug,
+        is_published=True,
     )
+    detail = get_product_detail(product=product, variant_id=_variant_id(request))
+    variant = detail.variant
+    available = 0
+    scale = None
+    if variant is not None:
+        available = get_available_quantities(variants=[variant])[variant.pk]
+        if detail.cutout is not None:
+            scale = get_scale_drawing(
+                height_mm=variant.height_mm,
+                width_mm=variant.width_mm,
+                depth_mm=variant.depth_mm,
+            )
+    path = []
+    related = []
+    if product.category is not None:
+        path = [
+            category
+            for category in get_category_path(category=product.category)
+            if category.is_active
+        ]
+    if path:
+        related = (
+            annotate_sold_out(
+                products=list_products(category=path[0]).exclude(pk=product.pk)
+            )
+            .annotate(is_other=~Q(category=product.category))
+            .order_by("is_other", "is_sold_out", *SORTS[DEFAULT_SORT])[:RELATED_LIMIT]
+        )
     context = {
         "product": product,
-        "variants": ProductVariant.objects.filter(product=product),
-        "images": ProductImage.objects.filter(product=product),
+        "detail": detail,
+        "variant": variant,
+        "is_available": available is None or available > 0,
+        "path": path,
+        "editorial": get_product_editorial(product=product, materials=detail.materials),
+        "scale": scale,
+        "related": related,
     }
     return render(request, "shop/pages/product.html", context)
+
+
+def _variant_id(request: HttpRequest) -> int | None:
+    """Read the variant query parameter; None when it is missing or no number."""
+    try:
+        return int(request.GET["variant"])
+    except (KeyError, ValueError):
+        return None
 
 
 def _page_number(request: HttpRequest, *, total: int) -> int:

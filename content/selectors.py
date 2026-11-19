@@ -1,8 +1,9 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 
-from catalog.models import ProductVariant
+from catalog.models import AttributeValue, Product, ProductVariant
 from catalog.selectors import list_products
-from content.models import Hero, Room, SelectedPiece, Spotlight
+from content.models import Craft, Hero, Room, SelectedPiece, Spotlight, Story
 from suppliers.selectors import annotate_sold_out
 
 SELECTED_LIMIT = 4
@@ -23,6 +24,17 @@ class HomePage:
     spotlight_variant: ProductVariant | None
     selected: list[SelectedPiece]
     rooms: list[Room]
+
+
+@dataclass(frozen=True, slots=True)
+class ProductEditorial:
+    """The written parts of a product page; each is None until someone writes it.
+
+    craft has its steps loaded.
+    """
+
+    story: Story | None
+    craft: Craft | None
 
 
 def get_home_page() -> HomePage:
@@ -59,3 +71,31 @@ def get_home_page() -> HomePage:
         selected=[piece for piece in selected if piece.product is not None],
         rooms=[room for room in rooms if room.product is not None],
     )
+
+
+def get_product_editorial(
+    *, product: Product, materials: Sequence[AttributeValue]
+) -> ProductEditorial:
+    """Return the product's story and the craft of its material.
+
+    Use in the product view; one query for the story and two for the craft, which
+    are skipped for a product without a material.
+
+    Args:
+        product: Product whose page is shown.
+        materials: The product's material values; the first one that has a craft
+            decides.
+    """
+    story = Story.objects.filter(product=product).first()
+    craft = None
+    if materials:
+        crafts = {
+            row.material_id: row
+            for row in Craft.objects.filter(material__in=materials).prefetch_related(
+                "steps"
+            )
+        }
+        craft = next(
+            (crafts[value.pk] for value in materials if value.pk in crafts), None
+        )
+    return ProductEditorial(story=story, craft=craft)

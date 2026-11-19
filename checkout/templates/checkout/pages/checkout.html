@@ -1,5 +1,5 @@
 {% extends "shop/base.html" %}
-{% load icons %}
+{% load icons l10n %}
 {% block title %}Checkout · sculpturesly{% endblock %}
 {% block header %}
     <header class="border-b border-inverse-accent/40 bg-inverse text-inverse-foreground">
@@ -41,16 +41,25 @@
                         Edit cart
                     </button>
                 </div>
-                <ul class="mt-5 border-t border-foreground/15">
-                    {% include "checkout/partials/summary_line.html" with key="heron" title="Standing Heron" detail="Bronze · 93 cm" price="415.00" image="shop/images/product/related/heron-600.avif" %}
-                    {% include "checkout/partials/summary_line.html" with key="diana" title="Diana the Huntress" detail="Bronze · 62 cm" price="489.00" image="shop/images/product/huntress-front-600.avif" %}
-                    <li data-checkout-empty
-                        hidden
-                        class="border-b border-foreground/15 py-6 text-sm text-muted-foreground">
-                        Your cart is empty.
-                        <a href="{% url 'shop:home' %}"
-                           class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Back to the shop</a>
-                    </li>
+                <ul id="order-lines"
+                    data-order-lines
+                    data-subtotal="{{ cart_summary.subtotal|unlocalize }}"
+                    data-count="{{ cart_summary.quantity }}"
+                    hx-get="{{ request.path }}"
+                    hx-trigger="cart:change from:body"
+                    hx-select="#order-lines"
+                    hx-target="this"
+                    hx-swap="outerHTML"
+                    class="mt-5 border-t border-foreground/15">
+                    {% for priced in cart_summary.lines %}
+                        {% include "checkout/partials/summary_line.html" %}
+                    {% empty %}
+                        <li class="border-b border-foreground/15 py-6 text-sm text-muted-foreground">
+                            Your cart is empty.
+                            <a href="{% url 'shop:home' %}"
+                               class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Back to the shop</a>
+                        </li>
+                    {% endfor %}
                 </ul>
                 <div class="mt-5">
                     <button type="button"

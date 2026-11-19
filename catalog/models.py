@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from django.db import models
 from django.db.models import F, Q
+from imagekit.models import ImageSpecField
+from imagekit.processors import ResizeToFit
 
-from common.images import Renditions
+from common.images import Renditions, TrimBackground
 from common.models import ImageModel, SortableModel, TimestampedModel, image_field
 
 
@@ -157,6 +159,11 @@ class Product(TimestampedModel):
     )
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
+    description = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="One line shown under the name on the product page.",
+    )
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True)
     has_free_shipping = models.BooleanField(default=False)
@@ -300,6 +307,17 @@ class ProductImage(ImageModel):
     )
     variants = models.ManyToManyField(ProductVariant, blank=True, related_name="images")
     source_url = models.URLField(max_length=500, blank=True)
+    is_styled = models.BooleanField(
+        default=False,
+        help_text="A styled photo fills its tile. Leave off for a cut-out on a plain "
+        "background, which sits padded and is drawn to scale.",
+    )
+    trimmed = ImageSpecField(
+        source="image",
+        processors=[TrimBackground(), ResizeToFit(600, 600, upscale=False)],
+        format="WEBP",
+        options={"quality": 82},
+    )
 
     def __str__(self) -> str:
         return self.alt or self.image.name or ""

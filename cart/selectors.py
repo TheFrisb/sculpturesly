@@ -1,7 +1,11 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from django.db.models import Prefetch
+
 from cart.models import Cart, CartLine
+from catalog.models import AttributeValue
+from catalog.selectors import MATERIAL_SLUG
 from common.money import ZERO, quantize
 from shipping.selectors import ShippingQuote, get_shipping_quote
 from suppliers.selectors import (
@@ -55,7 +59,7 @@ class CartTotals:
 
 
 def get_cart_summary(*, cart: Cart | None) -> CartSummary:
-    """Price the cart's lines and check them against stock in three queries.
+    """Price the cart's lines and check them against stock in four queries.
 
     Use wherever a cart is shown or totalled: the drawer, checkout and place_order;
     prices are never taken from the browser.
@@ -66,14 +70,22 @@ def get_cart_summary(*, cart: Cart | None) -> CartSummary:
 
     Returns:
         A CartSummary with lines in the order they were added; each line's variant,
-        product, product type and product images are loaded.
+        product, product type and product images are loaded, and the product's
+        material values are loaded as materials.
     """
     if cart is None:
         return CartSummary()
     cart_lines = list(
         CartLine.objects.filter(cart=cart)
         .select_related("variant__product__product_type")
-        .prefetch_related("variant__product__images")
+        .prefetch_related(
+            "variant__product__images",
+            Prefetch(
+                "variant__product__attribute_values",
+                queryset=AttributeValue.objects.filter(attribute__slug=MATERIAL_SLUG),
+                to_attr="materials",
+            ),
+        )
         .order_by("pk")
     )
     available = get_available_quantities(variants=[line.variant for line in cart_lines])

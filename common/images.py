@@ -4,12 +4,14 @@ from typing import Any
 from django.db import models
 from imagekit.models import ImageSpecField
 from imagekit.processors import ResizeToFit
+from PIL import Image, ImageChops
 
 FORMATS = (
     ("avif", "AVIF", {"quality": 60}),
     ("webp", "WEBP", {"quality": 80}),
     ("jpeg", "JPEG", {"quality": 82}),
 )
+BACKGROUND_TOLERANCE = 16
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +22,26 @@ class Picture:
     webp: str
     jpeg: str
     src: str
+
+
+class TrimBackground:
+    """Imagekit processor that crops a photo to the piece on its plain background.
+
+    Use in a spec for supplier cut-outs. A pixel belongs to the piece when it differs
+    from the top-left pixel by more than BACKGROUND_TOLERANCE out of 255; a photo
+    without such a pixel is left whole. Keep the class importable from here and
+    free of settings: imagekit names its files after the pickled processor.
+    """
+
+    def process(self, image: Image.Image) -> Image.Image:
+        """Return image cropped to the box around the piece."""
+        plain = image.convert("RGB")
+        background = Image.new("RGB", plain.size, plain.getpixel((0, 0)))
+        difference = ImageChops.difference(plain, background).convert("L")
+        box = difference.point(
+            lambda value: 255 if value > BACKGROUND_TOLERANCE else 0
+        ).getbbox()
+        return image.crop(box) if box else image
 
 
 class Renditions:

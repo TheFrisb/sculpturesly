@@ -1,7 +1,15 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from content.models import Hero, Room, SelectedPiece, Spotlight
+from content.models import (
+    Craft,
+    CraftStep,
+    Hero,
+    Room,
+    SelectedPiece,
+    Spotlight,
+    Story,
+)
 
 
 @admin.display(description="Image")
@@ -49,3 +57,39 @@ class RoomAdmin(admin.ModelAdmin):
     list_select_related = ["product", "category"]
     search_fields = ["title", "text", "product__name"]
     autocomplete_fields = ["product", "category"]
+
+
+@admin.register(Story)
+class StoryAdmin(admin.ModelAdmin):
+    list_display = [preview, "title", "product"]
+    list_display_links = [preview, "title"]
+    list_select_related = ["product"]
+    search_fields = ["title", "text", "product__name"]
+    autocomplete_fields = ["product"]
+    fieldsets = [
+        (None, {"fields": ["product", "title", "text", "image", "alt"]}),
+        (
+            "Aside",
+            {
+                "description": "A short note beside the story, such as who the "
+                "figure is.",
+                "fields": ["aside_title", "aside_lead", "aside_text"],
+            },
+        ),
+        ("Size", {"fields": ["size_text"]}),
+    ]
+
+
+class CraftStepInline(admin.TabularInline):
+    model = CraftStep
+    extra = 0
+
+
+@admin.register(Craft)
+class CraftAdmin(admin.ModelAdmin):
+    list_display = [preview, "title", "material"]
+    list_display_links = [preview, "title"]
+    list_select_related = ["material__attribute"]
+    search_fields = ["title", "text", "material__name"]
+    autocomplete_fields = ["material"]
+    inlines = [CraftStepInline]

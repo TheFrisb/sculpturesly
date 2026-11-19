@@ -73,21 +73,7 @@
             {% else %}
                 <a href="{% url 'accounts:sign-in' %}" class="bar-cell max-lg:hidden">Account</a>
             {% endif %}
-            <button type="button"
-                    data-cart-open
-                    aria-label="Cart, 1 item"
-                    class="flex items-center gap-1.5 bg-inverse-accent pr-20 pl-5 font-display text-xl font-semibold tracking-[0.012em] text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground max-lg:hidden xl:pl-7">
-                Cart
-                <span data-cart-badge
-                      class="lining-nums tabular-nums before:content-['('] after:content-[')']">1</span>
-            </button>
-            <button type="button"
-                    data-cart-open
-                    aria-label="Cart, 1 item"
-                    class="flex items-center gap-1.5 bg-inverse-accent px-5 text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground lg:hidden">
-                {% icon 'cart' class="size-[1.375rem]" %}
-                <span data-cart-badge class="text-sm font-medium tabular-nums">1</span>
-            </button>
+            {% include "shop/partials/cart_button.html" %}
         </div>
     </div>
 </header>

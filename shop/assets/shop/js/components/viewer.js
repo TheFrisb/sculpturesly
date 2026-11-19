@@ -12,16 +12,14 @@ export function viewer(dialog, { signal }) {
 
   const slides = openers.map((opener) => {
     const slide = template.content.firstElementChild.cloneNode(true);
-    const picture = opener.querySelector("picture").cloneNode(true);
-    const image = picture.querySelector("img");
+    const image = document.createElement("img");
 
-    for (const source of picture.querySelectorAll("source")) {
-      source.sizes = template.dataset.sizes;
-    }
-    image.className = template.dataset.imageClass;
     image.loading = "lazy";
-    image.removeAttribute("fetchpriority");
-    slide.append(picture);
+    image.alt = opener.querySelector("img").alt;
+    image.className = template.dataset.imageClass;
+    image.src = opener.dataset.viewerSrc;
+    slide.toggleAttribute("data-cutout", "viewerCutout" in opener.dataset);
+    slide.append(image);
     track.append(slide);
     return slide;
   });
