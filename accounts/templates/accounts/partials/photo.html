@@ -1,0 +1,29 @@
+{% load static %}
+{% with base="shop/images/account/"|add:slug %}
+    <figure class="relative aspect-[2/1] overflow-hidden lg:sticky lg:top-18 lg:aspect-auto lg:h-[calc(100svh-4.5rem)]">
+        <picture>
+            <source type="image/avif"
+                    srcset="{% static base|add:'-1000.avif' %} 1000w,
+                            {% static base|add:'-1600.avif' %} 1600w,
+                            {% static base|add:'-2400.avif' %} 2400w"
+                    sizes="(min-width: 1024px) 178vh, 125vw">
+            <source type="image/webp"
+                    srcset="{% static base|add:'-1000.webp' %} 1000w,
+                            {% static base|add:'-1600.webp' %} 1600w,
+                            {% static base|add:'-2400.webp' %} 2400w"
+                    sizes="(min-width: 1024px) 178vh, 125vw">
+            <img src="{% static base|add:'-1600.jpg' %}"
+                 alt="{{ alt }}"
+                 width="1600"
+                 height="905"
+                 class="absolute inset-0 size-full object-cover object-left max-lg:scale-125 lg:right-auto lg:left-[min(0px,calc(25vw_-_(100svh_-_4.5rem)_*_0.39))] lg:w-auto lg:max-w-none lg:min-w-full {{ crop|default:'max-lg:origin-top-left max-lg:object-[0%_18%]' }}">
+        </picture>
+        <figcaption class="absolute right-6 bottom-5 text-right text-inverse-foreground lg:right-12 lg:bottom-12">
+            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent max-lg:hidden">In the picture</p>
+            <p class="font-display text-xl leading-none lg:mt-2.5 lg:text-3xl">
+                <a href="#" class="link-draw after:bg-inverse-accent">{{ title }} <span aria-hidden="true">→</span></a>
+            </p>
+            <p class="mt-1.5 text-xs text-inverse-foreground/70 lg:mt-2.5 lg:text-sm">{{ detail }}</p>
+        </figcaption>
+    </figure>
+{% endwith %}

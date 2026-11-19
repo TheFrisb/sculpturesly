@@ -4,33 +4,16 @@ from django.shortcuts import render
 from accounts.views.mock import ADDRESSES, COUNTRIES, CUSTOMER
 
 
-def addresses(request: HttpRequest) -> HttpResponse:
-    """Render the address book page design with made-up addresses.
-
-    Used while the design is worked out: adding ?empty to the URL shows the page
-    with no saved addresses.
-    """
-    return render(
-        request,
-        "accounts/pages/addresses.html",
-        {
-            "section": "addresses",
-            "customer": CUSTOMER,
-            "addresses": [] if "empty" in request.GET else ADDRESSES,
-        },
-    )
-
-
 def address_add(request: HttpRequest) -> HttpResponse:
     """Render the address form design, empty.
 
     Used while the design is worked out: validation runs in the browser and saving
-    only returns to the address book.
+    only returns to the details page.
     """
     return render(
         request,
         "accounts/pages/address_form.html",
-        {"section": "addresses", "customer": CUSTOMER, "countries": COUNTRIES},
+        {"section": "details", "customer": CUSTOMER, "countries": COUNTRIES},
     )
 
 
@@ -38,7 +21,7 @@ def address_edit(request: HttpRequest, pk: int) -> HttpResponse:
     """Render the address form design, filled with one of the made-up addresses.
 
     Used while the design is worked out: validation runs in the browser and saving
-    only returns to the address book.
+    only returns to the details page.
 
     Raises:
         Http404: When no made-up address has that id.
@@ -51,7 +34,7 @@ def address_edit(request: HttpRequest, pk: int) -> HttpResponse:
         request,
         "accounts/pages/address_form.html",
         {
-            "section": "addresses",
+            "section": "details",
             "customer": CUSTOMER,
             "countries": COUNTRIES,
             "address": found,

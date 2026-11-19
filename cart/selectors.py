@@ -3,7 +3,12 @@ from decimal import Decimal
 
 from cart.models import Cart, CartLine
 from common.money import ZERO, quantize
-from suppliers.selectors import get_available_quantities
+from shipping.selectors import ShippingQuote, get_shipping_quote
+from suppliers.selectors import (
+    AllocationPlan,
+    get_allocation_plan,
+    get_available_quantities,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +43,15 @@ class CartSummary:
     def is_purchasable(self) -> bool:
         """Whether the cart has lines and stock covers every one of them."""
         return bool(self.lines) and not any(line.shortage for line in self.lines)
+
+
+@dataclass(frozen=True, slots=True)
+class CartTotals:
+    """A cart's stock plan, its delivery quote and the total the customer pays."""
+
+    plan: AllocationPlan
+    shipping: ShippingQuote
+    total: Decimal
 
 
 def get_cart_summary(*, cart: Cart | None) -> CartSummary:
@@ -78,4 +92,31 @@ def get_cart_summary(*, cart: Cart | None) -> CartSummary:
         lines=lines,
         quantity=sum(line.line.quantity for line in lines),
         subtotal=sum((line.total for line in lines), ZERO),
+    )
+
+
+def get_cart_totals(
+    *, summary: CartSummary, country: str, lock: bool = False
+) -> CartTotals:
+    """Plan the cart's stock, quote its delivery to a country and total it.
+
+    Use on the checkout page once the country is known, and from place_order with
+    lock=True; two queries on top of the summary.
+
+    Args:
+        summary: Summary from get_cart_summary of the cart to total.
+        country: Two-letter code of the destination country.
+        lock: Lock the candidate stock rows; needs an open transaction.
+
+    Returns:
+        A CartTotals whose total is the summary's subtotal plus the delivery
+        price; check shipping.is_deliverable before showing it as payable.
+    """
+    plan = get_allocation_plan(
+        lines=[(priced.line.variant, priced.line.quantity) for priced in summary.lines],
+        lock=lock,
+    )
+    shipping = get_shipping_quote(plan=plan, country=country)
+    return CartTotals(
+        plan=plan, shipping=shipping, total=summary.subtotal + shipping.price
     )

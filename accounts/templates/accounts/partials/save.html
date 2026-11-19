@@ -1,6 +1,6 @@
 {% load icons %}
-<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-    <button class="btn btn-primary px-7 py-3.5 text-xs uppercase tracking-[0.2em]">{{ label }}</button>
+<div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
+    {% include "common/partials/action.html" with width="max-sm:w-full" %}
     <p data-account-saved
        hidden
        role="status"

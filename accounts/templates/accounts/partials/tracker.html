@@ -1,0 +1,8 @@
+<ol class="grid grid-cols-4 gap-1.5">
+    {% for step in steps %}
+        <li class="border-t-[3px] pt-3 {% if step.is_done %}border-accent{% else %}border-foreground/15 text-muted-foreground/70{% endif %}">
+            <p class="font-display text-lg leading-none sm:text-2xl">{{ step.label }}</p>
+            <p class="mt-1.5 text-xs {% if step.is_done %}text-muted-foreground{% endif %}">{{ step.note }}</p>
+        </li>
+    {% endfor %}
+</ol>

@@ -1,0 +1,38 @@
+<article class="border border-foreground/20 bg-card lg:grid lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div class="p-5 lg:p-8">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h3 class="font-display text-3xl leading-none lg:text-4xl">Order #{{ order.number }}</h3>
+            <p class="text-sm text-muted-foreground">Placed {{ order.placed }}</p>
+        </div>
+        <div class="mt-7">{% include "accounts/partials/tracker.html" with steps=order.steps %}</div>
+        <ul class="mt-8 grid max-w-2xl grid-cols-3 gap-3 lg:gap-5">
+            {% for shipment in order.shipments %}
+                {% for line in shipment.lines %}
+                    <li>
+                        {% include "common/partials/tile.html" with image=line.image %}
+                        <p class="mt-3 font-display text-lg leading-tight lg:text-xl">{{ line.title }}</p>
+                        <p class="mt-1 text-xs text-muted-foreground">
+                            {{ shipment.status.label }}
+                            {% if shipment.carrier %}with {{ shipment.carrier }}{% endif %}
+                        </p>
+                    </li>
+                {% endfor %}
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="flex flex-col border-t border-foreground/20 bg-muted p-5 lg:border-t-0 lg:border-l lg:p-8">
+        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Total, VAT included</p>
+        <p class="mt-3 text-3xl tabular-nums">{{ order.total }}</p>
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            {{ order.contents }}, going to {{ order.shipping_address.street }} in {{ order.shipping_address.city }}.
+        </p>
+        <div class="mt-8 grid gap-3 lg:mt-auto">
+            {% include "common/partials/action.html" with label="Track parcel" href="#" %}
+            <a href="{% url 'accounts:order' order.number %}"
+               class="flex h-14 items-center justify-center gap-2.5 border border-foreground/25 px-6 font-display text-[1.375rem] leading-none tracking-[0.012em] transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                View order
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    </div>
+</article>

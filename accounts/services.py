@@ -1,6 +1,7 @@
 import secrets
 import uuid
 from datetime import timedelta
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -311,9 +312,35 @@ def copy_address(*, address: Address) -> Address:
     Args:
          address: Address to copy; left untouched.
     """
-    return Address.objects.create(
-        **model_to_dict(address, exclude=["id", "user", *DEFAULT_FLAGS])
-    )
+    return Address.objects.create(**_address_fields(address=address))
+
+
+def save_first_address(*, user: User, address: Address) -> Address | None:
+    """Save a copy of an address as the user's default when they have none saved.
+
+    Use when an order is placed, so a first-time customer's next checkout is
+    prefilled; a user who already has a saved address is left alone.
+
+    Args:
+        user: User whose address book may receive the copy.
+        address: Address to copy; left untouched.
+
+    Returns:
+        The saved copy, default for delivery and billing, or None when the user
+        already has a saved address.
+    """
+    with transaction.atomic():
+        _lock_user(user_id=user.pk)
+        if Address.objects.filter(user=user).exists():
+            return None
+        return save_address(
+            address=Address(user=user, **_address_fields(address=address))
+        )
+
+
+def _address_fields(*, address: Address) -> dict[str, Any]:
+    """Return the address's own field values, without id, owner and default flags."""
+    return model_to_dict(address, exclude=["id", "user", *DEFAULT_FLAGS])
 
 
 def _issue_email_confirmation(*, user: User, email: str) -> EmailConfirmation:

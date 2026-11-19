@@ -3,6 +3,8 @@ CUSTOMER = {
     "last_name": "Lovelace",
     "email": "ada@example.com",
     "is_email_verified": True,
+    "since": "July 2026",
+    "order_count": 4,
 }
 
 COUNTRIES = [
@@ -90,6 +92,20 @@ ORDERS = [
         "placed": "12 November 2026",
         "status": {"label": "Partly shipped", "tone": "accent"},
         "summary": "Standing Heron and 2 more",
+        "has_shipped": True,
+        "contents": "Three pieces in two parcels",
+        "photo": "heron-night",
+        "is_open": True,
+        "news": (
+            "Your Standing Heron left the workshop on 13 November. Diana and the "
+            "Greyhound follow within three working days."
+        ),
+        "steps": [
+            {"label": "Placed", "note": "12 Nov", "is_done": True},
+            {"label": "Paid", "note": "12 Nov", "is_done": True},
+            {"label": "Shipped", "note": "1 of 3 pieces", "is_done": True},
+            {"label": "Delivered", "note": "Not yet", "is_done": False},
+        ],
         "payment": "Paid by card on 12 November 2026",
         "shipments": [
             {
@@ -97,6 +113,7 @@ ORDERS = [
                 "note": "Left the workshop on 13 November",
                 "carrier": "DHL",
                 "tracking_number": "JVGL 0612 3456 7890",
+                "is_in_transit": True,
                 "lines": [{**HERON, "quantity": 1, "total": "415.00 EUR"}],
             },
             {
@@ -124,7 +141,16 @@ ORDERS = [
         "placed": "16 November 2026",
         "status": {"label": "Awaiting payment", "tone": "warning"},
         "summary": "Rearing Horse",
+        "contents": "One piece",
+        "photo": "horse-night",
+        "is_open": True,
         "is_awaiting_payment": True,
+        "steps": [
+            {"label": "Placed", "note": "16 Nov", "is_done": True},
+            {"label": "Paid", "note": "Not yet", "is_done": False},
+            {"label": "Shipped", "note": "Not yet", "is_done": False},
+            {"label": "Delivered", "note": "Not yet", "is_done": False},
+        ],
         "held_until": "19 November, 14:05",
         "payment": "Not paid yet",
         "shipments": [{"lines": [{**HORSE, "quantity": 1, "total": "540.00 EUR"}]}],
@@ -139,6 +165,15 @@ ORDERS = [
         "placed": "24 September 2026",
         "status": {"label": "Delivered", "tone": "success"},
         "summary": "Resting Stag × 2",
+        "has_shipped": True,
+        "contents": "Two pieces in one parcel",
+        "photo": "stag-night",
+        "steps": [
+            {"label": "Placed", "note": "24 Sep", "is_done": True},
+            {"label": "Paid", "note": "24 Sep", "is_done": True},
+            {"label": "Shipped", "note": "28 Sep", "is_done": True},
+            {"label": "Delivered", "note": "2 Oct", "is_done": True},
+        ],
         "payment": "Paid by card on 24 September 2026",
         "shipments": [
             {
@@ -165,6 +200,8 @@ ORDERS = [
         "placed": "3 July 2026",
         "status": {"label": "Cancelled", "tone": "muted"},
         "summary": "Standing Heron",
+        "contents": "One piece",
+        "photo": "heron-night",
         "payment": "Refunded to your card on 4 July 2026",
         "shipments": [{"lines": [{**HERON, "quantity": 1, "total": "415.00 EUR"}]}],
         "subtotal": "415.00 EUR",
@@ -177,4 +214,11 @@ ORDERS = [
             {"date": "3 Jul, 18:24", "text": "Order placed"},
         ],
     },
+]
+
+SUGGESTIONS = [
+    {"slug": "bull", "name": "Murano Bull", "detail": "Glass · 48 cm"},
+    {"slug": "bulldog", "name": "Bulldog in Sunglasses", "detail": "Resin · 60 cm"},
+    {"slug": "lamp", "name": "Tiffany Table Lamp", "detail": "Stained glass · 63 cm"},
+    {"slug": "vase", "name": "Peony Cameo Vase", "detail": "Cameo glass · 33 cm"},
 ]

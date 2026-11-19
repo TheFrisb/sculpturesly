@@ -1,18 +1,75 @@
 {% extends "accounts/layouts/account.html" %}
-{% block title %}Orders · sculpturesly{% endblock %}
+{% block title %}Your account · sculpturesly{% endblock %}
+{% block photo %}
+    {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
+{% endblock %}
+{% block masthead %}
+    <div class="lg:py-6">
+        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">
+            Your account · with us since {{ customer.since }}
+        </p>
+        <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
+            {{ greeting }}, <em class="text-inverse-accent">{{ customer.first_name }}.</em>
+        </h1>
+        {% if lead_order %}
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">{{ lead_order.news }}</p>
+            <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+                {% include "common/partials/action.html" with label="Track the parcel" href="#" width="max-sm:w-full" %}
+                <a href="{% url 'accounts:order' lead_order.number %}"
+                   class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Order #{{ lead_order.number }} <span aria-hidden="true">→</span></a>
+            </div>
+        {% elif past_orders %}
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+                Nothing is on its way right now. Every piece you've ordered is listed below.
+            </p>
+        {% else %}
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+                You haven't ordered anything yet. When you do, you can follow each parcel from here.
+            </p>
+            <div class="mt-8">
+                {% url 'shop:home' as home_url %}
+                {% include "common/partials/action.html" with label="Browse the collection" href=home_url width="max-sm:w-full" %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
 {% block account %}
-    <h1 class="font-display text-5xl leading-none">Orders</h1>
-    {% if orders %}
-        <ul class="mt-10 divide-y border-y">
-            {% for order in orders %}
+    {% if open_orders %}
+        {% include "common/partials/section_title.html" with lead="In" tail="progress" %}
+        <div class="mt-8 space-y-5">
+            {% for order in open_orders %}
+                {% if order.is_awaiting_payment %}
+                    {% include "accounts/partials/order_payment.html" %}
+                {% else %}
+                    {% include "accounts/partials/order_feature.html" %}
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if past_orders %}
+        <div class="{% if open_orders %}mt-16 lg:mt-20{% endif %}">
+            {% include "common/partials/section_title.html" with lead="Earlier" tail="orders" %}
+        </div>
+        <ul class="mt-6 divide-y divide-foreground/15 border-y border-foreground/20">
+            {% for order in past_orders %}
                 {% include "accounts/partials/order_row.html" %}
             {% endfor %}
         </ul>
-    {% else %}
-        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-            You haven't ordered anything yet. When you do, you can follow each parcel from here.
-        </p>
-        <a href="{% url 'shop:home' %}"
-           class="btn btn-primary mt-10 px-7 py-4 text-xs uppercase tracking-[0.2em]">Browse the collection</a>
     {% endif %}
+    <section class="{% if open_orders or past_orders %}mt-16 border-t border-foreground/20 pt-12 lg:mt-24 lg:pt-16{% endif %}">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            {% if open_orders or past_orders %}
+                {% include "common/partials/section_title.html" with lead="Sits well beside" tail="yours." %}
+            {% else %}
+                {% include "common/partials/section_title.html" with lead="A few to" tail="begin with." %}
+            {% endif %}
+            <a href="{% url 'shop:home' %}"
+               class="link-draw font-display text-xl leading-none after:bg-accent">Browse the collection <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+            {% for suggestion in suggestions %}
+                {% include "common/partials/suggestion.html" %}
+            {% endfor %}
+        </ul>
+    </section>
 {% endblock %}

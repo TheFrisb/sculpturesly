@@ -18,7 +18,6 @@ urlpatterns = [
     path("account/email/verify/<str:token>/", auth.email_verify, name="email-verify"),
     path("account/orders/", orders.orders, name="orders"),
     path("account/order/<int:number>/", orders.order, name="order"),
-    path("account/addresses/", addresses.addresses, name="addresses"),
     path("account/address/add/", addresses.address_add, name="address-add"),
     path("account/address/<int:pk>/", addresses.address_edit, name="address-edit"),
     path("account/details/", details.details, name="details"),

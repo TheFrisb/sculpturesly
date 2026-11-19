@@ -1,8 +1,11 @@
 {% extends "accounts/layouts/auth.html" %}
 {% block title %}Sign in · sculpturesly{% endblock %}
 {% block account %}
-    <h1 class="font-display text-5xl leading-none">Sign in</h1>
-    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">Follow your orders and check out faster.</p>
+    {% include "accounts/partials/switch.html" with current="sign-in" %}
+    <div class="mt-9">
+        {% include "accounts/partials/heading.html" with lead="Welcome" tail="back." %}
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">Follow your orders and check out faster.</p>
+    </div>
     <div data-account-notice
          hidden
          tabindex="-1"
@@ -11,18 +14,13 @@
         <p class="font-medium">That email and password don't match.</p>
         <p class="text-muted-foreground">Check both and try again, or reset your password.</p>
     </div>
-    <form novalidate class="mt-10 space-y-6">
+    <form novalidate class="mt-8 space-y-5">
         {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
-        {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
-        <p class="-mt-2 text-right">
+        <div class="relative">
+            {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
             <a href="{% url 'accounts:password-forgot' %}"
-               class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Forgot your password?</a>
-        </p>
-        <button class="btn btn-primary w-full px-4 py-4 text-xs uppercase tracking-[0.2em]">Sign in</button>
+               class="absolute top-0.5 right-0 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Forgot your password?</a>
+        </div>
+        <div class="pt-2">{% include "common/partials/action.html" with label="Sign in" %}</div>
     </form>
-    <p class="mt-10 border-t pt-6 text-sm text-muted-foreground">
-        New here?
-        <a href="{% url 'accounts:create' %}"
-           class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Create an account</a>
-    </p>
 {% endblock %}

@@ -3,6 +3,7 @@ from collections import Counter
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.models import Address
 from cart.exceptions import (
     InvalidQuantityError,
     ProductUnavailableError,
@@ -118,6 +119,52 @@ def merge_carts(*, source: Cart, target: Cart) -> Cart:
         target.discount_code = target.discount_code or source.discount_code
         target.save(update_fields=["email", "discount_code", "last_updated_at"])
     return target
+
+
+def set_checkout_details(
+    *,
+    cart: Cart,
+    email: str,
+    shipping_address: Address | None,
+    billing_address: Address | None = None,
+) -> Cart:
+    """Store the contact email and addresses of a checkout on the cart.
+
+    Use when the checkout form is submitted, before place_order; the addresses it
+    replaces are deleted unless they belong to a user's address book.
+
+    Args:
+        cart: Saved cart being checked out.
+        email: Address the order confirmation goes to.
+        shipping_address: Delivery address; an unsaved one is saved without an
+            owner. None when nothing in the cart ships.
+        billing_address: Billing address, treated the same way; None when it is
+            the delivery address.
+
+    Returns:
+        The cart with its email and both addresses set.
+    """
+    with transaction.atomic():
+        _lock_cart(cart_id=cart.pk)
+        cart.refresh_from_db(fields=["shipping_address", "billing_address"])
+        replaced = {cart.shipping_address_id, cart.billing_address_id}
+        for address in (shipping_address, billing_address):
+            if address is not None and address.pk is None:
+                address.save()
+        cart.email = email
+        cart.shipping_address = shipping_address
+        cart.billing_address = billing_address
+        cart.save(
+            update_fields=[
+                "email",
+                "shipping_address",
+                "billing_address",
+                "last_updated_at",
+            ]
+        )
+        kept = {cart.shipping_address_id, cart.billing_address_id}
+        Address.objects.filter(pk__in=replaced - kept - {None}, user=None).delete()
+    return cart
 
 
 def _set_line(*, cart_id: int, variant: ProductVariant, quantity: int) -> CartLine:

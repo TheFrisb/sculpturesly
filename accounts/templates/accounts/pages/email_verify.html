@@ -1,22 +1,30 @@
 {% extends "accounts/layouts/auth.html" %}
 {% block title %}Confirm your email · sculpturesly{% endblock %}
+{% block photo %}
+    {% include "accounts/partials/photo.html" with slug="stag-night" title="Stag on a Rock" detail="Bronze · 56 cm" alt="Stag on a Rock, a bronze sculpture, lit against a dark wall" %}
+{% endblock %}
 {% block account %}
     {% if expired %}
-        {% include "accounts/partials/status.html" with icon="clock" title="This link has expired" %}
-        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Confirmation links work for a limited time. We can send a new one to the same address.
-        </p>
-        <button type="button"
-                data-account-resend
-                class="btn btn-primary mt-10 w-full px-4 py-4 text-xs uppercase tracking-[0.2em]">
-            Send a new link
-        </button>
+        {% include "accounts/partials/back.html" %}
+        <div class="mt-9">
+            {% include "accounts/partials/heading.html" with lead="This link has" tail="expired." %}
+            <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                Confirmation links work for a limited time. We can send a new one to the same address.
+            </p>
+        </div>
+        <div class="mt-8">{% include "common/partials/action.html" with label="Send a new link" resend=True %}</div>
     {% else %}
-        {% include "accounts/partials/status.html" with icon="check" title="Email confirmed" %}
+        {% include "accounts/partials/heading.html" with lead="Email" tail="confirmed." %}
         <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
             Thank you. Orders placed with this address now appear in your account.
         </p>
-        <a href="{% url 'shop:home' %}"
-           class="btn btn-primary mt-10 w-full px-4 py-4 text-xs uppercase tracking-[0.2em]">Continue shopping</a>
+        <div class="mt-8">
+            {% url 'accounts:sign-in' as sign_in_url %}
+            {% include "common/partials/action.html" with label="Sign in" href=sign_in_url %}
+        </div>
+        <p class="mt-5 text-center text-sm">
+            <a href="{% url 'shop:home' %}"
+               class="text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Continue shopping</a>
+        </p>
     {% endif %}
 {% endblock %}

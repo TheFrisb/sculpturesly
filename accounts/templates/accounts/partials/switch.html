@@ -1,0 +1,9 @@
+<nav aria-label="Account"
+     class="grid grid-cols-2 border border-foreground/25 font-display text-lg leading-none tracking-[0.012em] sm:text-xl">
+    <a href="{% url 'accounts:sign-in' %}"
+       {% if current == "sign-in" %}aria-current="page"{% endif %}
+       class="px-2 py-3.5 text-center transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-inverse aria-[current=page]:text-inverse-foreground">Sign in</a>
+    <a href="{% url 'accounts:create' %}"
+       {% if current == "create" %}aria-current="page"{% endif %}
+       class="border-l border-foreground/25 px-2 py-3.5 text-center transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-inverse aria-[current=page]:text-inverse-foreground">Create account</a>
+</nav>

@@ -1,7 +1,21 @@
 {% extends "shop/base.html" %}
 {% block content %}
     <div data-account
-         class="mx-auto min-h-[70svh] max-w-md px-6 py-16 md:py-24">
-        {% block account %}{% endblock %}
+         class="min-h-[calc(100svh-4rem)] lg:grid lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-2">
+        <div class="bg-inverse">
+            {% block photo %}
+                {% include "accounts/partials/photo.html" with slug="heron-night" title="Standing Heron" detail="Bronze · 93 cm" alt="Standing Heron, a bronze sculpture, lit against a dark wall" %}
+            {% endblock %}
+        </div>
+        <div class="flex items-center justify-center px-6 py-10 lg:px-12 lg:py-12">
+            <div class="w-full max-w-[26rem]">
+                {% with label_class="text-sm font-medium" %}
+                    {% block account %}{% endblock %}
+                {% endwith %}
+            </div>
+        </div>
     </div>
+{% endblock %}
+{% block footer %}
+    {% include "common/partials/slim_footer.html" %}
 {% endblock %}

@@ -1,34 +1,21 @@
-{% load static %}
 <li>
     <a href="{% url 'accounts:order' order.number %}"
-       class="group grid gap-4 py-6 sm:grid-cols-[11.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-        <div class="flex gap-2">
-            {% for shipment in order.shipments %}
-                {% for line in shipment.lines %}
-                    <div class="aspect-[4/5] w-14 shrink-0 overflow-hidden bg-muted">
-                        <img src="{% static line.image %}"
-                             alt=""
-                             width="600"
-                             height="800"
-                             loading="lazy"
-                             class="size-full object-cover">
-                    </div>
-                {% endfor %}
-            {% endfor %}
-        </div>
+       class="group grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-5 py-5 lg:grid-cols-[5.5rem_minmax(0,1fr)_11rem_8rem_5rem] lg:gap-8">
+        {% include "common/partials/tile.html" with image=order.shipments.0.lines.0.image %}
         <div class="min-w-0">
-            <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span class="font-display text-2xl leading-none">Order #{{ order.number }}</span>
-                <span class="text-xs text-muted-foreground">{{ order.placed }}</span>
-            </p>
-            <p class="mt-2 truncate text-sm text-muted-foreground">{{ order.summary }}</p>
-            <p class="mt-2">{% include "accounts/partials/order_status.html" with status=order.status %}</p>
-        </div>
-        <div class="max-sm:flex max-sm:items-baseline max-sm:justify-between sm:text-right">
-            <p class="text-sm tabular-nums">{{ order.total }}</p>
-            <p class="text-xs text-muted-foreground underline underline-offset-4 transition-colors group-hover:text-accent sm:mt-2">
-                View order
+            <p class="font-display text-2xl leading-tight lg:text-3xl">{{ order.summary }}</p>
+            <p class="mt-1.5 text-sm text-muted-foreground">Order #{{ order.number }} · {{ order.placed }}</p>
+            <p class="mt-3 flex items-center justify-between gap-4 lg:hidden">
+                {% include "accounts/partials/chip.html" with label=order.status.label tone=order.status.tone %}
+                <span class="text-sm tabular-nums">{{ order.total }}</span>
             </p>
         </div>
+        <p class="max-lg:hidden">
+            {% include "accounts/partials/chip.html" with label=order.status.label tone=order.status.tone %}
+        </p>
+        <p class="text-right tabular-nums max-lg:hidden">{{ order.total }}</p>
+        <p class="text-right font-display text-xl leading-none whitespace-nowrap transition-colors group-hover:text-accent max-lg:hidden">
+            View <span aria-hidden="true">→</span>
+        </p>
     </a>
 </li>

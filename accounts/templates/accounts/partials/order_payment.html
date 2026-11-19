@@ -1,0 +1,15 @@
+<article class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-5 border border-l-[3px] border-foreground/20 border-l-warning bg-card p-5 lg:grid-cols-[5.5rem_minmax(0,1fr)_auto] lg:gap-x-8 lg:p-6">
+    {% include "common/partials/tile.html" with image=order.shipments.0.lines.0.image %}
+    <div>
+        <h3 class="font-display text-2xl leading-tight lg:text-3xl">
+            <a href="{% url 'accounts:order' order.number %}"
+               class="link-draw after:bg-accent">Order #{{ order.number }} is waiting for payment</a>
+        </h3>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {{ order.summary }} · {{ order.total }}. We're holding it for you until {{ order.held_until }}.
+        </p>
+    </div>
+    <div class="max-lg:col-span-2">
+        {% include "common/partials/action.html" with label="Complete payment" href="#" width="max-sm:w-full" %}
+    </div>
+</article>

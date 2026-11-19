@@ -1,0 +1,4 @@
+<span class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium whitespace-nowrap {% if dark %}bg-inverse-foreground/10 text-inverse-foreground{% elif tone == 'success' %}bg-success/15{% elif tone == 'warning' %}bg-warning/30{% elif tone == 'muted' %}bg-muted text-muted-foreground{% else %}bg-inverse-accent/30{% endif %}">
+    <span class="size-1.5 shrink-0 rounded-full {% if tone == 'success' %}bg-success{% elif tone == 'warning' %}bg-warning{% elif tone == 'muted' %}bg-muted-foreground/50{% elif dark %}bg-inverse-accent{% else %}bg-accent{% endif %}"></span>
+    {{ label }}
+</span>
