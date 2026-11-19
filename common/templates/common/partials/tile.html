@@ -1,0 +1,9 @@
+{% load static %}
+<div class="aspect-[4/5] shrink-0 overflow-hidden bg-muted {{ class }}">
+    <img src="{% static image %}"
+         alt=""
+         width="600"
+         height="800"
+         loading="lazy"
+         class="size-full object-cover">
+</div>

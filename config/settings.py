@@ -144,6 +144,8 @@ PASSWORD_RESET_TIMEOUT = 60 * 60
 
 EMAIL_CONFIRMATION_TTL_HOURS = 48
 
+ORDER_UNPAID_TTL_HOURS = 72
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/

@@ -13,7 +13,7 @@ make watch          # build CSS and JS, rebuild on change
 uv run python manage.py runserver
 ```
 
-Other commands: `make format`, `make build`, `make down`.
+Other commands: `make format`, `make check-format`, `make build`, `make down`.
 
 ## Formatting
 
@@ -25,14 +25,14 @@ Other commands: `make format`, `make build`, `make down`.
 | Django templates | djLint | `[tool.djlint]` in `pyproject.toml` |
 | JavaScript | Prettier | `.prettierrc` |
 
-Templates use 4 spaces; JavaScript uses Prettier's defaults. djLint exits with an error when it rewrites a file, which stops `make format` before Prettier; run it again until it passes.
+Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format` reports unformatted files without changing them.
 
 ## Structure
 
 - **Domain apps** (`catalog`, `suppliers`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `mailer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
-- **`common`**: code shared by several apps, such as base models, money helpers, the HTMX render helper and the icon sprite.
+- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the HTMX render helper and the icon sprite.
 - **`config`**: settings and root URLs.
 
 ### Layers
@@ -43,8 +43,8 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 |---|---|
 | `shop`, `checkout`, `accounts` views | Pages: storefront and cart drawer, checkout, sign-in and account. |
 | `payments` | Starting a payment and handling provider webhooks. |
-| `orders` | Placing an order from a cart, payment and fulfillment status, canceling, the unpaid-order sweep. |
-| `cart` | Cart lines and `get_cart_summary`, the one place a cart is priced. |
+| `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
+| `cart` | Cart lines, the checkout email and addresses, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
 | `suppliers` | Stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
@@ -62,7 +62,7 @@ A file that is still empty marks where that logic goes.
 | `models.py` | Schema and constraints. No business logic. |
 | `services.py` | Writes that carry business rules: keyword-only functions that take and return model instances and raise the app's named exceptions. |
 | `exceptions.py` | One `BusinessError` subclass per business rule, each with a fixed `code` and `message`. |
-| `selectors.py` | Computed reads such as totals, quotes and plans, returned as frozen dataclasses. |
+| `selectors.py` | Computed reads such as totals, quotes and plans, returned as frozen dataclasses. A listing the caller paginates is returned as an unevaluated queryset. |
 | `tasks.py` | Thin `<service>_task(id)` wrappers, enqueued with `enqueue_on_commit`. |
 | `providers/`, `feeds/` | Adapters to an outside system: `base.py` defines the interface, `__init__.py` returns the configured one, every other module is one implementation. |
 | `forms.py` | Shape and type checks on submitted data. Presentation apps and `accounts` only. |
@@ -78,9 +78,9 @@ Two files in domain apps touch HTTP:
 ### Purchase flow
 
 1. **Cart**: a `shop` view validates the POST with a form, finds the cart, calls a cart service and renders the drawer from `get_cart_summary`. Routes: `cart/` (drawer), `cart/add/`, `cart/line/<pk>/` (quantity, 0 removes). Every template can read the lazy `cart_summary`.
-2. **Order**: the `checkout` view calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart.
+2. **Order**: the `checkout` view validates the form, stores the email and addresses on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart.
 3. **Payment**: the view then starts the payment through the provider, outside that transaction, and redirects to the hosted payment page.
-4. **Confirmation**: the webhook task marks the order paid. An order left unpaid is canceled by a sweep, which releases its stock.
+4. **Confirmation**: the webhook task marks the order paid. A customer who comes back without paying gets their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by a sweep, which does the same.
 
 ## Guidelines
 
@@ -88,7 +88,7 @@ Two files in domain apps touch HTTP:
 - Services never take `request`. Views never apply business rules or compute totals.
 - Forms check shape and type; services check business rules.
 - A broken business rule raises a named exception from the app's `exceptions.py`, such as `QuantityUnavailableError(available=2, variant=variant)`. They subclass `common.exceptions.BusinessError`, which is a `ValidationError`, so forms and the admin handle them unchanged. Catch the named class for one case, `BusinessError` for any.
-- Prices and totals come from `get_cart_summary` on the server, never from the browser.
+- Prices and totals come from `get_cart_summary` and `get_cart_totals` on the server, never from the browser.
 - Calls to outside systems such as Stripe or an email provider run outside database transactions; queue them with `enqueue_on_commit`.
 - Keep `services.py` one file until it is hard to navigate, then make it a `services/` package split by flow and re-export from `__init__.py`.
 - Presentation apps import from domain apps, never the other way round, and not from each other.

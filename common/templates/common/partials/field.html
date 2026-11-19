@@ -1,7 +1,10 @@
 <div data-field class="{{ class }}">
     <label for="{{ name }}"
-           class="block text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+           class="block {{ label_class|default:'text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground' }}">
         {{ label }}
+        {% if optional %}
+            <span class="float-right text-xs font-normal normal-case tracking-normal text-muted-foreground">Optional</span>
+        {% endif %}
     </label>
     <div class="relative mt-2">
         <input id="{{ name }}"
@@ -11,7 +14,7 @@
                autocomplete="{{ autocomplete }}"
                {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
                {% if minlength %}minlength="{{ minlength }}"{% endif %}
-               required
+               {% if not optional %}required{% endif %}
                aria-describedby="{{ name }}-error"
                data-missing="{{ missing }}"
                {% if invalid %}data-invalid="{{ invalid }}"{% endif %}

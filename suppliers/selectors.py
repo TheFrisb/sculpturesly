@@ -2,9 +2,9 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
-from django.db.models import Sum
+from django.db.models import Exists, OuterRef, Q, QuerySet, Sum
 
-from catalog.models import ProductVariant
+from catalog.models import Product, ProductVariant
 from suppliers.models import Supplier, SupplierStock
 
 
@@ -37,8 +37,8 @@ def get_allocation_plan(
 ) -> AllocationPlan:
     """Plan which stock rows supply each shipping-required line; writes nothing.
 
-    Use through get_cart_summary; place_order passes lock=True inside its transaction
-    right before allocate_stock.
+    Use through get_cart_totals; place_order has it pass lock=True inside its
+    transaction right before allocate_stock.
 
     Args:
         lines: (variant, quantity) pairs; lines whose product type needs no shipping
@@ -136,6 +136,32 @@ def get_available_quantities(
         else:
             available[variant.pk] = None if variant.pk in totals else 0
     return available
+
+
+def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
+    """Annotate each product with is_sold_out: none of its variants can be sold.
+
+    Use on list_products before paginating; add filter(is_sold_out=False) to hide
+    the sold-out products.
+
+    Args:
+        products: Product queryset to annotate.
+
+    Returns:
+        The queryset with a boolean is_sold_out, following the rule of
+        get_available_quantities: a product type that needs no shipping never sells
+        out, a tracked variant needs unallocated units and an untracked one a stock
+        row, both from active stocks of active suppliers.
+    """
+    sellable = SupplierStock.objects.filter(
+        Q(quantity_available__gt=0) | Q(variant__track_inventory=False),
+        variant__product=OuterRef("pk"),
+        is_active=True,
+        supplier__is_active=True,
+    )
+    return products.annotate(
+        is_sold_out=Q(product_type__is_shipping_required=True) & ~Exists(sellable)
+    )
 
 
 def _priority(stock: SupplierStock) -> tuple[int, int, int]:

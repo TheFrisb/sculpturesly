@@ -1,0 +1,13 @@
+{% if href %}
+    <a href="{{ href }}"
+       class="{% if width %}inline-flex {{ width }}{% else %}flex w-full{% endif %} h-14 items-center justify-center gap-2.5 bg-inverse-accent px-6 font-display text-[1.375rem] leading-none font-semibold tracking-[0.012em] whitespace-nowrap text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        {{ label }}
+        <span aria-hidden="true">→</span>
+    </a>
+{% else %}
+    <button {% if resend %}type="button" data-account-resend{% endif %}
+            class="{% if width %}inline-flex {{ width }}{% else %}flex w-full{% endif %} h-14 items-center justify-center gap-2.5 bg-inverse-accent px-6 font-display text-[1.375rem] leading-none font-semibold tracking-[0.012em] whitespace-nowrap text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50">
+        <span data-submit-label>{{ label }}</span>
+        <span aria-hidden="true">→</span>
+    </button>
+{% endif %}
