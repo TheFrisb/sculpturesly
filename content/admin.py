@@ -5,6 +5,7 @@ from content.models import (
     Craft,
     CraftStep,
     Hero,
+    PopularSearch,
     Room,
     SelectedPiece,
     Spotlight,
@@ -93,3 +94,10 @@ class CraftAdmin(admin.ModelAdmin):
     search_fields = ["title", "text", "material__name"]
     autocomplete_fields = ["material"]
     inlines = [CraftStepInline]
+
+
+@admin.register(PopularSearch)
+class PopularSearchAdmin(admin.ModelAdmin):
+    list_display = ["term", "sortable_order"]
+    list_editable = ["sortable_order"]
+    search_fields = ["term"]

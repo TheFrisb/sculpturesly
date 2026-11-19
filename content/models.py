@@ -160,3 +160,16 @@ class CraftStep(SortableModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class PopularSearch(TimestampedModel, SortableModel):
+    term = models.CharField(
+        max_length=60, help_text="Shown in the search panel; one click searches it."
+    )
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+        verbose_name_plural = "popular searches"
+
+    def __str__(self) -> str:
+        return self.term

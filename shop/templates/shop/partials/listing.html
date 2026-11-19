@@ -1,0 +1,250 @@
+{% load icons shop %}
+<div id="listing"
+     class="group/listing"
+     hx-target:inherited="#listing"
+     hx-swap:inherited="innerMorph show:none"
+     hx-sync:inherited="#listing:replace"
+     hx-indicator:inherited="#listing">
+    {% partialdef listing inline %}
+        {% if branches.links %}
+            <nav id="subcategories"
+                 aria-label="Subcategories"
+                 {% if branches.root %}hx-boost:inherited="true"{% endif %}
+                 class="overflow-x-auto border-t border-(color:--rule) bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] [scrollbar-width:none]">
+                <ul class="flex h-14 whitespace-nowrap">
+                    <li class="flex">
+                        <a href="{% if branches.root %}{% url 'shop:category' branches.root.slug %}{% else %}{% url 'shop:catalog' %}{% endif %}{{ sort_query }}"
+                           {% if category == branches.root %}aria-current="page"{% endif %}
+                           class="group/cell bar-cell gap-2.5 pl-6 aria-[current=page]:bg-inverse-accent aria-[current=page]:text-foreground md:pl-12 lg:pl-20 xl:pl-20">
+                            All
+                            <span class="font-body text-xs font-medium tabular-nums text-inverse-accent group-aria-[current=page]/cell:text-foreground/70">{{ branches.total }}</span>
+                        </a>
+                    </li>
+                    {% for link in branches.links %}
+                        <li class="flex">
+                            <a href="{% url 'shop:category' link.category.slug %}{{ sort_query }}"
+                               {% if link.is_current %}aria-current="page"{% endif %}
+                               class="group/cell bar-cell gap-2.5 aria-[current=page]:bg-inverse-accent aria-[current=page]:text-foreground">
+                                {{ link.category.name }}
+                                <span class="font-body text-xs font-medium tabular-nums text-inverse-accent group-aria-[current=page]/cell:text-foreground/70">{{ link.count }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
+        <div data-filters
+             class="group/filters sticky top-16 z-20 border-b bg-background data-open:z-40 lg:top-18">
+            <form id="filters"
+                  action="{{ request.path }}"
+                  hx-get="{{ request.path }}"
+                  hx-trigger="change, submit"
+                  class="flex h-14 justify-between">
+                {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                <button type="button"
+                        data-filters-open
+                        class="flex items-center gap-3 border-r pr-5 pl-6 font-display text-xl tracking-[0.012em] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:pl-12 lg:hidden">
+                    {% icon 'sliders' class="size-5" %}
+                    Filter &amp; sort
+                    <span {% if not chips %}hidden{% endif %}
+                          class="grid size-5 place-items-center rounded-full bg-primary font-body text-[0.625rem] font-medium text-primary-foreground">{{ chips|length }}</span>
+                </button>
+                <div role="group"
+                     aria-label="Filter and sort"
+                     class="max-lg:invisible max-lg:fixed max-lg:inset-0 max-lg:flex max-lg:translate-y-full max-lg:flex-col max-lg:bg-background max-lg:[transition:translate_300ms_ease-out,visibility_0s_300ms] max-lg:group-data-open/filters:[transition:translate_300ms_ease-out] max-lg:group-data-open/filters:visible max-lg:group-data-open/filters:translate-y-0 lg:contents">
+                    <div class="flex h-16 shrink-0 items-center justify-between border-b px-6 lg:hidden">
+                        <h2 class="font-display text-3xl leading-none">Filter &amp; sort</h2>
+                        <button type="button"
+                                data-filters-close
+                                aria-label="Close"
+                                class="-mr-2 grid size-10 place-items-center">{% icon 'close' class="size-5" %}</button>
+                    </div>
+                    <div class="max-lg:flex max-lg:flex-1 max-lg:flex-col max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-6 lg:contents">
+                        {% for facet in facets %}
+                            <details name="filter"
+                                     id="facet-{{ facet.key }}"
+                                     class="group/facet relative max-lg:border-b">
+                                <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14 lg:border-r lg:px-5 lg:py-0 lg:text-xl lg:tracking-[0.012em] lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:px-7 {% if forloop.first %}lg:pl-20 xl:pl-20{% endif %} [&::-webkit-details-marker]:hidden">
+                                    <span>
+                                        {{ facet.label }}
+                                        <span class="ml-1 font-body text-xs font-medium tabular-nums text-accent">{{ facet.selected_count|default:"" }}</span>
+                                    </span>
+                                    {% icon 'chevron-down' class="size-4 text-muted-foreground transition-transform duration-200 group-open/facet:rotate-180" %}
+                                </summary>
+                                <fieldset class="pb-4 lg:absolute lg:top-full lg:mt-px lg:w-64 lg:border lg:bg-card lg:p-2 lg:shadow-lg {% if forloop.first %}lg:left-15{% else %}lg:left-0 xl:left-2{% endif %}">
+                                    <legend class="sr-only">{{ facet.label }}</legend>
+                                    {% for option in facet.options %}
+                                        <label class="flex cursor-pointer items-center gap-3 py-3 text-sm has-[:disabled]:cursor-default has-[:disabled]:opacity-40 lg:px-3 lg:py-2 lg:hover:bg-muted">
+                                            <input type="checkbox"
+                                                   id="filter-{{ facet.key }}-{{ option.value }}"
+                                                   name="{{ facet.key }}"
+                                                   value="{{ option.value }}"
+                                                   {% if option.is_selected %}checked{% endif %}
+                                                   {% if not option.count and not option.is_selected %}disabled{% endif %}
+                                                   class="size-4 accent-primary">
+                                            <span class="flex-1">{{ option.label }}</span>
+                                            <span class="text-xs tabular-nums text-muted-foreground">{{ option.count }}</span>
+                                        </label>
+                                    {% endfor %}
+                                </fieldset>
+                            </details>
+                        {% endfor %}
+                        <details name="filter"
+                                 id="facet-sort"
+                                 class="group/facet relative max-lg:order-first max-lg:border-b lg:order-2">
+                            <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14 lg:border-l lg:py-0 lg:pr-20 lg:pl-5 lg:text-xl lg:tracking-[0.012em] lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:pl-7 [&::-webkit-details-marker]:hidden">
+                                <span>
+                                    Sort
+                                    <span class="ml-1.5 font-body text-sm tracking-normal text-muted-foreground">
+                                        {% for value, label in sorts.items %}
+                                            {% if value == sort %}{{ label }}{% endif %}
+                                        {% endfor %}
+                                    </span>
+                                </span>
+                                {% icon 'chevron-down' class="size-4 text-muted-foreground transition-transform duration-200 group-open/facet:rotate-180" %}
+                            </summary>
+                            <fieldset class="pb-4 lg:absolute lg:top-full lg:right-15 lg:mt-px lg:w-56 lg:border lg:bg-card lg:p-2 lg:shadow-lg">
+                                <legend class="sr-only">Sort</legend>
+                                {% for value, label in sorts.items %}
+                                    <label class="flex cursor-pointer items-center gap-3 py-3 text-sm lg:px-3 lg:py-2 lg:hover:bg-muted">
+                                        <input type="radio"
+                                               id="sort-{{ value }}"
+                                               name="sort"
+                                               value="{{ value }}"
+                                               {% if value == sort %}checked{% endif %}
+                                               class="size-4 accent-primary">
+                                        {{ label }}
+                                    </label>
+                                {% endfor %}
+                            </fieldset>
+                        </details>
+                    </div>
+                    <div class="flex shrink-0 gap-3 border-t p-4 lg:hidden">
+                        <a href="{{ clear_url }}"
+                           hx-boost="true"
+                           class="btn btn-outline flex-1 py-4 text-xs uppercase tracking-[0.2em]">Clear all</a>
+                        <button type="button"
+                                data-filters-close
+                                class="btn btn-primary flex-[2] py-4 text-xs uppercase tracking-[0.2em]">
+                            Show {{ total }} piece{{ total|pluralize }}
+                        </button>
+                    </div>
+                </div>
+                <p aria-live="polite"
+                   class="flex items-center px-6 font-display text-xl tracking-[0.012em] tabular-nums lining-nums md:px-12 lg:order-1 lg:ml-auto lg:px-7">
+                    {{ total }} piece{{ total|pluralize }}
+                </p>
+            </form>
+        </div>
+        <section id="results"
+                 aria-label="Pieces"
+                 class="px-6 pb-16 transition-opacity duration-200 group-[.htmx-request]/listing:opacity-50 md:px-12 md:pb-24 lg:px-20">
+            {% if chips %}
+                <div id="chips"
+                     hx-boost:inherited="true"
+                     class="flex flex-wrap items-center gap-2 pt-5">
+                    {% for chip in chips %}
+                        <a href="{{ chip.url }}"
+                           aria-label="Remove {{ chip.label }}"
+                           class="flex items-center gap-2 border px-3 py-1.5 text-xs transition-colors hover:border-foreground">
+                            {{ chip.label }}
+                            {% icon 'close' class="size-3 text-muted-foreground" %}
+                        </a>
+                    {% endfor %}
+                    <a href="{{ clear_url }}"
+                       class="px-2 py-1.5 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Clear all</a>
+                </div>
+            {% endif %}
+            <ul id="grid"
+                class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
+                {% if is_curated and lead and category.lead_picture %}
+                    <li id="lead" class="col-span-2 row-start-1 md:row-span-2">
+                        <article class="h-full">
+                            <a href="{% url 'shop:product' lead.slug %}"
+                               class="group relative block h-full overflow-hidden bg-inverse text-inverse-foreground max-md:aspect-[4/5]">
+                                {% include "common/partials/picture.html" with picture=category.lead_picture sizes="(min-width: 1024px) 70vw, (min-width: 768px) 100vw, 110vw" alt=category.lead_alt class="absolute inset-0 size-full object-cover object-[70%_50%] transition-transform duration-700 ease-out group-hover:scale-[1.03]" %}
+                                <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent via-45% to-transparent">
+                                </div>
+                                <div class="absolute inset-x-5 bottom-5 md:inset-x-7 md:bottom-7">
+                                    <h3 class="font-display text-4xl leading-none md:text-5xl">
+                                        {{ lead.name }}
+                                        <span aria-hidden="true"
+                                              class="ml-1 inline-block text-3xl transition-transform duration-300 group-hover:translate-x-1">→</span>
+                                    </h3>
+                                    <p class="mt-2.5 text-sm text-inverse-foreground/85">{{ lead|specs }} · {{ lead.min_price|money }}</p>
+                                </div>
+                            </a>
+                        </article>
+                    </li>
+                {% endif %}
+                {% if is_curated and category.note_title %}
+                    <li id="note"
+                        class="col-span-full row-start-4 -mx-6 bg-inverse px-6 py-14 text-inverse-foreground md:-mx-12 md:px-12 md:py-20 lg:-mx-20 lg:px-20">
+                        <div data-reveal
+                             class="grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-end lg:gap-20">
+                            <h2 class="font-display text-4xl leading-none md:text-5xl xl:text-6xl [&_em]:text-inverse-accent">
+                                {{ category.note_title|accent }}
+                            </h2>
+                            <p class="max-w-md text-sm leading-relaxed text-inverse-foreground/70">{{ category.note_text }}</p>
+                        </div>
+                    </li>
+                {% endif %}
+                {% partialdef cards inline %}
+                    {% for product in products %}
+                        <li id="product-{{ product.pk }}">{% include "shop/partials/product_card.html" %}</li>
+                    {% endfor %}
+                {% endpartialdef %}
+            </ul>
+            {% if not total %}
+                <div id="empty"
+                     hx-boost:inherited="true"
+                     class="py-20 text-center md:py-28">
+                    {% if is_filtered %}
+                        <p class="font-display text-3xl leading-tight md:text-4xl">No pieces match these filters.</p>
+                        <p class="mt-3 text-sm text-muted-foreground">Remove a filter or two to see more pieces.</p>
+                        <a href="{{ clear_url }}"
+                           class="btn btn-outline mt-8 px-7 py-3.5 text-xs uppercase tracking-[0.2em]">Clear all filters</a>
+                    {% else %}
+                        <p class="font-display text-3xl leading-tight md:text-4xl">Nothing here yet.</p>
+                        <p class="mt-3 text-sm text-muted-foreground">New pieces arrive a few times a month.</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% partialdef pager inline %}
+                <div id="pager"
+                     {% if not has_pager %}hidden{% endif %}
+                     class="group/pager mt-16 flex flex-col items-center text-center md:mt-24">
+                    <p aria-live="polite"
+                       class="font-display text-2xl leading-none tabular-nums lining-nums md:text-3xl">
+                        {{ shown }} of {{ total }} piece{{ total|pluralize }}
+                    </p>
+                    <div class="mt-5 h-0.5 w-64 bg-line">
+                        <div class="h-full bg-accent transition-[width] duration-500 ease-out"
+                             style="width: {% widthratio shown total 100 %}%"></div>
+                    </div>
+                    {% if next_url %}
+                        <a href="{{ next_url }}"
+                           hx-get="{{ next_url }}"
+                           hx-target="#grid"
+                           hx-swap="beforeend"
+                           hx-sync="#listing:drop"
+                           hx-indicator="#pager"
+                           class="btn btn-primary mt-8 w-full max-w-sm py-5 text-xs uppercase tracking-[0.2em] group-[.htmx-request]/pager:pointer-events-none group-[.htmx-request]/pager:opacity-60">
+                            Show more pieces
+                        </a>
+                    {% endif %}
+                </div>
+            {% endpartialdef %}
+        </section>
+    {% endpartialdef %}
+</div>
+{% partialdef fragment %}
+    <title>{{ title }} · sculpturesly</title>
+    {% partial listing %}
+{% endpartialdef %}
+{% partialdef more %}
+    {% partial cards %}
+    <hx-partial hx-target="#pager" hx-swap="outerHTML">
+    {% partial pager %}
+    </hx-partial>
+{% endpartialdef %}

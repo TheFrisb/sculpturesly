@@ -1,11 +1,32 @@
+import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import reduce
-from operator import or_
+from operator import and_, or_
 
 from django.conf import settings
-from django.db.models import Count, F, Max, Min, Prefetch, Q, QuerySet
+from django.contrib.postgres.search import (
+    CombinedLexeme,
+    Lexeme,
+    SearchQuery,
+    SearchQueryCombinable,
+    SearchRank,
+    SearchVector,
+    TrigramWordSimilarity,
+)
+from django.db.models import (
+    Count,
+    F,
+    Func,
+    Max,
+    Min,
+    Prefetch,
+    Q,
+    QuerySet,
+    TextField,
+    Value,
+)
 from django.db.models.functions import Greatest
 
 from catalog.models import (
@@ -36,6 +57,17 @@ PRICE_RANGES = (
     (2500, None),
 )
 RESERVED_KEYS = frozenset({"size", "price", "sort", "page", "q"})
+SEARCH_CONFIG = "english"
+TYPING_CONFIG = "simple"
+SEARCH_MAX_WORDS = 8
+CLOSE_MATCH_MIN_LETTERS = 4
+CLOSE_MATCH_SIMILARITY = 0.5
+SEARCH_DEFAULT_SORT = "relevance"
+SEARCH_SORTS = {
+    SEARCH_DEFAULT_SORT: (F("rank").desc(), "-published_at", "-pk"),
+    **SORTS,
+}
+WORD = re.compile(r"[^\W_]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +158,19 @@ class CategoryBranches:
     root: Category | None
     links: list[CategoryLink]
     total: int
+
+
+@dataclass(frozen=True, slots=True)
+class ProductSearch:
+    """The published products found for a query.
+
+    products is a list_products queryset with rank as an alias, so SEARCH_SORTS can
+    order it while counts and facets never compute rank. is_close is True when no
+    product matched every word and similar-looking products came instead.
+    """
+
+    products: QuerySet[Product]
+    is_close: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -434,6 +479,83 @@ def get_category_path(*, category: Category) -> list[Category]:
     return path[::-1]
 
 
+def search_words(query: str) -> list[str]:
+    """Split query into its lowercase words of letters and digits, without repeats.
+
+    Use to read what a visitor typed into a search box; at most SEARCH_MAX_WORDS
+    words are kept.
+    """
+    return list(dict.fromkeys(WORD.findall(query.lower())))[:SEARCH_MAX_WORDS]
+
+
+def search_products(*, query: str) -> ProductSearch:
+    """Find the published products that match query.
+
+    Use for the search page and the search panel. Every word must start a word of a
+    product's name, category, parent category, material, subject or description;
+    the last one, still being typed, may also start a stop word. When nothing
+    matches, products whose name or indexed words look like the query, such as
+    "bronse" for bronze, come back as close matches.
+
+    Args:
+        query: What the visitor typed.
+
+    Returns:
+        A ProductSearch over list_products, empty when query has no words.
+    """
+    products = list_products()
+    words = search_words(query)
+    if not words:
+        return ProductSearch(products=_no_products(products=products), is_close=False)
+    text_query = _text_query(words=words)
+    if Product.objects.filter(is_published=True, search_vector=text_query).exists():
+        return ProductSearch(
+            products=products.filter(search_vector=text_query).alias(
+                rank=SearchRank(F("search_vector"), text_query)
+            ),
+            is_close=False,
+        )
+    if len("".join(words)) < CLOSE_MATCH_MIN_LETTERS:
+        return ProductSearch(products=_no_products(products=products), is_close=False)
+    text = " ".join(words)
+    indexed_words = Func(
+        Func(F("search_vector"), function="tsvector_to_array"),
+        Value(" "),
+        function="array_to_string",
+        output_field=TextField(),
+    )
+    return ProductSearch(
+        products=products.alias(
+            rank=Greatest(
+                TrigramWordSimilarity(text, "name"),
+                TrigramWordSimilarity(text, indexed_words),
+            )
+        ).filter(rank__gte=CLOSE_MATCH_SIMILARITY),
+        is_close=True,
+    )
+
+
+def search_categories(*, query: str, limit: int) -> list[Category]:
+    """Return the active categories whose name matches query, with parents loaded.
+
+    Use beside search_products for the search panel's suggestions; words match as
+    they do for products. The few category names are matched without an index.
+
+    Args:
+        query: What the visitor typed.
+        limit: Most categories to return.
+    """
+    words = search_words(query)
+    if not words:
+        return []
+    return list(
+        Category.objects.filter(is_active=True)
+        .alias(document=SearchVector("name", config=SEARCH_CONFIG))
+        .filter(document=_text_query(words=words))
+        .select_related("parent")[:limit]
+    )
+
+
 def _category_branch_ids(*, category: Category) -> list[int]:
     """Return the ids of the category and its active descendants."""
     children = defaultdict(list)
@@ -573,3 +695,23 @@ def _shown_variant(
         if variant.is_default:
             return variant
     return variants[0] if variants else None
+
+
+def _text_query(*, words: Sequence[str]) -> SearchQueryCombinable:
+    """Match every word as a prefix, the last one also before stemming."""
+    *typed, last = words
+    whole = SearchQuery(_prefixes(words=words), config=SEARCH_CONFIG)
+    typing = SearchQuery(Lexeme(last, prefix=True), config=TYPING_CONFIG)
+    if typed:
+        typing = SearchQuery(_prefixes(words=typed), config=SEARCH_CONFIG) & typing
+    return whole | typing
+
+
+def _prefixes(*, words: Sequence[str]) -> Lexeme | CombinedLexeme:
+    """Join the words as prefix lexemes that must all match."""
+    return reduce(and_, (Lexeme(word, prefix=True) for word in words))
+
+
+def _no_products(*, products: QuerySet[Product]) -> QuerySet[Product]:
+    """Return an empty products queryset that can still be ordered by rank."""
+    return products.alias(rank=Value(0.0)).none()

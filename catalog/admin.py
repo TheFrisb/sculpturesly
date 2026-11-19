@@ -3,6 +3,7 @@ from typing import Any
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
+from django.forms import ModelForm
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
 from django.utils.html import format_html
@@ -21,7 +22,11 @@ from catalog.models import (
     ProductVariant,
     VariantAttributeValue,
 )
-from catalog.services import publish_product, unpublish_product
+from catalog.services import (
+    publish_product,
+    unpublish_product,
+    update_search_vectors,
+)
 
 
 @admin.register(Category)
@@ -61,6 +66,10 @@ class CategoryAdmin(admin.ModelAdmin):
         ),
     ]
 
+    def save_model(self, request, obj: Category, form: ModelForm, change: bool) -> None:
+        super().save_model(request, obj, form, change)
+        update_search_vectors(products=Product.objects.filter(is_published=True))
+
 
 class AttributeValueInline(admin.TabularInline):
     model = AttributeValue
@@ -76,6 +85,16 @@ class AttributeAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ["name"]}
     inlines = [AttributeValueInline]
 
+    def save_related(
+        self,
+        request,
+        form: ModelForm,
+        formsets: list[BaseInlineFormSet],
+        change: bool,
+    ) -> None:
+        super().save_related(request, form, formsets, change)
+        update_search_vectors(products=Product.objects.filter(is_published=True))
+
 
 @admin.register(AttributeValue)
 class AttributeValueAdmin(admin.ModelAdmin):
@@ -83,6 +102,12 @@ class AttributeValueAdmin(admin.ModelAdmin):
     list_select_related = ["attribute"]
     search_fields = ["name", "slug", "attribute__name"]
     autocomplete_fields = ["attribute"]
+
+    def save_model(
+        self, request, obj: AttributeValue, form: ModelForm, change: bool
+    ) -> None:
+        super().save_model(request, obj, form, change)
+        update_search_vectors(products=Product.objects.filter(is_published=True))
 
 
 class ProductTypeAttributeInline(admin.TabularInline):
@@ -168,6 +193,16 @@ class ProductAdmin(admin.ModelAdmin):
     date_hierarchy = "published_at"
     inlines = [ProductAttributeValueInline, ProductVariantInline, ProductImageInline]
     actions = ["publish", "unpublish"]
+
+    def save_related(
+        self,
+        request,
+        form: ModelForm,
+        formsets: list[BaseInlineFormSet],
+        change: bool,
+    ) -> None:
+        super().save_related(request, form, formsets, change)
+        update_search_vectors(products=Product.objects.filter(pk=form.instance.pk))
 
     @admin.action(description="Publish selected products")
     def publish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:

@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 from django.db import models, transaction
 
 from catalog.models import Category, Product, ProductVariant
-from content.models import Hero, Room, SelectedPiece, Spotlight
+from content.models import Hero, PopularSearch, Room, SelectedPiece, Spotlight
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
 
@@ -82,13 +82,15 @@ ROOMS: list[dict[str, Any]] = [
     },
 ]
 IMAGE_FIELDS = ("image", "mobile_image", "detail_image")
+POPULAR_SEARCHES = ("Heron", "Art Deco", "Garden fountain", "Diana", "Tiffany")
 
 
 class Command(BaseCommand):
     help = (
         "Create the home page content: the hero, the piece in focus, the selected "
-        "pieces and the rooms. Run seed_catalog first, which publishes the pieces "
-        "they show. Content that already exists is left as it is."
+        "pieces and the rooms, and the search panel's popular searches. Run "
+        "seed_catalog first, which publishes the pieces they show. Content that "
+        "already exists is left as it is."
     )
 
     @transaction.atomic
@@ -133,6 +135,12 @@ class Command(BaseCommand):
                     product=products[room["sku"]],
                 )
                 created.append(room["title"])
+        if not PopularSearch.objects.exists():
+            PopularSearch.objects.bulk_create(
+                PopularSearch(term=term, sortable_order=order)
+                for order, term in enumerate(POPULAR_SEARCHES)
+            )
+            created.append("popular searches")
         self.stdout.write(
             self.style.SUCCESS(f"Created: {', '.join(created) or 'nothing'}.")
         )

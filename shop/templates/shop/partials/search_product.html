@@ -1,22 +1,28 @@
-{% load static %}
-<li data-search-product
-    data-keywords="{{ title }} {{ detail }} {{ keywords }}"
-    class="border-b border-inverse-accent/40 md:border-0">
-    <a href="{% url 'shop:catalog' %}"
+{% load shop %}
+<li class="border-b border-inverse-accent/40 md:border-0">
+    <a href="{% url 'shop:product' product.slug %}"
        class="group flex items-center gap-4 py-3 md:block md:py-0">
-        <div class="aspect-[4/5] w-14 shrink-0 overflow-hidden bg-muted md:aspect-[3/4] md:w-full">
-            <img src="{% static image %}"
-                 alt=""
-                 width="600"
-                 height="800"
-                 loading="lazy"
-                 class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]">
+        <div class="aspect-[4/5] w-14 shrink-0 overflow-hidden bg-muted p-1.5 md:aspect-[3/4] md:w-full md:p-4 {% if product.is_sold_out %}[&_img]:opacity-50{% endif %}">
+            {% with image=product.images.all.0 %}
+                {% if image %}
+                    {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 768px) 18vw, 56px" alt="" class="size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.04]" %}
+                {% endif %}
+            {% endwith %}
         </div>
         <div class="min-w-0 flex-1 md:mt-3">
-            <h3 data-search-label="{{ title }}"
-                class="font-display text-lg leading-snug md:text-[1.3125rem]">{{ title }}</h3>
-            <p class="mt-0.5 text-xs text-inverse-foreground/65">{{ detail }}</p>
+            <h3 class="font-display text-lg leading-snug md:text-[1.3125rem]">
+                {{ product.name|without_article|highlight:query }}
+            </h3>
+            {% with detail=product|specs %}
+                {% if detail %}<p class="mt-0.5 text-xs text-inverse-foreground/65">{{ detail }}</p>{% endif %}
+            {% endwith %}
         </div>
-        <p class="shrink-0 text-sm tabular-nums md:mt-1.5">{{ price }}</p>
+        <p class="shrink-0 text-sm tabular-nums md:mt-1.5">
+            {% if product.is_sold_out %}
+                <span class="text-inverse-foreground/65">Sold out</span>
+            {% else %}
+                {{ product.min_price|money }}
+            {% endif %}
+        </p>
     </a>
 </li>

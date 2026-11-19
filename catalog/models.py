@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.db.models import F, Q
 from imagekit.models import ImageSpecField
@@ -173,12 +175,14 @@ class Product(TimestampedModel):
         related_name="products",
         blank=True,
     )
+    search_vector = SearchVectorField(null=True, editable=False)
 
     class Meta:
         ordering = ["-published_at", "-pk"]
         indexes = [
             models.Index(fields=["is_published", "published_at"]),
             models.Index(fields=["category", "is_published"]),
+            GinIndex(fields=["search_vector"]),
         ]
 
     def __str__(self) -> str:

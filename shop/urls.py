@@ -9,6 +9,12 @@ urlpatterns = [
     path("category/", catalog.category, name="catalog"),
     path("category/<slug:slug>/", catalog.category, name="category"),
     path("product/<slug:slug>/", catalog.product, name="product"),
+    path("search/", catalog.search, name="search"),
+    path(
+        "search/suggestions/",
+        catalog.search_suggestions,
+        name="search-suggestions",
+    ),
     path("our-story/", pages.our_story, name="our-story"),
     path("contact/", pages.contact, name="contact"),
     path("delivery/", help.delivery, name="delivery"),

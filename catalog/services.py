@@ -4,8 +4,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
+from django.contrib.postgres.search import SearchVector
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import OuterRef, QuerySet, StringAgg, Subquery, Value
 from django.utils import timezone
 
 from catalog.exceptions import (
@@ -21,18 +23,19 @@ from catalog.models import (
     AttributeValue,
     Category,
     Product,
+    ProductAttributeValue,
     ProductImage,
     ProductTypeAttribute,
     ProductVariant,
     VariantAttributeValue,
 )
-from catalog.selectors import get_category_path
+from catalog.selectors import SEARCH_CONFIG, get_category_path
 
 Scope = ProductTypeAttribute.Scope
 
 
 def publish_product(*, product: Product) -> Product:
-    """Make the product visible in the store.
+    """Make the product visible and searchable in the store.
 
     Use from the admin publish action; published_at is stamped on the first
     publish only, so publishing again keeps the product's place under Newest.
@@ -51,6 +54,7 @@ def publish_product(*, product: Product) -> Product:
     product.is_published = True
     product.published_at = product.published_at or timezone.now()
     product.save(update_fields=["is_published", "published_at", "last_updated_at"])
+    update_search_vectors(products=Product.objects.filter(pk=product.pk))
     return product
 
 
@@ -116,6 +120,7 @@ def set_product_attribute_values(
         product_type_id=product.product_type_id, scope=Scope.PRODUCT, values=values
     )
     product.attribute_values.set(values)
+    update_search_vectors(products=Product.objects.filter(pk=product.pk))
     return product
 
 
@@ -173,7 +178,45 @@ def move_category(*, category: Category, parent: Category | None) -> Category:
         raise CategoryCycleError(category=category)
     category.parent = parent
     category.save(update_fields=["parent", "last_updated_at"])
+    update_search_vectors(products=Product.objects.filter(is_published=True))
     return category
+
+
+def update_search_vectors(*, products: QuerySet[Product]) -> int:
+    """Rewrite the search_vector of products from the text they are found by.
+
+    Use after a product's name, description, category or attribute values change,
+    and for every published product after a category or attribute value is renamed
+    or moved; one UPDATE. The name weighs most, then the category with its parent
+    and the filterable attribute values, then the description.
+
+    Args:
+        products: Plain Product queryset to index.
+
+    Returns:
+        The number of products written.
+    """
+    category = Category.objects.filter(pk=OuterRef("category_id"))
+    values = (
+        ProductAttributeValue.objects.filter(
+            product=OuterRef("pk"), value__attribute__is_filterable=True
+        )
+        .order_by()
+        .values("product")
+        .annotate(names=StringAgg("value__name", delimiter=Value(" ")))
+        .values("names")
+    )
+    return products.update(
+        search_vector=SearchVector("name", weight="A", config=SEARCH_CONFIG)
+        + SearchVector(
+            Subquery(category.values("name")),
+            Subquery(category.values("parent__name")),
+            Subquery(values),
+            weight="B",
+            config=SEARCH_CONFIG,
+        )
+        + SearchVector("description", weight="C", config=SEARCH_CONFIG)
+    )
 
 
 def download_product_image(

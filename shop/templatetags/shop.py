@@ -7,9 +7,11 @@ from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
 
 from catalog.models import AttributeValue, Product, ProductVariant
+from catalog.selectors import search_words
 from common.money import quantize
 
 register = template.Library()
+WORD_RUNS = re.compile(r"([^\W_]+)")
 
 
 @register.filter
@@ -34,6 +36,29 @@ def without_article(name: str) -> str:
 def accent(text: str) -> SafeString:
     """Escape text and turn each *starred* run of words into an em element."""
     return mark_safe(re.sub(r"\*(.+?)\*", r"<em>\1</em>", escape(text)))
+
+
+@register.filter
+def highlight(text: str, query: str) -> SafeString:
+    """Escape text and mark where its words start the way the query's words do.
+
+    Use on names shown as search results, after without_article. The shared start
+    is marked both ways: "her" marks the start of "Heron", and "fountains" marks
+    all of "Fountain". One-letter query words mark nothing.
+    """
+    words = [word for word in search_words(query) if len(word) > 1]
+    runs = WORD_RUNS.split(text)
+    for index in range(1, len(runs), 2):
+        run = runs[index]
+        length = max((_shared_start(run.lower(), word) for word in words), default=0)
+        runs[index] = (
+            f"<mark>{escape(run[:length])}</mark>{escape(run[length:])}"
+            if length
+            else escape(run)
+        )
+    for index in range(0, len(runs), 2):
+        runs[index] = escape(runs[index])
+    return mark_safe("".join(runs))
 
 
 @register.filter
@@ -99,3 +124,10 @@ def _specs(materials: list[AttributeValue], size_mm: int | None, separator: str)
     if size_mm is not None:
         parts.append(f"{centimetres(size_mm)} cm")
     return separator.join(part for part in parts if part)
+
+
+def _shared_start(run: str, word: str) -> int:
+    """Return how much of run to mark: word's length, or all of a 3+ letter run."""
+    if run.startswith(word):
+        return len(word)
+    return len(run) if len(run) > 2 and word.startswith(run) else 0

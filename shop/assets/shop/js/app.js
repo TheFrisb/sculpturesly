@@ -11,10 +11,10 @@ import { passwordToggle } from "./components/password.js";
 import { print } from "./components/print.js";
 import { reveal } from "./components/reveal.js";
 import { rooms } from "./components/rooms.js";
+import { search } from "./components/search.js";
 import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
 import { mount, register } from "./core/mount.js";
-import { search } from "./mocks/search.js";
 
 register("[data-autofocus]", autofocus);
 register("[data-header]", header);
@@ -31,7 +31,6 @@ register("[data-cart]", cart);
 register("[data-validate]", validate);
 register("[data-checkout]", checkout);
 register("[data-account]", account);
-
 register("[data-search]", search);
 
 mount();

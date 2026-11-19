@@ -15,14 +15,15 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make check-format`, `make build`, `make down`.
 
-Once a supplier feed is imported, four commands fill the storefront. Each only adds what is missing, so they are safe to run again.
+Once a supplier feed is imported, these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
 ```sh
 uv run python manage.py seed_catalog    # categories, filter attributes, and the pieces the pages show
-uv run python manage.py seed_home       # the home page content
+uv run python manage.py seed_home       # the home page content and the search panel's popular searches
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
 uv run python manage.py seed_shipping_rates  # the supplier's parcel rates per country; pieces over 30 kg become freight-only
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
+uv run python manage.py update_search_vectors  # the search index of every product; run it last
 ```
 
 ### Payments
@@ -68,7 +69,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email and addresses, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
-| `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, and the making and care of a material. |
+| `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, and the search panel's popular searches. |
 | `suppliers` | Stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
 | `mailer` | The outbound email log and its queued delivery. |
@@ -110,6 +111,16 @@ Two files in domain apps touch HTTP:
 ### Delivery
 
 Each supplier ships its own pieces on its cheapest active `ShippingMethod`, priced by `shipping.selectors.get_shipping_quote`. A package holds at most `max_items_per_package` pieces and the country's heaviest weight band; a larger shipment is split, and each package pays the band of its own weight. With Baakman's 3 per package, 1 to 3 pieces pay the rate once, 4 to 6 twice and 7 to 9 three times. A freight-only piece, a country without a rate, or more packages than `max_packages` make the cart undeliverable, and `ShippingQuote.problem` says which, so checkout can word it. `ShippingRate.cost_price` is what the supplier charges; `price` is what the customer pays, VAT included (seeded as cost + 21%, rounded up to a whole euro).
+
+### Search
+
+`catalog.selectors.search_products` finds the published products for the search page, `search/?q=`, and for the header's search panel. While the visitor types, the panel asks `search/suggestions/?q=` and shows the matching categories and the first four pieces.
+
+- **Index**: `Product.search_vector` is a weighted `tsvector` in the english configuration, with a GIN index. The name weighs most (A), then the category with its parent and the filterable attribute values such as material and subject (B), then the description (C). `catalog.services.update_search_vectors` writes it in one UPDATE. `publish_product`, `set_product_attribute_values`, `move_category` and the catalog admin call it, and `manage.py update_search_vectors` rebuilds every product.
+- **Matching**: every word must start a word of the index, so results come while typing and "horses" finds "Horse". The last word also matches as a plain prefix, because the english configuration drops stop words such as "he" and "her", the start of "heron". Results rank by `ts_rank`, sold-out pieces last.
+- **Close matches**: when no product matches every word, products whose name or index words look like the query are shown as close matches, so "bronse" finds the bronze pieces. The test is pg_trgm word similarity of at least 0.5; the extension is installed by `TrigramExtension()` in the catalog migration. Letters swapped in a short word, as in "heorn", find nothing.
+- **Page**: the search page shares the category grid, `shop/partials/listing.html`: the same filters, a "Best match" sort, and `q` kept in every link. It is marked `noindex`.
+- **Panel**: popular searches are `content.PopularSearch` rows, edited in the admin. Recent searches stay in the visitor's browser.
 
 ### Stripe customers
 
@@ -153,9 +164,8 @@ Sources are in `shop/assets/shop/js/`, bundled by esbuild from `app.js`.
 
 | Folder | Holds |
 |---|---|
-| `core/` | `mount.js`, the component registry; `events.js`, with `delegate` and `emit`; `page-lock.js`, the scroll lock; `fields.js`, the field error messages that `components/validate.js` shows. |
+| `core/` | `mount.js`, the component registry; `events.js`, with `delegate` and `emit`; `page-lock.js`, the scroll lock; `fields.js`, the field error messages that `components/validate.js` shows; `storage.js`, browser storage that never throws. |
 | `components/` | One behaviour per file. |
-| `mocks/` | Browser-only stand-in for the search panel. Delete it when search is wired to the server. |
 
 - A component is `export function rooms(element, { signal })`, registered in `app.js` with the selector it mounts on: `register("[data-rooms]", rooms)`.
 - `mount` runs a component once for each matching element, on page load and after every HTMX swap, and aborts `signal` when the element leaves the page. Pass `{ signal }` to every listener on `document`, `window` or a media query, so the listener goes with the element.

@@ -4,6 +4,9 @@ from django.utils.functional import SimpleLazyObject
 from cart.selectors import get_cart_summary
 from cart.session import get_request_cart
 from catalog.models import Category
+from content.models import PopularSearch
+
+POPULAR_SEARCH_LIMIT = 5
 
 
 def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
@@ -28,5 +31,21 @@ def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     return {
         "cart_summary": SimpleLazyObject(
             lambda: get_cart_summary(cart=get_request_cart(request))
+        )
+    }
+
+
+def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
+    """Expose the editors' popular search terms to every template as popular_searches.
+
+    The list is lazy, so only a page that renders the search panel queries it.
+    """
+    return {
+        "popular_searches": SimpleLazyObject(
+            lambda: list(
+                PopularSearch.objects.values_list("term", flat=True)[
+                    :POPULAR_SEARCH_LIMIT
+                ]
+            )
         )
     }
