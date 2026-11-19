@@ -15,6 +15,18 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make build`, `make down`.
 
+## Formatting
+
+`make format` formats the whole project. Each formatter is a project dependency and reads its settings from the repo, so editors and the command line give the same result.
+
+| Files | Formatter | Settings |
+| --- | --- | --- |
+| Python | ruff | `[tool.ruff]` in `pyproject.toml` |
+| Django templates | djLint | `[tool.djlint]` in `pyproject.toml` |
+| JavaScript | Prettier | `.prettierrc` |
+
+Templates use 4 spaces; JavaScript uses Prettier's defaults. djLint exits with an error when it rewrites a file, which stops `make format` before Prettier; run it again until it passes.
+
 ## Structure
 
 - **Domain apps** (`catalog`, `suppliers`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `mailer`): models, services, selectors, tasks and admin. No page views.
@@ -85,4 +97,4 @@ Two files in domain apps touch HTTP:
 - Icons are symbols in `common/static/common/icons.svg`, used with `{% icon "name" %}`.
 - URL paths use full words: `product/`, `category/`.
 - No code comments; public functions get a short Google-style docstring.
-- Run `make format` before committing.
+- Run `make format` before committing; change formatting rules in the project settings, not in your editor.

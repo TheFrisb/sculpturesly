@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "django-stubs>=6.1.2",
+    "djlint>=1.54.0",
     "ruff>=0.17.1",
     "ty>=0.0.89",
 ]
@@ -56,3 +57,8 @@ extend-generics = ["django.db.models.QuerySet"]
 "**/settings.py" = ["E501", "F403", "F405"]
 "**/tests.py" = ["S101"]
 "**/test_*.py" = ["S101"]
+
+[tool.djlint]
+profile = "django"
+indent = 4
+use_gitignore = true

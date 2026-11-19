@@ -9,6 +9,8 @@ clean-volumes:
 
 format:
 	uv run ruff format .
+	uv run djlint --reformat --quiet .
+	npx prettier --write "**/*.js"
 
 setup-dev: up
 	uv sync
