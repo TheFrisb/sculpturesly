@@ -2,12 +2,15 @@
 {% load icons %}
 {% block title %}Checkout · sculpturesly{% endblock %}
 {% block header %}
-    <header class="bg-inverse text-inverse-foreground">
-        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 lg:px-12">
+    <header class="border-b border-inverse-accent/40 bg-inverse text-inverse-foreground">
+        <div class="flex h-16 items-center justify-between gap-6 px-6 md:px-12 lg:mx-auto lg:h-18 lg:max-w-[76rem]">
             <a href="{% url 'shop:home' %}"
-               class="font-display text-2xl leading-none tracking-wide">sculpturesly</a>
-            <p class="flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-foreground/80">
-                {% icon 'lock' class="size-4" %}
+               aria-label="sculpturesly"
+               class="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-inverse-accent">
+                {% include "common/partials/wordmark.html" with class="block text-[1.625rem] tracking-wide sm:text-3xl lg:text-[2.125rem]" tail="text-inverse-accent" %}
+            </a>
+            <p class="flex items-center gap-2.5 font-display text-lg tracking-[0.012em] md:text-xl">
+                {% icon 'lock' class="size-[1.125rem] text-inverse-accent" %}
                 Secure checkout
             </p>
         </div>
@@ -15,33 +18,35 @@
 {% endblock %}
 {% block content %}
     <div data-checkout
-         class="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16 lg:px-12 lg:py-14">
+         class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,34rem)_minmax(0,1fr)]">
         <aside data-summary
                aria-label="Order summary"
-               class="group/summary border-b bg-card lg:sticky lg:top-8 lg:order-2 lg:self-start lg:border">
+               class="group/summary border-b border-foreground/15 bg-muted lg:col-span-2 lg:col-start-3 lg:row-start-1 lg:border-b-0 lg:border-l">
             <button type="button"
                     data-summary-toggle
                     aria-expanded="false"
-                    class="flex w-full items-center justify-between gap-4 px-6 py-4 lg:hidden">
-                <span class="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em]">
+                    class="flex h-14 w-full items-center justify-between gap-4 px-6 font-display text-xl tracking-[0.012em] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-12 lg:hidden">
+                <span class="flex items-center gap-2.5">
                     <span data-summary-label>Show order summary</span>
                     {% icon 'chevron-down' class="size-4 text-muted-foreground transition-transform duration-200 group-data-open/summary:rotate-180" %}
                 </span>
-                <span data-checkout-total class="tabular-nums"></span>
+                <span data-checkout-total class="lining-nums"></span>
             </button>
-            <div class="px-6 pb-6 max-lg:hidden max-lg:group-data-open/summary:block lg:p-8">
+            <div class="px-6 pb-8 max-lg:hidden max-lg:group-data-open/summary:block md:px-12 lg:sticky lg:top-0 lg:max-w-[34rem] lg:py-14">
                 <div class="flex items-baseline justify-between gap-4">
-                    <h2 class="font-display text-2xl leading-none">Your order</h2>
+                    <h2 class="font-display text-3xl leading-none">Your order</h2>
                     <button type="button"
                             data-cart-open
                             class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">
                         Edit cart
                     </button>
                 </div>
-                <ul class="mt-5 divide-y border-y">
+                <ul class="mt-5 border-t border-foreground/15">
                     {% include "checkout/partials/summary_line.html" with key="heron" title="Standing Heron" detail="Bronze · 93 cm" price="415.00" image="shop/images/product/related/heron-600.avif" %}
                     {% include "checkout/partials/summary_line.html" with key="diana" title="Diana the Huntress" detail="Bronze · 62 cm" price="489.00" image="shop/images/product/huntress-front-600.avif" %}
-                    <li data-checkout-empty hidden class="py-6 text-sm text-muted-foreground">
+                    <li data-checkout-empty
+                        hidden
+                        class="border-b border-foreground/15 py-6 text-sm text-muted-foreground">
                         Your cart is empty.
                         <a href="{% url 'shop:home' %}"
                            class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">Back to the shop</a>
@@ -54,10 +59,7 @@
                         Add a discount code
                     </button>
                     <div data-discount-form hidden>
-                        <label for="discount_code"
-                               class="block text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                            Discount code
-                        </label>
+                        <label for="discount_code" class="block text-sm">Discount code</label>
                         <div class="mt-2 flex gap-2">
                             <input id="discount_code"
                                    name="discount_code"
@@ -67,7 +69,9 @@
                                    class="w-full min-w-0 rounded-xs border bg-card px-4 py-3 text-base uppercase transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive">
                             <button type="button"
                                     data-discount-apply
-                                    class="btn btn-outline px-5 text-xs uppercase tracking-[0.2em]">Apply</button>
+                                    class="btn btn-outline px-5 text-xs tracking-[0.2em] uppercase hover:bg-card">
+                                Apply
+                            </button>
                         </div>
                         <p data-discount-error
                            hidden
@@ -75,7 +79,7 @@
                            class="mt-2 text-xs text-destructive">That code isn't valid.</p>
                     </div>
                 </div>
-                <dl class="mt-5 space-y-2.5 border-t pt-5 text-sm">
+                <dl class="mt-5 space-y-2.5 text-sm">
                     <div class="flex justify-between gap-4">
                         <dt class="text-muted-foreground">Subtotal</dt>
                         <dd data-checkout-subtotal class="tabular-nums">
@@ -98,130 +102,159 @@
                         <dd data-checkout-delivery class="tabular-nums">
                         </dd>
                     </div>
-                    <div class="flex items-baseline justify-between gap-4 border-t pt-4">
-                        <dt>
-                            <span class="text-xs font-medium uppercase tracking-[0.2em]">Total</span>
+                    <div class="flex items-baseline justify-between gap-4 border-t border-foreground/15 pt-4">
+                        <dt class="whitespace-nowrap">
+                            <span class="text-xs font-medium tracking-[0.2em] uppercase">Total</span>
                             <span class="ml-2 text-xs text-muted-foreground">VAT included</span>
                         </dt>
-                        <dd data-checkout-total class="text-2xl tabular-nums">
+                        <dd data-checkout-total
+                            class="font-display text-4xl leading-none whitespace-nowrap lining-nums">
                         </dd>
                     </div>
                 </dl>
-            </div>
-        </aside>
-        <form novalidate class="px-6 pt-10 pb-36 lg:p-0">
-            <div data-checkout-notice
-                 hidden
-                 tabindex="-1"
-                 role="alert"
-                 class="mb-10 scroll-mt-8 border-l-2 border-warning bg-muted px-5 py-4 text-sm leading-relaxed focus:outline-none">
-                <p class="font-medium">Payment wasn't completed.</p>
-                <p class="text-muted-foreground">Nothing has been charged. Your details are still here whenever you're ready.</p>
-            </div>
-            <h1 class="font-display text-5xl leading-none">Checkout</h1>
-            <section class="mt-10 border-t pt-8">
-                <div class="flex items-baseline justify-between gap-4">
-                    <h2 class="flex items-baseline gap-3 font-display text-3xl leading-none">
-                        <span class="font-body text-xs font-medium tracking-[0.2em] text-accent">01</span>
-                        Contact
-                    </h2>
-                    <a href="{% url 'accounts:sign-in' %}?next={% url 'checkout:checkout-mock' %}"
-                       class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Have an account? Sign in</a>
-                </div>
-                <div class="mt-6">
-                    {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" hint="For your order confirmation and delivery updates." %}
-                </div>
-            </section>
-            <section class="mt-10 border-t pt-8">
-                <h2 class="flex items-baseline gap-3 font-display text-3xl leading-none">
-                    <span class="font-body text-xs font-medium tracking-[0.2em] text-accent">02</span>
-                    Delivery
-                </h2>
-                <div class="mt-6 space-y-6">
-                    {% include "checkout/partials/country.html" with name="shipping_country" section="shipping" %}
-                    {% include "checkout/partials/address.html" with section="shipping" %}
-                    {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
-                    <label class="flex cursor-pointer items-center gap-3 text-sm">
-                        <input type="checkbox"
-                               name="billing_same"
-                               checked
-                               class="size-4 accent-primary">
-                        Billing address is the same
-                    </label>
-                    <fieldset data-billing hidden disabled class="space-y-6 border-t pt-6">
-                        <legend class="sr-only">Billing address</legend>
-                        <p class="text-xs font-medium uppercase tracking-[0.2em]">Billing address</p>
-                        {% include "checkout/partials/country.html" with name="billing_country" section="billing" %}
-                        {% include "checkout/partials/address.html" with section="billing" %}
-                    </fieldset>
-                </div>
-            </section>
-            <section class="mt-10 border-t pt-8">
-                <h2 class="flex items-baseline gap-3 font-display text-3xl leading-none">
-                    <span class="font-body text-xs font-medium tracking-[0.2em] text-accent">03</span>
-                    Delivery method
-                </h2>
-                <p data-method-placeholder class="mt-6 text-sm text-muted-foreground">
-                    Choose your country above to see the delivery price.
-                </p>
-                <div data-method
-                     hidden
-                     class="mt-6 flex items-start justify-between gap-6 border bg-card px-5 py-4">
-                    <div class="flex items-start gap-3.5">
-                        {% icon 'truck' class="mt-0.5 size-5 shrink-0 text-accent" %}
-                        <div>
-                            <p class="text-sm">Insured, tracked delivery</p>
-                            <p class="mt-1 text-xs text-muted-foreground">
-                                <span data-method-days></span> working days
-                            </p>
-                        </div>
-                    </div>
-                    <p data-method-price class="shrink-0 text-sm tabular-nums"></p>
-                </div>
-            </section>
-            <div class="mt-10 border-t pt-8">
-                <div class="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:flex max-lg:items-center max-lg:gap-4 max-lg:border-t max-lg:bg-background max-lg:px-6 max-lg:py-3">
-                    <p class="shrink-0 lg:hidden">
-                        <span class="block text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Total</span>
-                        <span data-checkout-total class="text-sm tabular-nums"></span>
-                    </p>
-                    <button data-checkout-submit
-                            class="btn btn-primary w-full px-4 py-4 text-xs whitespace-nowrap uppercase tracking-[0.12em] lg:px-7 lg:tracking-[0.2em]">
-                        Continue to payment
-                    </button>
-                </div>
-                <p class="text-center text-xs leading-relaxed text-muted-foreground lg:mt-4">
-                    {% icon 'lock' class="-mt-0.5 mr-1 inline size-3.5" %}
-                    You'll pay on Stripe's secure page. Cards, Apple Pay and Google Pay.
-                </p>
-                <ul class="mt-8 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3 sm:gap-6">
+                <ul class="mt-8 space-y-2.5 border-t border-foreground/15 pt-6 text-sm text-muted-foreground">
                     <li class="flex items-center gap-3">
-                        {% icon 'return' class="size-5 shrink-0 text-accent" %}
+                        {% icon 'check' class="size-4 shrink-0 text-accent" %}
                         Returns within 14 days
                     </li>
                     <li class="flex items-center gap-3">
-                        {% icon 'truck' class="size-5 shrink-0 text-accent" %}
-                        Insured delivery
+                        {% icon 'check' class="size-4 shrink-0 text-accent" %}
+                        Insured, tracked delivery
                     </li>
                     <li class="flex items-center gap-3">
-                        {% icon 'receipt' class="size-5 shrink-0 text-accent" %}
+                        {% icon 'check' class="size-4 shrink-0 text-accent" %}
                         Damaged pieces replaced
                     </li>
                 </ul>
             </div>
+        </aside>
+        <form novalidate
+              class="px-6 pt-10 pb-12 md:px-12 lg:col-start-2 lg:row-start-1 lg:py-14">
+            {% with label_class="text-sm" %}
+                <div data-checkout-notice
+                     hidden
+                     tabindex="-1"
+                     role="alert"
+                     class="mb-10 scroll-mt-8 border-l-2 border-warning bg-muted px-5 py-4 text-sm leading-relaxed focus:outline-none">
+                    <p class="font-medium">Payment wasn't completed.</p>
+                    <p class="text-muted-foreground">Nothing has been charged. Your details are still here whenever you're ready.</p>
+                </div>
+                <nav aria-label="Checkout steps" class="text-sm text-muted-foreground">
+                    <ol class="flex items-center gap-2.5">
+                        <li>
+                            <button type="button"
+                                    data-cart-open
+                                    class="underline underline-offset-4 transition-colors hover:text-accent">Cart</button>
+                        </li>
+                        <li aria-hidden="true">›</li>
+                        <li aria-current="step" class="font-medium text-foreground">Details</li>
+                        <li aria-hidden="true">›</li>
+                        <li>Payment</li>
+                    </ol>
+                </nav>
+                <h1 class="mt-5 font-display text-5xl leading-none lg:text-6xl">Checkout</h1>
+                <section class="mt-10">
+                    <div class="flex items-baseline justify-between gap-4">
+                        <h2 class="font-display text-3xl leading-none">Contact</h2>
+                        <a href="{% url 'accounts:sign-in' %}?next={% url 'checkout:checkout-mock' %}"
+                           class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Have an account? Sign in</a>
+                    </div>
+                    <div class="mt-6">
+                        {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" hint="For your order confirmation and delivery updates." %}
+                    </div>
+                </section>
+                <section class="mt-10 border-t pt-8">
+                    <h2 class="font-display text-3xl leading-none">Delivery</h2>
+                    <div class="mt-6 space-y-6">
+                        <div class="space-y-3">
+                            {% include "checkout/partials/country.html" with name="shipping_country" section="shipping" %}
+                            <p data-method-placeholder class="text-xs text-muted-foreground">
+                                Insured, tracked delivery. The price shows once you choose a country.
+                            </p>
+                            <div data-method
+                                 hidden
+                                 class="flex items-center justify-between gap-6 border-l-2 border-accent bg-muted px-4 py-3">
+                                <p class="flex items-center gap-3 text-sm">
+                                    {% icon 'truck' class="size-5 shrink-0 text-accent" %}
+                                    <span>
+                                        Insured, tracked delivery
+                                        <span class="text-muted-foreground max-sm:block">
+                                            <span class="max-sm:hidden">·</span>
+                                            <span data-method-days></span> working days
+                                        </span>
+                                    </span>
+                                </p>
+                                <p data-method-price class="shrink-0 text-sm tabular-nums"></p>
+                            </div>
+                        </div>
+                        {% include "checkout/partials/address.html" with section="shipping" %}
+                        {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
+                        <label class="flex cursor-pointer items-center gap-3 text-sm">
+                            <input type="checkbox"
+                                   name="billing_same"
+                                   checked
+                                   class="size-4 accent-primary">
+                            Billing address is the same
+                        </label>
+                        <fieldset data-billing hidden disabled class="space-y-6 border-t pt-6">
+                            <legend class="sr-only">Billing address</legend>
+                            <p class="font-display text-2xl leading-none">Billing address</p>
+                            {% include "checkout/partials/country.html" with name="billing_country" section="billing" %}
+                            {% include "checkout/partials/address.html" with section="billing" %}
+                        </fieldset>
+                    </div>
+                </section>
+                <div class="mt-10 space-y-4 border-t pt-8">
+                    <button data-checkout-submit
+                            class="flex h-17 w-full items-center justify-between gap-4 bg-inverse-accent px-6 font-display text-[1.625rem] leading-none font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50">
+                        <span data-submit-label>Continue to payment</span>
+                        <span aria-hidden="true">→</span>
+                    </button>
+                    <p class="text-center text-xs leading-relaxed text-muted-foreground">
+                        {% icon 'lock' class="-mt-0.5 mr-1 inline size-3.5" %}
+                        You'll pay on Stripe's secure page. Cards, Apple Pay and Google Pay.
+                    </p>
+                    <ul class="grid grid-cols-3 border text-center text-xs text-muted-foreground lg:hidden">
+                        <li class="px-2 py-3.5">14-day returns</li>
+                        <li class="border-l px-2 py-3.5">Insured delivery</li>
+                        <li class="border-l px-2 py-3.5">Damaged pieces replaced</li>
+                    </ul>
+                </div>
+            {% endwith %}
         </form>
+        <p class="fixed inset-x-0 bottom-0 z-20 flex h-14 items-center justify-between gap-4 border-t border-inverse-accent/40 bg-inverse px-6 text-inverse-foreground md:px-12 lg:hidden">
+            <span class="whitespace-nowrap">
+                <span class="text-xs font-medium tracking-[0.2em] text-inverse-accent uppercase">Total</span>
+                <span class="ml-2 text-xs text-inverse-foreground/65">VAT included</span>
+            </span>
+            <span data-checkout-total
+                  class="font-display text-2xl leading-none lining-nums"></span>
+        </p>
     </div>
 {% endblock %}
 {% block footer %}
-    <footer class="border-t max-lg:hidden">
-        <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-12 py-6 text-xs text-muted-foreground">
-            <p>© {% now "Y" %} sculpturesly</p>
+    <footer class="border-t border-inverse-accent/40 bg-inverse text-inverse-foreground">
+        <div class="flex flex-col gap-4 px-6 py-7 text-xs text-inverse-foreground/70 md:flex-row md:items-center md:justify-between md:px-12 lg:mx-auto lg:max-w-[76rem]">
+            <p>© {% now "Y" %} sculpturesly · Sculpture and decorative objects in bronze, glass and brass.</p>
             <ul class="flex gap-6">
-                <li><a href="#" class="transition-colors hover:text-foreground">Delivery</a></li>
-                <li><a href="#" class="transition-colors hover:text-foreground">Returns</a></li>
-                <li><a href="#" class="transition-colors hover:text-foreground">Terms</a></li>
-                <li><a href="#" class="transition-colors hover:text-foreground">Privacy</a></li>
+                <li>
+                    <a href="{% url 'shop:delivery' %}"
+                       class="transition-colors hover:text-inverse-foreground">Delivery</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop:returns' %}"
+                       class="transition-colors hover:text-inverse-foreground">Returns</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop:terms' %}"
+                       class="transition-colors hover:text-inverse-foreground">Terms</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop:privacy' %}"
+                       class="transition-colors hover:text-inverse-foreground">Privacy</a>
+                </li>
             </ul>
         </div>
+        <div aria-hidden="true" class="h-14 lg:hidden"></div>
     </footer>
 {% endblock %}

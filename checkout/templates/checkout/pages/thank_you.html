@@ -1,0 +1,230 @@
+{% extends "shop/base.html" %}
+{% load icons %}
+{% block title %}Thank you · sculpturesly{% endblock %}
+{% block content %}
+    <div data-order-confirmed>
+        <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+            {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
+            <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-20 lg:pr-20 lg:pl-0">
+                <p class="flex items-center gap-2.5 text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">
+                    {% if is_paid %}
+                        {% icon 'check' class="size-4" %}
+                        Order confirmed
+                    {% else %}
+                        Confirming your payment
+                    {% endif %}
+                </p>
+                <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
+                    Thank you, <em class="text-inverse-accent">{{ order.first_name }}.</em>
+                </h1>
+                <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+                    {% if is_paid %}
+                        {{ order.summary }} are yours. We've sent the confirmation to {{ order.email }}.
+                    {% else %}
+                        We're confirming your payment with your bank. The confirmation goes to {{ order.email }} as soon as it's through.
+                    {% endif %}
+                </p>
+                <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+                    {% url 'shop:home' as home_url %}
+                    {% include "common/partials/action.html" with label="Back to the collection" href=home_url width="max-sm:w-full" %}
+                    {% if customer %}
+                        <a href="{% url 'accounts:orders' %}"
+                           class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Follow this order <span aria-hidden="true">→</span></a>
+                    {% else %}
+                        <a href="#order"
+                           class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Order details <span aria-hidden="true">↓</span></a>
+                    {% endif %}
+                </div>
+            </div>
+            <dl class="grid grid-cols-2 border-t border-(color:--rule) bg-inverse lg:flex lg:px-20">
+                <div class="border-r border-b border-(color:--rule) px-4 py-4 lg:border-b-0 lg:border-l lg:px-8 lg:py-5">
+                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Order</dt>
+                    <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                        #{{ order.number }}
+                    </dd>
+                </div>
+                <div class="border-b border-(color:--rule) px-4 py-4 lg:border-r lg:border-b-0 lg:px-8 lg:py-5">
+                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Placed</dt>
+                    <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                        {{ order.placed }}
+                    </dd>
+                </div>
+                <div class="border-r border-(color:--rule) px-4 py-4 lg:px-8 lg:py-5">
+                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">
+                        {% if is_paid %}
+                            Paid by card
+                        {% else %}
+                            Payment being confirmed
+                        {% endif %}
+                    </dt>
+                    <dd class="mt-2 font-display text-xl leading-tight lining-nums lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                        {{ order.total }}
+                    </dd>
+                </div>
+                <div class="border-(color:--rule) px-4 py-4 lg:border-r lg:px-8 lg:py-5">
+                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Leaves the workshop</dt>
+                    <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                        {{ order.dispatch }}
+                    </dd>
+                </div>
+            </dl>
+        </section>
+        <div class="mx-auto max-w-[100rem] px-6 py-10 md:px-12 lg:px-20 lg:py-16">
+            {% include "common/partials/section_title.html" with lead="What happens" tail="next" %}
+            <ol class="mt-8 grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+                {% for step in order.steps %}
+                    <li class="border-t-[3px] pt-4 {% if forloop.first and is_paid %}border-accent{% else %}border-foreground/15{% endif %}">
+                        <p class="font-display text-3xl leading-none">{{ step.label }}</p>
+                        <p class="mt-2 text-sm font-medium">
+                            {% if forloop.first and not is_paid %}
+                                Once your payment is through
+                            {% else %}
+                                {{ step.when }}
+                            {% endif %}
+                        </p>
+                        <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                            {% if forloop.first and not is_paid %}
+                                Your confirmation follows by email.
+                            {% else %}
+                                {{ step.note }}
+                            {% endif %}
+                        </p>
+                    </li>
+                {% endfor %}
+            </ol>
+            <div id="order" class="mt-14 scroll-mt-28 lg:mt-20">
+                {% include "common/partials/section_title.html" with lead="Your" tail="order" %}
+            </div>
+            <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_26rem]">
+                <ul class="divide-y divide-foreground/15 border border-foreground/20 bg-card">
+                    {% for line in order.lines %}
+                        <li class="flex items-center gap-5 px-5 py-5 lg:gap-7 lg:px-8">
+                            {% include "common/partials/tile.html" with image=line.image class="w-20 lg:w-28" %}
+                            <div class="min-w-0 flex-1">
+                                <p class="font-display text-2xl leading-tight lg:text-3xl">{{ line.title }}</p>
+                                <p class="mt-1.5 text-sm text-muted-foreground">{{ line.detail }} · Quantity {{ line.quantity }}</p>
+                                <p class="mt-2 text-sm tabular-nums lg:hidden">{{ line.total }}</p>
+                            </div>
+                            <p class="shrink-0 tabular-nums max-lg:hidden">{{ line.total }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="bg-muted p-6 lg:p-8">
+                    <dl class="space-y-3 text-sm">
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-muted-foreground">Subtotal</dt>
+                            <dd class="tabular-nums">
+                                {{ order.subtotal }}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-muted-foreground">Delivery</dt>
+                            <dd class="tabular-nums">
+                                {{ order.delivery }}
+                            </dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-4 border-t border-foreground/20 pt-4">
+                            <dt>
+                                <span class="font-display text-2xl leading-none">Total</span>
+                                <span class="ml-1 text-xs text-muted-foreground">VAT included</span>
+                            </dt>
+                            <dd class="text-2xl tabular-nums">
+                                {{ order.total }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="mt-8 border-t border-foreground/20 pt-6">
+                        <h3 class="font-display text-2xl leading-none">Going to</h3>
+                        {% with address=order.shipping_address %}
+                            <p class="mt-4 text-sm leading-relaxed">
+                                {{ address.first_name }} {{ address.last_name }}
+                                <br>
+                                {{ address.street }}
+                                <br>
+                                {{ address.postcode }} {{ address.city }}
+                                <br>
+                                {{ address.country }}
+                            </p>
+                        {% endwith %}
+                    </div>
+                </div>
+            </div>
+            <div class="mt-5 grid gap-5 lg:grid-cols-2">
+                {% if customer %}
+                    <section class="flex flex-col justify-center border border-foreground/20 bg-card p-6 lg:p-8">
+                        <h3 class="font-display text-3xl leading-none">
+                            It's in your <em class="text-accent">account.</em>
+                        </h3>
+                        <p class="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+                            Order #{{ order.number }} sits with your other orders, where you can follow each parcel.
+                        </p>
+                        <p class="mt-5 font-display text-xl leading-none">
+                            <a href="{% url 'accounts:orders' %}"
+                               class="link-draw after:bg-accent">Go to your orders <span aria-hidden="true">→</span></a>
+                        </p>
+                    </section>
+                {% else %}
+                    <section data-account class="border border-foreground/20 bg-card p-6 lg:p-8">
+                        <h3 class="font-display text-3xl leading-none">
+                            Keep this order <em class="text-accent">at hand.</em>
+                        </h3>
+                        <p class="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+                            Choose a password and order #{{ order.number }} moves into an account under {{ order.email }}, where you can follow each parcel.
+                        </p>
+                        <form novalidate class="mt-6 max-w-md space-y-5">
+                            {% include "common/partials/field.html" with label_class="text-sm font-medium" name="password" type="password" label="Choose a password" autocomplete="new-password" minlength="8" missing="Choose a password" invalid="Use at least 8 characters" hint="At least 8 characters. We email a link to confirm the account." %}
+                            <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+                                {% include "common/partials/action.html" with label="Create account" width="max-sm:w-full" %}
+                                <p data-account-saved
+                                   hidden
+                                   role="status"
+                                   class="flex items-center gap-2 text-sm">
+                                    {% icon 'check' class="size-4 text-success" %}
+                                    Link sent. Check your inbox
+                                </p>
+                            </div>
+                        </form>
+                    </section>
+                {% endif %}
+                <section class="flex flex-col justify-center bg-inverse p-6 text-inverse-foreground lg:p-8">
+                    <h3 class="font-display text-3xl leading-none">
+                        Bought with <em class="text-inverse-accent">care.</em>
+                    </h3>
+                    <ul class="mt-5 space-y-2.5 text-sm text-inverse-foreground/80">
+                        <li class="flex items-center gap-3">
+                            {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
+                            Returns within 14 days
+                        </li>
+                        <li class="flex items-center gap-3">
+                            {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
+                            Insured, tracked delivery
+                        </li>
+                        <li class="flex items-center gap-3">
+                            {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
+                            Damaged pieces replaced
+                        </li>
+                    </ul>
+                    <p class="mt-6 font-display text-xl leading-none">
+                        <a href="{% url 'shop:contact' %}"
+                           class="link-draw text-inverse-accent after:bg-inverse-accent">Write to us about this order <span aria-hidden="true">→</span></a>
+                    </p>
+                </section>
+            </div>
+            <section class="mt-16 border-t border-foreground/20 pt-12 lg:mt-24 lg:pt-16">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    {% include "common/partials/section_title.html" with lead="Sits well beside" tail="yours." %}
+                    <a href="{% url 'shop:home' %}"
+                       class="link-draw font-display text-xl leading-none after:bg-accent">Browse the collection <span aria-hidden="true">→</span></a>
+                </div>
+                <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+                    {% for suggestion in suggestions %}
+                        {% include "common/partials/suggestion.html" %}
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+    </div>
+{% endblock %}
+{% block footer %}
+    {% include "common/partials/slim_footer.html" %}
+{% endblock %}
