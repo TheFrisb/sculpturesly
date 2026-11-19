@@ -1,5 +1,11 @@
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_http_methods
+
+from common.htmx import render_page
+from mailer.services import send_email
+from shop.forms import CONTACT_SUBJECTS, ContactForm
 
 
 def our_story(request: HttpRequest) -> HttpResponse:
@@ -7,10 +13,27 @@ def our_story(request: HttpRequest) -> HttpResponse:
     return render(request, "shop/pages/our_story.html")
 
 
+@require_http_methods(["GET", "POST"])
 def contact(request: HttpRequest) -> HttpResponse:
-    """Render the contact page design.
+    """Render the contact page, and email a posted message to the store's inbox.
 
-    Used while the design is worked out: validation and the sent confirmation run
-    in the browser and no message is delivered.
+    ?subject= picks the subject in advance, as the checkout does for a delivery
+    quote. A sent message empties the form and shows a confirmation; a malformed
+    one is rendered again with its errors.
     """
-    return render(request, "shop/pages/contact.html")
+    is_sent = False
+    if request.method == "POST":
+        form = ContactForm(request.POST)
+        if form.is_valid():
+            subject = dict(CONTACT_SUBJECTS)[form.cleaned_data["subject"]]
+            send_email(
+                to=settings.STORE_INBOX_EMAIL,
+                template="shop/emails/contact_message",
+                context={**form.cleaned_data, "subject": subject},
+            )
+            form = ContactForm()
+            is_sent = True
+    else:
+        form = ContactForm(initial={"subject": request.GET.get("subject", "")})
+    context = {"form": form, "is_sent": is_sent}
+    return render_page(request, "shop/pages/contact.html", context, partial="form")

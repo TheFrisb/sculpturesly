@@ -1,0 +1,197 @@
+import json
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
+from datetime import timedelta
+from typing import Any
+
+import stripe
+from django.conf import settings
+from django.utils import timezone
+
+from common.money import from_minor_units, to_minor_units
+from payments.models import Customer, Payment
+from payments.providers.base import (
+    CheckoutItem,
+    CheckoutSession,
+    CheckoutState,
+    CheckoutUpdate,
+    PaymentProviderError,
+    WebhookNotice,
+    WebhookSignatureError,
+)
+
+CONNECT_TIMEOUT_SECONDS = 5
+READ_TIMEOUT_SECONDS = 15
+INTEGRATION_IDENTIFIER = "hosted_checkout_qmxtrvbz"
+SIGNATURE_HEADER = "Stripe-Signature"
+CHECKOUT_EVENT_PREFIX = "checkout.session."
+PAYMENT_FAILED_EVENT = "checkout.session.async_payment_failed"
+
+
+class StripeProvider:
+    """Stripe's hosted Checkout page.
+
+    The payment methods offered are the ones switched on in the Stripe Dashboard.
+    """
+
+    name = "stripe"
+
+    def __init__(self) -> None:
+        self._client = stripe.StripeClient(
+            settings.STRIPE_SECRET_KEY,
+            max_network_retries=1,
+            http_client=stripe.RequestsClient(
+                timeout=(CONNECT_TIMEOUT_SECONDS, READ_TIMEOUT_SECONDS)
+            ),
+        )
+
+    def save_customer(self, *, customer: Customer) -> str:
+        """Create or update the Stripe Customer; return its id."""
+        metadata = {"user_id": str(customer.user_id)} if customer.user_id else {}
+        with _provider_errors():
+            if customer.provider_reference:
+                self._client.v1.customers.update(
+                    customer.provider_reference,
+                    {"email": customer.email, "metadata": metadata},
+                )
+                return customer.provider_reference
+            return self._client.v1.customers.create(
+                {"email": customer.email, "metadata": metadata}
+            ).id
+
+    def start_checkout(
+        self,
+        *,
+        payment: Payment,
+        customer: Customer,
+        items: list[CheckoutItem],
+        success_url: str,
+        cancel_url: str,
+    ) -> CheckoutSession:
+        """Create a Checkout Session that closes after PAYMENT_CHECKOUT_TTL_MINUTES."""
+        currency = payment.currency.lower()
+        references = {"order": str(payment.order.token), "payment": str(payment.token)}
+        expires_at = timezone.now() + timedelta(
+            minutes=settings.PAYMENT_CHECKOUT_TTL_MINUTES
+        )
+        with _provider_errors():
+            session = self._client.v1.checkout.sessions.create(
+                {
+                    "mode": "payment",
+                    "customer": customer.provider_reference,
+                    "client_reference_id": references["order"],
+                    "line_items": [
+                        {
+                            "quantity": item.quantity,
+                            "price_data": {
+                                "currency": currency,
+                                "unit_amount": to_minor_units(item.unit_amount),
+                                "product_data": {"name": item.name},
+                            },
+                        }
+                        for item in items
+                    ],
+                    "metadata": references,
+                    "payment_intent_data": {"metadata": references},
+                    "expires_at": int(expires_at.timestamp()),
+                    "integration_identifier": INTEGRATION_IDENTIFIER,
+                    "success_url": success_url,
+                    "cancel_url": cancel_url,
+                }
+            )
+        return CheckoutSession(
+            reference=session.id, url=session.url or "", expires_at=expires_at
+        )
+
+    def get_checkout(self, *, payment: Payment) -> CheckoutState:
+        """Retrieve the payment's Checkout Session and read its state."""
+        with _provider_errors():
+            session = self._client.v1.checkout.sessions.retrieve(
+                payment.provider_reference
+            )
+        return _state(session=session.to_dict())
+
+    def expire_checkout(self, *, payment: Payment) -> CheckoutState:
+        """Expire the payment's Checkout Session; one Stripe refuses is read instead."""
+        try:
+            session = self._client.v1.checkout.sessions.expire(
+                payment.provider_reference
+            )
+        except stripe.InvalidRequestError:
+            return self.get_checkout(payment=payment)
+        except stripe.StripeError as exc:
+            raise PaymentProviderError(str(exc)) from exc
+        return _state(session=session.to_dict())
+
+    def refund(self, *, payment: Payment) -> str:
+        """Refund the payment's PaymentIntent in full; return the refund id."""
+        with _provider_errors():
+            refund = self._client.v1.refunds.create(
+                {"payment_intent": payment.provider_data["payment_intent"]},
+                {"idempotency_key": f"refund-{payment.token}"},
+            )
+        return refund.id
+
+    def parse_webhook(
+        self, *, payload: bytes, headers: Mapping[str, str]
+    ) -> WebhookNotice:
+        """Verify the Stripe-Signature header and read the event from the body."""
+        try:
+            self._client.construct_event(
+                payload,
+                headers.get(SIGNATURE_HEADER),
+                settings.STRIPE_WEBHOOK_SECRET,
+            )
+        except (ValueError, stripe.SignatureVerificationError) as exc:
+            raise WebhookSignatureError(str(exc)) from exc
+        event = json.loads(payload)
+        return WebhookNotice(
+            event_id=event["id"], event_type=event["type"], payload=event
+        )
+
+    def checkout_update(self, *, payload: Mapping[str, Any]) -> CheckoutUpdate | None:
+        """Read the Checkout Session a checkout.session event carries."""
+        if not payload["type"].startswith(CHECKOUT_EVENT_PREFIX):
+            return None
+        session = payload["data"]["object"]
+        if payload["type"] == PAYMENT_FAILED_EVENT:
+            state = CheckoutState(status=Payment.Status.FAILED)
+        else:
+            state = _state(session=session)
+        return CheckoutUpdate(reference=session["id"], state=state)
+
+
+@contextmanager
+def _provider_errors() -> Generator[None]:
+    """Raise PaymentProviderError for any error the Stripe client raises."""
+    try:
+        yield
+    except stripe.StripeError as exc:
+        raise PaymentProviderError(str(exc)) from exc
+
+
+def _state(*, session: Mapping[str, Any]) -> CheckoutState:
+    """Read a Checkout Session, from the API or a webhook, into a CheckoutState.
+
+    A completed session that is not paid yet is processing: its money arrives
+    later, or an async_payment_failed event reports that it never will. A customer
+    who chose to pay in their own currency is read in the currency the session
+    was created in, which is what the store receives.
+    """
+    if session["status"] == "open":
+        return CheckoutState(status=Payment.Status.PENDING)
+    if session["status"] == "expired":
+        return CheckoutState(status=Payment.Status.EXPIRED)
+    if session["payment_status"] == "unpaid":
+        return CheckoutState(status=Payment.Status.PROCESSING)
+    conversion = session.get("currency_conversion")
+    if conversion:
+        amount, currency = conversion["amount_total"], conversion["source_currency"]
+    else:
+        amount, currency = session["amount_total"], session["currency"]
+    return CheckoutState(
+        status=Payment.Status.PAID,
+        amount=from_minor_units(amount),
+        currency=currency.upper(),
+        payment_reference=session.get("payment_intent") or "",
+    )

@@ -1,4 +1,4 @@
-import { fieldMessage, showFieldMessage } from "./lib.js";
+import { fieldMessage, showFieldMessage } from "../core/fields.js";
 
 const RESPONSE_MILLISECONDS = 900;
 const SAVED_MILLISECONDS = 4000;

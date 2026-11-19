@@ -2,10 +2,47 @@ from __future__ import annotations
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 
 from common.models import TimestampedModel
+
+
+class Customer(TimestampedModel):
+    provider = models.CharField(max_length=32)
+    provider_reference = models.CharField(max_length=255, blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="payment_customers",
+    )
+    email = models.EmailField()
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "provider_reference"],
+                condition=~Q(provider_reference=""),
+                name="payments_customer_unique_provider_reference",
+            ),
+            models.UniqueConstraint(
+                fields=["provider", "user"],
+                condition=Q(user__isnull=False),
+                name="payments_customer_one_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["provider", "email"],
+                condition=Q(user__isnull=True),
+                name="payments_customer_one_guest_per_email",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.provider} {self.email}"
 
 
 class WebhookEvent(models.Model):

@@ -1,0 +1,105 @@
+from typing import Any
+
+from django import forms
+
+from accounts.models import Address, User
+from cart.models import Cart
+from common.countries import COUNTRIES
+
+ADDRESS_FIELDS = {
+    "first_name": "first_name",
+    "last_name": "last_name",
+    "address": "street_address_1",
+    "postcode": "postal_code",
+    "city": "city",
+    "country": "country",
+}
+COUNTRY_CHOICES = list(COUNTRIES.items())
+
+
+class CheckoutForm(forms.Form):
+    """Contact and address details posted from the checkout page.
+
+    The billing fields are required only when billing_same is not ticked.
+    """
+
+    email = forms.EmailField(max_length=254)
+    shipping_country = forms.ChoiceField(choices=COUNTRY_CHOICES)
+    shipping_first_name = forms.CharField(max_length=255)
+    shipping_last_name = forms.CharField(max_length=255)
+    shipping_address = forms.CharField(max_length=255)
+    shipping_postcode = forms.CharField(max_length=20)
+    shipping_city = forms.CharField(max_length=255)
+    phone = forms.CharField(max_length=32)
+    billing_same = forms.BooleanField(required=False)
+    billing_country = forms.ChoiceField(choices=COUNTRY_CHOICES, required=False)
+    billing_first_name = forms.CharField(max_length=255, required=False)
+    billing_last_name = forms.CharField(max_length=255, required=False)
+    billing_address = forms.CharField(max_length=255, required=False)
+    billing_postcode = forms.CharField(max_length=20, required=False)
+    billing_city = forms.CharField(max_length=255, required=False)
+
+    def clean(self) -> dict[str, Any]:
+        """Require every billing field when billing differs from delivery."""
+        data = super().clean() or {}
+        if not data.get("billing_same"):
+            for name in ADDRESS_FIELDS:
+                field = f"billing_{name}"
+                if field not in self.errors and not data.get(field):
+                    self.add_error(field, self.fields[field].error_messages["required"])
+        return data
+
+    def delivery_address(self) -> Address:
+        """Return the posted delivery address, unsaved, with the phone number."""
+        return self._address(section="shipping")
+
+    def invoice_address(self) -> Address | None:
+        """Return the posted billing address, unsaved; None when same as delivery."""
+        if self.cleaned_data["billing_same"]:
+            return None
+        return self._address(section="billing")
+
+    def _address(self, *, section: str) -> Address:
+        """Build an unsaved Address from one section's cleaned fields."""
+        return Address(
+            phone=self.cleaned_data["phone"],
+            **{
+                attribute: self.cleaned_data[f"{section}_{name}"]
+                for name, attribute in ADDRESS_FIELDS.items()
+            },
+        )
+
+
+def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
+    """Return what the checkout form starts with for a visitor.
+
+    Use for the unbound form of the checkout page. A cart that went through
+    checkout before, such as one reopened after an unpaid visit to the payment
+    page, gives its email and addresses back; otherwise a signed-in user gets
+    their email and default delivery address.
+
+    Args:
+        cart: The visitor's cart, if any.
+        user: The signed-in user; None for a guest.
+    """
+    shipping = cart.shipping_address if cart else None
+    billing = cart.billing_address if cart else None
+    email = cart.email if cart else ""
+    if user is not None:
+        email = email or user.email
+        shipping = (
+            shipping
+            or Address.objects.filter(user=user, is_default_shipping=True).first()
+        )
+    initial: dict[str, Any] = {"email": email, "billing_same": billing is None}
+    for section, address in (("shipping", shipping), ("billing", billing)):
+        if address is not None:
+            initial.update(
+                {
+                    f"{section}_{name}": getattr(address, attribute)
+                    for name, attribute in ADDRESS_FIELDS.items()
+                }
+            )
+    if shipping is not None:
+        initial["phone"] = shipping.phone
+    return initial

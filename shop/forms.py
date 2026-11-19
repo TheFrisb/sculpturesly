@@ -3,6 +3,12 @@ from django import forms
 from catalog.models import ProductVariant
 
 MAX_QUANTITY = 999
+CONTACT_SUBJECTS = (
+    ("order", "An order I placed"),
+    ("piece", "A piece I'm considering"),
+    ("delivery", "A delivery or a return"),
+    ("other", "Something else"),
+)
 
 
 class AddToCartForm(forms.Form):
@@ -26,3 +32,13 @@ class CartLineQuantityForm(forms.Form):
     """Posted absolute quantity of a cart line; 0 removes the line."""
 
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY)
+
+
+class ContactForm(forms.Form):
+    """Message posted from the contact page."""
+
+    name = forms.CharField(max_length=255)
+    email = forms.EmailField(max_length=254)
+    subject = forms.ChoiceField(choices=CONTACT_SUBJECTS)
+    order_number = forms.CharField(max_length=32, required=False)
+    message = forms.CharField(max_length=5000)

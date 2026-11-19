@@ -45,66 +45,80 @@
         </ul>
     </section>
     <div class="mx-auto max-w-[100rem] px-6 py-10 md:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8 lg:px-20 lg:py-16">
-        <section data-account class="border border-foreground/20 bg-card p-6 lg:p-10">
+        <section class="border border-foreground/20 bg-card p-6 lg:p-10">
             {% include "common/partials/section_title.html" with lead="Your" tail="message" %}
-            {% with label_class="text-sm font-medium" %}
-                <form novalidate data-clear class="mt-8 max-w-2xl space-y-5">
-                    <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                        {% include "common/partials/field.html" with name="name" label="Your name" autocomplete="name" missing="Enter your name" %}
-                        {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
-                    </div>
-                    <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                        <div data-field>
-                            <label for="subject" class="block text-sm font-medium">What is it about?</label>
-                            <div class="relative mt-2">
-                                <select id="subject"
-                                        name="subject"
-                                        required
-                                        aria-describedby="subject-error"
-                                        data-missing="Choose a subject"
-                                        class="w-full scroll-mt-28 appearance-none rounded-xs border bg-card px-4 py-3.5 pr-12 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">
-                                    <option value="">Choose a subject</option>
-                                    <option value="order">An order I placed</option>
-                                    <option value="piece">A piece I'm considering</option>
-                                    <option value="delivery">A delivery or a return</option>
-                                    <option value="other">Something else</option>
-                                </select>
-                                {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
-                            </div>
-                            <p data-error
-                               hidden
-                               id="subject-error"
-                               class="mt-2 text-xs text-destructive"></p>
+            <form method="post"
+                  action="{% url 'shop:contact' %}"
+                  novalidate
+                  data-validate
+                  hx-post="{% url 'shop:contact' %}"
+                  hx-target="this"
+                  hx-swap="innerMorph"
+                  hx-sync="this:drop"
+                  class="mt-8 max-w-2xl space-y-5">
+                {% partialdef form inline %}
+                    {% csrf_token %}
+                    {% with label_class="text-sm font-medium" %}
+                        <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                            {% include "common/partials/field.html" with name="name" label="Your name" autocomplete="name" missing="Enter your name" %}
+                            {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
                         </div>
-                        {% include "common/partials/field.html" with name="order_number" label="Order number" autocomplete="off" inputmode="numeric" optional=True %}
-                    </div>
-                    <div data-field>
-                        <label for="message" class="block text-sm font-medium">Your message</label>
-                        <textarea id="message"
-                                  name="message"
-                                  rows="6"
-                                  required
-                                  aria-describedby="message-error"
-                                  data-missing="Write your message"
-                                  class="mt-2 block w-full scroll-mt-28 resize-y rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive"></textarea>
-                        <p data-error
-                           hidden
-                           id="message-error"
-                           class="mt-2 text-xs text-destructive"></p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
-                        {% include "common/partials/action.html" with label="Send message" width="max-sm:w-full" %}
-                        <p data-account-saved
-                           hidden
-                           role="status"
-                           class="flex items-center gap-2 text-sm">
-                            {% icon 'check' class="size-4 text-success" %}
-                            Message sent. We'll reply by email
-                        </p>
-                    </div>
-                    <p class="text-xs leading-relaxed text-muted-foreground">We reply by email, to the address above.</p>
-                </form>
-            {% endwith %}
+                        <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                            <div data-field>
+                                <label for="subject" class="block text-sm font-medium">What is it about?</label>
+                                <div class="relative mt-2">
+                                    <select id="subject"
+                                            name="subject"
+                                            required
+                                            aria-describedby="subject-error"
+                                            {% if form.subject.errors %}aria-invalid="true"{% endif %}
+                                            data-missing="Choose a subject"
+                                            class="w-full scroll-mt-28 appearance-none rounded-xs border bg-card px-4 py-3.5 pr-12 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">
+                                        <option value="">Choose a subject</option>
+                                        {% for value, label in form.fields.subject.choices %}
+                                            <option value="{{ value }}"
+                                                    {% if form.subject.value == value %}selected{% endif %}>
+                                                {{ label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
+                                </div>
+                                <p data-error
+                                   {% if not form.subject.errors %}hidden{% endif %}
+                                   id="subject-error"
+                                   class="mt-2 text-xs text-destructive">{{ form.subject.errors.0 }}</p>
+                            </div>
+                            {% include "common/partials/field.html" with name="order_number" label="Order number" autocomplete="off" inputmode="numeric" optional=True %}
+                        </div>
+                        <div data-field>
+                            <label for="message" class="block text-sm font-medium">Your message</label>
+                            <textarea id="message"
+                                      name="message"
+                                      rows="6"
+                                      required
+                                      aria-describedby="message-error"
+                                      {% if form.message.errors %}aria-invalid="true"{% endif %}
+                                      data-missing="Write your message"
+                                      class="mt-2 block w-full scroll-mt-28 resize-y rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">{{ form.message.value|default:"" }}</textarea>
+                            <p data-error
+                               {% if not form.message.errors %}hidden{% endif %}
+                               id="message-error"
+                               class="mt-2 text-xs text-destructive">{{ form.message.errors.0 }}</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
+                            {% include "common/partials/action.html" with label="Send message" width="max-sm:w-full" %}
+                            {% if is_sent %}
+                                <p role="status" class="flex items-center gap-2 text-sm">
+                                    {% icon 'check' class="size-4 text-success" %}
+                                    Message sent. We'll reply by email
+                                </p>
+                            {% endif %}
+                        </div>
+                        <p class="text-xs leading-relaxed text-muted-foreground">We reply by email, to the address above.</p>
+                    {% endwith %}
+                {% endpartialdef %}
+            </form>
         </section>
         <aside class="mt-5 lg:mt-0">
             <section class="bg-muted p-6 lg:p-8">

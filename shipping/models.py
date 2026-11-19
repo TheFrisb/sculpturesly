@@ -14,8 +14,21 @@ class ShippingMethod(TimestampedModel):
     )
     name = models.CharField(max_length=255)
     carrier = models.CharField(max_length=64, blank=True)
-    max_items_per_package = models.PositiveSmallIntegerField(default=3)
-    max_packages = models.PositiveSmallIntegerField(default=3)
+    max_items_per_package = models.PositiveSmallIntegerField(
+        default=3,
+        help_text=(
+            "Pieces that travel in one package. A larger shipment is split, and "
+            "each package pays the rate of its own weight: with 3, pieces 1 to 3 "
+            "pay once, 4 to 6 twice, 7 to 9 three times."
+        ),
+    )
+    max_packages = models.PositiveSmallIntegerField(
+        default=3,
+        help_text=(
+            "Packages one shipment may hold. An order that needs more cannot be "
+            "delivered with this method."
+        ),
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:

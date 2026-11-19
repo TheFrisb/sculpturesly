@@ -35,3 +35,11 @@ watch-css:
 
 watch-js:
 	npm run js:dev
+
+STRIPE_EVENTS = checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
+
+stripe-listen:
+	docker run --rm --network host stripe/stripe-cli:latest listen \
+		--api-key "$$(grep '^STRIPE_SECRET_KEY=' .env | cut -d= -f2-)" \
+		--events $(STRIPE_EVENTS) \
+		--forward-to localhost:8000/payments/webhook/

@@ -1,0 +1,6 @@
+{% autoescape off %}From: {{ name }} <{{ email }}>
+About: {{ subject }}{% if order_number %}
+Order number: {{ order_number }}{% endif %}
+
+{{ message }}
+{% endautoescape %}

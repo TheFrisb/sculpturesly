@@ -57,6 +57,22 @@ def merge_guest_cart(request: HttpRequest) -> None:
     merge_carts(source=guest, target=target)
 
 
+def adopt_guest_cart(request: HttpRequest, *, cart: Cart) -> None:
+    """Make an ownerless cart the visitor's cart and keep its token in the session.
+
+    Use after reopen_checkout hands a guest their cart back; a guest cart the
+    visitor filled meanwhile is folded into it, so its email and addresses stay.
+
+    Args:
+        request: Request with session middleware applied.
+        cart: Ownerless cart to adopt.
+    """
+    previous = _guest_cart(token=request.session.get(SESSION_KEY))
+    if previous is not None:
+        merge_carts(source=previous, target=cart)
+    request.session[SESSION_KEY] = str(cart.token)
+
+
 def _guest_cart(*, token: str | None) -> Cart | None:
     """Return the ownerless cart with that token, if any."""
     if not token:

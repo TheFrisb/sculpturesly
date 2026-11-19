@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.http import HttpRequest
 
-from payments.models import Payment, PaymentEvent, WebhookEvent
+from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 
 
 class PaymentEventInline(admin.TabularInline):
@@ -37,6 +37,17 @@ class PaymentAdmin(admin.ModelAdmin):
     readonly_fields = ["token"]
     date_hierarchy = "created_at"
     inlines = [PaymentEventInline]
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ["provider_reference", "email", "user", "provider", "created_at"]
+    list_filter = ["provider"]
+    list_select_related = ["user"]
+    search_fields = ["provider_reference", "email", "user__email"]
+    autocomplete_fields = ["user"]
+    readonly_fields = ["provider", "provider_reference"]
+    date_hierarchy = "created_at"
 
 
 @admin.register(WebhookEvent)

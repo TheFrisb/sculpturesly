@@ -145,7 +145,7 @@ PASSWORD_RESET_TIMEOUT = 60 * 60
 
 EMAIL_CONFIRMATION_TTL_HOURS = 48
 
-ORDER_UNPAID_TTL_HOURS = 72
+ORDER_UNPAID_TTL_HOURS = 3
 
 
 # Internationalization
@@ -187,6 +187,14 @@ EMAIL_BACKEND = config(
     "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
 )
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
+STORE_INBOX_EMAIL = config("STORE_INBOX_EMAIL", default=DEFAULT_FROM_EMAIL)
+
+PAYMENT_PROVIDER = config(
+    "PAYMENT_PROVIDER", default="payments.providers.stripe.StripeProvider"
+)
+PAYMENT_CHECKOUT_TTL_MINUTES = 60
+STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
 
 TASKS = {
     "default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"},

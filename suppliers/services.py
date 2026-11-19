@@ -31,6 +31,7 @@ Reason = StockMovement.Reason
 BATCH_SIZE = 500
 MAX_DEACTIVATED_PERCENT = 20
 MAX_COST_JUMP_PERCENT = 50
+PARCEL_MAX_WEIGHT_GRAMS = 30_000
 RUN_COUNTERS = (
     "created_count",
     "updated_count",
@@ -631,13 +632,15 @@ def _product(*, row: FeedProduct, slug: str, feed: SupplierFeed) -> Product:
 def _variant(
     *, product: Product, row: FeedProduct, feed: SupplierFeed
 ) -> ProductVariant:
-    """Build an unsaved default variant; a row without weight is freight-only."""
+    """Build an unsaved default variant; freight-only without a parcel weight."""
     return ProductVariant(
         product=product,
         sku=feed.sku_prefix + row.sku,
         is_default=True,
         price=_retail_price(cost_price=quantize(row.cost_price), feed=feed),
-        is_freight_only=row.weight_grams is None,
+        is_freight_only=(
+            row.weight_grams is None or row.weight_grams > PARCEL_MAX_WEIGHT_GRAMS
+        ),
         weight_grams=row.weight_grams,
         height_mm=row.height_mm,
         width_mm=row.width_mm,

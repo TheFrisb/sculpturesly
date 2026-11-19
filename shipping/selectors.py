@@ -1,7 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
-from itertools import batched
+from enum import StrEnum
 
 from django.db.models import Max, Min
 
@@ -12,12 +12,30 @@ from suppliers.models import Supplier
 from suppliers.selectors import AllocationItem, AllocationPlan
 
 
+class DeliveryProblem(StrEnum):
+    """Why a supplier's items cannot go to a country by parcel, worst first.
+
+    FREIGHT: a piece is freight-only or heavier than a parcel may be.
+    NO_RATE: the supplier has no rate for the country.
+    TOO_MANY: the pieces need more parcels than one shipment may hold.
+    """
+
+    FREIGHT = "freight"
+    NO_RATE = "no_rate"
+    TOO_MANY = "too_many"
+
+
+WORST_FIRST = list(DeliveryProblem)
+
+
 @dataclass(frozen=True, slots=True)
 class ShippingOption:
     """One method's offer to deliver a supplier's items to a country.
 
     price is what the customer pays, with free-delivery products left out;
-    cost_price is what the supplier charges for every parcel.
+    cost_price is what the supplier charges for every parcel. package_count is
+    the number of parcels: up to max_items_per_package pieces pay the country's
+    rate once, the next ones a second time, and so on.
     """
 
     method: ShippingMethod
@@ -32,12 +50,14 @@ class ShippingOption:
 class ShipmentQuote:
     """The items one supplier ships and the cheapest way to deliver them.
 
-    option is None when no method of the supplier can deliver them.
+    option is None when no method of the supplier can deliver them; problem then
+    says why.
     """
 
     supplier: Supplier
     items: list[AllocationItem]
     option: ShippingOption | None
+    problem: DeliveryProblem | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +72,12 @@ class ShippingQuote:
     def is_deliverable(self) -> bool:
         """Whether every shipment has a method that can deliver it."""
         return all(shipment.option is not None for shipment in self.shipments)
+
+    @property
+    def problem(self) -> DeliveryProblem | None:
+        """The worst reason a shipment cannot be delivered; None when all can."""
+        problems = [s.problem for s in self.shipments if s.problem is not None]
+        return min(problems, key=WORST_FIRST.index, default=None)
 
     @property
     def min_delivery_days(self) -> int | None:
@@ -125,12 +151,12 @@ def get_shipping_quote(*, plan: AllocationPlan, country: str) -> ShippingQuote:
 
     Returns:
         A ShippingQuote with one shipment per supplier, each on its cheapest
-        active method. A method packs the units heaviest first into parcels of
-        max_items_per_package and prices each parcel by its weight band; it is
-        not offered for a freight-only variant, for more parcels than
-        max_packages, or for a parcel heavier than its bands for that country.
-        Units of products with free shipping count for cost_price and
-        package_count but not for price.
+        active method. A parcel holds at most max_items_per_package pieces and
+        weighs at most the country's heaviest band; each parcel pays the rate of
+        its own weight band. A method is not offered for a freight-only or
+        overweight piece, or for more parcels than max_packages, and the
+        shipment then carries the problem. Units of products with free shipping
+        count for cost_price and package_count but not for price.
     """
     groups = plan.by_supplier()
     if not groups:
@@ -148,11 +174,7 @@ def get_shipping_quote(*, plan: AllocationPlan, country: str) -> ShippingQuote:
     for rate in rates:
         methods[rate.method.supplier_id][rate.method].append(rate)
     shipments = [
-        ShipmentQuote(
-            supplier=supplier,
-            items=items,
-            option=_cheapest_option(items=items, methods=methods[supplier.pk]),
-        )
+        _quote_shipment(supplier=supplier, items=items, methods=methods[supplier.pk])
         for supplier, items in groups.items()
     ]
     return ShippingQuote(
@@ -162,35 +184,58 @@ def get_shipping_quote(*, plan: AllocationPlan, country: str) -> ShippingQuote:
     )
 
 
-def _cheapest_option(
-    *, items: list[AllocationItem], methods: dict[ShippingMethod, list[ShippingRate]]
-) -> ShippingOption | None:
-    """Return the lowest-priced option among the methods, None when none can ship."""
-    options = [
-        _option(method=method, rates=rates, items=items)
+def _quote_shipment(
+    *,
+    supplier: Supplier,
+    items: list[AllocationItem],
+    methods: dict[ShippingMethod, list[ShippingRate]],
+) -> ShipmentQuote:
+    """Quote the items on the supplier's cheapest method, or say why none ships."""
+    offers = [
+        _offer(method=method, rates=rates, items=items)
         for method, rates in methods.items()
     ]
-    return min(
-        (option for option in options if option is not None),
-        key=lambda option: (option.price, option.cost_price, option.method.pk),
-        default=None,
+    options = [offer for offer in offers if isinstance(offer, ShippingOption)]
+    if options:
+        cheapest = min(
+            options,
+            key=lambda option: (option.price, option.cost_price, option.method.pk),
+        )
+        return ShipmentQuote(supplier=supplier, items=items, option=cheapest)
+    problem = min(
+        (offer for offer in offers if isinstance(offer, DeliveryProblem)),
+        key=WORST_FIRST.index,
+        default=DeliveryProblem.NO_RATE,
     )
+    return ShipmentQuote(supplier=supplier, items=items, option=None, problem=problem)
 
 
-def _option(
+def _offer(
     *, method: ShippingMethod, rates: list[ShippingRate], items: list[AllocationItem]
-) -> ShippingOption | None:
-    """Price the items on one method; None when the method cannot carry them."""
-    if any(item.variant.is_freight_only for item in items):
-        return None
+) -> ShippingOption | DeliveryProblem:
+    """Price the items on one method, or name what keeps it from carrying them.
+
+    rates are one country's bands, lightest first.
+    """
+    max_weight = rates[-1].max_weight_grams
+    if any(
+        item.variant.is_freight_only or (item.variant.weight_grams or 0) > max_weight
+        for item in items
+    ):
+        return DeliveryProblem.FREIGHT
+    if (
+        sum(item.quantity for item in items)
+        > method.max_items_per_package * method.max_packages
+    ):
+        return DeliveryProblem.TOO_MANY
     parcels = _parcel_rates(method=method, rates=rates, items=items)
+    if len(parcels) > method.max_packages:
+        return DeliveryProblem.TOO_MANY
     charged = _parcel_rates(
         method=method,
         rates=rates,
         items=[item for item in items if not item.variant.product.has_free_shipping],
     )
-    if parcels is None or charged is None or len(parcels) > method.max_packages:
-        return None
     return ShippingOption(
         method=method,
         price=sum((rate.price for rate in charged), ZERO),
@@ -203,25 +248,47 @@ def _option(
 
 def _parcel_rates(
     *, method: ShippingMethod, rates: list[ShippingRate], items: list[AllocationItem]
-) -> list[ShippingRate] | None:
-    """Pack the items' units into parcels and return the rate of each parcel.
+) -> list[ShippingRate]:
+    """Pack the items' units into parcels and return the rate each parcel pays.
 
-    rates are one country's bands, lightest first; None when a parcel is heavier
-    than the heaviest band.
+    rates are one country's bands, lightest first, and no unit is heavier than
+    the heaviest band.
     """
-    weights = sorted(
-        (
+    parcels = _pack_parcels(
+        weights=[
             item.variant.weight_grams or 0
             for item in items
             for _ in range(item.quantity)
-        ),
-        reverse=True,
+        ],
+        max_items=method.max_items_per_package,
+        max_weight=rates[-1].max_weight_grams,
     )
-    parcels = []
-    for parcel in batched(weights, method.max_items_per_package, strict=False):
-        weight = sum(parcel)
-        rate = next((rate for rate in rates if weight <= rate.max_weight_grams), None)
-        if rate is None:
-            return None
-        parcels.append(rate)
-    return parcels
+    return [
+        next(rate for rate in rates if weight <= rate.max_weight_grams)
+        for weight in parcels
+    ]
+
+
+def _pack_parcels(*, weights: list[int], max_items: int, max_weight: int) -> list[int]:
+    """Pack unit weights into parcels and return the weight of each parcel.
+
+    The heaviest unit goes first, each into the first parcel that holds fewer
+    than max_items units and stays within max_weight with it; a unit that fits
+    none opens a new parcel. So three light pieces share one parcel, a fourth
+    opens a second, and two pieces too heavy to travel together get one each.
+    """
+    parcels: list[list[int]] = []
+    for weight in sorted(weights, reverse=True):
+        parcel = next(
+            (
+                parcel
+                for parcel in parcels
+                if len(parcel) < max_items and sum(parcel) + weight <= max_weight
+            ),
+            None,
+        )
+        if parcel is None:
+            parcels.append([weight])
+        else:
+            parcel.append(weight)
+    return [sum(parcel) for parcel in parcels]

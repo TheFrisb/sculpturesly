@@ -15,14 +15,27 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make check-format`, `make build`, `make down`.
 
-Once a supplier feed is imported, three commands fill the storefront. Each only adds what is missing, so they are safe to run again.
+Once a supplier feed is imported, four commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
 ```sh
 uv run python manage.py seed_catalog    # categories, filter attributes, and the pieces the pages show
 uv run python manage.py seed_home       # the home page content
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
+uv run python manage.py seed_shipping_rates  # the supplier's parcel rates per country; pieces over 30 kg become freight-only
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
 ```
+
+### Payments
+
+Payments go through Stripe's hosted Checkout page. Put a test secret key in `.env` as `STRIPE_SECRET_KEY`, then forward Stripe's events to the local server:
+
+```sh
+make stripe-listen    # prints whsec_…; put it in .env as STRIPE_WEBHOOK_SECRET and restart runserver
+```
+
+Pay with the test card `4242 4242 4242 4242`, any future date and any CVC. Without keys, set `PAYMENT_PROVIDER=payments.providers.dummy.DummyProvider`: every order is paid at once, and it only runs with `DEBUG` on.
+
+In production, add a webhook endpoint in the Stripe Dashboard at `/payments/webhook/` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`, and use a restricted key (`rk_…`). Keep delayed methods such as SEPA Direct Debit switched off: their money arrives after the unpaid-order sweep. Two tasks must run every hour, `payments.tasks.sync_due_payments_task` and then `orders.tasks.cancel_stale_orders_task`; nothing schedules them yet.
 
 ## Formatting
 
@@ -88,9 +101,19 @@ Two files in domain apps touch HTTP:
 ### Purchase flow
 
 1. **Cart**: a `shop` view validates the POST with a form, finds the cart, calls a cart service and renders the drawer from `get_cart_summary`. Routes: `cart/` (drawer), `cart/add/`, `cart/line/<pk>/` (quantity, 0 removes). Every template can read the lazy `cart_summary`.
-2. **Order**: the `checkout` view validates the form, stores the email and addresses on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart.
-3. **Payment**: the view then starts the payment through the provider, outside that transaction, and redirects to the hosted payment page.
-4. **Confirmation**: the webhook task marks the order paid. A customer who comes back without paying gets their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by a sweep, which does the same.
+2. **Order**: the `checkout` view validates the form, stores the email and addresses on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart. The session remembers the order.
+3. **Payment**: the view then calls `start_payment` outside that transaction, which finds or creates the Stripe customer and opens a Checkout Session, and redirects to it. Delivery is one of its lines.
+4. **Confirmation**: Stripe sends the customer to `checkout/thank-you/<order token>/`, which checks the payment once so the page is right before the webhook lands. The webhook task marks the order paid and emails the confirmation. A customer who comes back to `checkout/` without paying, by Stripe's back link or the browser's Back button, gets the session expired and their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by the sweep after `ORDER_UNPAID_TTL_HOURS`.
+
+`payments.services._apply_state` is the one place a payment changes status. Each status is applied once, so a repeated or late webhook changes nothing, and payments never cancel an order. Money that arrives for an order canceled in the meantime is refunded.
+
+### Delivery
+
+Each supplier ships its own pieces on its cheapest active `ShippingMethod`, priced by `shipping.selectors.get_shipping_quote`. A package holds at most `max_items_per_package` pieces and the country's heaviest weight band; a larger shipment is split, and each package pays the band of its own weight. With Baakman's 3 per package, 1 to 3 pieces pay the rate once, 4 to 6 twice and 7 to 9 three times. A freight-only piece, a country without a rate, or more packages than `max_packages` make the cart undeliverable, and `ShippingQuote.problem` says which, so checkout can word it. `ShippingRate.cost_price` is what the supplier charges; `price` is what the customer pays, VAT included (seeded as cost + 21%, rounded up to a whole euro).
+
+### Stripe customers
+
+A guest has one Stripe customer per email; a signed-in account has one of its own. The first time an account with a confirmed email pays, the guest customer with that email becomes the account's, history included, and a changed account email is sent to Stripe before the next payment. Stripe cannot merge two customers, so an account that already has one keeps it.
 
 ## Guidelines
 
@@ -121,9 +144,9 @@ Sources are in `shop/assets/shop/js/`, bundled by esbuild from `app.js`.
 
 | Folder | Holds |
 |---|---|
-| `core/` | `mount.js`, the component registry; `events.js`, with `delegate` and `emit`; `page-lock.js`, the scroll lock. |
+| `core/` | `mount.js`, the component registry; `events.js`, with `delegate` and `emit`; `page-lock.js`, the scroll lock; `fields.js`, the field error messages that `components/validate.js` shows. |
 | `components/` | One behaviour per file. |
-| `mocks/` | Browser-only stand-ins for the checkout, search and account forms. Delete one when its feature is wired to the server. |
+| `mocks/` | Browser-only stand-ins for the search and account forms. Delete one when its feature is wired to the server. |
 
 - A component is `export function rooms(element, { signal })`, registered in `app.js` with the selector it mounts on: `register("[data-rooms]", rooms)`.
 - `mount` runs a component once for each matching element, on page load and after every HTMX swap, and aborts `signal` when the element leaves the page. Pass `{ signal }` to every listener on `document`, `window` or a media query, so the listener goes with the element.

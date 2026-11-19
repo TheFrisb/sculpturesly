@@ -1,25 +1,27 @@
-{% load icons %}
-<div data-field>
-    <label for="{{ name }}" class="block text-sm">Country</label>
-    <div class="relative mt-2">
-        <select id="{{ name }}"
-                name="{{ name }}"
-                autocomplete="{{ section }} country"
-                required
-                aria-describedby="{{ name }}-error"
-                data-missing="Choose your country"
-                class="w-full scroll-mt-28 appearance-none rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">
-            <option value="">Select a country</option>
-            {% for country in countries %}
-                <option value="{{ country.code }}"
-                        data-price="{{ country.price }}"
-                        data-days="{{ country.days }}">{{ country.name }}</option>
-            {% endfor %}
-        </select>
-        {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
+{% load forms icons %}
+{% with field=form|bound:name %}
+    <div data-field>
+        <label for="{{ name }}" class="block text-sm">Country</label>
+        <div class="relative mt-2">
+            <select id="{{ name }}"
+                    name="{{ name }}"
+                    autocomplete="{{ section }} country"
+                    required
+                    aria-describedby="{{ name }}-error"
+                    {% if field.errors %}aria-invalid="true"{% endif %}
+                    data-missing="Choose your country"
+                    {% if refresh %} hx-get="{{ refresh }}" hx-trigger="change" hx-include="this" hx-target="#checkout-summary" hx-swap="innerMorph" hx-sync="#checkout-summary:replace" {% endif %}
+                    class="w-full scroll-mt-28 appearance-none rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">
+                <option value="">Select a country</option>
+                {% for code, label in countries %}
+                    <option value="{{ code }}" {% if field.value == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
+        </div>
+        <p data-error
+           {% if not field.errors %}hidden{% endif %}
+           id="{{ name }}-error"
+           class="mt-2 text-xs text-destructive">{{ field.errors.0 }}</p>
     </div>
-    <p data-error
-       hidden
-       id="{{ name }}-error"
-       class="mt-2 text-xs text-destructive"></p>
-</div>
+{% endwith %}
