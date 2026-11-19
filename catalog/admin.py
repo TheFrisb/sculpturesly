@@ -5,7 +5,6 @@ from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
-from django.utils import timezone
 from django.utils.html import format_html
 
 from catalog.models import (
@@ -22,7 +21,7 @@ from catalog.models import (
     ProductVariant,
     VariantAttributeValue,
 )
-from catalog.services import publish_product
+from catalog.services import publish_product, unpublish_product
 
 
 @admin.register(Category)
@@ -124,7 +123,7 @@ class ProductAdmin(admin.ModelAdmin):
         "is_published",
         "published_at",
     ]
-    list_filter = ["is_published", "product_type", "category"]
+    list_filter = ["is_published", "has_free_shipping", "product_type", "category"]
     list_select_related = ["product_type", "category"]
     search_fields = ["name", "slug", "variants__sku"]
     autocomplete_fields = ["product_type", "category"]
@@ -145,7 +144,8 @@ class ProductAdmin(admin.ModelAdmin):
 
     @admin.action(description="Unpublish selected products")
     def unpublish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
-        queryset.update(is_published=False, last_updated_at=timezone.now())
+        for product in queryset:
+            unpublish_product(product=product)
 
 
 class VariantAttributeValueInline(admin.TabularInline):

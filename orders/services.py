@@ -1,0 +1,519 @@
+from contextlib import suppress
+from datetime import timedelta
+from typing import Any
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from accounts.models import Address, User
+from accounts.services import copy_address, save_first_address
+from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
+from cart.models import Cart
+from cart.selectors import (
+    CartSummary,
+    CartTotals,
+    get_cart_summary,
+    get_cart_totals,
+)
+from cart.services import add_to_cart, set_checkout_details
+from mailer.services import send_email
+from orders.exceptions import (
+    DeliveryUnavailableError,
+    EmailRequiredError,
+    EmptyCartError,
+    FulfillmentNotPendingError,
+    FulfillmentNotShippedError,
+    OrderCanceledError,
+    OrderNotPaidError,
+    OrderPaidError,
+    ShippingAddressRequiredError,
+)
+from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, OrderLine
+from shipping.selectors import ShippingQuote
+from suppliers.services import allocate_stock, deallocate_stock, fulfill_stock
+
+STALE_ORDER_MESSAGE = "Not paid in time."
+REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
+
+
+def place_order(*, cart: Cart, customer_note: str = "") -> Order:
+    """Turn the cart into an unpaid order and reserve its stock, in one transaction.
+
+    Use from the checkout view, then start the payment outside this call; prices
+    come from get_cart_summary, delivery from get_cart_totals, and stock is decided
+    again with its rows locked.
+
+    Args:
+        cart: Cart to order; it needs an email, its own or its user's, and a
+            shipping address when a line needs shipping. It is deleted; its own
+            addresses move to the order, a user's saved address is copied.
+        customer_note: Note the customer left at checkout.
+
+    Returns:
+        The order, unconfirmed and unpaid, with its lines and one pending
+        fulfillment per supplier holding its delivery method and price; total is
+        subtotal plus delivery, vouchers are not applied yet. A signed-in customer
+        without a saved address gets the delivery address as their default.
+
+    Raises:
+        EmptyCartError: when the cart has no lines or was already ordered.
+        EmailRequiredError: when neither the cart nor its user has an email.
+        ProductUnavailableError: when a product is not published.
+        QuantityUnavailableError: when a line exceeds stock; params carry
+            available.
+        ShippingAddressRequiredError: when a line needs shipping and the cart has
+            no shipping address.
+        DeliveryUnavailableError: when no shipping method can deliver a supplier's
+            items to the address.
+    """
+    with transaction.atomic():
+        cart = _lock_cart(cart_id=cart.pk)
+        summary = get_cart_summary(cart=cart)
+        if not summary.lines:
+            raise EmptyCartError()
+        email = cart.email or (cart.user.email if cart.user else "")
+        if not email:
+            raise EmailRequiredError()
+        totals = _price_cart(
+            summary=summary,
+            country=cart.shipping_address.country if cart.shipping_address else "",
+        )
+        if totals.plan.items and cart.shipping_address is None:
+            raise ShippingAddressRequiredError()
+        shipping_address = _order_address(address=cart.shipping_address)
+        billing_address = (
+            _order_address(address=cart.billing_address) or shipping_address
+        )
+        if cart.user and shipping_address:
+            save_first_address(user=cart.user, address=shipping_address)
+        order = Order.objects.create(
+            user=cart.user,
+            email=email,
+            shipping_address=shipping_address,
+            billing_address=billing_address,
+            subtotal=summary.subtotal,
+            shipping_price=totals.shipping.price,
+            total=totals.total,
+            customer_note=customer_note,
+        )
+        order_lines = _create_order_lines(order=order, summary=summary)
+        _create_fulfillments(
+            order=order, order_lines=order_lines, shipping=totals.shipping
+        )
+        OrderEvent.objects.create(
+            order=order, kind=OrderEvent.Kind.PLACED, user=cart.user
+        )
+        cart.delete()
+    return order
+
+
+def mark_order_paid(*, order: Order) -> Order:
+    """Record the order's payment and email its confirmation.
+
+    Use from the payment webhook task once the provider confirms the full amount;
+    calling it again for a paid order changes nothing.
+
+    Args:
+        order: Order that was paid; re-fetched and row-locked inside the call.
+
+    Returns:
+        The locked, re-fetched order, paid and unfulfilled, or fulfilled when it
+        has nothing to ship.
+
+    Raises:
+        OrderCanceledError: when the order was canceled before the payment came
+            in, so the payment has to be refunded; params carry order.
+    """
+    with transaction.atomic():
+        order = _lock_order(order_id=order.pk)
+        if order.payment_status == Order.PaymentStatus.PAID:
+            return order
+        if order.status == Order.Status.CANCELED:
+            raise OrderCanceledError(order=order)
+        order.payment_status = Order.PaymentStatus.PAID
+        order.status = _fulfillment_status(order=order)
+        order.save(update_fields=["payment_status", "status", "last_updated_at"])
+        OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.PAID)
+        _send_order_email(order=order, template="order_confirmation")
+    return order
+
+
+def cancel_order(*, order: Order, user: User | None = None, message: str = "") -> Order:
+    """Cancel an unpaid order, release its reserved stock and email the customer.
+
+    Use when the customer or staff gives up an order before paying, and from
+    cancel_stale_orders; calling it again for a canceled order changes nothing.
+
+    Args:
+        order: Order to cancel; re-fetched and row-locked inside the call.
+        user: Who canceled it, stored on the event; None for the sweep.
+        message: Reason stored on the event.
+
+    Returns:
+        The locked, re-fetched order, canceled together with its fulfillments.
+
+    Raises:
+        OrderPaidError: when the order is no longer unpaid; params carry order.
+        InsufficientStockError: when a stock row holds fewer reserved units than
+            the order reserved on it.
+    """
+    with transaction.atomic():
+        order = _lock_order(order_id=order.pk)
+        if order.status == Order.Status.CANCELED:
+            return order
+        if order.payment_status != Order.PaymentStatus.UNPAID:
+            raise OrderPaidError(order=order)
+        _cancel_order(order=order, user=user, message=message)
+        _send_order_email(order=order, template="order_canceled")
+    return order
+
+
+def reopen_checkout(*, order: Order) -> Cart:
+    """Cancel an unpaid order and put its pieces and details back in a cart.
+
+    Use when the customer returns from the payment page without paying; the
+    reserved stock is released and no cancellation email is sent.
+
+    Args:
+        order: Order to reopen; re-fetched and row-locked inside the call.
+
+    Returns:
+        The cart holding the order's email, copies of its addresses and its
+        lines: the user's cart, with quantities added to lines already in it, or
+        a new guest cart whose token the caller keeps in the session. A line whose
+        product is no longer published or in stock is left out.
+
+    Raises:
+        OrderCanceledError: when the order is already canceled; params carry
+            order.
+        OrderPaidError: when the order is no longer unpaid; params carry order.
+        InsufficientStockError: when a stock row holds fewer reserved units than
+            the order reserved on it.
+    """
+    with transaction.atomic():
+        order = _lock_order(order_id=order.pk)
+        if order.status == Order.Status.CANCELED:
+            raise OrderCanceledError(order=order)
+        if order.payment_status != Order.PaymentStatus.UNPAID:
+            raise OrderPaidError(order=order)
+        _cancel_order(order=order, user=order.user, message=REOPENED_ORDER_MESSAGE)
+        if order.user is None:
+            cart = Cart.objects.create()
+        else:
+            cart, _ = Cart.objects.get_or_create(user=order.user)
+        lines = (
+            OrderLine.objects.filter(order=order)
+            .select_related("variant__product__product_type")
+            .order_by("pk")
+        )
+        for line in lines:
+            if line.variant is not None:
+                with suppress(ProductUnavailableError, QuantityUnavailableError):
+                    add_to_cart(cart=cart, variant=line.variant, quantity=line.quantity)
+        shipping_address = order.shipping_address
+        billing_address = order.billing_address
+        if billing_address == shipping_address:
+            billing_address = None
+        set_checkout_details(
+            cart=cart,
+            email=order.email,
+            shipping_address=(
+                copy_address(address=shipping_address) if shipping_address else None
+            ),
+            billing_address=(
+                copy_address(address=billing_address) if billing_address else None
+            ),
+        )
+    return cart
+
+
+def cancel_stale_orders() -> int:
+    """Cancel every order left unpaid for longer than ORDER_UNPAID_TTL_HOURS.
+
+    Use from cancel_stale_orders_task on a schedule; each order is canceled in its
+    own transaction, and one paid in the meantime is left alone.
+
+    Returns:
+        The number of orders canceled.
+    """
+    cutoff = timezone.now() - timedelta(hours=settings.ORDER_UNPAID_TTL_HOURS)
+    stale = Order.objects.filter(
+        status=Order.Status.UNCONFIRMED,
+        payment_status=Order.PaymentStatus.UNPAID,
+        created_at__lt=cutoff,
+    )
+    canceled = 0
+    for order in stale:
+        try:
+            cancel_order(order=order, message=STALE_ORDER_MESSAGE)
+        except OrderPaidError:
+            continue
+        canceled += 1
+    return canceled
+
+
+def ship_fulfillment(
+    *,
+    fulfillment: Fulfillment,
+    carrier: str = "",
+    tracking_number: str = "",
+    user: User | None = None,
+) -> Fulfillment:
+    """Mark a pending fulfillment as shipped, consume its stock and email tracking.
+
+    Use when a supplier hands the parcels to the carrier.
+
+    Args:
+        fulfillment: Fulfillment that left; refreshed inside the call.
+        carrier: Carrier name; an empty value keeps the one already stored.
+        tracking_number: Tracking number; an empty value keeps the stored one.
+        user: Staff member who recorded it, stored on the event.
+
+    Returns:
+        The fulfillment, shipped; its order becomes partially fulfilled or
+        fulfilled.
+
+    Raises:
+        OrderCanceledError: when the order is canceled; params carry order.
+        OrderNotPaidError: when the order is not paid; params carry order.
+        FulfillmentNotPendingError: when it already shipped or was canceled;
+            params carry fulfillment.
+        InsufficientStockError: when a stock row holds fewer reserved units than
+            the fulfillment ships from it.
+    """
+    with transaction.atomic():
+        order = _lock_order(order_id=fulfillment.order_id)
+        fulfillment.refresh_from_db()
+        if order.status == Order.Status.CANCELED:
+            raise OrderCanceledError(order=order)
+        if order.payment_status != Order.PaymentStatus.PAID:
+            raise OrderNotPaidError(order=order)
+        if fulfillment.status != Fulfillment.Status.PENDING:
+            raise FulfillmentNotPendingError(fulfillment=fulfillment)
+        lines = list(
+            FulfillmentLine.objects.filter(fulfillment=fulfillment)
+            .select_related("order_line", "stock__variant")
+            .order_by("stock_id")
+        )
+        for line in lines:
+            if line.stock.variant.track_inventory:
+                fulfill_stock(
+                    stock=line.stock,
+                    quantity=line.quantity,
+                    reference=f"fulfillment:{fulfillment.pk}",
+                )
+            OrderLine.objects.filter(pk=line.order_line_id).update(
+                quantity_fulfilled=F("quantity_fulfilled") + line.quantity
+            )
+        fulfillment.status = Fulfillment.Status.SHIPPED
+        fulfillment.shipped_at = timezone.now()
+        fulfillment.carrier = carrier or fulfillment.carrier
+        fulfillment.tracking_number = tracking_number or fulfillment.tracking_number
+        fulfillment.save(
+            update_fields=[
+                "status",
+                "shipped_at",
+                "carrier",
+                "tracking_number",
+                "last_updated_at",
+            ]
+        )
+        order.status = _fulfillment_status(order=order)
+        order.save(update_fields=["status", "last_updated_at"])
+        OrderEvent.objects.create(
+            order=order,
+            kind=OrderEvent.Kind.FULFILLMENT_SHIPPED,
+            message=f"{fulfillment.carrier} {fulfillment.tracking_number}".strip(),
+            user=user,
+        )
+        _send_order_email(
+            order=order,
+            template="fulfillment_shipped",
+            fulfillment=fulfillment,
+            lines=lines,
+        )
+    return fulfillment
+
+
+def deliver_fulfillment(
+    *, fulfillment: Fulfillment, user: User | None = None
+) -> Fulfillment:
+    """Mark a shipped fulfillment as delivered.
+
+    Use when the carrier or the customer confirms the parcels arrived.
+
+    Args:
+        fulfillment: Fulfillment that arrived; refreshed inside the call.
+        user: Staff member who recorded it, stored on the event.
+
+    Returns:
+        The fulfillment, delivered.
+
+    Raises:
+        FulfillmentNotShippedError: when it is not shipped, or already delivered;
+            params carry fulfillment.
+    """
+    with transaction.atomic():
+        order = _lock_order(order_id=fulfillment.order_id)
+        fulfillment.refresh_from_db()
+        if fulfillment.status != Fulfillment.Status.SHIPPED:
+            raise FulfillmentNotShippedError(fulfillment=fulfillment)
+        fulfillment.status = Fulfillment.Status.DELIVERED
+        fulfillment.save(update_fields=["status", "last_updated_at"])
+        OrderEvent.objects.create(
+            order=order, kind=OrderEvent.Kind.FULFILLMENT_DELIVERED, user=user
+        )
+    return fulfillment
+
+
+def _lock_cart(*, cart_id: int) -> Cart:
+    """Return the cart re-fetched and row-locked; EmptyCartError when it is gone."""
+    cart = Cart.objects.select_for_update().filter(pk=cart_id).first()
+    if cart is None:
+        raise EmptyCartError()
+    return cart
+
+
+def _lock_order(*, order_id: int) -> Order:
+    """Return the order re-fetched and row-locked until commit."""
+    return Order.objects.select_for_update().get(pk=order_id)
+
+
+def _order_address(*, address: Address | None) -> Address | None:
+    """Return the cart's own address row as is, or a copy of a user's saved one."""
+    if address is None or address.user_id is None:
+        return address
+    return copy_address(address=address)
+
+
+def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
+    """Cancel the locked unpaid order and its fulfillments and release its stock."""
+    lines = (
+        FulfillmentLine.objects.filter(fulfillment__order=order)
+        .select_related("stock__variant")
+        .order_by("stock_id")
+    )
+    for line in lines:
+        if line.stock.variant.track_inventory:
+            deallocate_stock(
+                stock=line.stock,
+                quantity=line.quantity,
+                reference=f"order:{order.pk}",
+            )
+    Fulfillment.objects.filter(order=order).update(
+        status=Fulfillment.Status.CANCELED, last_updated_at=timezone.now()
+    )
+    order.status = Order.Status.CANCELED
+    order.save(update_fields=["status", "last_updated_at"])
+    OrderEvent.objects.create(
+        order=order, kind=OrderEvent.Kind.CANCELED, message=message, user=user
+    )
+
+
+def _price_cart(*, summary: CartSummary, country: str) -> CartTotals:
+    """Lock the stock rows of the cart's variants, then plan stock and delivery.
+
+    Raises:
+        ProductUnavailableError or QuantityUnavailableError.
+    """
+    for priced in summary.lines:
+        if not priced.line.variant.product.is_published:
+            raise ProductUnavailableError(variant=priced.line.variant)
+    totals = get_cart_totals(summary=summary, country=country, lock=True)
+    for priced in summary.lines:
+        shortage = totals.plan.shortages.get(priced.line.variant_id, 0)
+        if shortage:
+            raise QuantityUnavailableError(
+                available=priced.line.quantity - shortage, variant=priced.line.variant
+            )
+    return totals
+
+
+def _create_order_lines(*, order: Order, summary: CartSummary) -> list[OrderLine]:
+    """Write one order line per cart line, copying names, sku and current price."""
+    return OrderLine.objects.bulk_create(
+        [
+            OrderLine(
+                order=order,
+                variant=priced.line.variant,
+                product_name=priced.line.variant.product.name,
+                variant_name=priced.line.variant.name,
+                sku=priced.line.variant.sku,
+                quantity=priced.line.quantity,
+                unit_price=priced.unit_price,
+                is_shipping_required=(
+                    priced.line.variant.product.product_type.is_shipping_required
+                ),
+            )
+            for priced in summary.lines
+        ]
+    )
+
+
+def _create_fulfillments(
+    *, order: Order, order_lines: list[OrderLine], shipping: ShippingQuote
+) -> None:
+    """Write a pending fulfillment per quoted shipment and reserve its stock.
+
+    Raises:
+        DeliveryUnavailableError: when a shipment has no method to deliver it.
+    """
+    lines_by_variant = {line.variant_id: line for line in order_lines}
+    for shipment in shipping.shipments:
+        option = shipment.option
+        if option is None:
+            raise DeliveryUnavailableError()
+        fulfillment = Fulfillment.objects.create(
+            order=order,
+            supplier=shipment.supplier,
+            shipping_method=option.method,
+            shipping_method_name=option.method.name,
+            carrier=option.method.carrier,
+            shipping_price=option.price,
+            shipping_cost_price=option.cost_price,
+            package_count=option.package_count,
+        )
+        FulfillmentLine.objects.bulk_create(
+            [
+                FulfillmentLine(
+                    fulfillment=fulfillment,
+                    order_line=lines_by_variant[item.variant.pk],
+                    stock=item.stock,
+                    quantity=item.quantity,
+                    unit_cost_price=item.stock.cost_price,
+                )
+                for item in shipment.items
+            ]
+        )
+        for item in shipment.items:
+            if item.variant.track_inventory:
+                allocate_stock(
+                    stock=item.stock,
+                    quantity=item.quantity,
+                    reference=f"order:{order.pk}",
+                )
+
+
+def _fulfillment_status(*, order: Order) -> str:
+    """Return the status a paid order has, judged by its uncanceled fulfillments."""
+    statuses = set(
+        Fulfillment.objects.filter(order=order)
+        .exclude(status=Fulfillment.Status.CANCELED)
+        .values_list("status", flat=True)
+    )
+    if Fulfillment.Status.PENDING not in statuses:
+        return Order.Status.FULFILLED
+    if len(statuses) > 1:
+        return Order.Status.PARTIALLY_FULFILLED
+    return Order.Status.UNFULFILLED
+
+
+def _send_order_email(*, order: Order, template: str, **context: Any) -> None:
+    """Queue one of the orders/emails templates to the order's email address."""
+    send_email(
+        to=order.email,
+        template=f"orders/emails/{template}",
+        context={"order": order, **context},
+    )

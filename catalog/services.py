@@ -1,150 +1,86 @@
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from datetime import datetime
-from decimal import Decimal
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
-from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 
+from catalog.exceptions import (
+    AttributeNotAssignedError,
+    CategoryCycleError,
+    DuplicateVariantError,
+    ProductHasNoVariantsError,
+    RequiredAttributeMissingError,
+    SingleValueAttributeError,
+)
 from catalog.models import (
     Attribute,
     AttributeValue,
+    Category,
     Product,
-    ProductAttributeValue,
     ProductImage,
     ProductTypeAttribute,
     ProductVariant,
     VariantAttributeValue,
 )
+from catalog.selectors import get_category_path
 
 Scope = ProductTypeAttribute.Scope
 
 
-def set_product_attribute_values(
-    *, product: Product, values: Iterable[AttributeValue]
-) -> Product:
-    """Replace the product's attribute values, validating them against its type.
+def publish_product(*, product: Product) -> Product:
+    """Make the product visible in the store.
 
-    Use from admin forms or data loading once the product is saved; not atomic on
-    its own, so wrap it with the caller's other writes.
+    Use from the admin publish action; published_at is stamped on the first
+    publish only, so publishing again keeps the product's place under Newest.
 
     Args:
-        product: Owner of the through rows.
-        values: Values whose attributes are PRODUCT-scoped on the product type.
+        product: Product to publish; saved in place.
 
     Returns:
         The same product instance.
 
     Raises:
-        ValidationError: attribute_not_assigned when a value's attribute is not a
-            PRODUCT attribute of the product type.
-        ValidationError: single_value when a dropdown attribute gets several values.
-        ValidationError: attribute_required when a required attribute has no value.
+        ProductHasNoVariantsError: when the product has no variants.
     """
-    values = list(values)
-    _validate_values(
-        product_type_id=product.product_type_id, scope=Scope.PRODUCT, values=values
-    )
-    _replace_values(
-        ProductAttributeValue, owner_field="product", owner=product, values=values
-    )
+    if not product.variants.exists():
+        raise ProductHasNoVariantsError()
+    product.is_published = True
+    product.published_at = product.published_at or timezone.now()
+    product.save(update_fields=["is_published", "published_at", "last_updated_at"])
     return product
 
 
-def set_variant_attribute_values(
-    *, variant: ProductVariant, values: Iterable[AttributeValue]
-) -> ProductVariant:
-    """Replace the variant's attribute values, validating them against its type.
+def unpublish_product(*, product: Product) -> Product:
+    """Hide the product from the store and make it unavailable to carts.
 
-    Use from create_variant or admin forms on a saved variant; not atomic on its
-    own, so wrap it with the caller's other writes.
+    Use from the admin unpublish action; published_at is kept.
 
     Args:
-        variant: Owner of the through rows.
-        values: Values whose attributes are VARIANT-scoped on the product type.
+        product: Product to hide; saved in place.
 
     Returns:
-        The same variant instance.
-
-    Raises:
-        ValidationError: attribute_not_assigned when a value's attribute is not a
-            VARIANT attribute of the product type.
-        ValidationError: single_value when a dropdown attribute gets several values.
-        ValidationError: attribute_required when a required attribute has no value.
-        ValidationError: selection_incomplete when a variant-selection attribute has
-            no value.
-        ValidationError: duplicate_variant when a sibling has the same selection.
+        The same product instance.
     """
-    values = list(values)
-    assignments = _validate_values(
-        product_type_id=variant.product.product_type_id,
-        scope=Scope.VARIANT,
-        values=values,
-    )
-    _validate_variant_selection(variant=variant, values=values, assignments=assignments)
-    _replace_values(
-        VariantAttributeValue, owner_field="variant", owner=variant, values=values
-    )
-    return variant
-
-
-def create_variant(
-    *,
-    product: Product,
-    sku: str,
-    price: Decimal,
-    attribute_values: Iterable[AttributeValue] = (),
-    **fields: Any,
-) -> ProductVariant:
-    """Create a variant atomically with full_clean; the product's first one is default.
-
-    Use from admin or seeding code; the feed importer bulk-creates variants instead.
-
-    Args:
-        product: Parent product.
-        sku: Unique sku.
-        price: Selling price.
-        attribute_values: Applied through set_variant_attribute_values after saving.
-        **fields: Any other ProductVariant field.
-
-    Returns:
-        The saved variant with its attribute values applied.
-
-    Raises:
-        ValidationError: unique, under sku, when the sku already exists.
-        ValidationError: None as the code, under __all__, when a model check
-            constraint is violated; other full_clean field codes pass through.
-        ValidationError: any set_variant_attribute_values code.
-        TypeError: when **fields names an unknown model field.
-    """
-    with transaction.atomic():
-        variant = ProductVariant(
-            product=product,
-            sku=sku,
-            price=price,
-            is_default=not product.variants.exists(),
-            **fields,
-        )
-        variant.full_clean()
-        variant.save()
-        set_variant_attribute_values(variant=variant, values=attribute_values)
-    return variant
+    product.is_published = False
+    product.save(update_fields=["is_published", "last_updated_at"])
+    return product
 
 
 def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
-    """Make the variant its product's single default inside a transaction.
+    """Make the variant its product's single default.
 
-    Use from admin or seeding code; siblings are demoted with update(), so their
-    last_updated_at stays untouched.
+    Use whenever the default changes; the product's other default is demoted in
+    the same transaction, as the database allows one default per product.
+
+    Args:
+        variant: Variant to promote; saved in place.
 
     Returns:
-        The same variant instance, saved.
+        The same variant instance.
     """
     with transaction.atomic():
         ProductVariant.objects.filter(
@@ -155,31 +91,89 @@ def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
     return variant
 
 
-def publish_product(*, product: Product, at: datetime | None = None) -> Product:
-    """Publish the product now or at a future time; it must have a variant.
+def set_product_attribute_values(
+    *, product: Product, values: Iterable[AttributeValue]
+) -> Product:
+    """Replace the product's attribute values with values.
 
-    Use from the admin publish action; an existing published_at is kept when at is
-    omitted, so re-publishing does not reset the date.
+    Use for the product-scoped attributes of the product's type, such as material.
 
     Args:
-        product: Product to publish; saved in place.
-        at: Publication time; a future value hides the product until then.
+        product: Saved product that gets the values.
+        values: The complete new set; values left out are removed.
 
     Returns:
         The same product instance.
 
     Raises:
-        ValidationError: no_variants when the product has no variants.
+        AttributeNotAssignedError: when a value's attribute is not a product
+            attribute of the product type.
+        SingleValueAttributeError: when a dropdown attribute gets several values.
+        RequiredAttributeMissingError: when a required attribute has no value.
     """
-    if not product.variants.exists():
-        raise ValidationError(
-            "A product needs at least one variant before it can be published.",
-            code="no_variants",
-        )
-    product.is_published = True
-    product.published_at = at or product.published_at or timezone.now()
-    product.save(update_fields=["is_published", "published_at", "last_updated_at"])
+    values = list(values)
+    _check_values(
+        product_type_id=product.product_type_id, scope=Scope.PRODUCT, values=values
+    )
+    product.attribute_values.set(values)
     return product
+
+
+def set_variant_attribute_values(
+    *, variant: ProductVariant, values: Iterable[AttributeValue]
+) -> ProductVariant:
+    """Replace the variant's attribute values with values.
+
+    Use for the variant-scoped attributes of the product's type, such as size.
+
+    Args:
+        variant: Saved variant that gets the values.
+        values: The complete new set; values left out are removed.
+
+    Returns:
+        The same variant instance.
+
+    Raises:
+        AttributeNotAssignedError: when a value's attribute is not a variant
+            attribute of the product type.
+        SingleValueAttributeError: when a dropdown attribute gets several values.
+        RequiredAttributeMissingError: when a required or variant-selection
+            attribute has no value.
+        DuplicateVariantError: when a sibling variant has the same
+            variant-selection values.
+    """
+    values = list(values)
+    assignments = _check_values(
+        product_type_id=variant.product.product_type_id,
+        scope=Scope.VARIANT,
+        values=values,
+    )
+    _check_selection_is_unique(variant=variant, values=values, assignments=assignments)
+    variant.attribute_values.set(values)
+    return variant
+
+
+def move_category(*, category: Category, parent: Category | None) -> Category:
+    """Put the category under parent.
+
+    Use whenever a category's parent changes, so the tree can never loop.
+
+    Args:
+        category: Category to move; saved in place.
+        parent: New parent; None moves the category to the top level.
+
+    Returns:
+        The same category instance.
+
+    Raises:
+        CategoryCycleError: when parent is the category itself or one of its
+            descendants.
+    """
+    if parent is not None and category in get_category_path(category=parent):
+        raise CategoryCycleError(category=category)
+    category.parent = parent
+    category.save(update_fields=["parent", "last_updated_at"])
+    return category
 
 
 def download_product_image(
@@ -217,7 +211,7 @@ def download_product_image(
     return image
 
 
-def _validate_values(
+def _check_values(
     *, product_type_id: int, scope: str, values: list[AttributeValue]
 ) -> dict[int, ProductTypeAttribute]:
     """Check values against the product type's attribute assignments for scope.
@@ -226,7 +220,8 @@ def _validate_values(
         The scope's ProductTypeAttribute rows keyed by attribute id.
 
     Raises:
-        ValidationError: attribute_not_assigned, single_value or attribute_required.
+        AttributeNotAssignedError, SingleValueAttributeError or
+            RequiredAttributeMissingError.
     """
     assignments = {
         assignment.attribute_id: assignment
@@ -238,45 +233,30 @@ def _validate_values(
     for value in values:
         assignment = assignments.get(value.attribute_id)
         if assignment is None:
-            raise ValidationError(
-                "%(value)s is not a %(scope)s attribute value of this product type.",
-                code="attribute_not_assigned",
-                params={"value": value, "scope": scope},
-            )
+            raise AttributeNotAssignedError(value=value, scope=scope)
         if (
             assignment.attribute.input_type == Attribute.InputType.DROPDOWN
             and counts[value.attribute_id] > 1
         ):
-            raise ValidationError(
-                "%(attribute)s accepts a single value.",
-                code="single_value",
-                params={"attribute": assignment.attribute},
-            )
+            raise SingleValueAttributeError(attribute=assignment.attribute)
     missing = [
-        assignment.attribute
+        assignment.attribute.name
         for assignment in assignments.values()
-        if assignment.is_required and assignment.attribute_id not in counts
+        if (assignment.is_required or assignment.is_variant_selection)
+        and assignment.attribute_id not in counts
     ]
     if missing:
-        raise ValidationError(
-            "Required attributes are missing: %(attributes)s.",
-            code="attribute_required",
-            params={"attributes": ", ".join(str(attribute) for attribute in missing)},
-        )
+        raise RequiredAttributeMissingError(attributes=", ".join(missing))
     return assignments
 
 
-def _validate_variant_selection(
+def _check_selection_is_unique(
     *,
     variant: ProductVariant,
     values: list[AttributeValue],
     assignments: dict[int, ProductTypeAttribute],
 ) -> None:
-    """Require a value for every variant-selection attribute and a unique combination.
-
-    Raises:
-        ValidationError: selection_incomplete or duplicate_variant.
-    """
+    """Raise DuplicateVariantError when a sibling has the same selection values."""
     selection_ids = {
         attribute_id
         for attribute_id, assignment in assignments.items()
@@ -284,14 +264,6 @@ def _validate_variant_selection(
     }
     if not selection_ids:
         return
-    selected = {
-        value.attribute_id for value in values if value.attribute_id in selection_ids
-    }
-    if selected != selection_ids:
-        raise ValidationError(
-            "Every variant selection attribute needs a value.",
-            code="selection_incomplete",
-        )
     selection = {value.pk for value in values if value.attribute_id in selection_ids}
     siblings = defaultdict(set)
     rows = (
@@ -305,24 +277,4 @@ def _validate_variant_selection(
     for variant_id, value_id in rows:
         siblings[variant_id].add(value_id)
     if selection in siblings.values():
-        raise ValidationError(
-            "Another variant of this product already has this combination.",
-            code="duplicate_variant",
-        )
-
-
-def _replace_values[M: (ProductAttributeValue, VariantAttributeValue)](
-    model: type[M],
-    *,
-    owner_field: str,
-    owner: Product | ProductVariant,
-    values: list[AttributeValue],
-) -> None:
-    """Delete the owner's through rows not in values and insert the missing ones."""
-    model.objects.filter(**{owner_field: owner}).exclude(
-        value_id__in=[value.pk for value in values]
-    ).delete()
-    model.objects.bulk_create(
-        [model(value=value, **{owner_field: owner}) for value in values],
-        ignore_conflicts=True,
-    )
+        raise DuplicateVariantError()

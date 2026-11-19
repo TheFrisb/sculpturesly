@@ -132,6 +132,7 @@ class Product(TimestampedModel):
     slug = models.SlugField(max_length=255, unique=True)
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True)
+    has_free_shipping = models.BooleanField(default=False)
     attribute_values = models.ManyToManyField(
         AttributeValue,
         through="ProductAttributeValue",

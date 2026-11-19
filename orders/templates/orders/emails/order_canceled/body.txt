@@ -1,0 +1,5 @@
+Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
+
+Order {{ order }} was canceled before it was paid, so nothing was charged. The pieces we were holding for you are available to others again.
+
+If you still want them, you can place a new order at any time.
