@@ -5,6 +5,8 @@ from django.db import models
 from imagekit.models import ImageSpecField, ProcessedImageField
 from imagekit.processors import ResizeToFill, ResizeToFit
 
+from common.images import Renditions
+
 
 class TimestampedModel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -27,12 +29,26 @@ def image_upload_to(instance: models.Model, filename: str) -> str:
     return f"{meta.app_label}/{meta.model_name}/{uuid.uuid4().hex}{suffix}"
 
 
-class ImageModel(TimestampedModel, SortableModel):
-    image = ProcessedImageField(
+def image_field(*, size: int = 2048, blank: bool = False) -> ProcessedImageField:
+    """Return an image field that shrinks an upload to fit size pixels.
+
+    Use for every uploaded photo and pair it with a Renditions attribute, which
+    writes the copies the pages serve.
+
+    Args:
+        size: Longest side kept, in pixels; smaller uploads are left as they are.
+        blank: Whether the image is optional.
+    """
+    return ProcessedImageField(
         upload_to=image_upload_to,
-        processors=[ResizeToFit(2048, 2048, upscale=False)],
+        processors=[ResizeToFit(size, size, upscale=False)],
         options={"quality": 90},
+        blank=blank,
     )
+
+
+class ImageModel(TimestampedModel, SortableModel):
+    image = image_field()
     alt = models.CharField(max_length=255, blank=True)
     thumbnail = ImageSpecField(
         source="image",
@@ -40,18 +56,7 @@ class ImageModel(TimestampedModel, SortableModel):
         format="WEBP",
         options={"quality": 80},
     )
-    medium = ImageSpecField(
-        source="image",
-        processors=[ResizeToFit(800, 800, upscale=False)],
-        format="WEBP",
-        options={"quality": 85},
-    )
-    large = ImageSpecField(
-        source="image",
-        processors=[ResizeToFit(1600, 1600, upscale=False)],
-        format="WEBP",
-        options={"quality": 85},
-    )
+    picture = Renditions(source="image", widths=(400, 800))
 
     class Meta:
         abstract = True

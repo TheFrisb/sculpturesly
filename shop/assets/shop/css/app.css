@@ -79,6 +79,10 @@
     @apply border-line;
   }
 
+  html[data-locked] {
+    @apply overflow-hidden;
+  }
+
   body {
     @apply bg-background font-body text-foreground;
   }

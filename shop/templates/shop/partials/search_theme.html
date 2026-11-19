@@ -1,20 +1,12 @@
-{% load static %}
 <li>
-    <a href="{% url 'shop:category-mock' %}" class="group block">
+    <a href="{% url 'shop:category' category.slug %}" class="group block">
         <div class="aspect-[3/4] overflow-hidden bg-muted">
-            <picture>
-                <source type="image/avif"
-                        srcset="{% static 'shop/images/themes-colour/'|add:slug|add:'-600.avif' %}">
-                <img src="{% static 'shop/images/themes-colour/'|add:slug|add:'-600.webp' %}"
-                     alt=""
-                     width="600"
-                     height="800"
-                     loading="lazy"
-                     class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]">
-            </picture>
+            {% if category.picture %}
+                {% include "common/partials/picture.html" with picture=category.picture sizes="(min-width: 1024px) 15vw, (min-width: 640px) 31vw, 46vw" alt="" class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" %}
+            {% endif %}
         </div>
         <p class="mt-2 font-display text-base leading-snug transition-colors group-hover:text-inverse-accent md:text-lg">
-            {{ title }}
+            {{ category.name }}
         </p>
     </a>
 </li>

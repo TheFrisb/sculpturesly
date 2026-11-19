@@ -1,28 +1,36 @@
-import "./account-mock.js";
-import "./checkout-mock.js";
-import "./password.js";
-import "./cart-mock.js";
-import "./search-mock.js";
-import "./category-mock.js";
-import "./reveal.js";
-import "./rooms.js";
-import "./menu.js";
-import "./viewer.js";
-import "./buy-bar.js";
-import "./legal.js";
+import { autofocus } from "./components/autofocus.js";
+import { buyBar } from "./components/buy-bar.js";
+import { contents } from "./components/contents.js";
+import { filters } from "./components/filters.js";
+import { header } from "./components/header.js";
+import { menu } from "./components/menu.js";
+import { passwordToggle } from "./components/password.js";
+import { print } from "./components/print.js";
+import { reveal } from "./components/reveal.js";
+import { rooms } from "./components/rooms.js";
+import { viewer } from "./components/viewer.js";
+import { mount, register } from "./core/mount.js";
+import { account } from "./mocks/account.js";
+import { cart } from "./mocks/cart.js";
+import { checkout } from "./mocks/checkout.js";
+import { search } from "./mocks/search.js";
 
-htmx.onLoad((root) => {
-  root
-    .querySelectorAll("[data-autofocus]")
-    .forEach((element) => element.focus());
-});
+register("[data-autofocus]", autofocus);
+register("[data-header]", header);
+register("[data-header]", menu);
+register("[data-reveal]", reveal);
+register("[data-rooms]", rooms);
+register("[data-filters]", filters);
+register("[data-viewer]", viewer);
+register("[data-buy-bar]", buyBar);
+register("[data-password-toggle]", passwordToggle);
+register("[data-contents]", contents);
+register("[data-print]", print);
 
-const header = document.querySelector("[data-header]");
+register("[data-cart]", cart);
+register("[data-checkout]", checkout);
+register("[data-search]", search);
+register("[data-account]", account);
 
-if (header) {
-  const update = () =>
-    header.toggleAttribute("data-scrolled", window.scrollY > 8);
-
-  update();
-  window.addEventListener("scroll", update, { passive: true });
-}
+mount();
+window.htmx.onLoad(mount);

@@ -4,24 +4,12 @@
              class="border-r border-inverse-accent/40 px-6 py-10 md:px-12 lg:px-10 lg:py-14">
             <h2 class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-accent">Shop</h2>
             <ul class="mt-5 space-y-1.5 font-display text-[1.375rem] leading-snug">
-                <li>
-                    <a href="#" class="link-draw after:bg-inverse-accent">Bronze</a>
-                </li>
-                <li>
-                    <a href="#" class="link-draw after:bg-inverse-accent">Garden</a>
-                </li>
-                <li>
-                    <a href="#" class="link-draw after:bg-inverse-accent">Glass</a>
-                </li>
-                <li>
-                    <a href="#" class="link-draw after:bg-inverse-accent">Curiosities</a>
-                </li>
-                <li>
-                    <a href="#" class="link-draw after:bg-inverse-accent">Pop &amp; Colour</a>
-                </li>
-                <li>
-                    <a href="#" class="link-draw after:bg-inverse-accent">Lighting</a>
-                </li>
+                {% for category in categories|slice:":6" %}
+                    <li>
+                        <a href="{% url 'shop:category' category.slug %}"
+                           class="link-draw after:bg-inverse-accent">{{ category.name }}</a>
+                    </li>
+                {% endfor %}
             </ul>
         </nav>
         <nav aria-label="Help"

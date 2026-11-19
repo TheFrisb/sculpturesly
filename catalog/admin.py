@@ -29,8 +29,37 @@ class CategoryAdmin(admin.ModelAdmin):
     list_display = ["name", "slug", "parent", "is_active", "sortable_order"]
     list_filter = ["is_active"]
     search_fields = ["name", "slug"]
-    autocomplete_fields = ["parent"]
+    autocomplete_fields = ["parent", "lead_product"]
     prepopulated_fields = {"slug": ["name"]}
+    fieldsets = [
+        (
+            None,
+            {"fields": ["name", "slug", "parent", "is_active", "sortable_order"]},
+        ),
+        (
+            "Page",
+            {
+                "description": "The tile and page header of a top-level category.",
+                "fields": ["heading", "description", "image", "alt"],
+            },
+        ),
+        (
+            "Lead tile",
+            {
+                "description": "A featured piece on its own photo, first in the grid "
+                "of a top-level category while no filter is set.",
+                "fields": ["lead_product", "lead_image", "lead_alt"],
+            },
+        ),
+        (
+            "Note",
+            {
+                "description": "A text band inside the grid of a top-level category "
+                "while no filter is set.",
+                "fields": ["note_title", "note_text"],
+            },
+        ),
+    ]
 
 
 class AttributeValueInline(admin.TabularInline):

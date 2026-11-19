@@ -25,16 +25,13 @@
                 <div class="px-6 pt-6 pb-10 md:px-12 lg:px-20 lg:py-10">
                     <div class="flex items-baseline justify-between gap-6">
                         <p class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Browse by theme</p>
-                        <a href="{% url 'shop:category-mock' %}"
+                        <a href="{% url 'shop:catalog' %}"
                            class="link-draw text-xs font-medium uppercase tracking-[0.2em] after:bg-inverse-accent">View all →</a>
                     </div>
                     <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-6">
-                        {% include "shop/partials/search_theme.html" with slug="bronze" title="Bronze" %}
-                        {% include "shop/partials/search_theme.html" with slug="garden" title="Garden" %}
-                        {% include "shop/partials/search_theme.html" with slug="glass" title="Glass" %}
-                        {% include "shop/partials/search_theme.html" with slug="curiosities" title="Curiosities" %}
-                        {% include "shop/partials/search_theme.html" with slug="pop" title="Pop &amp; Colour" %}
-                        {% include "shop/partials/search_theme.html" with slug="lighting" title="Lighting" %}
+                        {% for category in categories|slice:":6" %}
+                            {% include "shop/partials/search_theme.html" %}
+                        {% endfor %}
                     </ul>
                     <ul class="mt-10 border-t border-(color:--rule) lg:hidden">
                         <li class="border-b border-(color:--rule)">

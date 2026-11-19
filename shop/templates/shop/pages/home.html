@@ -1,255 +1,227 @@
 {% extends "shop/base.html" %}
-{% load icons static %}
+{% load shop static %}
 {% block title %}sculpturesly{% endblock %}
 {% block header %}
     {% include "shop/partials/header.html" with overlay=True %}
 {% endblock %}
 {% block content %}
-    <section class="relative isolate flex h-svh min-h-[36rem] items-end overflow-hidden bg-inverse text-inverse-foreground md:h-[80svh] md:max-h-[60vw] md:min-h-[30rem] md:items-center">
-        <picture>
-            <source media="(min-width: 768px)"
-                    type="image/avif"
-                    srcset="{% static 'shop/images/hero-hush-desktop-1600.avif' %} 1600w,
-                            {% static 'shop/images/hero-hush-desktop-2560.avif' %} 2560w"
-                    sizes="100vw">
-            <source media="(min-width: 768px)"
-                    type="image/webp"
-                    srcset="{% static 'shop/images/hero-hush-desktop-1600.webp' %} 1600w,
-                            {% static 'shop/images/hero-hush-desktop-2560.webp' %} 2560w"
-                    sizes="100vw">
-            <source media="(min-width: 768px)"
-                    srcset="{% static 'shop/images/hero-hush-desktop-1920.jpg' %}">
-            <source type="image/avif"
-                    srcset="{% static 'shop/images/hero-hush-mobile-720.avif' %} 720w,
-                            {% static 'shop/images/hero-hush-mobile-1080.avif' %} 1080w"
-                    sizes="100vw">
-            <source type="image/webp"
-                    srcset="{% static 'shop/images/hero-hush-mobile-720.webp' %} 720w,
-                            {% static 'shop/images/hero-hush-mobile-1080.webp' %} 1080w"
-                    sizes="100vw">
-            <img src="{% static 'shop/images/hero-hush-mobile-1080.jpg' %}"
-                 alt="Bronze sculpture of a fragmented face with a finger raised to its lips"
-                 width="1080"
-                 height="1920"
-                 fetchpriority="high"
-                 class="absolute inset-0 -z-10 size-full origin-top object-cover object-top motion-safe:animate-drift md:origin-right md:object-right">
-        </picture>
-        <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/35 to-transparent to-60% md:block"></div>
-        <div class="w-full px-6 pb-10 md:px-12 md:pt-16 md:pb-0 lg:px-20">
-            <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
-                <h1 class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">
-                    Say <em>less.</em>
-                </h1>
-                <p class="mt-4 text-base text-inverse-foreground/80 md:text-lg">Bronze sculpture that speaks for the room.</p>
-                <a href="#"
-                   class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">Explore the collection</a>
-                <a href="#"
-                   class="mt-6 text-xs text-inverse-foreground/70 underline-offset-4 transition-colors hover:text-inverse-foreground hover:underline md:hidden">Pictured: Hush, bronze, 34 cm · 189.00 EUR →</a>
-            </div>
-        </div>
-        <a href="#"
-           class="group absolute right-12 bottom-10 hidden flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-foreground/80 transition-colors hover:text-inverse-foreground md:flex lg:right-20 lg:bottom-16">
-            <span class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-foreground/60">Pictured</span>
-            <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">Hush</span>
-            <span class="mt-2">Bronze · 34 cm</span>
-            <span class="mt-0.5">
-                189.00 EUR
-                <span aria-hidden="true"
-                      class="ml-1 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
-            </span>
-        </a>
-    </section>
+    {% with hero=page.hero %}
+        {% if hero %}
+            <section class="relative isolate flex h-svh min-h-[36rem] items-end overflow-hidden bg-inverse text-inverse-foreground md:h-[80svh] md:max-h-[60vw] md:min-h-[30rem] md:items-center">
+                <picture>
+                    <source media="(min-width: 768px)"
+                            type="image/avif"
+                            srcset="{{ hero.picture.avif }}"
+                            sizes="100vw">
+                    <source media="(min-width: 768px)"
+                            type="image/webp"
+                            srcset="{{ hero.picture.webp }}"
+                            sizes="100vw">
+                    <source media="(min-width: 768px)"
+                            srcset="{{ hero.picture.jpeg }}"
+                            sizes="100vw">
+                    <source type="image/avif"
+                            srcset="{{ hero.mobile_picture.avif }}"
+                            sizes="100vw">
+                    <source type="image/webp"
+                            srcset="{{ hero.mobile_picture.webp }}"
+                            sizes="100vw">
+                    <img src="{{ hero.mobile_picture.src }}"
+                         srcset="{{ hero.mobile_picture.jpeg }}"
+                         sizes="100vw"
+                         alt="{{ hero.alt }}"
+                         fetchpriority="high"
+                         class="absolute inset-0 -z-10 size-full origin-top object-cover object-top motion-safe:animate-drift md:origin-right md:object-right">
+                </picture>
+                <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/35 to-transparent to-60% md:block">
+                </div>
+                <div class="w-full px-6 pb-10 md:px-12 md:pt-16 md:pb-0 lg:px-20">
+                    <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
+                        <h1 class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</h1>
+                        {% if hero.text %}<p class="mt-4 text-base text-inverse-foreground/80 md:text-lg">{{ hero.text }}</p>{% endif %}
+                        <a href="{{ hero.button_url }}"
+                           class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">{{ hero.button_label }}</a>
+                        {% if hero.product %}
+                            <a href="{% url 'shop:product' hero.product.slug %}"
+                               class="mt-6 text-xs text-inverse-foreground/70 underline-offset-4 transition-colors hover:text-inverse-foreground hover:underline md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product.min_price|money }} →</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if hero.product %}
+                    <a href="{% url 'shop:product' hero.product.slug %}"
+                       class="group absolute right-12 bottom-10 hidden flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-foreground/80 transition-colors hover:text-inverse-foreground md:flex lg:right-20 lg:bottom-16">
+                        <span class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-foreground/60">Pictured</span>
+                        <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">{{ hero.product.name }}</span>
+                        <span class="mt-2">{{ hero.product|specs }}</span>
+                        <span class="mt-0.5">
+                            {{ hero.product.min_price|money }}
+                            <span aria-hidden="true"
+                                  class="ml-1 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
+                        </span>
+                    </a>
+                {% endif %}
+            </section>
+        {% endif %}
+    {% endwith %}
     {% include "shop/partials/trust_line.html" %}
     <section class="px-6 pt-12 pb-16 md:px-12 md:pt-16 md:pb-24 lg:px-20">
         <div data-reveal class="flex items-baseline justify-between gap-6">
             <h2 class="font-display text-3xl leading-none md:text-4xl">
                 Six ways <em class="text-accent">in.</em>
             </h2>
-            <a href="#"
+            <a href="{% url 'shop:catalog' %}"
                class="shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline">All themes →</a>
         </div>
         <div data-reveal
              class="mt-8 grid grid-cols-3 gap-x-3 gap-y-8 md:mt-10 md:grid-cols-6 md:gap-x-4 lg:gap-x-6">
-            {% include "shop/partials/theme_card.html" with slug="bronze" title="Bronze" alt="Bronze statuette of a huntress with bow and quiver" %}
-            {% include "shop/partials/theme_card.html" with slug="garden" title="Garden" alt="Bronze garden fountain with three standing figures" %}
-            {% include "shop/partials/theme_card.html" with slug="glass" title="Glass" alt="Colourful art glass owl figurine" %}
-            {% include "shop/partials/theme_card.html" with slug="curiosities" title="Curiosities" alt="Copper and brass diving helmet" %}
-            {% include "shop/partials/theme_card.html" with slug="pop" title="Pop & Colour" alt="Gold bulldog figurine wearing black sunglasses and a tie" %}
-            {% include "shop/partials/theme_card.html" with slug="lighting" title="Lighting" alt="Stained glass table lamp with a floral shade" %}
-        </div>
-    </section>
-    <section class="bg-muted">
-        <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div class="relative z-10 aspect-[4/5] md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
-                <picture>
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/product/huntress-room-600.avif' %} 600w,
-                                    {% static 'shop/images/product/huntress-room-1000.avif' %} 1000w,
-                                    {% static 'shop/images/product/huntress-room-1400.avif' %} 1400w"
-                            sizes="(min-width: 1024px) 42vw,
-                                   (min-width: 768px) 50vw,
-                                   100vw">
-                    <source type="image/webp"
-                            srcset="{% static 'shop/images/product/huntress-room-600.webp' %} 600w,
-                                    {% static 'shop/images/product/huntress-room-1000.webp' %} 1000w,
-                                    {% static 'shop/images/product/huntress-room-1400.webp' %} 1400w"
-                            sizes="(min-width: 1024px) 42vw,
-                                   (min-width: 768px) 50vw,
-                                   100vw">
-                    <img src="{% static 'shop/images/product/huntress-room-800.jpg' %}"
-                         alt="Bronze statuette of Diana the Huntress on an oak console table in a hallway"
-                         width="800"
-                         height="1067"
-                         loading="lazy"
-                         class="absolute inset-0 size-full object-cover">
-                </picture>
-                <picture>
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/product/huntress-face-600.avif' %}">
-                    <source type="image/webp"
-                            srcset="{% static 'shop/images/product/huntress-face-600.webp' %}">
-                    <img src="{% static 'shop/images/product/huntress-face-800.jpg' %}"
-                         alt="Detail of the face, hair and quiver of arrows"
-                         width="800"
-                         height="1067"
-                         loading="lazy"
-                         class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-muted lg:block xl:w-44">
-                </picture>
-            </div>
-            <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:pr-20 lg:pl-32 2xl:pl-40">
-                <div data-reveal class="w-full">
-                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">In focus · Diana the Huntress</p>
-                    <h2 class="mt-5 font-display text-5xl leading-[0.95] lg:text-6xl xl:text-7xl 2xl:text-8xl">
-                        Here the chase is already <em class="text-accent">over.</em>
-                    </h2>
-                    <p class="mt-8 max-w-prose leading-relaxed text-muted-foreground">
-                        Diana is usually shown mid-stride, bow drawn. Here she stands at ease beside a tree stump, the unstrung bow resting in one hand and the quiver still full.
-                    </p>
-                    <dl class="mt-10 grid max-w-prose grid-cols-3 divide-x divide-foreground/15 border-y border-foreground/15 py-5">
-                        <div class="pr-4">
-                            <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Height</dt>
-                            <dd class="mt-1.5 font-display text-2xl leading-none">
-                                62 cm
-                            </dd>
-                        </div>
-                        <div class="px-4">
-                            <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Weight</dt>
-                            <dd class="mt-1.5 font-display text-2xl leading-none">
-                                9.4 kg
-                            </dd>
-                        </div>
-                        <div class="pl-4">
-                            <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Material</dt>
-                            <dd class="mt-1.5 font-display text-2xl leading-none">
-                                Bronze
-                            </dd>
-                        </div>
-                    </dl>
-                    <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
-                        <a href="{% url 'shop:product-mock' %}"
-                           class="btn bg-accent px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-accent-foreground hover:bg-accent/90">Meet Diana</a>
-                        <p class="flex items-baseline gap-3">
-                            <span class="text-2xl">489.00 EUR</span>
-                            <span class="text-xs text-muted-foreground">VAT included</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    <section class="px-6 py-20 md:px-12 md:py-28 lg:px-20">
-        <div data-reveal class="flex items-end justify-between gap-6">
-            <h2 class="font-display text-5xl leading-none md:text-6xl">
-                Four we would <em class="text-accent">keep.</em>
-            </h2>
-            <a href="#"
-               class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
-        </div>
-        <div data-reveal
-             class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
-            {% for card in selected %}
-                <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                    {% include "shop/partials/product_card.html" with product=card.product name=card.name material=card.material size_cm=card.size_cm hover=card.hover %}
-                </div>
+            {% for category in categories|slice:":6" %}
+                {% include "shop/partials/theme_card.html" %}
             {% endfor %}
         </div>
     </section>
-    <section id="places" class="scroll-mt-18 bg-muted py-20 md:py-28">
-        <div class="mx-auto max-w-[100rem] md:px-12 lg:px-20">
-            <div data-reveal
-                 class="flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-0">
-                <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
-                    Where will it <em class="text-accent">live?</em>
+    {% with spotlight=page.spotlight variant=page.spotlight_variant %}
+        {% if spotlight %}
+            <section class="bg-muted">
+                <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                    <div class="relative z-10 aspect-[4/5] md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
+                        {% include "common/partials/picture.html" with picture=spotlight.picture sizes="(min-width: 1024px) 42vw, (min-width: 768px) 50vw, 100vw" alt=spotlight.alt class="absolute inset-0 size-full object-cover" %}
+                        {% if spotlight.detail_picture %}
+                            {% include "common/partials/picture.html" with picture=spotlight.detail_picture sizes="11rem" alt=spotlight.detail_alt class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-muted lg:block xl:w-44" %}
+                        {% endif %}
+                    </div>
+                    <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:pr-20 lg:pl-32 2xl:pl-40">
+                        <div data-reveal class="w-full">
+                            <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">In focus · {{ spotlight.product.name }}</p>
+                            <h2 class="mt-5 font-display text-5xl leading-[0.95] lg:text-6xl xl:text-7xl 2xl:text-8xl [&_em]:text-accent">
+                                {{ spotlight.title|accent }}
+                            </h2>
+                            {% if spotlight.text %}
+                                <p class="mt-8 max-w-prose leading-relaxed text-muted-foreground">{{ spotlight.text }}</p>
+                            {% endif %}
+                            <dl class="mt-10 grid max-w-prose grid-cols-3 divide-x divide-foreground/15 border-y border-foreground/15 py-5">
+                                {% if variant.height_mm %}
+                                    <div class="px-4 first:pl-0 last:pr-0">
+                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Height</dt>
+                                        <dd class="mt-1.5 font-display text-2xl leading-none">
+                                            {{ variant.height_mm|centimetres }} cm
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                                {% if variant.weight_grams %}
+                                    <div class="px-4 first:pl-0 last:pr-0">
+                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Weight</dt>
+                                        <dd class="mt-1.5 font-display text-2xl leading-none">
+                                            {{ variant.weight_grams|kilograms }} kg
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                                {% if spotlight.product.materials %}
+                                    <div class="px-4 first:pl-0 last:pr-0">
+                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Material</dt>
+                                        <dd class="mt-1.5 font-display text-2xl leading-none">
+                                            {% for material in spotlight.product.materials %}
+                                                {{ material.name }}
+                                                {% if not forloop.last %}and{% endif %}
+                                            {% endfor %}
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                            <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
+                                <a href="{% url 'shop:product' spotlight.product.slug %}"
+                                   class="btn bg-accent px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-accent-foreground hover:bg-accent/90">{{ spotlight.button_label }}</a>
+                                <p class="flex items-baseline gap-3">
+                                    <span class="text-2xl">{{ spotlight.product.min_price|money }}</span>
+                                    <span class="text-xs text-muted-foreground">VAT included</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+    {% endwith %}
+    {% if page.selected %}
+        <section class="px-6 py-20 md:px-12 md:py-28 lg:px-20">
+            <div data-reveal class="flex items-end justify-between gap-6">
+                <h2 class="font-display text-5xl leading-none md:text-6xl">
+                    Four we would <em class="text-accent">keep.</em>
                 </h2>
-                <p class="leading-relaxed text-muted-foreground md:max-w-[40%]">
-                    Start from the room, not the catalogue. Pick a place and meet a piece that already feels at home there.
-                </p>
+                <a href="{% url 'shop:catalog' %}"
+                   class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
             </div>
-            <div data-rooms
-                 data-reveal
-                 class="mt-10 flex flex-col gap-2 md:mt-14 md:h-[32rem] md:flex-row lg:h-[44rem]">
-                {% for room in rooms %}
-                    <div data-room
-                         {% if forloop.first %}data-active{% endif %}
-                         class="group relative aspect-[4/5] overflow-hidden bg-inverse text-inverse-foreground [container-type:size] md:aspect-auto md:min-w-0 md:grow md:basis-0 md:cursor-pointer md:transition-[flex-grow] md:duration-700 md:ease-out md:data-active:grow-[5] md:data-active:cursor-default">
-                        <div class="absolute top-1/2 left-1/2 size-[max(100cqw,100cqh)] -translate-x-1/2 -translate-y-1/2">
-                            <picture>
-                                <source type="image/avif"
-                                        srcset="{% static 'shop/images/places/'|add:room.slug|add:'-600.avif' %} 600w,
-                                                {% static 'shop/images/places/'|add:room.slug|add:'-1000.avif' %} 1000w,
-                                                {% static 'shop/images/places/'|add:room.slug|add:'-1600.avif' %} 1600w"
-                                        sizes="(min-width: 768px) 60vw,
-                                               100vw">
-                                <source type="image/webp"
-                                        srcset="{% static 'shop/images/places/'|add:room.slug|add:'-600.webp' %} 600w,
-                                                {% static 'shop/images/places/'|add:room.slug|add:'-1000.webp' %} 1000w,
-                                                {% static 'shop/images/places/'|add:room.slug|add:'-1600.webp' %} 1600w"
-                                        sizes="(min-width: 768px) 60vw,
-                                               100vw">
-                                <img src="{% static 'shop/images/places/'|add:room.slug|add:'-800.jpg' %}"
-                                     alt="{{ room.alt }}"
-                                     width="800"
-                                     height="800"
-                                     loading="lazy"
-                                     class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100">
-                            </picture>
-                            <a href="#"
-                               aria-label="{{ room.piece }}, {{ room.price }}"
-                               class="absolute grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center transition-opacity duration-500 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300"
-                               style="left: {{ room.pin_left }}%;
-                                      top: {{ room.pin_top }}%">
-                                <span class="absolute size-6 rounded-full bg-accent/70 motion-safe:animate-ping"></span>
-                                <span class="relative size-4 rounded-full bg-accent ring-4 ring-background/90"></span>
-                            </a>
-                        </div>
-                        <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-black/65 via-transparent via-35% to-transparent md:to-black/55">
-                        </div>
-                        <a href="#"
-                           class="group/piece absolute top-5 left-5 transition-opacity duration-500 md:top-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
-                            <h3 class="font-display text-3xl leading-none md:text-4xl">
-                                {{ room.piece }}
-                                <span aria-hidden="true"
-                                      class="ml-1 inline-block text-2xl transition-transform duration-300 group-hover/piece:translate-x-1">→</span>
-                            </h3>
-                            <p class="mt-2 text-sm text-inverse-foreground/80">{{ room.detail }} · {{ room.price }}</p>
-                        </a>
-                        <p aria-hidden="true"
-                           class="absolute bottom-7 left-1/2 hidden -translate-x-1/2 rotate-180 font-display text-2xl leading-none whitespace-nowrap transition-opacity duration-300 [writing-mode:vertical-rl] group-data-active:opacity-0 md:block lg:text-3xl">
-                            {{ room.title }}
-                        </p>
-                        <a href="#"
-                           class="absolute inset-x-4 bottom-4 flex items-baseline gap-4 bg-card px-5 py-4 text-card-foreground shadow-lg transition-opacity duration-500 md:right-auto md:bottom-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
-                            <span class="text-xs font-medium tabular-nums tracking-[0.2em] text-accent">0{{ forloop.counter }}</span>
-                            <span>
-                                <span class="block font-display text-2xl leading-tight">{{ room.title }}</span>
-                                <span class="mt-1 block text-xs text-muted-foreground">{{ room.text }}</span>
-                            </span>
-                        </a>
+            <div data-reveal
+                 class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
+                {% for piece in page.selected %}
+                    <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                        {% include "shop/partials/product_card.html" with product=piece.product hover=piece sizes="(min-width: 768px) 25vw, 62vw" %}
                     </div>
                 {% endfor %}
             </div>
-        </div>
-    </section>
+        </section>
+    {% endif %}
+    {% if page.rooms %}
+        <section id="places" class="scroll-mt-18 bg-muted py-20 md:py-28">
+            <div class="mx-auto max-w-[100rem] md:px-12 lg:px-20">
+                <div data-reveal
+                     class="flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-0">
+                    <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
+                        Where will it <em class="text-accent">live?</em>
+                    </h2>
+                    <p class="leading-relaxed text-muted-foreground md:max-w-[40%]">
+                        Start from the room, not the catalogue. Pick a place and meet a piece that already feels at home there.
+                    </p>
+                </div>
+                <div data-rooms
+                     data-reveal
+                     class="mt-10 flex flex-col gap-2 md:mt-14 md:h-[32rem] md:flex-row lg:h-[44rem]">
+                    {% for room in page.rooms %}
+                        {% url 'shop:product' room.product.slug as piece_url %}
+                        <div data-room
+                             {% if forloop.first %}data-active{% endif %}
+                             class="group relative aspect-[4/5] overflow-hidden bg-inverse text-inverse-foreground [container-type:size] md:aspect-auto md:min-w-0 md:grow md:basis-0 md:cursor-pointer md:transition-[flex-grow] md:duration-700 md:ease-out md:data-active:grow-[5] md:data-active:cursor-default">
+                            <div class="absolute top-1/2 left-1/2 size-[max(100cqw,100cqh)] -translate-x-1/2 -translate-y-1/2">
+                                {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 768px) 60vw, 100vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
+                                <a href="{{ piece_url }}"
+                                   aria-label="{{ room.product.name }}, {{ room.product.min_price|money }}"
+                                   class="absolute grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center transition-opacity duration-500 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300"
+                                   style="left: {{ room.pin_left }}%;
+                                          top: {{ room.pin_top }}%">
+                                    <span class="absolute size-6 rounded-full bg-accent/70 motion-safe:animate-ping"></span>
+                                    <span class="relative size-4 rounded-full bg-accent ring-4 ring-background/90"></span>
+                                </a>
+                            </div>
+                            <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-black/65 via-transparent via-35% to-transparent md:to-black/55">
+                            </div>
+                            <a href="{{ piece_url }}"
+                               class="group/piece absolute top-5 left-5 transition-opacity duration-500 md:top-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
+                                <h3 class="font-display text-3xl leading-none md:text-4xl">
+                                    {{ room.product.name }}
+                                    <span aria-hidden="true"
+                                          class="ml-1 inline-block text-2xl transition-transform duration-300 group-hover/piece:translate-x-1">→</span>
+                                </h3>
+                                <p class="mt-2 text-sm text-inverse-foreground/80">
+                                    {{ room.product|specs }} · {{ room.product.min_price|money }}
+                                </p>
+                            </a>
+                            <p aria-hidden="true"
+                               class="absolute bottom-7 left-1/2 hidden -translate-x-1/2 rotate-180 font-display text-2xl leading-none whitespace-nowrap transition-opacity duration-300 [writing-mode:vertical-rl] group-data-active:opacity-0 md:block lg:text-3xl">
+                                {{ room.title }}
+                            </p>
+                            <a href="{% if room.category %}{% url 'shop:category' room.category.slug %}{% else %}{{ piece_url }}{% endif %}"
+                               class="absolute inset-x-4 bottom-4 flex items-baseline gap-4 bg-card px-5 py-4 text-card-foreground shadow-lg transition-opacity duration-500 md:right-auto md:bottom-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
+                                <span class="text-xs font-medium tabular-nums tracking-[0.2em] text-accent">0{{ forloop.counter }}</span>
+                                <span>
+                                    <span class="block font-display text-2xl leading-tight">{{ room.title }}</span>
+                                    {% if room.text %}<span class="mt-1 block text-xs text-muted-foreground">{{ room.text }}</span>{% endif %}
+                                </span>
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
     <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
         <div class="grid md:grid-cols-2">
             <div class="relative aspect-[4/3] md:aspect-auto md:min-h-[32rem]">

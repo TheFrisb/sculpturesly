@@ -1,47 +1,24 @@
-{% load shop static %}
+{% load shop %}
 <article>
-    <a href="#" class="group block">
-        <div class="relative aspect-[4/5] overflow-hidden bg-muted p-3 md:p-4">
+    <a href="{% url 'shop:product' product.slug %}" class="group block">
+        <div class="relative aspect-[4/5] overflow-hidden bg-muted p-3 md:p-4 {% if product.is_sold_out %}[&>picture:first-of-type>img]:opacity-50{% endif %}">
             {% with image=product.images.all.0 %}
                 {% if image %}
-                    <img src="{{ image.medium.url }}"
-                         alt="{{ image.alt|default:product.name }}"
-                         loading="lazy"
-                         class="size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.04] {% if is_sold_out %}opacity-50{% endif %}">
+                    {% firstof sizes "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" as card_sizes %}
+                    {% include "common/partials/picture.html" with picture=image.picture sizes=card_sizes alt=image.alt|default:product.name class="size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.04]" %}
                 {% endif %}
             {% endwith %}
             {% if hover %}
-                <picture class="pointer-coarse:hidden">
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/selected/'|add:hover|add:'-600.avif' %} 600w,
-                                    {% static 'shop/images/selected/'|add:hover|add:'-1000.avif' %} 1000w"
-                            sizes="(min-width: 768px) 25vw,
-                                   62vw">
-                    <source type="image/webp"
-                            srcset="{% static 'shop/images/selected/'|add:hover|add:'-600.webp' %} 600w,
-                                    {% static 'shop/images/selected/'|add:hover|add:'-1000.webp' %} 1000w"
-                            sizes="(min-width: 768px) 25vw,
-                                   62vw">
-                    <img src="{% static 'shop/images/selected/'|add:hover|add:'-800.jpg' %}"
-                         alt=""
-                         width="800"
-                         height="1000"
-                         loading="lazy"
-                         class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100">
-                </picture>
+                {% include "common/partials/picture.html" with picture=hover.picture sizes="(min-width: 768px) 25vw, 62vw" alt="" picture_class="pointer-coarse:hidden" class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100" %}
             {% endif %}
-            {% if is_sold_out %}
+            {% if product.is_sold_out %}
                 <span class="absolute top-3 left-3 bg-background px-2 py-1 text-[0.625rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Sold out</span>
             {% endif %}
         </div>
-        <h3 class="mt-4 font-display text-lg leading-snug md:text-xl">{% firstof name product.name|without_article %}</h3>
-        {% if material or size_cm %}
-            <p class="mt-1 text-xs text-muted-foreground">
-                {{ material }}
-                {% if material and size_cm %}·{% endif %}
-                {% if size_cm %}{{ size_cm }} cm{% endif %}
-            </p>
-        {% endif %}
+        <h3 class="mt-4 font-display text-lg leading-snug md:text-xl">{{ product.name|without_article }}</h3>
+        {% with detail=product|specs %}
+            {% if detail %}<p class="mt-1 text-xs text-muted-foreground">{{ detail }}</p>{% endif %}
+        {% endwith %}
         <p class="mt-1.5 text-sm">{{ product.min_price|money }}</p>
     </a>
 </article>

@@ -3,7 +3,8 @@ from __future__ import annotations
 from django.db import models
 from django.db.models import F, Q
 
-from common.models import ImageModel, SortableModel, TimestampedModel
+from common.images import Renditions
+from common.models import ImageModel, SortableModel, TimestampedModel, image_field
 
 
 class Category(TimestampedModel, SortableModel):
@@ -17,6 +18,32 @@ class Category(TimestampedModel, SortableModel):
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
     is_active = models.BooleanField(default=True)
+    heading = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Headline of the category page; wrap the accented words in "
+        "*asterisks*. Empty uses the name.",
+    )
+    description = models.TextField(blank=True)
+    image = image_field(blank=True)
+    alt = models.CharField(max_length=255, blank=True)
+    picture = Renditions(source="image", widths=(600, 1000, 1400))
+    lead_product = models.ForeignKey(
+        "Product",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    lead_image = image_field(blank=True)
+    lead_alt = models.CharField(max_length=255, blank=True)
+    lead_picture = Renditions(source="lead_image", widths=(600, 1000, 1600))
+    note_title = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Wrap the accented words in *asterisks*.",
+    )
+    note_text = models.TextField(blank=True)
 
     class Meta:
         ordering = ["sortable_order", "name"]

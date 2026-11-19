@@ -4,7 +4,7 @@
         class="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none -translate-y-3 flex-col border-0 border-(color:--rule) bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] backdrop:bg-foreground/50 backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh] md:border-b">
     <form role="search"
           method="get"
-          action="{% url 'shop:category-mock' %}"
+          action="{% url 'shop:catalog' %}"
           class="flex h-[4.0625rem] shrink-0 items-stretch border-b border-(color:--rule) lg:h-[4.5625rem]">
         <span class="flex items-center pr-3.5 pl-6 text-inverse-foreground/70 md:pl-12 lg:pr-5 lg:pl-20">{% icon 'search' class="size-[1.375rem]" %}</span>
         <input type="text"
@@ -76,12 +76,9 @@
             <section>
                 <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Browse by theme</h2>
                 <ul class="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-5">
-                    {% include "shop/partials/search_theme.html" with slug="bronze" title="Bronze" %}
-                    {% include "shop/partials/search_theme.html" with slug="garden" title="Garden" %}
-                    {% include "shop/partials/search_theme.html" with slug="glass" title="Glass" %}
-                    {% include "shop/partials/search_theme.html" with slug="curiosities" title="Curiosities" %}
-                    {% include "shop/partials/search_theme.html" with slug="pop" title="Pop &amp; Colour" %}
-                    {% include "shop/partials/search_theme.html" with slug="lighting" title="Lighting" %}
+                    {% for category in categories|slice:":6" %}
+                        {% include "shop/partials/search_theme.html" %}
+                    {% endfor %}
                 </ul>
             </section>
         </div>
@@ -116,7 +113,7 @@
                     {% include "shop/partials/search_product.html" with title="Greyhound, Garden Scale" detail="Bronze · 88 cm" price="729.00 EUR" keywords="animal dog" image="shop/images/product/related/greyhound-detail-600.avif" %}
                 </ul>
                 <a data-search-all
-                   href="{% url 'shop:category-mock' %}"
+                   href="{% url 'shop:catalog' %}"
                    class="mt-5 flex items-center justify-between gap-6 border-inverse-accent/40 font-display text-xl transition-colors hover:text-inverse-accent md:mt-10 md:border-t md:pt-4 md:text-[1.3125rem]">
                     <span>View all <span data-search-count
                                          class="text-inverse-accent"></span> for “<span data-search-query></span>”</span>

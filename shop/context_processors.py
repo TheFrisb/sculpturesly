@@ -1,4 +1,3 @@
-from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
@@ -7,12 +6,17 @@ from cart.session import get_request_cart
 from catalog.models import Category
 
 
-def categories(request: HttpRequest) -> dict[str, QuerySet[Category]]:
+def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     """Expose the active top-level categories to every template as categories.
 
-    The queryset is lazy, so a page that never iterates it runs no query.
+    The list is lazy and loaded once, so the header menu, the search panel, the
+    footer and the page share one query, and a page that reads none runs none.
     """
-    return {"categories": Category.objects.filter(parent=None, is_active=True)}
+    return {
+        "categories": SimpleLazyObject(
+            lambda: list(Category.objects.filter(parent=None, is_active=True))
+        )
+    }
 
 
 def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:

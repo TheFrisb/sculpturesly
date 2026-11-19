@@ -1,0 +1,10 @@
+<picture {% if picture_class %}class="{{ picture_class }}"{% endif %}>
+    <source type="image/avif" srcset="{{ picture.avif }}" sizes="{{ sizes }}">
+    <source type="image/webp" srcset="{{ picture.webp }}" sizes="{{ sizes }}">
+    <img src="{{ picture.src }}"
+         srcset="{{ picture.jpeg }}"
+         sizes="{{ sizes }}"
+         alt="{{ alt }}"
+         {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+         class="{{ class }}">
+</picture>
