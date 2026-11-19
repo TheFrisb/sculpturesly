@@ -1,0 +1,18 @@
+{% extends "mailer/base.html" %}
+{% block preheader %}Open the link to make {{ email }} the address of your account.{% endblock %}
+{% block eyebrow %}Your account{% endblock %}
+{% block heading %}Confirm your <em style="font-style:italic;color:#865725;">new address.</em>{% endblock %}
+{% block lead %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %}, open this link to confirm {{ email }} as the new email address of your account.{% endblock %}
+{% block action %}
+    {% include "mailer/partials/button.html" with url=url label="Confirm new address" %}
+{% endblock %}
+{% block content %}
+    <p style="margin:26px auto 0;
+              max-width:420px;
+              text-align:center;
+              font-size:13px;
+              line-height:21px;
+              color:#6a615b">The link works until {{ expires_at|date:"j F Y, H:i" }} UTC. Until you open it, your account keeps its current address. If you did not ask for this change, you can ignore this email.</p>
+    {% include "mailer/partials/link_fallback.html" with url=url %}
+{% endblock %}
+{% block reason %}You receive this email because {{ email }} was entered as the new address of a sculpturesly account.{% endblock %}

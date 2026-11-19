@@ -1,0 +1,18 @@
+{% extends "mailer/base.html" %}
+{% block preheader %}Order {{ order }} was canceled before it was paid, so nothing was charged.{% endblock %}
+{% block eyebrow %}Order canceled{% endblock %}
+{% block heading %}Your order was <em style="font-style:italic;color:#865725;">canceled.</em>{% endblock %}
+{% block lead %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %}, order {{ order }} was canceled before it was paid, so nothing was charged. The pieces we were holding for you are available to others again.{% endblock %}
+{% block action %}
+    {% url 'shop:catalog' as catalog_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:catalog_path label="Back to the collection" %}
+{% endblock %}
+{% block content %}
+    <p style="margin:26px auto 0;
+              max-width:420px;
+              text-align:center;
+              font-size:13px;
+              line-height:21px;
+              color:#6a615b">If you still want them, you can place a new order at any time.</p>
+{% endblock %}
+{% block reason %}You receive this email because you placed order {{ order }} at sculpturesly.{% endblock %}

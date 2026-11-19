@@ -1,0 +1,51 @@
+{% load shop %}
+{% with image=variant.product.images.all.0 %}
+    <tr>
+        <td width="60"
+            valign="middle"
+            style="padding:16px 0;
+                   {% if not first %}border-top:1px solid #e2ddd5;
+                   {% endif %}">
+            {% if image %}
+                <img src="{{ site_url }}{{ image.picture_jpeg_400.url }}"
+                     width="60"
+                     alt=""
+                     style="display:block;
+                            width:60px;
+                            height:auto;
+                            background-color:#eeebe4">
+            {% endif %}
+        </td>
+        <td valign="middle"
+            style="padding:16px 12px 16px 18px;
+                   {% if not first %}border-top:1px solid #e2ddd5;
+                   {% endif %}">
+            <p class="serif"
+               style="margin:0;
+                      font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+                      font-size:22px;
+                      line-height:25px;
+                      color:#1c1714">{{ name|without_article }}</p>
+            <p style="margin:4px 0 0;font-size:12px;line-height:18px;color:#6a615b;">{% if detail %}{{ detail }} · {% endif %}Quantity&nbsp;{{ quantity }}</p>
+            {% if price is not None %}<div class="mob"
+                                           style="display:none;
+                                                  max-height:0;
+                                                  overflow:hidden;
+                                                  mso-hide:all;
+                                                  padding-top:6px;
+                                                  font-size:14px;
+                                                  line-height:20px;
+                                                  color:#1c1714">{{ price|money }}</div>{% endif %}
+        </td>
+        {% if price is not None %}<td align="right"
+                                      valign="middle"
+                                      class="desk"
+                                      style="padding:16px 0;
+                                             white-space:nowrap;
+                                             font-size:14px;
+                                             line-height:20px;
+                                             color:#1c1714;
+                                             {% if not first %}border-top:1px solid #e2ddd5;
+                                             {% endif %}">{{ price|money }}</td>{% endif %}
+    </tr>
+{% endwith %}

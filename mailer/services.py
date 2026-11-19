@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from typing import Any
 
+from django.conf import settings
 from django.template import TemplateDoesNotExist
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -22,8 +23,10 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
     Args:
         to: Recipient address.
         template: Template directory holding subject.txt, body.txt and optionally
-            body.html, such as "accounts/emails/confirm_email".
-        context: Template context shared by the three templates.
+            body.html, such as "accounts/emails/confirm_email"; body.html extends
+            mailer/base.html.
+        context: Template context shared by the three templates; site_url is
+            added, so links and images can be made absolute.
 
     Returns:
         The queued email.
@@ -31,7 +34,7 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
     Raises:
         TemplateDoesNotExist: when subject.txt or body.txt is missing.
     """
-    values = dict(context)
+    values = {"site_url": settings.SITE_URL, **context}
     email = OutboundEmail.objects.create(
         to=to,
         template=template,

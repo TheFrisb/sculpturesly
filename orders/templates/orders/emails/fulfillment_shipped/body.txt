@@ -1,8 +1,12 @@
-Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
+{% load orders %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
 
 These pieces from order {{ order }} have shipped:
 
 {% for line in lines %}{{ line.quantity }} x {{ line.order_line.product_name }}{% if line.order_line.variant_name %}, {{ line.order_line.variant_name }}{% endif %}
 {% endfor %}{% if fulfillment.carrier %}
 Carrier: {{ fulfillment.carrier }}{% endif %}{% if fulfillment.tracking_number %}
-Tracking number: {{ fulfillment.tracking_number }}{% endif %}
+Tracking number: {{ fulfillment.tracking_number }}{% endif %}{% if fulfillment.tracking_url %}
+
+Follow your parcel: {{ fulfillment.tracking_url }}{% endif %}
+
+Your order: {{ site_url }}{% order_path order %}
