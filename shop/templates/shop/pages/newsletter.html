@@ -25,7 +25,7 @@
             </h1>
             <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
                 {% if state == "sent" %}
-                    We sent a link to {{ newsletter_form.cleaned_data.email }}. Open it to confirm, and the news starts.
+                    We sent a link to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>. Open it to confirm, and the news starts.
                 {% elif state == "malformed" %}
                     That email address doesn't look right. Sign up again from the bottom of any page.
                 {% elif state == "confirmed" %}

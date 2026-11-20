@@ -1,18 +1,20 @@
-import json
+from typing import Any
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from analytics.events import Event, track
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart, CartLine
 from cart.selectors import get_cart_summary
 from cart.services import add_to_cart, set_cart_line_quantity
 from cart.session import get_or_create_request_cart, get_request_cart
-from catalog.models import Product
+from catalog.models import Product, ProductVariant
 from common.exceptions import BusinessError
-from common.htmx import wants_fragment
+from common.htmx import add_trigger, wants_fragment
 from shop.forms import AddToCartForm, CartLineQuantityForm
 from shop.templatetags.shop import without_article
 
@@ -51,7 +53,7 @@ def cart_add(request: HttpRequest) -> HttpResponse:
         add_to_cart(cart=cart, **form.cleaned_data)
     except BusinessError as exc:
         error = _error_text(exc, product=form.cleaned_data["variant"].product)
-    return _render_cart(
+    response = _render_cart(
         request,
         cart=cart,
         error=error,
@@ -59,6 +61,14 @@ def cart_add(request: HttpRequest) -> HttpResponse:
         is_changed=not error,
         opens=True,
     )
+    if not error:
+        track(
+            response,
+            Event.CART_ITEM_ADDED,
+            quantity=form.cleaned_data["quantity"],
+            **_piece_properties(form.cleaned_data["variant"]),
+        )
+    return response
 
 
 @require_POST
@@ -85,7 +95,7 @@ def cart_line_update(request: HttpRequest, pk: int) -> HttpResponse:
         else None
     )
     error = ""
-    removed = None
+    removed = kept = None
     is_changed = False
     if line:
         try:
@@ -96,9 +106,12 @@ def cart_line_update(request: HttpRequest, pk: int) -> HttpResponse:
             is_changed = True
             if kept is None and line.variant.product.is_published:
                 removed = line
-    return _render_cart(
+    response = _render_cart(
         request, cart=cart, error=error, removed=removed, is_changed=is_changed
     )
+    if line and is_changed and kept is None:
+        track(response, Event.CART_ITEM_REMOVED, **_piece_properties(line.variant))
+    return response
 
 
 def _render_cart(
@@ -129,14 +142,21 @@ def _render_cart(
         "removed": removed,
     }
     response = render(request, "shop/partials/cart_drawer.html#response", context)
-    events = {
-        name: {"target": "body"}
-        for name, fires in (("cart:change", is_changed), ("cart:open", opens))
-        if fires
-    }
-    if events:
-        response["HX-Trigger"] = json.dumps(events)
+    if is_changed:
+        add_trigger(response, "cart:change")
+    if opens:
+        add_trigger(response, "cart:open")
     return response
+
+
+def _piece_properties(variant: ProductVariant) -> dict[str, Any]:
+    """Describe a variant for an analytics event: its SKU, name, price and currency."""
+    return {
+        "sku": variant.sku,
+        "name": variant.product.name,
+        "price": float(variant.price),
+        "currency": settings.STORE_CURRENCY,
+    }
 
 
 def _error_text(error: BusinessError, *, product: Product) -> str:

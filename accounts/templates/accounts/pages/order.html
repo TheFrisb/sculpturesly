@@ -56,7 +56,7 @@
                     <h2 class="font-display text-2xl leading-none">Delivery address</h2>
                     {% with address=detail.order.shipping_address %}
                         {% if address %}
-                            <p class="mt-4 text-sm leading-relaxed">
+                            <p class="ph-no-capture mt-4 text-sm leading-relaxed">
                                 {{ address.first_name }} {{ address.last_name }}
                                 <br>
                                 {{ address.street_address_1 }}

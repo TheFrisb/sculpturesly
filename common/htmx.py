@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 from django.http import HttpRequest, HttpResponse
@@ -56,3 +57,20 @@ def redirect_page(request: HttpRequest, to: str, *args: Any) -> HttpResponse:
     response = HttpResponse()
     response["HX-Redirect"] = resolve_url(to, *args)
     return response
+
+
+def add_trigger(
+    response: HttpResponse, name: str, detail: dict[str, Any] | None = None
+) -> None:
+    """Have htmx fire the event name on the page's body when it gets response.
+
+    Events already on the response are kept.
+
+    Args:
+        response: Response to an htmx request.
+        name: Name of the event to fire.
+        detail: The event's detail; must be JSON-serializable.
+    """
+    triggers = json.loads(response.get("HX-Trigger", "{}"))
+    triggers[name] = {**(detail or {}), "target": "body"}
+    response["HX-Trigger"] = json.dumps(triggers)

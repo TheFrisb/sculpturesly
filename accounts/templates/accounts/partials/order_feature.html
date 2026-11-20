@@ -39,7 +39,7 @@
             {% with address=detail.order.shipping_address %}
                 {% if address %}
                     <br>
-                    Going to {{ address.street_address_1 }} in {{ address.city }}
+                    <span class="ph-no-capture">Going to {{ address.street_address_1 }} in {{ address.city }}</span>
                 {% endif %}
             {% endwith %}
         </p>

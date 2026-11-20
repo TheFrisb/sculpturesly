@@ -3,6 +3,7 @@ import { autofocus } from "./components/autofocus.js";
 import { buyBar } from "./components/buy-bar.js";
 import { cart } from "./components/cart.js";
 import { checkout } from "./components/checkout.js";
+import { consent } from "./components/consent.js";
 import { contents } from "./components/contents.js";
 import { filters } from "./components/filters.js";
 import { header } from "./components/header.js";
@@ -14,6 +15,7 @@ import { rooms } from "./components/rooms.js";
 import { search } from "./components/search.js";
 import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
+import { reportEvents } from "./core/analytics.js";
 import { mount, register } from "./core/mount.js";
 
 register("[data-autofocus]", autofocus);
@@ -32,6 +34,8 @@ register("[data-validate]", validate);
 register("[data-checkout]", checkout);
 register("[data-account]", account);
 register("[data-search]", search);
+register("[data-consent]", consent);
 
+reportEvents();
 mount();
 window.htmx.onLoad(mount);

@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from accounts.models import Address, User
 from accounts.services import copy_address, save_first_address
+from analytics.tasks import capture_purchase_task
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
 from cart.selectors import (
@@ -19,6 +20,7 @@ from cart.selectors import (
 )
 from cart.services import add_to_cart, set_checkout_details
 from common.money import ZERO
+from common.tasks import enqueue_on_commit
 from discounts.models import VoucherUse
 from mailer.services import send_email
 from orders.exceptions import (
@@ -127,7 +129,7 @@ def mark_order_paid(*, order: Order) -> Order:
     """Record the order's payment, email its confirmation and tell the store.
 
     The store's copy goes to NEW_ORDER_EMAIL, and none is sent while that setting is
-    empty.
+    empty. The purchase is reported to analytics by a task.
 
     Args:
         order: Order that was paid; re-fetched and row-locked inside the call.
@@ -157,6 +159,7 @@ def mark_order_paid(*, order: Order) -> Order:
                 template="orders/emails/new_order",
                 context={"order": order},
             )
+        enqueue_on_commit(capture_purchase_task, order_id=order.pk)
     return order
 
 

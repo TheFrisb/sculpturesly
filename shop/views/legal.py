@@ -153,11 +153,11 @@ PRIVACY_QUESTIONS = [
         ),
     },
     {
-        "question": "Do you track me?",
+        "question": "Do you track me without asking?",
         "answer": "No",
         "text": (
-            "There are no advertising trackers and no analytics here. We set two "
-            "cookies, and the shop needs both to work."
+            "There are no advertising trackers here. We ask before we record how "
+            "you use the shop, and without your yes we only count visits."
         ),
     },
     {
@@ -278,6 +278,11 @@ PRIVACY = [
             "<mark>email provider</mark>, to send our emails.",
             "<mark>hosting provider, and the country where the data is stored</mark>.",
             (
+                "PostHog, which stores our visitor statistics on servers in the "
+                "European Union. It receives no name, email address or postal "
+                "address from us."
+            ),
+            (
                 "We never sell or rent your data, and we never pass it on for "
                 "advertising."
             ),
@@ -292,11 +297,18 @@ PRIVACY = [
         "title": "Cookies",
         "paragraphs": [
             (
-                "We set two cookies, and the site needs both to work. One "
-                "remembers your cart and keeps you signed in. The other protects "
-                "the forms you send."
+                "We set two cookies the site needs to work. One remembers your "
+                "cart and keeps you signed in. The other protects the forms you "
+                "send."
             ),
-            "We set no advertising cookies and no analytics cookies.",
+            (
+                "A third, for visitor statistics, is set only if you say yes when "
+                "we ask. With it we record the pages you open, what you click and "
+                "a replay of your visit, in which everything you type is hidden. "
+                "Without it we only count visits, and nothing is stored in your "
+                "browser but your answer."
+            ),
+            "We set no advertising cookies.",
             (
                 "The list of your recent searches is stored in your own browser, "
                 "not on our servers."
@@ -350,9 +362,9 @@ COOKIE_PROMISES = {
     "tail": "don’t set.",
     "lines": [
         "No advertising cookies",
-        "No analytics cookies",
         "No cookies from social networks",
-        "No banner to click away",
+        "No statistics cookie without your yes",
+        "Nothing that follows you to another site",
     ],
 }
 
@@ -367,7 +379,7 @@ COOKIES = [
         ],
     },
     {
-        "title": "The two we set",
+        "title": "The two the shop needs",
         "paragraphs": [
             (
                 "<strong>sessionid</strong> remembers your cart and keeps you "
@@ -379,9 +391,32 @@ COOKIES = [
                 "can submit one in your name. It is set when you open the site, "
                 "and lasts one year."
             ),
+            "The shop cannot run without these two, so they are always set.",
+        ],
+    },
+    {
+        "title": "The one we ask for",
+        "paragraphs": [
             (
-                "The shop cannot run without these two, so there is nothing to "
-                "switch off and no banner to click away."
+                "To see how the shop is used we work with PostHog, which stores "
+                "the statistics on servers in the European Union. We ask you "
+                "once, and you can change your answer at any time with the Cookie "
+                "settings link at the foot of the page."
+            ),
+            (
+                "If you say yes, PostHog sets a cookie whose name starts with "
+                "<strong>ph_</strong> and lasts one year. With it we record the "
+                "pages you open, what you click and a replay of your visit. "
+                "Everything you type is hidden in the replay, and so are the "
+                "names and addresses the shop shows you."
+            ),
+            (
+                "If you say no, no cookie is set. We only count the visit, and "
+                "your browser remembers your answer so we don’t ask again."
+            ),
+            (
+                "Pages you reach through a personal link, such as an order "
+                "confirmation or a password reset, are never recorded."
             ),
         ],
     },
@@ -389,8 +424,8 @@ COOKIES = [
         "title": "What we don’t set",
         "paragraphs": [
             (
-                "No advertising cookies, no analytics cookies and no cookies from "
-                "social networks. Nothing here follows you to another site."
+                "No advertising cookies and no cookies from social networks. "
+                "Nothing here follows you to another site."
             ),
         ],
     },
@@ -485,7 +520,7 @@ def privacy(request: HttpRequest) -> HttpResponse:
         request,
         "shop/pages/privacy.html",
         {
-            "updated": date(2026, 11, 18),
+            "updated": date(2026, 11, 20),
             "questions": PRIVACY_QUESTIONS,
             "habits": PRIVACY_HABITS,
             "sections": PRIVACY,
@@ -512,13 +547,14 @@ def cookies(request: HttpRequest) -> HttpResponse:
             "title": "Cookies",
             "photo": "heron-night",
             "eyebrow": "Cookie policy",
-            "lead": "Two cookies.",
-            "tail": "That’s all.",
+            "lead": "Two we need.",
+            "tail": "One we ask for.",
             "intro": (
-                "We set only the cookies the shop cannot run without. Neither of "
-                "them follows you anywhere."
+                "We set the two cookies the shop cannot run without, and a third "
+                "for visitor statistics only if you agree. None of them follows "
+                "you anywhere."
             ),
-            "updated": date(2026, 11, 18),
+            "updated": date(2026, 11, 20),
             "promises": COOKIE_PROMISES,
             "sections": COOKIES,
             "help": {

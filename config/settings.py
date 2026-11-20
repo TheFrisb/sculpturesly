@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "mailer",
     "content",
     "newsletter",
+    "analytics",
     "shop",
     "checkout",
     "blog",
@@ -91,6 +92,7 @@ TEMPLATES = [
                 "shop.context_processors.categories",
                 "shop.context_processors.cart_summary",
                 "shop.context_processors.popular_searches",
+                "analytics.context_processors.analytics",
             ],
         },
     },
@@ -205,6 +207,13 @@ PAYMENT_PROVIDER = config(
 PAYMENT_CHECKOUT_TTL_MINUTES = 60
 STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
 STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
+
+POSTHOG_ENABLED = config("POSTHOG_ENABLED", default=False, cast=bool)
+POSTHOG_PROJECT_TOKEN = config("POSTHOG_PROJECT_TOKEN", default="")
+POSTHOG_HOST = config("POSTHOG_HOST", default="https://eu.i.posthog.com").rstrip("/")
+POSTHOG_UI_HOST = config("POSTHOG_UI_HOST", default="https://eu.posthog.com").rstrip(
+    "/"
+)
 
 TASKS = {
     "default": {"BACKEND": "huey.contrib.djhuey.tasks_backend.HueyBackend"},

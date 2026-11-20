@@ -3,6 +3,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from analytics.events import Event, track
 from common.htmx import fragment_target
 from newsletter.exceptions import SubscriptionLinkInvalidError
 from newsletter.models import Subscriber
@@ -33,7 +34,10 @@ def newsletter(request: HttpRequest) -> HttpResponse:
     if partial is None:
         context["state"] = "sent" if is_sent else "malformed"
         return render(request, PAGE_TEMPLATE, context)
-    return render(request, f"shop/partials/newsletter.html#{partial}", context)
+    response = render(request, f"shop/partials/newsletter.html#{partial}", context)
+    if is_sent:
+        track(response, Event.NEWSLETTER_SUBSCRIBED, placement=partial)
+    return response
 
 
 @require_GET

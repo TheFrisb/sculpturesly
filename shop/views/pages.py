@@ -3,6 +3,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
+from analytics.events import Event, track
 from common.htmx import render_page
 from mailer.services import send_email
 from shop.forms import CONTACT_SUBJECTS, ContactForm
@@ -22,6 +23,7 @@ def contact(request: HttpRequest) -> HttpResponse:
     one is rendered again with its errors.
     """
     is_sent = False
+    subject_key = ""
     if request.method == "POST":
         form = ContactForm(request.POST)
         if form.is_valid():
@@ -31,9 +33,13 @@ def contact(request: HttpRequest) -> HttpResponse:
                 template="shop/emails/contact_message",
                 context={**form.cleaned_data, "subject": subject},
             )
+            subject_key = form.cleaned_data["subject"]
             form = ContactForm()
             is_sent = True
     else:
         form = ContactForm(initial={"subject": request.GET.get("subject", "")})
     context = {"form": form, "is_sent": is_sent}
-    return render_page(request, "shop/pages/contact.html", context, partial="form")
+    response = render_page(request, "shop/pages/contact.html", context, partial="form")
+    if is_sent:
+        track(response, Event.CONTACT_MESSAGE_SENT, subject=subject_key)
+    return response

@@ -5,7 +5,7 @@
         <p role="status"
            class="flex items-center gap-3 border-b border-accent-foreground/60 py-3 text-base">
             {% icon 'check' class="size-5 shrink-0" %}
-            Almost there. Open the link we sent to {{ newsletter_form.cleaned_data.email }}.
+            Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.
         </p>
     {% else %}
         <div data-field>
@@ -42,7 +42,7 @@
         <p role="status"
            class="flex items-center gap-2.5 border-b border-inverse-foreground/40 py-2.5 text-sm">
             {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-            Almost there. Open the link we sent to {{ newsletter_form.cleaned_data.email }}.
+            Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.
         </p>
     {% else %}
         <div data-field>

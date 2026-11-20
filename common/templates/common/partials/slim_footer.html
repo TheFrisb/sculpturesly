@@ -18,6 +18,13 @@
                 <a href="{% url 'shop:privacy' %}"
                    class="transition-colors hover:text-inverse-foreground">Privacy</a>
             </li>
+            {% if posthog %}
+                <li>
+                    <button type="button"
+                            data-consent-open
+                            class="transition-colors hover:text-inverse-foreground">Cookie settings</button>
+                </li>
+            {% endif %}
         </ul>
     </div>
 </footer>

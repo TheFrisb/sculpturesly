@@ -182,6 +182,17 @@ The sign-up forms on the home page and in the footer post to `newsletter/`, and 
 - **Leaving**: `newsletter/unsubscribe/<token>/` asks first and deletes the address on the POST, because mail scanners open the links in an email. Every newsletter email should carry this link.
 - **Sending**: the list stays in the database. The admin lists the subscribers and exports the confirmed ones as CSV.
 
+### Analytics
+
+Visitor statistics go to PostHog (EU cloud). `POSTHOG_ENABLED` switches all of it: while it is off, no script is loaded, no banner is shown and no event is sent. Turning it on needs `POSTHOG_PROJECT_TOKEN`, or the system check `analytics.E001` stops the start.
+
+- **Browser**: `analytics/posthog.html` holds PostHog's snippet, included by `base.html` when the `posthog` context value is set. The library itself is fetched only once the page has loaded and the browser is idle, so it never competes with the page. It is left out for staff and on every page whose address carries a `token`, such as order and reset links; those pages also send only their origin as referrer.
+- **Consent**: PostHog runs with `cookieless_mode: "on_reject"`. Nothing is sent until the visitor answers the banner (`components/consent.js`). A yes sets PostHog's cookie and allows session replay; a no counts the visit without a cookie.
+- **Custom events**: a view calls `analytics.events.track(response, Event.X, **properties)` on a successful htmx response. The event rides on the `HX-Trigger` header as `analytics:capture`, and `core/analytics.js` hands it to PostHog, so the visitor's consent applies. Every event name is in `analytics.events.Event`. Properties never hold a name, an email or an address.
+- **Purchases**: `mark_order_paid` enqueues `capture_purchase_task`, which posts `purchase_completed` to PostHog from the server, so a buyer who never returns from the payment page is still counted. For a visitor who said yes, `core/analytics.js` adds their PostHog ids to every htmx request, and the checkout stores them in `OrderVisitor`, which ties the purchase to the visit. Without them the event is anonymous.
+- **Replay privacy**: PostHog hides everything typed into a field. An element that prints a name, an email or an address carries the class `ph-no-capture`; add it to any new one.
+- **In PostHog**: turn on cookieless server hash mode and session replay in the project settings, and set a billing limit of 0 on each product to stay on the free tier.
+
 ### Journal
 
 The journal is the store's blog: `blog/` lists the stories, `blog/topic/<slug>/` those of one topic and `blog/<slug>/` is one story. The models are in `content` (`Topic`, `Post`, `PostSection`); the pages are the `blog` app.
@@ -246,7 +257,7 @@ HTMX 4 is copied to `static_build/vendor/htmx.js` by `npm run vendor`.
 - A region HTMX swaps is a `{% partialdef %}` returned through `render_page`. A view that serves several picks one with `fragment_target(request)`.
 - Swap a region that holds form controls or open panels with `innerMorph`, so focus and scroll stay. The region's own element, such as `#listing` or `#cart`, is never replaced; the partial holds what is inside it. An attribute the browser sets, such as `open`, must be listed under `morphIgnore` in `base.html`, or the morph removes it. A morph leaves a ticked box ticked; `components/filters.js` shows how to follow the server.
 - A second region in the same response is an `<hx-partial hx-target="…">`. A single element that lives elsewhere on the page, such as the header's cart button, travels in the response with `hx-swap-oob`; a page without that element ignores it.
-- A view tells the page that something happened with the `HX-Trigger` header, aimed at `body` so the event arrives even when the clicked element was swapped away: `cart:change` after every change to the cart, `cart:open` to open the drawer. Listen in a component, or in a template with `hx-trigger="cart:change from:body"`.
+- A view tells the page that something happened with the `HX-Trigger` header, aimed at `body` so the event arrives even when the clicked element was swapped away: `cart:change` after every change to the cart, `cart:open` to open the drawer, set with `common.htmx.add_trigger`. Listen in a component, or in a template with `hx-trigger="cart:change from:body"`.
 - A 4xx or 5xx response is never swapped in (`noSwap` in `base.html`). Show a broken business rule in a 200 response; `components/cart.js` shows how to react to a failed request.
 - Do not put `hx-disable` on a button whose `disabled` the server renders: HTMX enables it again after the request. Drop double clicks with `hx-sync="…:drop"`.
 - A link that swaps a region is a plain `<a href>` under an `hx-boost:inherited="true"` parent, so it works without JavaScript. Do not boost a parent that also holds links to other pages.

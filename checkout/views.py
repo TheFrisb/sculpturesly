@@ -1,4 +1,3 @@
-import json
 from contextlib import suppress
 from typing import Any
 from uuid import UUID
@@ -15,6 +14,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.exceptions import EmailTakenError
 from accounts.models import User
 from accounts.services import register_user
+from analytics.events import Event, track
+from analytics.services import remember_order_visitor
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
 from cart.selectors import get_cart_summary, get_cart_totals
@@ -29,7 +30,7 @@ from checkout.forms import (
 )
 from common.countries import COUNTRIES
 from common.exceptions import BusinessError
-from common.htmx import redirect_page, render_page, wants_fragment
+from common.htmx import add_trigger, redirect_page, render_page, wants_fragment
 from orders.exceptions import DeliveryUnavailableError, OrderCanceledError
 from orders.models import Order
 from orders.selectors import get_order_detail
@@ -95,17 +96,22 @@ def discount(request: HttpRequest) -> HttpResponse:
     """
     cart = get_request_cart(request)
     form = DiscountForm(request.POST)
-    error = ""
+    error = applied_code = ""
     if cart is not None and form.is_valid():
         try:
-            set_discount_code(cart=cart, code=form.cleaned_data["discount_code"])
+            cart = set_discount_code(cart=cart, code=form.cleaned_data["discount_code"])
         except BusinessError as exc:
             error = exc.messages[0]
-    return _render(
+        else:
+            applied_code = cart.discount_code
+    response = _render(
         request,
         country=request.POST.get("shipping_country", ""),
         discount_error=error,
     )
+    if applied_code:
+        track(response, Event.DISCOUNT_APPLIED, code=applied_code)
+    return response
 
 
 @never_cache
@@ -260,6 +266,11 @@ def _place(request: HttpRequest) -> HttpResponse:
             partial="form",
         )
     request.session[ORDER_SESSION_KEY] = str(order.token)
+    remember_order_visitor(
+        order=order,
+        distinct_id=request.headers.get("X-PostHog-Distinct-Id", ""),
+        session_id=request.headers.get("X-PostHog-Session-Id", ""),
+    )
     try:
         payment = start_payment(
             order=order,
@@ -396,7 +407,7 @@ def _render(
         request, "checkout/pages/checkout.html", context, partial=partial
     )
     if is_changed and wants_fragment(request):
-        response["HX-Trigger"] = json.dumps({"cart:change": {"target": "body"}})
+        add_trigger(response, "cart:change")
     return response
 
 

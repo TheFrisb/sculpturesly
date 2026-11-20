@@ -11,7 +11,7 @@
         </p>
         <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
             {% if user.first_name %}
-                {{ greeting }}, <em class="text-inverse-accent">{{ user.first_name }}.</em>
+                {{ greeting }}, <em class="ph-no-capture text-inverse-accent">{{ user.first_name }}.</em>
             {% else %}
                 {{ greeting }}.
             {% endif %}

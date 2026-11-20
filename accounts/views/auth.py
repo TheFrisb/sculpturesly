@@ -32,6 +32,7 @@ from accounts.services import (
     resend_email_confirmation,
     reset_password,
 )
+from analytics.events import Event, track
 from cart.session import merge_guest_cart
 from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page, wants_fragment
@@ -106,9 +107,12 @@ def create_account(request: HttpRequest) -> HttpResponse:
         else:
             sent_to = user.email
     context = {"form": form, "sent_to": sent_to}
-    return render_page(
+    response = render_page(
         request, "accounts/pages/create_account.html", context, partial="flow"
     )
+    if sent_to:
+        track(response, Event.ACCOUNT_CREATED)
+    return response
 
 
 @never_cache

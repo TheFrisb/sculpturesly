@@ -86,6 +86,13 @@
                 <a href="{% url 'shop:cookies' %}"
                    class="transition-colors hover:text-inverse-foreground">Cookies</a>
             </li>
+            {% if posthog %}
+                <li>
+                    <button type="button"
+                            data-consent-open
+                            class="transition-colors hover:text-inverse-foreground">Cookie settings</button>
+                </li>
+            {% endif %}
         </ul>
     </div>
 </footer>
