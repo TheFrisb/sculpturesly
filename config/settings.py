@@ -194,6 +194,7 @@ EMAIL_BACKEND = config(
 )
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
 STORE_INBOX_EMAIL = config("STORE_INBOX_EMAIL", default=DEFAULT_FROM_EMAIL)
+NEW_ORDER_EMAIL = config("NEW_ORDER_EMAIL", default=STORE_INBOX_EMAIL)
 
 PAYMENT_PROVIDER = config(
     "PAYMENT_PROVIDER", default="payments.providers.stripe.StripeProvider"

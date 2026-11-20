@@ -1,0 +1,34 @@
+{% load countries %}{% autoescape off %}Order {{ order }} is paid.
+
+{{ order.email }} paid {{ order.total }} {{ order.currency }}.
+
+{% for line in order.lines.all %}{{ line.quantity }} x {{ line.product_name }}{% if line.variant_name %}, {{ line.variant_name }}{% endif %} ({{ line.sku }}): {{ line.total_price }} {{ order.currency }}
+{% endfor %}{% if order.discount_amount %}
+Discount{% if order.discount_code %} ({{ order.discount_code }}){% endif %}: -{{ order.discount_amount }} {{ order.currency }}{% endif %}
+Delivery: {% if order.shipping_price %}{{ order.shipping_price }} {{ order.currency }}{% else %}free{% endif %}
+Total, VAT included: {{ order.total }} {{ order.currency }}
+{% for fulfillment in order.fulfillments.all %}
+Ships from {{ fulfillment.supplier }}: {% if fulfillment.shipping_method_name %}{{ fulfillment.shipping_method_name }}, {% endif %}{{ fulfillment.package_count }} package{{ fulfillment.package_count|pluralize }}{% endfor %}
+{% with address=order.shipping_address %}{% if address %}
+Ships to:
+{{ address.first_name }} {{ address.last_name }}{% if address.company %}
+{{ address.company }}{% endif %}
+{{ address.street_address_1 }}{% if address.street_address_2 %}
+{{ address.street_address_2 }}{% endif %}
+{{ address.postal_code }} {{ address.city }}
+{{ address.country|country_name }}{% if address.phone %}
+Phone: {{ address.phone }}{% endif %}
+{% endif %}{% endwith %}{% with billing=order.billing_address %}{% if billing and billing != order.shipping_address %}
+Bill to:
+{{ billing.first_name }} {{ billing.last_name }}{% if billing.company %}
+{{ billing.company }}{% endif %}
+{{ billing.street_address_1 }}{% if billing.street_address_2 %}
+{{ billing.street_address_2 }}{% endif %}
+{{ billing.postal_code }} {{ billing.city }}
+{{ billing.country|country_name }}
+{% endif %}{% endwith %}{% if order.customer_note %}
+Note from the customer:
+{{ order.customer_note }}
+{% endif %}
+Open the order: {{ site_url }}{% url 'admin:orders_order_change' order.pk %}
+{% endautoescape %}

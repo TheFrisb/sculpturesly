@@ -128,10 +128,11 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
 
 
 def mark_order_paid(*, order: Order) -> Order:
-    """Record the order's payment and email its confirmation.
+    """Record the order's payment, email its confirmation and tell the store.
 
     Use from the payment webhook task once the provider confirms the full amount;
-    calling it again for a paid order changes nothing.
+    calling it again for a paid order changes nothing. The store's copy goes to
+    NEW_ORDER_EMAIL, and none is sent while that setting is empty.
 
     Args:
         order: Order that was paid; re-fetched and row-locked inside the call.
@@ -155,6 +156,12 @@ def mark_order_paid(*, order: Order) -> Order:
         order.save(update_fields=["payment_status", "status", "last_updated_at"])
         OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.PAID)
         _send_order_email(order=order, template="order_confirmation")
+        if settings.NEW_ORDER_EMAIL:
+            send_email(
+                to=settings.NEW_ORDER_EMAIL,
+                template="orders/emails/new_order",
+                context={"order": order},
+            )
     return order
 
 
