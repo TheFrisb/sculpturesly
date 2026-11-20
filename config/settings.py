@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "content",
     "newsletter",
     "analytics",
+    "ai",
     "shop",
     "checkout",
     "blog",
@@ -230,6 +231,17 @@ SUPPLIER_FEED_PARSERS = {"baakman": "suppliers.feeds.baakman.BaakmanParser"}
 
 IMAGEKIT_DEFAULT_CACHEFILE_STRATEGY = "imagekit.cachefiles.strategies.Optimistic"
 
+UPSCALE_PROVIDER = config(
+    "UPSCALE_PROVIDER", default="ai.providers.real_esrgan.RealEsrganProvider"
+)
+UPSCALE_LONG_EDGE = 2000
+
+TEXT_PROVIDER = config(
+    "TEXT_PROVIDER", default="ai.providers.anthropic.AnthropicProvider"
+)
+TEXT_MODEL = config("TEXT_MODEL", default="claude-haiku-5-5")
+ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/6.1/ref/settings/#default-auto-field
 
@@ -291,6 +303,9 @@ LOGGING = {
             "propagate": True,
         },
         "django.db.backends": {
+            "level": "WARNING",
+        },
+        "httpx2": {
             "level": "WARNING",
         },
         "django.security.DisallowedHost": {

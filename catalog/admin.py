@@ -46,6 +46,16 @@ class CategoryForm(ModelForm):
         return parent
 
 
+class ProductImageForm(ModelForm):
+    """Product photo that forgets its enlargement when a new file is uploaded."""
+
+    def save(self, commit: bool = True) -> ProductImage:
+        if "image" in self.changed_data:
+            self.instance.original = ""
+            self.instance.upscaler = ""
+        return super().save(commit)
+
+
 class ProductAttributeValueFormSet(BaseInlineFormSet):
     """A product's attribute values, checked as one set before anything is saved."""
 
@@ -192,6 +202,7 @@ class ProductVariantInline(admin.TabularInline):
 
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
+    form = ProductImageForm
     extra = 0
     fields = [
         "preview",
@@ -201,8 +212,9 @@ class ProductImageInline(admin.TabularInline):
         "variants",
         "sortable_order",
         "source_url",
+        "upscaler",
     ]
-    readonly_fields = ["preview", "source_url"]
+    readonly_fields = ["preview", "source_url", "upscaler"]
 
     def get_formset(
         self, request: HttpRequest, obj: Product | None = None, **kwargs: Any
@@ -230,10 +242,17 @@ class ProductAdmin(admin.ModelAdmin):
         "is_published",
         "published_at",
     ]
-    list_filter = ["is_published", "has_free_shipping", "product_type", "category"]
+    list_filter = [
+        "is_published",
+        "has_free_shipping",
+        "writer",
+        "product_type",
+        "category",
+    ]
     list_select_related = ["product_type", "category"]
-    search_fields = ["name", "slug", "variants__sku"]
+    search_fields = ["name", "original_name", "slug", "variants__sku"]
     autocomplete_fields = ["product_type", "category"]
+    readonly_fields = ["original_name", "writer"]
     prepopulated_fields = {"slug": ["name"]}
     date_hierarchy = "published_at"
     inlines = [ProductAttributeValueInline, ProductVariantInline, ProductImageInline]

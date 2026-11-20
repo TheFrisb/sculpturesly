@@ -1,5 +1,7 @@
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import urlopen
@@ -9,6 +11,8 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import OuterRef, QuerySet, StringAgg, Subquery, Value
 from django.utils import timezone
+from django.utils.text import slugify
+from PIL import Image
 
 from catalog.exceptions import (
     AttributeNotAssignedError,
@@ -33,6 +37,23 @@ from catalog.selectors import get_category_path
 from common.search import SEARCH_CONFIG
 
 Scope = ProductTypeAttribute.Scope
+
+
+@dataclass(frozen=True, slots=True)
+class ProductCopy:
+    """Written copy for a product and one of its photos.
+
+    values are picks from the values an attribute already has. facts are free text
+    per attribute, stored as a value of that attribute when the copy is applied.
+    """
+
+    name: str
+    description: str
+    long_description: str
+    alt: str
+    category: Category | None
+    values: list[AttributeValue]
+    facts: dict[Attribute, str]
 
 
 def publish_product(*, product: Product) -> Product:
@@ -289,6 +310,142 @@ def download_product_image(
     )
     image.image.save(Path(urlparse(url).path).name, ContentFile(content))
     return image
+
+
+def replace_product_image(
+    *, image: ProductImage, photo: Image.Image, upscaler: str
+) -> ProductImage:
+    """Swap a product photo for an enlarged copy and keep the first photo as original.
+
+    Nothing is deleted: the replaced file and its renditions stay in storage, so
+    links to them keep working. A failure while the renditions are made leaves the
+    image on the photo it had.
+
+    Args:
+        image: Product photo to replace.
+        photo: Enlarged photo; stored as a JPEG through the image field, which
+            shrinks one that is over its size limit.
+        upscaler: Name of what enlarged the photo, kept on the image.
+
+    Returns:
+        The image on its new file, with every rendition made.
+    """
+    content = BytesIO()
+    photo.convert("RGB").save(content, "JPEG", quality=100, subsampling=0)
+    if not image.original:
+        image.original = image.image.name
+    image.upscaler = upscaler
+    image.image.save("upscaled.jpg", ContentFile(content.getvalue()), save=False)
+    with transaction.atomic():
+        image.save(update_fields=["image", "original", "upscaler", "last_updated_at"])
+    return image
+
+
+def replace_product_copy(
+    *,
+    product: Product,
+    image: ProductImage,
+    copy: ProductCopy,
+    writer: str,
+    force: bool = False,
+) -> Product:
+    """Give a product written copy and keep what was written by hand.
+
+    The name and slug change only on a product that was never published: while its
+    name is still the one its slug was made from and nothing wrote it before, or
+    with force. The supplier's name is kept as original_name. Both descriptions,
+    the category and each attribute are filled where empty, and the photo's alt
+    text is replaced while it is still a name of the product; force replaces them
+    all. A copy without a category never clears one.
+
+    Args:
+        product: Product to write; read again and row-locked inside the call.
+        image: Photo of the product that copy.alt describes.
+        copy: What to write.
+        writer: Name of what wrote the copy, kept on the product.
+        force: Replace fields that already have a value.
+
+    Returns:
+        The product as saved.
+
+    Raises:
+        Product.DoesNotExist: when the product was deleted meanwhile.
+        AttributeNotAssignedError: when a value's attribute is not a product
+            attribute of the product type.
+        SingleValueAttributeError: when a dropdown attribute gets several values.
+        RequiredAttributeMissingError: when a required attribute has no value.
+        IntegrityError: when another product has the new slug.
+    """
+    with transaction.atomic():
+        product = Product.objects.select_for_update().get(pk=product.pk)
+        sku = (
+            ProductVariant.objects.filter(product=product)
+            .order_by("-is_default", "sortable_order", "pk")
+            .values_list("sku", flat=True)
+            .first()
+        )
+        is_as_named = sku is not None and product.slug == _named_slug(
+            name=product.name, sku=sku
+        )
+        if not product.original_name:
+            if is_as_named:
+                product.original_name = product.name
+            elif sku is not None and product.slug == _named_slug(
+                name=image.alt, sku=sku
+            ):
+                product.original_name = image.alt
+        names = {"", product.name, product.original_name}
+        fields = ["original_name", "writer", "last_updated_at"]
+        if product.published_at is None and (
+            force or (is_as_named and not product.writer)
+        ):
+            product.name = copy.name
+            fields.append("name")
+            if sku is not None:
+                product.slug = _named_slug(name=copy.name, sku=sku)
+                fields.append("slug")
+        if force or not product.description:
+            product.description = copy.description
+            fields.append("description")
+        if force or not product.long_description:
+            product.long_description = copy.long_description
+            fields.append("long_description")
+        if copy.category is not None and (force or product.category_id is None):
+            product.category = copy.category
+            fields.append("category")
+        product.writer = writer
+        product.save(update_fields=fields)
+        written = [*copy.values, *_fact_values(facts=copy.facts)]
+        replaced = {value.attribute_id for value in written} if force else set()
+        values = [
+            value
+            for value in product.attribute_values.all()
+            if value.attribute_id not in replaced
+        ]
+        kept = {value.attribute_id for value in values}
+        values += [value for value in written if value.attribute_id not in kept]
+        set_product_attribute_values(product=product, values=values)
+        if force or image.alt in names:
+            ProductImage.objects.filter(pk=image.pk, product=product).update(
+                alt=copy.alt, last_updated_at=timezone.now()
+            )
+    return product
+
+
+def _named_slug(*, name: str, sku: str) -> str:
+    """Return the slug the feed import gives a product: its name, then its SKU."""
+    return slugify(f"{name} {sku}")
+
+
+def _fact_values(*, facts: dict[Attribute, str]) -> list[AttributeValue]:
+    """Return one value per fact, found by the slug of its text or created."""
+    values = []
+    for attribute, text in facts.items():
+        value, _ = AttributeValue.objects.get_or_create(
+            attribute=attribute, slug=slugify(text), defaults={"name": text}
+        )
+        values.append(value)
+    return values
 
 
 def _check_values(

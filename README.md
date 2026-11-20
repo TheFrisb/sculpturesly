@@ -13,7 +13,7 @@ make watch          # build CSS and JS, rebuild on change
 uv run python manage.py runserver
 ```
 
-Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks).
+Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy).
 
 Once a supplier feed is imported, these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
@@ -60,6 +60,48 @@ Feed image downloads have a low priority, so an import never holds up emails or 
 
 In production, run one `python manage.py run_huey` next to the web server. Start any extra consumer with `--no-periodic`, or the schedule runs twice. Stop it with SIGINT (compose `stop_signal: SIGINT`, systemd `KillSignal=SIGINT`), because SIGTERM interrupts running tasks. Turn on Redis's AOF (`appendonly yes`) so queued tasks survive a Redis crash.
 
+### Image upscaling
+
+`upscale_product_images` enlarges product photos to 2000 px on their longer side with Real-ESRGAN x4plus. It needs an NVIDIA GPU and the `upscale` dependency group (PyTorch and spandrel), which a plain `uv sync` leaves out:
+
+```sh
+make upscale ARGS="--sku TBB-148"  # the photos of one product
+make upscale                       # every photo, published products first
+make upscale-renditions            # the wide renditions of photos that were already large
+```
+
+`make upscale` runs `uv run --group upscale python manage.py upscale_product_images` and passes `ARGS` on. The first run downloads the model weights (64 MB) into torch's cache and checks their hash. A photo takes about 5 seconds on an RTX 2080. Other options: `--published`, `--limit` and `--force`, which enlarges again from the originals.
+
+The enlarged file replaces the product photo, and the photo it replaces is kept as `ProductImage.original`. Nothing is deleted, so the command is safe to stop and run again, and old files and their renditions stay where sent emails link to them. Photos already 2000 px or more are skipped. A photo uploaded in the admin over an enlarged one counts as new.
+
+`UPSCALE_PROVIDER` picks the provider. `ai.providers.resize.ResizeProvider` is a plain resize for trying the flow without a GPU; it only runs with `DEBUG` on.
+
+### Product copy
+
+`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "The piece") and the photo's alt text, and picks the category and the attribute values. A feed import leaves products with the supplier's name and nothing else, so this is the step between importing and publishing. It publishes nothing. The long description shows on the product page as "The piece", in a dark band under the gallery; a product that has a story shows the story there instead. The command needs the `anthropic` package and `ANTHROPIC_API_KEY`:
+
+```sh
+make describe ARGS="--sku TBB-148 --dry-run"  # print what would be written for one product
+make describe ARGS="--limit 20"               # write the next 20
+make describe                                 # every unpublished product that was not written yet
+make describe ARGS="--gaps material"          # written products that still have no material
+```
+
+One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. A product costs about 3,000 input and 900 output tokens. Other options: `--published` (only published products), `--force` (also products written before, replacing what they have) and `--workers` (requests at once, 4 by default). A product that fails or is refused stays unwritten and is tried again on the next run; five failures in a row stop the run.
+
+What a run may change:
+
+- **Name and slug**: only on a product that was never published, and only while its name is still the one it arrived with. The supplier's name is kept as `Product.original_name`, and later runs read it from there. With `--force` the name of any never-published product is written again.
+- **Description, long description, category, attribute values**: filled where empty; `--force` replaces them.
+- **Alt text**: replaced while it is still a name of the product, which is what the image download writes.
+- `Product.writer` records what wrote the copy. `--gaps` only fills, so edits made by hand stay.
+
+The model chooses from what the catalogue has. The category is one of the active categories without subcategories, described by its name and description. A filterable attribute (Material, Subject) is a fixed list of its values, and the model never adds to it. An attribute that is not filterable (Finish, Placement) is free text, stored as a value of that attribute. An attribute added to the product type is filled on the next run. The rules of voice and of what may be claimed are in `ai/prompts.py`; the material always comes from the supplier's name, never from the photo.
+
+The model sees the photo from before any enlarging, at most 1,024 px, because an enlarged photo costs about six times as many tokens and shows nothing more. So `make describe` runs before or after `make upscale`.
+
+`TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-haiku-5-5`). `ai.providers.placeholder.PlaceholderProvider` writes stock text without calling anything, for trying the flow without a key; it only runs with `DEBUG` on. Another provider is one class with an `answer` method in `ai/providers/`.
+
 ## Formatting
 
 `make format` formats the whole project. Each formatter is a project dependency and reads its settings from the repo, so editors and the command line give the same result.
@@ -74,7 +116,7 @@ Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format`
 
 ## Structure
 
-- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`, `ai`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
@@ -91,6 +133,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
+| `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and writing a product's copy from its photo through a text provider. |
 | `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
 | `suppliers` | Stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |

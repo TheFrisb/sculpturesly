@@ -8,7 +8,13 @@ from imagekit.models import ImageSpecField
 from imagekit.processors import ResizeToFit
 
 from common.images import Renditions, TrimBackground
-from common.models import ImageModel, SortableModel, TimestampedModel, image_field
+from common.models import (
+    ImageModel,
+    SortableModel,
+    TimestampedModel,
+    image_field,
+    image_upload_to,
+)
 
 
 class Category(TimestampedModel, SortableModel):
@@ -166,6 +172,23 @@ class Product(TimestampedModel):
         blank=True,
         help_text="One line shown under the name on the product page.",
     )
+    long_description = models.TextField(
+        blank=True,
+        help_text='Shown as "The piece" on the product page when the product has '
+        "no story. Leave an empty line between paragraphs.",
+    )
+    original_name = models.CharField(
+        max_length=255,
+        blank=True,
+        editable=False,
+        help_text="The supplier's name for the product, kept once another replaced it.",
+    )
+    writer = models.CharField(
+        max_length=50,
+        blank=True,
+        editable=False,
+        help_text="What wrote the product's copy; empty for a product as it came.",
+    )
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True)
     has_free_shipping = models.BooleanField(default=False)
@@ -316,12 +339,25 @@ class ProductImage(ImageModel):
         help_text="A styled photo fills its tile. Leave off for a cut-out on a plain "
         "background, which sits padded and is drawn to scale.",
     )
+    original = models.ImageField(
+        upload_to=image_upload_to,
+        blank=True,
+        editable=False,
+        help_text="The photo as it was stored before an enlarged copy replaced it.",
+    )
+    upscaler = models.CharField(
+        max_length=50,
+        blank=True,
+        editable=False,
+        help_text="What enlarged the photo shown; empty for a photo as it came.",
+    )
     trimmed = ImageSpecField(
         source="image",
         processors=[TrimBackground(), ResizeToFit(600, 600, upscale=False)],
         format="WEBP",
         options={"quality": 82},
     )
+    picture = Renditions(source="image", widths=(400, 800, 1200, 1600))
 
     def __str__(self) -> str:
         return self.alt or self.image.name or ""

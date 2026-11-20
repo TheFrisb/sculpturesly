@@ -29,6 +29,15 @@ build:
 worker:
 	uv run python manage.py run_huey
 
+upscale:
+	uv run --group upscale python manage.py upscale_product_images $(ARGS)
+
+upscale-renditions:
+	uv run python manage.py generateimages catalog:productimage
+
+describe:
+	uv run python manage.py describe_products $(ARGS)
+
 watch:
 	npm run vendor
 	$(MAKE) -j2 watch-css watch-js
