@@ -85,10 +85,6 @@ class CartTotals:
 def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
     """Price the cart's lines, check them against stock and check its discount code.
 
-    Use wherever a cart is shown or totalled: the drawer, checkout and place_order;
-    prices are never taken from the browser. Four queries, and up to four more
-    when the cart has lines and a discount code.
-
     Args:
         cart: Cart to summarise; None, a visitor without a cart, gives an empty
             summary.
@@ -145,9 +141,6 @@ def get_cart_totals(
     *, summary: CartSummary, country: str, lock: bool = False
 ) -> CartTotals:
     """Plan the cart's stock, quote its delivery to a country and total it.
-
-    Use on the checkout page once the country is known, and from place_order with
-    lock=True; two queries on top of the summary.
 
     Args:
         summary: Summary from get_cart_summary of the cart to total.

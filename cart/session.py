@@ -9,9 +9,6 @@ SESSION_KEY = "cart_token"
 def get_request_cart(request: HttpRequest) -> Cart | None:
     """Return the cart of the request's visitor: the user's, else the session's.
 
-    Use for reads in views and context processors; it never writes a cart or a
-    session, and a guest without a cart costs no query.
-
     Args:
         request: Request with session and auth middleware applied.
 
@@ -25,9 +22,6 @@ def get_request_cart(request: HttpRequest) -> Cart | None:
 
 def get_or_create_request_cart(request: HttpRequest) -> Cart:
     """Return the visitor's cart, creating it on first use.
-
-    Use in views that write to the cart; a new guest cart's token is stored in the
-    session.
 
     Args:
         request: Request with session and auth middleware applied.
@@ -44,9 +38,6 @@ def get_or_create_request_cart(request: HttpRequest) -> Cart:
 def merge_guest_cart(request: HttpRequest) -> None:
     """Fold the session's guest cart into the signed-in user's cart.
 
-    Use right after login(), which keeps the session data; the token leaves the
-    session, and a visitor without a guest cart costs no query.
-
     Args:
         request: Request whose user is authenticated.
     """
@@ -59,9 +50,6 @@ def merge_guest_cart(request: HttpRequest) -> None:
 
 def adopt_guest_cart(request: HttpRequest, *, cart: Cart) -> None:
     """Make an ownerless cart the visitor's cart and keep its token in the session.
-
-    Use after reopen_checkout hands a guest their cart back; a guest cart the
-    visitor filled meanwhile is folded into it, so its email and addresses stay.
 
     Args:
         request: Request with session middleware applied.

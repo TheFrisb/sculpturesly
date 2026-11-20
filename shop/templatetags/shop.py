@@ -41,9 +41,8 @@ def accent(text: str) -> SafeString:
 def highlight(text: str, query: str) -> SafeString:
     """Escape text and mark where its words start the way the query's words do.
 
-    Use on names shown as search results, after without_article. The shared start
-    is marked both ways: "her" marks the start of "Heron", and "fountains" marks
-    all of "Fountain". One-letter query words mark nothing.
+    The shared start is marked both ways: "her" marks the start of "Heron", and
+    "fountains" marks all of "Fountain". One-letter query words mark nothing.
     """
     words = [word for word in search_words(query) if len(word) > 1]
     runs = WORD_RUNS.split(text)

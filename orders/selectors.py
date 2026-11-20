@@ -81,9 +81,6 @@ class OrderDetail:
 def list_account_orders(*, user: User) -> QuerySet[Order]:
     """Return the orders a customer's account shows, newest first.
 
-    Use for the account pages; an abandoned checkout, canceled without ever being
-    paid, is left out.
-
     Args:
         user: Signed-in customer.
 
@@ -102,9 +99,6 @@ def list_account_orders(*, user: User) -> QuerySet[Order]:
 def get_order_detail(*, order: Order) -> OrderDetail:
     """Collect what one order page shows, as get_order_details does for several.
 
-    Use in an order view once the order is loaded and checked to belong to the
-    visitor.
-
     Args:
         order: Order to show; load shipping_address to save a query.
     """
@@ -113,9 +107,6 @@ def get_order_detail(*, order: Order) -> OrderDetail:
 
 def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
     """Collect the lines, parcels, progress and delivery days of several orders.
-
-    Use for pages that show orders; seven queries however many orders there are,
-    plus one per order whose shipping address is not loaded.
 
     Args:
         orders: Orders to show.
@@ -222,10 +213,6 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
 
 def next_fulfillment_status(*, fulfillment: Fulfillment) -> str | None:
     """Return the status a fulfillment can move to next, if any.
-
-    Use to offer staff only the step ship_fulfillment or deliver_fulfillment
-    accepts: a pending fulfillment ships once its order is paid and not canceled,
-    a shipped one is delivered.
 
     Args:
         fulfillment: Fulfillment with its order; the order is queried unless loaded.

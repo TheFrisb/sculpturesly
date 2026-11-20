@@ -110,8 +110,6 @@ class DeliveryDestination:
 def list_delivery_destinations() -> list[DeliveryDestination]:
     """List the countries that have a rate on an active method, in one query.
 
-    Use on the delivery page; a cart is priced with get_shipping_quote instead.
-
     Returns:
         One DeliveryDestination per country, ordered by country name, with the
         fewest and the most delivery days of its rates and their lowest price.
@@ -141,9 +139,6 @@ def list_delivery_destinations() -> list[DeliveryDestination]:
 
 def get_shipping_quote(*, plan: AllocationPlan, country: str) -> ShippingQuote:
     """Price the delivery of an allocation plan to a country in one query.
-
-    Use through get_cart_totals, so the checkout page and place_order quote the
-    same way; nothing is written.
 
     Args:
         plan: Stock picks to deliver; their variants need product loaded.

@@ -25,9 +25,6 @@ def _symbol_ids(modified_at: float) -> frozenset[str]:
 def icon(name: str, **attrs: Any) -> SafeString:
     """Render an svg element that shows the sprite symbol called name.
 
-    Use as {% icon "cart" class="size-5" %} after {% load icons %}; symbols live in
-    common/static/common/icons.svg.
-
     Args:
         name: The id of a symbol in the sprite.
         **attrs: HTML attributes for the svg element; underscores become dashes,

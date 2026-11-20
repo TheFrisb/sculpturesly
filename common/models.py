@@ -32,9 +32,6 @@ def image_upload_to(instance: models.Model, filename: str) -> str:
 def image_field(*, size: int = 2048, blank: bool = False) -> ProcessedImageField:
     """Return an image field that shrinks an upload to fit size pixels.
 
-    Use for every uploaded photo and pair it with a Renditions attribute, which
-    writes the copies the pages serve.
-
     Args:
         size: Longest side kept, in pixels; smaller uploads are left as they are.
         blank: Whether the image is optional.

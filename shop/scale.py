@@ -67,9 +67,8 @@ def get_scale_drawing(
 ) -> ScaleDrawing | None:
     """Lay out a piece beside a dining chair and, when it fits, on a console table.
 
-    Use in the product view and draw the result with shop/partials/scale_drawing.html.
-    The axis reaches 160 cm and grows for a taller piece; a wide piece shrinks the
-    whole drawing so that everything still fits.
+    The axis reaches 160 cm and grows for a taller piece; a wide piece shrinks the whole
+    drawing so that everything still fits.
 
     Args:
         height_mm: Height of the piece.

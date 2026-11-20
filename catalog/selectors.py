@@ -196,8 +196,6 @@ def list_products(
 ) -> QuerySet[Product]:
     """Return the published products for product cards as an unevaluated queryset.
 
-    Use for every storefront grid; paginate, slice or filter the result further.
-
     Args:
         category: Limit to this category and its active subcategories.
         sort: A key of SORTS.
@@ -241,8 +239,7 @@ def filter_products(
 ) -> QuerySet[Product]:
     """Narrow products to those matching the selected facet values.
 
-    Use on list_products with the query string of a grid page; values of one facet
-    widen the result, facets narrow it. Keys that are no facet are ignored.
+    Keys that are no facet are ignored.
 
     Args:
         products: Queryset from list_products.
@@ -284,9 +281,8 @@ def get_product_facets(
 ) -> list[Facet]:
     """Return the facets of a product grid with a count for every option.
 
-    Use beside filter_products to render the filters of a grid page. A count tells
-    how many products the option would show with the other facets applied, so the
-    options of a facet stay comparable while some of them are selected.
+    A count tells how many products the option would show with the other facets applied,
+    so the options of a facet stay comparable while some of them are selected.
 
     Args:
         products: Unfiltered queryset from list_products.
@@ -353,8 +349,6 @@ def get_product_facets(
 def get_category_branches(*, category: Category | None) -> CategoryBranches:
     """Return the top-level category above category with its subcategory bar.
 
-    Use for the bar of a grid page; two queries.
-
     Args:
         category: Category the page shows; None for the whole catalogue.
 
@@ -406,8 +400,6 @@ def get_product_detail(
     *, product: Product, variant_id: int | None = None
 ) -> ProductDetail:
     """Collect a product's variants, the one to show, its images and attributes.
-
-    Use in the product view once the published product is loaded; three queries.
 
     Args:
         product: Product to show.
@@ -465,8 +457,6 @@ def get_product_detail(
 def get_category_path(*, category: Category) -> list[Category]:
     """Return the category's ancestors from the root down, ending with itself.
 
-    Use for breadcrumbs on the category and product pages; one query.
-
     Args:
         category: Category the path leads to.
     """
@@ -480,22 +470,17 @@ def get_category_path(*, category: Category) -> list[Category]:
 
 
 def search_words(query: str) -> list[str]:
-    """Split query into its lowercase words of letters and digits, without repeats.
-
-    Use to read what a visitor typed into a search box; at most SEARCH_MAX_WORDS
-    words are kept.
-    """
+    """Split query into its lowercase words of letters and digits, without repeats."""
     return list(dict.fromkeys(WORD.findall(query.lower())))[:SEARCH_MAX_WORDS]
 
 
 def search_products(*, query: str) -> ProductSearch:
     """Find the published products that match query.
 
-    Use for the search page and the search panel. Every word must start a word of a
-    product's name, category, parent category, material, subject or description;
-    the last one, still being typed, may also start a stop word. When nothing
-    matches, products whose name or indexed words look like the query, such as
-    "bronse" for bronze, come back as close matches.
+    Every word must start a word of a product's name, category, parent category,
+    material, subject or description; the last one, still being typed, may also start a
+    stop word. When nothing matches, products whose name or indexed words look like the
+    query, such as "bronse" for bronze, come back as close matches.
 
     Args:
         query: What the visitor typed.
@@ -538,8 +523,7 @@ def search_products(*, query: str) -> ProductSearch:
 def search_categories(*, query: str, limit: int) -> list[Category]:
     """Return the active categories whose name matches query, with parents loaded.
 
-    Use beside search_products for the search panel's suggestions; words match as
-    they do for products. The few category names are matched without an index.
+    The few category names are matched without an index.
 
     Args:
         query: What the visitor typed.

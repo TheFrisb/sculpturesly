@@ -37,9 +37,6 @@ def get_allocation_plan(
 ) -> AllocationPlan:
     """Plan which stock rows supply each shipping-required line; writes nothing.
 
-    Use through get_cart_totals; place_order has it pass lock=True inside its
-    transaction right before allocate_stock.
-
     Args:
         lines: (variant, quantity) pairs; lines whose product type needs no shipping
             are skipped.
@@ -105,9 +102,6 @@ def get_available_quantities(
 ) -> dict[int, int | None]:
     """Return the units each variant can currently be sold in, in one query.
 
-    Use for cart checks and display; nothing is locked or reserved, so place_order
-    decides again through get_allocation_plan.
-
     Args:
         variants: Variants with product__product_type loaded.
 
@@ -140,9 +134,6 @@ def get_available_quantities(
 
 def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
     """Annotate each product with is_sold_out: none of its variants can be sold.
-
-    Use on list_products before paginating; add filter(is_sold_out=False) to hide
-    the sold-out products.
 
     Args:
         products: Product queryset to annotate.

@@ -52,9 +52,6 @@ def adjust_stock(
 ) -> SupplierStock:
     """Apply quantity/allocation deltas to a locked stock row and record the movement.
 
-    Use for manual corrections; the admin goes through set_stock_quantity and order
-    flows through the allocate/deallocate/fulfill wrappers.
-
     Args:
         stock: Row to change; re-fetched and row-locked inside the call.
         quantity_delta: Change to the on-hand quantity.
@@ -100,9 +97,6 @@ def set_stock_quantity(
 ) -> SupplierStock:
     """Set a stock row's on-hand quantity to an absolute value via adjust_stock.
 
-    Use from the admin change form or data fixes; the delta is computed against
-    the locked row.
-
     Args:
         stock: Row to change; re-fetched and row-locked inside the call.
         quantity: New on-hand quantity.
@@ -133,8 +127,6 @@ def allocate_stock(
 ) -> SupplierStock:
     """Reserve units of a stock row for an order.
 
-    Use from place_order inside its transaction for variants that track inventory.
-
     Args:
         stock: Row to reserve against; re-fetched and row-locked.
         quantity: Units to reserve.
@@ -159,9 +151,8 @@ def deallocate_stock(
 ) -> SupplierStock:
     """Release reserved units of a stock row, keeping on-hand within the feed's count.
 
-    Use from cancel_order inside its transaction to release what place_order reserved.
-    Units the import kept only to cover the reservation go with it; on-hand quantity
-    of a stock without a feed_quantity never changes.
+    Units the import kept only to cover the reservation go with it; on-hand quantity of
+    a stock without a feed_quantity never changes.
 
     Args:
         stock: Row to release on; re-fetched and row-locked.
@@ -198,9 +189,6 @@ def fulfill_stock(
 ) -> SupplierStock:
     """Consume reserved units on shipment, lowering both quantity and allocation.
 
-    Use from ship_fulfillment inside its transaction; the units must already be
-    allocated.
-
     Args:
         stock: Row to consume from; re-fetched and row-locked.
         quantity: Units shipped.
@@ -229,10 +217,6 @@ def import_feed(
     force: bool = False,
 ) -> SupplierFeedRun:
     """Import a feed: upsert stocks, deactivate unseen ones, queue image downloads.
-
-    Use from the import_supplier_feed command, outside any transaction: the run row
-    and each 500-row batch commit separately, so earlier batches survive a later
-    failure, which is saved on the run as FAILED and re-raised.
 
     Args:
         feed: Feed to import; a new sku gets a product, variant and stock under the

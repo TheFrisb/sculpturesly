@@ -43,10 +43,6 @@ REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
 def place_order(*, cart: Cart) -> Order:
     """Turn the cart into an unpaid order and reserve its stock, in one transaction.
 
-    Use from the checkout view, then start the payment outside this call; prices
-    and the discount come from get_cart_summary, delivery from get_cart_totals,
-    and stock and the voucher's uses are decided again with their rows locked.
-
     Args:
         cart: Cart to order; it needs an email, its own or its user's, and a
             shipping address when a line needs shipping. It is deleted; its own
@@ -130,9 +126,8 @@ def place_order(*, cart: Cart) -> Order:
 def mark_order_paid(*, order: Order) -> Order:
     """Record the order's payment, email its confirmation and tell the store.
 
-    Use from the payment webhook task once the provider confirms the full amount;
-    calling it again for a paid order changes nothing. The store's copy goes to
-    NEW_ORDER_EMAIL, and none is sent while that setting is empty.
+    The store's copy goes to NEW_ORDER_EMAIL, and none is sent while that setting is
+    empty.
 
     Args:
         order: Order that was paid; re-fetched and row-locked inside the call.
@@ -168,9 +163,6 @@ def mark_order_paid(*, order: Order) -> Order:
 def cancel_order(*, order: Order, user: User | None = None, message: str = "") -> Order:
     """Cancel an unpaid order, release its stock and voucher use, email the customer.
 
-    Use when the customer or staff gives up an order before paying, and from
-    cancel_stale_orders; calling it again for a canceled order changes nothing.
-
     Args:
         order: Order to cancel; re-fetched and row-locked inside the call.
         user: Who canceled it, stored on the event; None for the sweep.
@@ -197,9 +189,6 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
 
 def reopen_checkout(*, order: Order) -> Cart:
     """Cancel an unpaid order and put its pieces and details back in a cart.
-
-    Use when the customer returns from the payment page without paying; the
-    reserved stock and voucher use are released and no cancellation email is sent.
 
     Args:
         order: Order to reopen; re-fetched and row-locked inside the call.
@@ -262,9 +251,7 @@ def reopen_checkout(*, order: Order) -> Cart:
 def claim_guest_orders(*, user: User) -> int:
     """Give the user the orders placed as a guest with the user's email address.
 
-    Use once the user has proven they own the address: after an email
-    confirmation and after each sign-in. A user whose email is not confirmed
-    claims nothing.
+    A user whose email is not confirmed claims nothing.
 
     Args:
         user: User to give the orders to.
@@ -281,9 +268,6 @@ def claim_guest_orders(*, user: User) -> int:
 
 def cancel_stale_orders() -> int:
     """Cancel every order left unpaid for longer than ORDER_UNPAID_TTL_HOURS.
-
-    Use from cancel_stale_orders_task on a schedule; each order is canceled in its
-    own transaction, and one paid in the meantime is left alone.
 
     Returns:
         The number of orders canceled.
@@ -313,8 +297,6 @@ def ship_fulfillment(
     user: User | None = None,
 ) -> Fulfillment:
     """Mark a pending fulfillment as shipped, consume its stock and email tracking.
-
-    Use when a supplier hands the parcels to the carrier.
 
     Args:
         fulfillment: Fulfillment that left; refreshed inside the call.
@@ -396,8 +378,6 @@ def deliver_fulfillment(
     *, fulfillment: Fulfillment, user: User | None = None
 ) -> Fulfillment:
     """Mark a shipped fulfillment as delivered.
-
-    Use when the carrier or the customer confirms the parcels arrived.
 
     Args:
         fulfillment: Fulfillment that arrived; refreshed inside the call.

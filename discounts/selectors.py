@@ -33,9 +33,6 @@ def get_voucher_discount(
 ) -> VoucherDiscount:
     """Check a voucher code against its rules and work out its discount.
 
-    Use when a code is applied to a cart, whenever the cart is priced, and from
-    place_order with lock=True; the discount comes off the pieces, never delivery.
-
     Args:
         code: Code the customer typed; case and surrounding spaces do not matter.
         subtotal: VAT-inclusive price of the pieces.

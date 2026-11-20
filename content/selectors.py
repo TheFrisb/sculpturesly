@@ -38,10 +38,7 @@ class ProductEditorial:
 
 
 def get_home_page() -> HomePage:
-    """Collect the active hero and spotlight, the selected pieces and the rooms.
-
-    Use in the home view; eight queries however many rows there are.
-    """
+    """Collect the active hero and spotlight, the selected pieces and the rooms."""
     hero = Hero.objects.filter(is_active=True).first()
     spotlight = Spotlight.objects.filter(is_active=True).first()
     selected = list(SelectedPiece.objects.all()[:SELECTED_LIMIT])
@@ -77,9 +74,6 @@ def get_product_editorial(
     *, product: Product, materials: Sequence[AttributeValue]
 ) -> ProductEditorial:
     """Return the product's story and the craft of its material.
-
-    Use in the product view; one query for the story and two for the craft, which
-    are skipped for a product without a material.
 
     Args:
         product: Product whose page is shown.

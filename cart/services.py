@@ -19,8 +19,6 @@ from suppliers.selectors import get_available_quantities
 def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> CartLine:
     """Add quantity units of the variant to the cart, on top of any existing line.
 
-    Use for the add-to-cart action; concurrent adds to one cart run one at a time.
-
     Args:
         cart: Saved cart to add to.
         variant: Variant to add; load product__product_type to save two queries.
@@ -51,8 +49,6 @@ def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> Ca
 def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
     """Set the line to an absolute quantity; 0 removes it.
 
-    Use for the quantity stepper and the remove button of a cart line.
-
     Args:
         line: Line to change.
         quantity: New quantity.
@@ -77,9 +73,6 @@ def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
 
 def merge_carts(*, source: Cart, target: Cart) -> Cart:
     """Fold the source cart's lines into the target and delete the source.
-
-    Use right after sign-in with the guest cart as source and the user's cart as
-    target; never raises on stock, so signing in cannot fail on the cart.
 
     Args:
         source: Cart to empty and delete; its customer note, the one typed last,
@@ -142,9 +135,6 @@ def set_checkout_details(
 ) -> Cart:
     """Store the contact email, addresses and note of a checkout on the cart.
 
-    Use when the checkout form is submitted, before place_order; the addresses it
-    replaces are deleted unless they belong to a user's address book.
-
     Args:
         cart: Saved cart being checked out.
         email: Address the order confirmation goes to.
@@ -185,9 +175,8 @@ def set_checkout_details(
 def set_discount_code(*, cart: Cart, code: str) -> Cart:
     """Apply a discount code to the cart, or take its code off with an empty one.
 
-    Use for the discount box at checkout. Only a code that holds for the cart's
-    pieces is stored; it is checked again whenever the cart is priced, and by
-    place_order with its voucher locked.
+    Only a code that holds for the cart's pieces is stored; it is checked again whenever
+    the cart is priced, and by place_order with its voucher locked.
 
     Args:
         cart: Saved cart being checked out.

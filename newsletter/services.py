@@ -15,9 +15,9 @@ RESEND_INTERVAL = timedelta(minutes=10)
 def subscribe(*, email: str) -> Subscriber:
     """Put the address on the newsletter list, pending until its owner confirms it.
 
-    Use for the sign-up forms. A confirmation link is emailed, except to an address
-    already confirmed or one sent a link in the last RESEND_INTERVAL, so repeated
-    sign-ups cannot flood an inbox; a link sent again is the same link.
+    A confirmation link is emailed, except to an address already confirmed or one sent a
+    link in the last RESEND_INTERVAL, so repeated sign-ups cannot flood an inbox; a link
+    sent again is the same link.
 
     Args:
         email: Address typed into the form; case and surrounding spaces do not
@@ -52,9 +52,6 @@ def subscribe(*, email: str) -> Subscriber:
 def confirm_subscription(*, token: str) -> Subscriber:
     """Confirm the sign-up a confirmation link points to.
 
-    Use when the link from the confirmation email is opened; opening it again
-    changes nothing.
-
     Args:
         token: Token from the link.
 
@@ -81,9 +78,6 @@ def confirm_subscription(*, token: str) -> Subscriber:
 def unsubscribe(*, token: str) -> None:
     """Take the address an unsubscribe link points to off the list and delete it.
 
-    Use when its owner confirms on the unsubscribe page; a token that matches
-    nothing changes nothing, so asking twice is harmless.
-
     Args:
         token: Token from the link.
     """
@@ -92,9 +86,6 @@ def unsubscribe(*, token: str) -> None:
 
 def delete_unconfirmed_subscribers() -> int:
     """Delete the sign-ups whose link went unopened for too long.
-
-    Use from delete_unconfirmed_subscribers_task once a day, so an address nobody
-    confirmed within EMAIL_CONFIRMATION_TTL_HOURS is not kept.
 
     Returns:
         The number of addresses deleted.

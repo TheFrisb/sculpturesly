@@ -37,9 +37,6 @@ Scope = ProductTypeAttribute.Scope
 def publish_product(*, product: Product) -> Product:
     """Make the product visible and searchable in the store.
 
-    Use from the admin publish action; published_at is stamped on the first
-    publish only, so publishing again keeps the product's place under Newest.
-
     Args:
         product: Product to publish; saved in place.
 
@@ -61,8 +58,6 @@ def publish_product(*, product: Product) -> Product:
 def unpublish_product(*, product: Product) -> Product:
     """Hide the product from the store and make it unavailable to carts.
 
-    Use from the admin unpublish action; published_at is kept.
-
     Args:
         product: Product to hide; saved in place.
 
@@ -76,9 +71,6 @@ def unpublish_product(*, product: Product) -> Product:
 
 def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
     """Make the variant its product's single default.
-
-    Use whenever the default changes; the product's other default is demoted in
-    the same transaction, as the database allows one default per product.
 
     Args:
         variant: Variant to promote; saved in place.
@@ -100,10 +92,6 @@ def check_product_attribute_values(
 ) -> None:
     """Check that values fit the product-scoped attributes of the product type.
 
-    Use before a product's attribute values change, such as in the admin's inline,
-    so the problem shows before anything is saved; set_product_attribute_values
-    checks the same.
-
     Args:
         product_type_id: Product type whose assignments apply.
         values: The complete set the product would have.
@@ -123,8 +111,6 @@ def set_product_attribute_values(
     *, product: Product, values: Iterable[AttributeValue]
 ) -> Product:
     """Replace the product's attribute values with values.
-
-    Use for the product-scoped attributes of the product's type, such as material.
 
     Args:
         product: Saved product that gets the values.
@@ -153,10 +139,6 @@ def check_variant_attribute_values(
 ) -> None:
     """Check that values fit the variant attributes and no sibling has them.
 
-    Use before a variant's attribute values change, such as in the admin's inline,
-    so the problem shows before anything is saved; set_variant_attribute_values
-    checks the same.
-
     Args:
         variant: Variant with its product set; unsaved for a new one.
         values: The complete set the variant would have.
@@ -184,8 +166,6 @@ def set_variant_attribute_values(
 ) -> ProductVariant:
     """Replace the variant's attribute values with values.
 
-    Use for the variant-scoped attributes of the product's type, such as size.
-
     Args:
         variant: Saved variant that gets the values.
         values: The complete new set; values left out are removed.
@@ -211,9 +191,6 @@ def set_variant_attribute_values(
 def check_category_parent(*, category: Category, parent: Category | None) -> None:
     """Check that parent is neither the category nor one of its subcategories.
 
-    Use before a category's parent changes, such as in the admin's category form,
-    so the problem shows before anything is saved; move_category checks the same.
-
     Args:
         category: Category that would move; a new, unsaved one always may.
         parent: Proposed parent; None, the top level, is always allowed.
@@ -227,8 +204,6 @@ def check_category_parent(*, category: Category, parent: Category | None) -> Non
 
 def move_category(*, category: Category, parent: Category | None) -> Category:
     """Put the category under parent.
-
-    Use whenever a category's parent changes, so the tree can never loop.
 
     Args:
         category: Category to move; saved in place.
@@ -251,10 +226,8 @@ def move_category(*, category: Category, parent: Category | None) -> Category:
 def update_search_vectors(*, products: QuerySet[Product]) -> int:
     """Rewrite the search_vector of products from the text they are found by.
 
-    Use after a product's name, description, category or attribute values change,
-    and for every published product after a category or attribute value is renamed
-    or moved; one UPDATE. The name weighs most, then the category with its parent
-    and the filterable attribute values, then the description.
+    The name weighs most, then the category with its parent and the filterable attribute
+    values, then the description.
 
     Args:
         products: Plain Product queryset to index.
@@ -289,9 +262,6 @@ def download_product_image(
     *, product: Product, url: str, position: int = 0
 ) -> ProductImage:
     """Fetch url with a blocking 30 s urlopen and store it as the image at position.
-
-    Use through download_product_image_task from the feed importer; an existing image
-    at position is returned without any download.
 
     Args:
         product: Owner; its name becomes the alt text.

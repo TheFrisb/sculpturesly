@@ -18,9 +18,8 @@ from orders.selectors import list_account_orders
 def account_required(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
     """Serve a view to signed-in visitors only, and never from a cache.
 
-    Use on every account page and action. Anyone else is sent to sign in, which
-    brings them back afterwards: to the page asked for, or for an htmx request to
-    the page it was made from.
+    Anyone else is sent to sign in, which brings them back afterwards: to the page asked
+    for, or for an htmx request to the page it was made from.
     """
 
     @wraps(view)
@@ -35,11 +34,7 @@ def account_required(view: Callable[..., HttpResponse]) -> Callable[..., HttpRes
 
 
 def account_context(request: HttpRequest, *, section: str) -> dict[str, Any]:
-    """Return what the account layout reads: the current tab and the order count.
-
-    Use in the context of every page that extends accounts/layouts/account.html;
-    the count is queried only when the navigation is drawn.
-    """
+    """Return what the account layout reads: the current tab and the order count."""
     return {
         "section": section,
         "order_count": SimpleLazyObject(

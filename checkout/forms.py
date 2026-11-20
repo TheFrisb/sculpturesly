@@ -86,10 +86,9 @@ class OrderAccountForm(forms.Form):
 def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
     """Return what the checkout form starts with for a visitor.
 
-    Use for the unbound form of the checkout page. A cart that went through
-    checkout before, such as one reopened after an unpaid visit to the payment
-    page, gives its email, addresses and note back; otherwise a signed-in user
-    gets their email and default delivery address.
+    A cart that went through checkout before, such as one reopened after an unpaid visit
+    to the payment page, gives its email, addresses and note back; otherwise a signed-in
+    user gets their email and default delivery address.
 
     Args:
         cart: The visitor's cart, if any.

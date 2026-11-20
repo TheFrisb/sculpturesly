@@ -42,9 +42,6 @@ ADVANCES = {
 def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment:
     """Open the provider's payment page for an unpaid order.
 
-    Use from the checkout view right after place_order, outside any transaction,
-    then send the customer to the payment's checkout_url.
-
     Args:
         order: Order to pay.
         success_url: Where the provider sends the customer after paying.
@@ -100,10 +97,6 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
 def sync_payment(*, payment: Payment) -> Payment:
     """Ask the provider where an open payment stands and record the answer.
 
-    Use when the customer lands on the thank-you page, so it is right before the
-    webhook arrives, and from sync_due_payments; a payment that is no longer open
-    is returned as it is, without a call to the provider.
-
     Args:
         payment: Payment to check.
 
@@ -124,9 +117,6 @@ def sync_payment(*, payment: Payment) -> Payment:
 
 def cancel_payment(*, payment: Payment) -> Payment:
     """Close an open payment's page so it can no longer be paid.
-
-    Use before reopen_checkout when the customer comes back without paying; a
-    page the customer did complete is recorded as paid or processing instead.
 
     Args:
         payment: Payment whose page to close.
@@ -149,9 +139,6 @@ def cancel_payment(*, payment: Payment) -> Payment:
 
 def refund_payment(*, payment: Payment) -> Payment:
     """Give a paid payment's full amount back to the customer.
-
-    Use from refund_payment_task for money that arrived on a canceled order;
-    calling it again for a refunded payment changes nothing.
 
     Args:
         payment: Paid payment to refund.
@@ -187,9 +174,6 @@ def refund_payment(*, payment: Payment) -> Payment:
 def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
     """Store a verified webhook and queue its processing.
 
-    Use from the webhook view; an event the provider sends again is stored once
-    and queued again only while it is still unprocessed.
-
     Args:
         notice: Event read by the provider's parse_webhook.
     """
@@ -205,10 +189,6 @@ def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
 
 def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
     """Apply the payment state a stored webhook carries.
-
-    Use from process_webhook_event_task; the state comes from the signed payload,
-    so the provider is not called, and an event that is processed already, late or
-    about nothing we know changes nothing.
 
     Args:
         event: Stored event; re-fetched and row-locked inside the call.
@@ -244,9 +224,7 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
 def sync_due_payments() -> int:
     """Re-check payments left open past their expiry and refund stranded money.
 
-    Use from sync_due_payments_task on a schedule, before cancel_stale_orders, so
-    a payment whose webhook never arrived still confirms its order. A paid payment
-    on a canceled order is refunded.
+    A paid payment on a canceled order is refunded.
 
     Returns:
         The number of payments checked or refunded; one the provider could not

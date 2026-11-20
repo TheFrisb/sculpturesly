@@ -264,9 +264,6 @@ def reset_password(*, uidb64: str, token: str, password: str) -> User:
 def delete_account(*, user: User, current_password: str) -> None:
     """Delete the user with their saved addresses, cart and pending confirmation.
 
-    Use when a customer closes their own account; their orders stay, without an
-    owner.
-
     Args:
         user: User to delete.
         current_password: Raw current password, proving who is asking.
@@ -319,8 +316,8 @@ def set_default_address(
 def delete_address(*, address: Address) -> None:
     """Delete a saved address; another one takes over the defaults it held.
 
-    Use when a customer removes an address from their address book. The owner's
-    most recently changed remaining address becomes the default in its place.
+    The owner's most recently changed remaining address becomes the default in its
+    place.
 
     Args:
         address: Address to delete.
@@ -359,9 +356,6 @@ def copy_address(*, address: Address) -> Address:
 
 def save_first_address(*, user: User, address: Address) -> Address | None:
     """Save a copy of an address as the user's default when they have none saved.
-
-    Use when an order is placed, so a first-time customer's next checkout is
-    prefilled; a user who already has a saved address is left alone.
 
     Args:
         user: User whose address book may receive the copy.

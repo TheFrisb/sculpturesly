@@ -11,10 +11,9 @@ BOOLEAN_ANSWERS = {"y": "True", "yes": "True", "n": "False", "no": "False"}
 class PromptedCreateCommand(BaseCommand):
     """Management command base that prompts for a model's fields and saves one row.
 
-    Use by subclassing with model, fields and optional hints. Each answer is cleaned
-    by its model field and asked again until valid; a foreign key is answered with
-    the related row's slug, a boolean with y or n, and Enter accepts the default
-    shown in brackets. A slug defaults to the slugified name answer.
+    Each answer is cleaned by its model field and asked again until valid; a foreign key
+    is answered with the related row's slug, a boolean with y or n, and Enter accepts
+    the default shown in brackets. A slug defaults to the slugified name answer.
     """
 
     model: type[models.Model]

@@ -27,10 +27,10 @@ class Picture:
 class TrimBackground:
     """Imagekit processor that crops a photo to the piece on its plain background.
 
-    Use in a spec for supplier cut-outs. A pixel belongs to the piece when it differs
-    from the top-left pixel by more than BACKGROUND_TOLERANCE out of 255; a photo
-    without such a pixel is left whole. Keep the class importable from here and
-    free of settings: imagekit names its files after the pickled processor.
+    A pixel belongs to the piece when it differs from the top-left pixel by more than
+    BACKGROUND_TOLERANCE out of 255; a photo without such a pixel is left whole. Keep
+    the class importable from here and free of settings: imagekit names its files after
+    the pickled processor.
     """
 
     def process(self, image: Image.Image) -> Image.Image:
@@ -47,10 +47,9 @@ class TrimBackground:
 class Renditions:
     """Model attribute that keeps AVIF, WebP and JPEG copies of an image field.
 
-    Use as picture = Renditions(source="image", widths=(400, 800)) and render
-    instance.picture with common/partials/picture.html. Every format is written at
-    every width when the source is saved; a source smaller than a width is never
-    enlarged. The attribute reads as None while the source field is empty.
+    Every format is written at every width when the source is saved; a source smaller
+    than a width is never enlarged. The attribute reads as None while the source field
+    is empty.
     """
 
     def __init__(self, *, source: str, widths: tuple[int, ...]) -> None:

@@ -16,10 +16,6 @@ from mailer.providers.base import EmailDeliveryError
 def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> OutboundEmail:
     """Render an email, log it as queued and queue its delivery after commit.
 
-    Use from any service that emails a customer; it never contacts the provider, so
-    it is safe inside a transaction, and a rollback drops both the row and the
-    delivery.
-
     Args:
         to: Recipient address.
         template: Template directory holding subject.txt, body.txt and optionally
@@ -49,9 +45,7 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
 def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     """Send a logged email through the configured provider and record the outcome.
 
-    Use from deliver_email_task, and to retry a failed email; call it outside a
-    transaction, because it waits on the provider. An email already sent is left
-    alone, so running it twice does not send twice.
+    An email already sent is left alone, so running it twice does not send twice.
 
     Args:
         email: Queued or failed email to send.
