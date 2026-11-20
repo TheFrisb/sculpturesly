@@ -53,6 +53,7 @@ The consumer also runs the schedule:
 | `payments.tasks.sync_due_payments_task` | every hour on the hour |
 | `orders.tasks.cancel_stale_orders_task` | every hour at half past, after the sync |
 | `common.tasks.clear_expired_sessions_task` | every night at 04:00 UTC |
+| `newsletter.tasks.delete_unconfirmed_subscribers_task` | every night at 04:15 UTC |
 
 Feed image downloads have a low priority, so an import never holds up emails or payments.
 
@@ -72,7 +73,7 @@ Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format`
 
 ## Structure
 
-- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `mailer`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the HTMX render helper and the icon sprite.
@@ -92,6 +93,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, and the search panel's popular searches. |
 | `suppliers` | Stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
+| `newsletter` | Newsletter sign-ups: confirming, leaving, and the nightly sweep of unconfirmed addresses. |
 | `mailer` | The outbound email log and its queued delivery. |
 | `common` | Shared helpers. |
 
@@ -169,6 +171,15 @@ A guest has one Stripe customer per email; a signed-in account has one of its ow
 - **Orders**: `list_account_orders` leaves out abandoned checkouts (canceled before payment). `get_order_details` loads any number of orders in seven queries and works out each one's stage and parcels. "Complete payment" posts to `checkout/resume/<token>/`, which hands the order to checkout, where it is reopened like an order whose customer came back from Stripe.
 - **Tracking**: staff paste the carrier's tracking page into `Fulfillment.tracking_url` (see Shipping an order); until they do, the parcel shows its carrier and number without a link.
 - **Order emails**: the confirmation and shipped emails link to the order through `{% order_path order %}` (`orders/templatetags/orders.py`): an account's order opens in the account, a guest's on its thank-you page. The shipped email's button follows the parcel when there is a tracking link.
+
+### Newsletter
+
+The sign-up forms on the home page and in the footer post to `newsletter/`, and htmx swaps the answer into the form that sent it, picked by `fragment_target`. Without JavaScript the same post gets a page of its own. Signing up is double opt-in:
+
+- **Signing up**: `newsletter.services.subscribe` stores the address as a pending `Subscriber` and emails a confirmation link. An address already confirmed, or sent a link in the last ten minutes, gets nothing more, so the form cannot flood an inbox.
+- **Confirming**: `newsletter/confirm/<token>/` sets `confirmed_at`, the record of consent. A link left unopened for `EMAIL_CONFIRMATION_TTL_HOURS` stops working, and the nightly sweep deletes the address.
+- **Leaving**: `newsletter/unsubscribe/<token>/` asks first and deletes the address on the POST, because mail scanners open the links in an email. Every newsletter email should carry this link.
+- **Sending**: the list stays in the database. The admin lists the subscribers and exports the confirmed ones as CSV.
 
 ## Guidelines
 

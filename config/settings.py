@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "discounts",
     "mailer",
     "content",
+    "newsletter",
     "shop",
     "checkout",
 ]

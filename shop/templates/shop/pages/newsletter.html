@@ -1,0 +1,59 @@
+{% extends "shop/base.html" %}
+{% block title %}Newsletter · sculpturesly{% endblock %}
+{% block head %}
+    <meta name="robots" content="noindex">
+{% endblock %}
+{% block content %}
+    <section class="relative isolate flex flex-col overflow-hidden bg-inverse text-inverse-foreground lg:min-h-[calc(100svh-4.5rem)]">
+        {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
+        <div class="flex flex-1 flex-col justify-center px-6 pt-6 pb-10 md:px-12 lg:ml-[40%] lg:py-24 lg:pr-20 lg:pl-0">
+            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">Newsletter</p>
+            <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[6.5rem]">
+                {% if state == "sent" %}
+                    Check your <em class="text-inverse-accent">inbox.</em>
+                {% elif state == "malformed" %}
+                    Check the <em class="text-inverse-accent">address.</em>
+                {% elif state == "confirmed" %}
+                    You're on <em class="text-inverse-accent">the list.</em>
+                {% elif state == "unsubscribe" %}
+                    Leave the <em class="text-inverse-accent">list?</em>
+                {% elif state == "unsubscribed" %}
+                    You're off <em class="text-inverse-accent">the list.</em>
+                {% else %}
+                    This link can't be <em class="text-inverse-accent">used.</em>
+                {% endif %}
+            </h1>
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+                {% if state == "sent" %}
+                    We sent a link to {{ newsletter_form.cleaned_data.email }}. Open it to confirm, and the news starts.
+                {% elif state == "malformed" %}
+                    That email address doesn't look right. Sign up again from the bottom of any page.
+                {% elif state == "confirmed" %}
+                    New pieces and the occasional offer, a few times a month. Nothing else, and every email has a link to leave.
+                {% elif state == "unsubscribe" %}
+                    We stop sending news to {{ subscriber.email }} and delete the address.
+                {% elif state == "unsubscribed" %}
+                    We won't send you news again, and the address is deleted.
+                {% else %}
+                    It has expired, or the address is no longer on the list. Sign up again from the bottom of any page.
+                {% endif %}
+            </p>
+            <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
+                {% if state == "unsubscribe" %}
+                    <form method="post" class="max-sm:w-full">
+                        {% csrf_token %}
+                        {% include "common/partials/action.html" with label="Unsubscribe" width="max-sm:w-full" %}
+                    </form>
+                    <a href="{% url 'shop:home' %}"
+                       class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Keep me on the list <span aria-hidden="true">→</span></a>
+                {% else %}
+                    {% url 'shop:catalog' as catalog_url %}
+                    {% include "common/partials/action.html" with label="See the pieces" href=catalog_url width="max-sm:w-full" %}
+                {% endif %}
+            </div>
+        </div>
+    </section>
+{% endblock %}
+{% block footer %}
+    {% include "shop/partials/footer.html" with hide_newsletter=True %}
+{% endblock %}

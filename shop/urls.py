@@ -1,6 +1,6 @@
 from django.urls import path
 
-from shop.views import cart, catalog, help, legal, pages
+from shop.views import cart, catalog, help, legal, newsletter, pages
 
 app_name = "shop"
 
@@ -17,6 +17,17 @@ urlpatterns = [
     ),
     path("our-story/", pages.our_story, name="our-story"),
     path("contact/", pages.contact, name="contact"),
+    path("newsletter/", newsletter.newsletter, name="newsletter"),
+    path(
+        "newsletter/confirm/<str:token>/",
+        newsletter.newsletter_confirm,
+        name="newsletter-confirm",
+    ),
+    path(
+        "newsletter/unsubscribe/<str:token>/",
+        newsletter.newsletter_unsubscribe,
+        name="newsletter-unsubscribe",
+    ),
     path("delivery/", help.delivery, name="delivery"),
     path("returns/", help.returns, name="returns"),
     path("questions/", help.questions, name="questions"),

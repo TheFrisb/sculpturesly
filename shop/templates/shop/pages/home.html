@@ -331,19 +331,16 @@
                     New arrivals and the occasional offer, a few times a month. Nothing else.
                 </p>
             </div>
-            <form action="#" class="flex items-end gap-3">
-                <label class="flex-1">
-                    <span class="sr-only">Email address</span>
-                    <input type="email"
-                           name="email"
-                           required
-                           autocomplete="email"
-                           placeholder="Email address"
-                           class="w-full border-b border-accent-foreground/60 bg-transparent py-3 text-base text-accent-foreground placeholder:text-accent-foreground/75 focus:border-accent-foreground focus:outline-none">
-                </label>
-                <button class="btn bg-accent-foreground px-6 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-accent-foreground/90">
-                    Sign up
-                </button>
+            <form id="newsletter-home"
+                  method="post"
+                  action="{% url 'shop:newsletter' %}"
+                  novalidate
+                  data-validate
+                  hx-post="{% url 'shop:newsletter' %}"
+                  hx-target="this"
+                  hx-swap="innerMorph"
+                  hx-sync="this:drop">
+                {% include "shop/partials/newsletter.html#home" %}
             </form>
         </div>
     </section>

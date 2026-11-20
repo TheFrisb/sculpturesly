@@ -1,0 +1,20 @@
+{% extends "mailer/base.html" %}
+{% block preheader %}Open the link to start receiving news from sculpturesly.{% endblock %}
+{% block eyebrow %}Newsletter{% endblock %}
+{% block heading %}Confirm your <em style="font-style:italic;color:#865725;">subscription.</em>{% endblock %}
+{% block lead %}Open this link to confirm that you want news from sculpturesly: new pieces and the occasional offer, a few times a month. Nothing else.{% endblock %}
+{% block action %}
+    {% url 'shop:newsletter-confirm' subscriber.token as confirm_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:confirm_path label="Yes, send me news" %}
+{% endblock %}
+{% block content %}
+    {% url 'shop:newsletter-confirm' subscriber.token as confirm_path %}
+    <p style="margin:26px auto 0;
+              max-width:420px;
+              text-align:center;
+              font-size:13px;
+              line-height:21px;
+              color:#6a615b">The link works until {{ expires_at|date:"j F Y, H:i" }} UTC. If you did not sign up, you can ignore this email and we delete your address.</p>
+    {% include "mailer/partials/link_fallback.html" with url=site_url|add:confirm_path %}
+{% endblock %}
+{% block reason %}You receive this email because {{ subscriber.email }} was entered in the sign-up form at sculpturesly.{% endblock %}

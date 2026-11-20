@@ -1,0 +1,7 @@
+Hello,
+
+Open this link to confirm that you want news from sculpturesly: new pieces and the occasional offer, a few times a month.
+
+{{ site_url }}{% url 'shop:newsletter-confirm' subscriber.token %}
+
+The link works until {{ expires_at|date:"j F Y, H:i" }} UTC. If you did not sign up, ignore this email and we delete your address.

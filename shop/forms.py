@@ -34,6 +34,12 @@ class CartLineQuantityForm(forms.Form):
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY)
 
 
+class NewsletterForm(forms.Form):
+    """Address posted from a newsletter sign-up form."""
+
+    email = forms.EmailField(max_length=254)
+
+
 class ContactForm(forms.Form):
     """Message posted from the contact page."""
 

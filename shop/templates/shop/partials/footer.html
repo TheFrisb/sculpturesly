@@ -45,17 +45,17 @@
                 <li>Every price includes VAT</li>
             </ul>
             {% if not hide_newsletter %}
-                <form action="#" class="mt-8 flex max-w-md items-end gap-3">
-                    <label class="flex-1">
-                        <span class="sr-only">Email address for new arrivals and the occasional offer</span>
-                        <input type="email"
-                               name="email"
-                               required
-                               autocomplete="email"
-                               placeholder="Email address"
-                               class="w-full border-b border-inverse-foreground/40 bg-transparent py-2.5 text-sm text-inverse-foreground placeholder:text-inverse-foreground/50 focus:border-inverse-accent focus:outline-none">
-                    </label>
-                    <button class="btn bg-inverse-accent px-5 py-3 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-accent/90">Sign up</button>
+                <form id="newsletter-footer"
+                      method="post"
+                      action="{% url 'shop:newsletter' %}"
+                      novalidate
+                      data-validate
+                      hx-post="{% url 'shop:newsletter' %}"
+                      hx-target="this"
+                      hx-swap="innerMorph"
+                      hx-sync="this:drop"
+                      class="mt-8 max-w-md">
+                    {% include "shop/partials/newsletter.html#footer" %}
                 </form>
             {% endif %}
         </div>
