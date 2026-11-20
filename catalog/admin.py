@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.contrib import admin, messages
+from django.contrib.admin import ActionLocation
 from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 from django.forms import ModelForm
@@ -23,14 +24,53 @@ from catalog.models import (
     VariantAttributeValue,
 )
 from catalog.services import (
+    check_category_parent,
+    check_product_attribute_values,
+    check_variant_attribute_values,
+    move_category,
     publish_product,
+    set_default_variant,
+    set_product_attribute_values,
+    set_variant_attribute_values,
     unpublish_product,
     update_search_vectors,
 )
 
 
+class CategoryForm(ModelForm):
+    """Category whose parent can be neither itself nor one of its subcategories."""
+
+    def clean_parent(self) -> Category | None:
+        parent = self.cleaned_data["parent"]
+        check_category_parent(category=self.instance, parent=parent)
+        return parent
+
+
+class ProductAttributeValueFormSet(BaseInlineFormSet):
+    """A product's attribute values, checked as one set before anything is saved."""
+
+    def clean(self) -> None:
+        super().clean()
+        if any(self.errors) or self.instance.product_type_id is None:
+            return
+        check_product_attribute_values(
+            product_type_id=self.instance.product_type_id, values=_kept_values(self)
+        )
+
+
+class VariantAttributeValueFormSet(BaseInlineFormSet):
+    """A variant's attribute values, checked as one set before anything is saved."""
+
+    def clean(self) -> None:
+        super().clean()
+        if any(self.errors) or self.instance.product_id is None:
+            return
+        check_variant_attribute_values(variant=self.instance, values=_kept_values(self))
+
+
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
+    form = CategoryForm
     list_display = ["name", "slug", "parent", "is_active", "sortable_order"]
     list_filter = ["is_active"]
     search_fields = ["name", "slug"]
@@ -68,7 +108,10 @@ class CategoryAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj: Category, form: ModelForm, change: bool) -> None:
         super().save_model(request, obj, form, change)
-        update_search_vectors(products=Product.objects.filter(is_published=True))
+        if change and "parent" in form.changed_data:
+            move_category(category=obj, parent=obj.parent)
+        else:
+            update_search_vectors(products=Product.objects.filter(is_published=True))
 
 
 class AttributeValueInline(admin.TabularInline):
@@ -126,6 +169,7 @@ class ProductTypeAdmin(admin.ModelAdmin):
 
 class ProductAttributeValueInline(admin.TabularInline):
     model = ProductAttributeValue
+    formset = ProductAttributeValueFormSet
     extra = 0
     autocomplete_fields = ["value"]
 
@@ -142,6 +186,7 @@ class ProductVariantInline(admin.TabularInline):
         "track_inventory",
         "is_freight_only",
     ]
+    readonly_fields = ["is_default"]
     show_change_link = True
 
 
@@ -204,6 +249,21 @@ class ProductAdmin(admin.ModelAdmin):
         super().save_related(request, form, formsets, change)
         update_search_vectors(products=Product.objects.filter(pk=form.instance.pk))
 
+    def save_formset(
+        self,
+        request,
+        form: ModelForm,
+        formset: BaseInlineFormSet,
+        change: bool,
+    ) -> None:
+        if formset.model is not ProductAttributeValue:
+            super().save_formset(request, form, formset, change)
+            return
+        formset.save(commit=False)
+        set_product_attribute_values(
+            product=form.instance, values=_kept_values(formset)
+        )
+
     @admin.action(description="Publish selected products")
     def publish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
         for product in queryset:
@@ -222,6 +282,7 @@ class ProductAdmin(admin.ModelAdmin):
 
 class VariantAttributeValueInline(admin.TabularInline):
     model = VariantAttributeValue
+    formset = VariantAttributeValueFormSet
     extra = 0
     autocomplete_fields = ["value"]
 
@@ -242,6 +303,45 @@ class ProductVariantAdmin(admin.ModelAdmin):
     search_fields = ["sku", "name", "product__name"]
     autocomplete_fields = ["product"]
     inlines = [VariantAttributeValueInline]
+    actions = ["make_default"]
+
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: ProductVariant | None = None
+    ) -> list[str]:
+        if obj is None:
+            return ["is_default"]
+        return ["is_default", "product"]
+
+    def save_formset(
+        self,
+        request,
+        form: ModelForm,
+        formset: BaseInlineFormSet,
+        change: bool,
+    ) -> None:
+        if formset.model is not VariantAttributeValue:
+            super().save_formset(request, form, formset, change)
+            return
+        formset.save(commit=False)
+        set_variant_attribute_values(
+            variant=form.instance, values=_kept_values(formset)
+        )
+
+    @admin.action(
+        description="Make this the default variant",
+        permissions=["change"],
+        location=ActionLocation.CHANGE_FORM,
+    )
+    def make_default(
+        self, request: HttpRequest, queryset: QuerySet[ProductVariant]
+    ) -> None:
+        for variant in queryset.select_related("product"):
+            set_default_variant(variant=variant)
+            self.message_user(
+                request,
+                f"{variant} is now the default variant of {variant.product}.",
+                messages.SUCCESS,
+            )
 
 
 class CollectionProductInline(admin.TabularInline):
@@ -257,3 +357,12 @@ class CollectionAdmin(admin.ModelAdmin):
     search_fields = ["name", "slug"]
     prepopulated_fields = {"slug": ["name"]}
     inlines = [CollectionProductInline]
+
+
+def _kept_values(formset: BaseInlineFormSet) -> list[AttributeValue]:
+    """Return the attribute values of the formset's rows that are not being deleted."""
+    return [
+        form.instance.value
+        for form in formset.forms
+        if form.instance.value_id is not None and not form.cleaned_data.get("DELETE")
+    ]

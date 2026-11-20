@@ -181,6 +181,14 @@ The sign-up forms on the home page and in the footer post to `newsletter/`, and 
 - **Leaving**: `newsletter/unsubscribe/<token>/` asks first and deletes the address on the POST, because mail scanners open the links in an email. Every newsletter email should carry this link.
 - **Sending**: the list stays in the database. The admin lists the subscribers and exports the confirmed ones as CSV.
 
+### Catalog admin
+
+The catalog admin goes through the catalog services, so their rules hold there too. The checks run while the form is validated, so a broken rule shows on the form and nothing is saved:
+
+- A category's parent is checked by `check_category_parent`, and a move is saved through `move_category`.
+- A product's and a variant's attribute values are checked as one set by `check_product_attribute_values` and `check_variant_attribute_values`, and saved through `set_product_attribute_values` and `set_variant_attribute_values`.
+- The default variant is read-only in the forms; "Make this the default variant" on a variant's page calls `set_default_variant`. A variant's product cannot be changed once it exists.
+
 ## Guidelines
 
 - Business logic goes in `services.py` as plain keyword-only functions. Views stay thin: read input, call a service or selector, render.

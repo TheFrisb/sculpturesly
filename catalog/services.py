@@ -95,6 +95,30 @@ def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
     return variant
 
 
+def check_product_attribute_values(
+    *, product_type_id: int, values: Iterable[AttributeValue]
+) -> None:
+    """Check that values fit the product-scoped attributes of the product type.
+
+    Use before a product's attribute values change, such as in the admin's inline,
+    so the problem shows before anything is saved; set_product_attribute_values
+    checks the same.
+
+    Args:
+        product_type_id: Product type whose assignments apply.
+        values: The complete set the product would have.
+
+    Raises:
+        AttributeNotAssignedError: when a value's attribute is not a product
+            attribute of the product type.
+        SingleValueAttributeError: when a dropdown attribute gets several values.
+        RequiredAttributeMissingError: when a required attribute has no value.
+    """
+    _check_values(
+        product_type_id=product_type_id, scope=Scope.PRODUCT, values=list(values)
+    )
+
+
 def set_product_attribute_values(
     *, product: Product, values: Iterable[AttributeValue]
 ) -> Product:
@@ -116,12 +140,43 @@ def set_product_attribute_values(
         RequiredAttributeMissingError: when a required attribute has no value.
     """
     values = list(values)
-    _check_values(
-        product_type_id=product.product_type_id, scope=Scope.PRODUCT, values=values
+    check_product_attribute_values(
+        product_type_id=product.product_type_id, values=values
     )
     product.attribute_values.set(values)
     update_search_vectors(products=Product.objects.filter(pk=product.pk))
     return product
+
+
+def check_variant_attribute_values(
+    *, variant: ProductVariant, values: Iterable[AttributeValue]
+) -> None:
+    """Check that values fit the variant attributes and no sibling has them.
+
+    Use before a variant's attribute values change, such as in the admin's inline,
+    so the problem shows before anything is saved; set_variant_attribute_values
+    checks the same.
+
+    Args:
+        variant: Variant with its product set; unsaved for a new one.
+        values: The complete set the variant would have.
+
+    Raises:
+        AttributeNotAssignedError: when a value's attribute is not a variant
+            attribute of the product type.
+        SingleValueAttributeError: when a dropdown attribute gets several values.
+        RequiredAttributeMissingError: when a required or variant-selection
+            attribute has no value.
+        DuplicateVariantError: when a sibling variant has the same
+            variant-selection values.
+    """
+    values = list(values)
+    assignments = _check_values(
+        product_type_id=variant.product.product_type_id,
+        scope=Scope.VARIANT,
+        values=values,
+    )
+    _check_selection_is_unique(variant=variant, values=values, assignments=assignments)
 
 
 def set_variant_attribute_values(
@@ -148,14 +203,26 @@ def set_variant_attribute_values(
             variant-selection values.
     """
     values = list(values)
-    assignments = _check_values(
-        product_type_id=variant.product.product_type_id,
-        scope=Scope.VARIANT,
-        values=values,
-    )
-    _check_selection_is_unique(variant=variant, values=values, assignments=assignments)
+    check_variant_attribute_values(variant=variant, values=values)
     variant.attribute_values.set(values)
     return variant
+
+
+def check_category_parent(*, category: Category, parent: Category | None) -> None:
+    """Check that parent is neither the category nor one of its subcategories.
+
+    Use before a category's parent changes, such as in the admin's category form,
+    so the problem shows before anything is saved; move_category checks the same.
+
+    Args:
+        category: Category that would move; a new, unsaved one always may.
+        parent: Proposed parent; None, the top level, is always allowed.
+
+    Raises:
+        CategoryCycleError: when the move would put the category inside itself.
+    """
+    if parent is not None and category in get_category_path(category=parent):
+        raise CategoryCycleError(category=category)
 
 
 def move_category(*, category: Category, parent: Category | None) -> Category:
@@ -174,8 +241,7 @@ def move_category(*, category: Category, parent: Category | None) -> Category:
         CategoryCycleError: when parent is the category itself or one of its
             descendants.
     """
-    if parent is not None and category in get_category_path(category=parent):
-        raise CategoryCycleError(category=category)
+    check_category_parent(category=category, parent=parent)
     category.parent = parent
     category.save(update_fields=["parent", "last_updated_at"])
     update_search_vectors(products=Product.objects.filter(is_published=True))
