@@ -40,7 +40,7 @@ STALE_ORDER_MESSAGE = "Not paid in time."
 REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
 
 
-def place_order(*, cart: Cart, customer_note: str = "") -> Order:
+def place_order(*, cart: Cart) -> Order:
     """Turn the cart into an unpaid order and reserve its stock, in one transaction.
 
     Use from the checkout view, then start the payment outside this call; prices
@@ -50,8 +50,8 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
     Args:
         cart: Cart to order; it needs an email, its own or its user's, and a
             shipping address when a line needs shipping. It is deleted; its own
-            addresses move to the order, a user's saved address is copied.
-        customer_note: Note the customer left at checkout.
+            addresses and its customer note move to the order, a user's saved
+            address is copied.
 
     Returns:
         The order, unconfirmed and unpaid, with its lines and one pending
@@ -110,7 +110,7 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
             discount_amount=discount.amount if discount else ZERO,
             shipping_price=totals.shipping.price,
             total=totals.total,
-            customer_note=customer_note,
+            customer_note=cart.customer_note,
         )
         order_lines = _create_order_lines(order=order, summary=summary)
         _create_fulfillments(
@@ -205,11 +205,11 @@ def reopen_checkout(*, order: Order) -> Cart:
         order: Order to reopen; re-fetched and row-locked inside the call.
 
     Returns:
-        The cart holding the order's email, copies of its addresses, its discount
-        code and its lines: the user's cart, with quantities added to lines
-        already in it, or a new guest cart whose token the caller keeps in the
-        session. A line whose product is no longer published or in stock is left
-        out.
+        The cart holding the order's email, copies of its addresses, its note,
+        its discount code and its lines: the user's cart, with quantities added to
+        lines already in it, or a new guest cart whose token the caller keeps in
+        the session. A line whose product is no longer published or in stock is
+        left out.
 
     Raises:
         OrderCanceledError: when the order is already canceled; params carry
@@ -251,6 +251,7 @@ def reopen_checkout(*, order: Order) -> Cart:
             billing_address=(
                 copy_address(address=billing_address) if billing_address else None
             ),
+            customer_note=order.customer_note,
         )
         if order.discount_code:
             cart.discount_code = order.discount_code

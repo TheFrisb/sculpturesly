@@ -18,7 +18,7 @@ COUNTRY_CHOICES = list(COUNTRIES.items())
 
 
 class CheckoutForm(forms.Form):
-    """Contact and address details posted from the checkout page.
+    """Contact and address details, and an optional note, posted from the checkout.
 
     The billing fields are required only when billing_same is not ticked.
     """
@@ -38,6 +38,7 @@ class CheckoutForm(forms.Form):
     billing_address = forms.CharField(max_length=255, required=False)
     billing_postcode = forms.CharField(max_length=20, required=False)
     billing_city = forms.CharField(max_length=255, required=False)
+    customer_note = forms.CharField(max_length=500, required=False)
 
     def clean(self) -> dict[str, Any]:
         """Require every billing field when billing differs from delivery."""
@@ -87,8 +88,8 @@ def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
 
     Use for the unbound form of the checkout page. A cart that went through
     checkout before, such as one reopened after an unpaid visit to the payment
-    page, gives its email and addresses back; otherwise a signed-in user gets
-    their email and default delivery address.
+    page, gives its email, addresses and note back; otherwise a signed-in user
+    gets their email and default delivery address.
 
     Args:
         cart: The visitor's cart, if any.
@@ -103,7 +104,11 @@ def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
             shipping
             or Address.objects.filter(user=user, is_default_shipping=True).first()
         )
-    initial: dict[str, Any] = {"email": email, "billing_same": billing is None}
+    initial: dict[str, Any] = {
+        "email": email,
+        "billing_same": billing is None,
+        "customer_note": cart.customer_note if cart else "",
+    }
     for section, address in (("shipping", shipping), ("billing", billing)):
         if address is not None:
             initial.update(

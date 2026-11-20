@@ -88,7 +88,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `shop`, `checkout`, `accounts` views | Pages: storefront and cart drawer, checkout, sign-in and account. |
 | `payments` | Starting a payment and handling provider webhooks. |
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
-| `cart` | Cart lines, the checkout email and addresses, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
+| `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
 | `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, and the search panel's popular searches. |
 | `suppliers` | Stock, allocation plans and feed imports. |
@@ -124,7 +124,7 @@ Two files in domain apps touch HTTP:
 ### Purchase flow
 
 1. **Cart**: a `shop` view validates the POST with a form, finds the cart, calls a cart service and renders the drawer from `get_cart_summary`. Routes: `cart/` (drawer), `cart/add/`, `cart/line/<pk>/` (quantity, 0 removes). Every template can read the lazy `cart_summary`.
-2. **Order**: the `checkout` view validates the form, stores the email and addresses on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart. The session remembers the order.
+2. **Order**: the `checkout` view validates the form, stores the email, addresses and the customer's optional note on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart. The session remembers the order.
 3. **Payment**: the view then calls `start_payment` outside that transaction, which finds or creates the Stripe customer and opens a Checkout Session, and redirects to it. Each piece is one of its lines, delivery is its shipping charge, and a discount is a one-off coupon of the exact amount.
 4. **Confirmation**: Stripe sends the customer to `checkout/thank-you/<order token>/`, which checks the payment once so the page is right before the webhook lands. The webhook task marks the order paid, emails the confirmation and sends the store a new-order email at `NEW_ORDER_EMAIL` (set it in `.env`; it defaults to `STORE_INBOX_EMAIL`, and an empty value turns it off), with the pieces and SKUs, the address and phone, the note and a link to the order in the admin. A customer who comes back to `checkout/` without paying, by Stripe's back link or the browser's Back button, gets the session expired and their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by the sweep after `ORDER_UNPAID_TTL_HOURS`.
 

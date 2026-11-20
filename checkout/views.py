@@ -246,6 +246,7 @@ def _place(request: HttpRequest) -> HttpResponse:
             email=form.cleaned_data["email"],
             shipping_address=form.delivery_address(),
             billing_address=form.invoice_address(),
+            customer_note=form.cleaned_data["customer_note"],
         )
         order = place_order(cart=cart)
     except Cart.DoesNotExist:

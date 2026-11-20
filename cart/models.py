@@ -34,6 +34,7 @@ class Cart(TimestampedModel):
         related_name="+",
     )
     discount_code = models.CharField(max_length=64, blank=True)
+    customer_note = models.TextField(blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["last_updated_at"])]

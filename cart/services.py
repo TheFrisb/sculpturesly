@@ -82,7 +82,8 @@ def merge_carts(*, source: Cart, target: Cart) -> Cart:
     target; never raises on stock, so signing in cannot fail on the cart.
 
     Args:
-        source: Cart to empty and delete.
+        source: Cart to empty and delete; its customer note, the one typed last,
+            wins when set.
         target: Cart that keeps the lines; its email and discount code win when set.
 
     Returns:
@@ -119,7 +120,15 @@ def merge_carts(*, source: Cart, target: Cart) -> Cart:
         CartLine.objects.bulk_create(merged)
         target.email = target.email or source.email
         target.discount_code = target.discount_code or source.discount_code
-        target.save(update_fields=["email", "discount_code", "last_updated_at"])
+        target.customer_note = source.customer_note or target.customer_note
+        target.save(
+            update_fields=[
+                "email",
+                "discount_code",
+                "customer_note",
+                "last_updated_at",
+            ]
+        )
     return target
 
 
@@ -129,8 +138,9 @@ def set_checkout_details(
     email: str,
     shipping_address: Address | None,
     billing_address: Address | None = None,
+    customer_note: str = "",
 ) -> Cart:
-    """Store the contact email and addresses of a checkout on the cart.
+    """Store the contact email, addresses and note of a checkout on the cart.
 
     Use when the checkout form is submitted, before place_order; the addresses it
     replaces are deleted unless they belong to a user's address book.
@@ -142,9 +152,10 @@ def set_checkout_details(
             owner. None when nothing in the cart ships.
         billing_address: Billing address, treated the same way; None when it is
             the delivery address.
+        customer_note: Note the customer left for the store; empty for none.
 
     Returns:
-        The cart with its email and both addresses set.
+        The cart with its email, both addresses and its note set.
     """
     with transaction.atomic():
         _lock_cart(cart_id=cart.pk)
@@ -156,11 +167,13 @@ def set_checkout_details(
         cart.email = email
         cart.shipping_address = shipping_address
         cart.billing_address = billing_address
+        cart.customer_note = customer_note
         cart.save(
             update_fields=[
                 "email",
                 "shipping_address",
                 "billing_address",
+                "customer_note",
                 "last_updated_at",
             ]
         )
