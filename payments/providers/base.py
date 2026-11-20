@@ -26,6 +26,34 @@ class CheckoutItem:
 
 
 @dataclass(frozen=True, slots=True)
+class CheckoutDiscount:
+    """A discount the payment page takes off the items, shown with its code."""
+
+    code: str
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class CheckoutContents:
+    """What the payment page lists: the items, delivery apart, and a discount.
+
+    The discount comes off the items only, never off delivery.
+    """
+
+    items: list[CheckoutItem]
+    delivery: CheckoutItem | None = None
+    discount: CheckoutDiscount | None = None
+
+    @property
+    def total(self) -> Decimal:
+        """What the page charges: the items, less the discount, plus delivery."""
+        items = sum((item.unit_amount * item.quantity for item in self.items), ZERO)
+        delivery = self.delivery.unit_amount if self.delivery else ZERO
+        discount = self.discount.amount if self.discount else ZERO
+        return items - discount + delivery
+
+
+@dataclass(frozen=True, slots=True)
 class CheckoutSession:
     """A payment page the provider opened: its id, its address and when it closes."""
 
@@ -91,7 +119,7 @@ class PaymentProvider(Protocol):
         *,
         payment: Payment,
         customer: Customer,
-        items: list[CheckoutItem],
+        contents: CheckoutContents,
         success_url: str,
         cancel_url: str,
     ) -> CheckoutSession:
@@ -99,9 +127,9 @@ class PaymentProvider(Protocol):
 
         Args:
             payment: Pending payment, with its order loaded; its currency prices
-                the items.
+                the contents.
             customer: Customer that pays, already saved at the provider.
-            items: Lines to show, adding up to the payment's amount.
+            contents: What the page lists; its total is the payment's amount.
             success_url: Where the customer lands after paying.
             cancel_url: Where a customer who backs out lands.
         """

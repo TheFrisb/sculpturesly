@@ -64,6 +64,41 @@
                                 </li>
                             {% endfor %}
                         </ul>
+                        {% if cart_summary.lines and not cart_summary.discount %}
+                            <details {% if discount_error %}open{% endif %} class="group/discount mt-5">
+                                <summary class="w-fit cursor-pointer list-none text-xs text-muted-foreground underline underline-offset-4 transition-colors group-open/discount:hidden hover:text-accent [&::-webkit-details-marker]:hidden">
+                                    Add a discount code
+                                </summary>
+                                <form method="post"
+                                      action="{% url 'checkout:discount' %}"
+                                      novalidate
+                                      hx-post="{% url 'checkout:discount' %}"
+                                      hx-target="#checkout-summary"
+                                      hx-swap="innerMorph"
+                                      hx-include="#shipping_country"
+                                      hx-sync="this:drop">
+                                    {% csrf_token %}
+                                    <label for="discount_code" class="block text-sm">Discount code</label>
+                                    <div class="mt-2 flex gap-2">
+                                        <input id="discount_code"
+                                               name="discount_code"
+                                               maxlength="64"
+                                               autocomplete="off"
+                                               autocapitalize="characters"
+                                               {% if discount_error %}aria-invalid="true" aria-describedby="discount_code-error"{% endif %}
+                                               class="w-full min-w-0 rounded-xs border bg-card px-4 py-3 text-base uppercase transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive">
+                                        <button class="btn btn-outline px-5 text-xs tracking-[0.2em] uppercase hover:bg-card">
+                                            Apply
+                                        </button>
+                                    </div>
+                                    {% if discount_error %}
+                                        <p id="discount_code-error"
+                                           role="alert"
+                                           class="mt-2 text-xs text-destructive">{{ discount_error }}</p>
+                                    {% endif %}
+                                </form>
+                            </details>
+                        {% endif %}
                         <dl class="mt-5 space-y-2.5 text-sm">
                             <div class="flex justify-between gap-4">
                                 <dt class="text-muted-foreground">Subtotal</dt>
@@ -71,6 +106,41 @@
                                     {{ cart_summary.subtotal|money }}
                                 </dd>
                             </div>
+                            {% with discount=cart_summary.discount %}
+                                {% if discount %}
+                                    <div class="flex justify-between gap-4">
+                                        <dt class="text-muted-foreground">
+                                            Discount <span class="text-foreground">{{ discount.code }}</span>
+                                            <form method="post"
+                                                  action="{% url 'checkout:discount' %}"
+                                                  novalidate
+                                                  hx-post="{% url 'checkout:discount' %}"
+                                                  hx-target="#checkout-summary"
+                                                  hx-swap="innerMorph"
+                                                  hx-include="#shipping_country"
+                                                  hx-sync="this:drop"
+                                                  class="inline">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="discount_code" value="">
+                                                <button class="ml-1 text-xs underline underline-offset-4 transition-colors hover:text-accent">
+                                                    Remove
+                                                </button>
+                                            </form>
+                                            {% if discount.error %}
+                                                <span role="status"
+                                                      class="mt-1 block text-xs text-destructive">{{ discount.error.messages.0 }}</span>
+                                            {% endif %}
+                                        </dt>
+                                        <dd class="tabular-nums">
+                                            {% if discount.error %}
+                                                Not applied
+                                            {% else %}
+                                                −{{ discount.amount|money }}
+                                            {% endif %}
+                                        </dd>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
                             <div class="flex justify-between gap-4">
                                 <dt class="text-muted-foreground">Delivery</dt>
                                 <dd class="tabular-nums">
@@ -117,6 +187,7 @@
               method="post"
               action="{% url 'checkout:checkout' %}"
               novalidate
+              data-checkout-form
               data-validate
               hx-post="{% url 'checkout:checkout' %}"
               hx-target="this"

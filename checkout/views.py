@@ -18,10 +18,15 @@ from accounts.services import register_user
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
 from cart.selectors import get_cart_summary, get_cart_totals
-from cart.services import set_checkout_details
+from cart.services import set_checkout_details, set_discount_code
 from cart.session import adopt_guest_cart, get_request_cart
 from catalog.selectors import list_products
-from checkout.forms import CheckoutForm, OrderAccountForm, initial_details
+from checkout.forms import (
+    CheckoutForm,
+    DiscountForm,
+    OrderAccountForm,
+    initial_details,
+)
 from common.countries import COUNTRIES
 from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page, wants_fragment
@@ -78,6 +83,29 @@ def checkout(request: HttpRequest) -> HttpResponse:
         except PaymentUnavailableError:
             error = UNCHECKED_ERROR
     return _render(request, notice=notice, error=error)
+
+
+@require_POST
+def discount(request: HttpRequest) -> HttpResponse:
+    """Apply the posted discount code to the visitor's cart, or take it off.
+
+    Answers with the order summary: the code's discount, or the reason the code
+    was refused under the box, and a refused code is not kept. An empty code takes
+    the cart's code off.
+    """
+    cart = get_request_cart(request)
+    form = DiscountForm(request.POST)
+    error = ""
+    if cart is not None and form.is_valid():
+        try:
+            set_discount_code(cart=cart, code=form.cleaned_data["discount_code"])
+        except BusinessError as exc:
+            error = exc.messages[0]
+    return _render(
+        request,
+        country=request.POST.get("shipping_country", ""),
+        discount_error=error,
+    )
 
 
 @never_cache
@@ -211,7 +239,7 @@ def _place(request: HttpRequest) -> HttpResponse:
     if cart is None:
         return _resume(request, form=form)
     if not form.is_valid():
-        return _render(request, form=form)
+        return _render(request, form=form, partial="form")
     try:
         set_checkout_details(
             cart=cart,
@@ -223,7 +251,13 @@ def _place(request: HttpRequest) -> HttpResponse:
     except Cart.DoesNotExist:
         return _resume(request, form=form)
     except BusinessError as exc:
-        return _render(request, form=form, error=_error_text(exc), is_changed=True)
+        return _render(
+            request,
+            form=form,
+            error=_error_text(exc),
+            is_changed=True,
+            partial="form",
+        )
     request.session[ORDER_SESSION_KEY] = str(order.token)
     try:
         payment = start_payment(
@@ -233,7 +267,13 @@ def _place(request: HttpRequest) -> HttpResponse:
         )
     except PaymentUnavailableError as exc:
         _reopen(request, order=order)
-        return _render(request, form=form, error=exc.messages[0], is_changed=True)
+        return _render(
+            request,
+            form=form,
+            error=exc.messages[0],
+            is_changed=True,
+            partial="form",
+        )
     return redirect_page(request, payment.checkout_url)
 
 
@@ -248,7 +288,7 @@ def _resume(request: HttpRequest, *, form: CheckoutForm) -> HttpResponse:
         else None
     )
     if payment is None:
-        return _render(request, form=form)
+        return _render(request, form=form, partial="form")
     return redirect_page(request, payment.checkout_url)
 
 
@@ -302,7 +342,9 @@ def _render(
     country: str = "",
     notice: str = "",
     error: str = "",
+    discount_error: str = "",
     is_changed: bool = False,
+    partial: str = "refresh",
 ) -> HttpResponse:
     """Render the checkout page, or the part of it htmx asked for.
 
@@ -313,8 +355,11 @@ def _render(
         country: Delivery country to quote for; read from the form when empty.
         notice: Name of a notice to show above the form.
         error: Message about an order that could not be placed.
+        discount_error: Why the discount code just posted was refused.
         is_changed: Tell the page the cart may differ from what it shows,
             through the cart:change event.
+        partial: Part of the page an htmx request gets: "refresh" for the order
+            summary and what depends on it, "form" for the posted checkout form.
     """
     cart = get_request_cart(request)
     if form is None:
@@ -332,7 +377,7 @@ def _render(
         "countries": COUNTRIES.items(),
         "country_name": COUNTRIES.get(country, ""),
         "totals": totals,
-        "total": totals.total if totals else summary.subtotal,
+        "total": totals.total if totals else summary.discounted_subtotal,
         "problem": problem,
         "freight_pieces": [
             item.variant.product
@@ -344,8 +389,8 @@ def _render(
         "can_pay": summary.is_purchasable and problem is None,
         "notice": notice,
         "error": error,
+        "discount_error": discount_error,
     }
-    partial = "form" if request.method == "POST" else "refresh"
     response = render_page(
         request, "checkout/pages/checkout.html", context, partial=partial
     )

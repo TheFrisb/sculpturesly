@@ -168,6 +168,16 @@
                                 {{ order.subtotal|money }}
                             </dd>
                         </div>
+                        {% if order.discount_amount %}
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-muted-foreground">
+                                    Discount <span class="text-foreground">{{ order.discount_code }}</span>
+                                </dt>
+                                <dd class="tabular-nums">
+                                    −{{ order.discount_amount|money }}
+                                </dd>
+                            </div>
+                        {% endif %}
                         <div class="flex justify-between gap-4">
                             <dt class="text-muted-foreground">Delivery</dt>
                             <dd class="tabular-nums">

@@ -70,6 +70,12 @@ class CheckoutForm(forms.Form):
         )
 
 
+class DiscountForm(forms.Form):
+    """Code posted from the checkout's discount box; an empty one takes it off."""
+
+    discount_code = forms.CharField(required=False)
+
+
 class OrderAccountForm(forms.Form):
     """Password a guest picks on the thank-you page to keep the order in an account."""
 

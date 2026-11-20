@@ -123,7 +123,7 @@ Two files in domain apps touch HTTP:
 
 1. **Cart**: a `shop` view validates the POST with a form, finds the cart, calls a cart service and renders the drawer from `get_cart_summary`. Routes: `cart/` (drawer), `cart/add/`, `cart/line/<pk>/` (quantity, 0 removes). Every template can read the lazy `cart_summary`.
 2. **Order**: the `checkout` view validates the form, stores the email and addresses on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart. The session remembers the order.
-3. **Payment**: the view then calls `start_payment` outside that transaction, which finds or creates the Stripe customer and opens a Checkout Session, and redirects to it. Delivery is one of its lines.
+3. **Payment**: the view then calls `start_payment` outside that transaction, which finds or creates the Stripe customer and opens a Checkout Session, and redirects to it. Each piece is one of its lines, delivery is its shipping charge, and a discount is a one-off coupon of the exact amount.
 4. **Confirmation**: Stripe sends the customer to `checkout/thank-you/<order token>/`, which checks the payment once so the page is right before the webhook lands. The webhook task marks the order paid and emails the confirmation. A customer who comes back to `checkout/` without paying, by Stripe's back link or the browser's Back button, gets the session expired and their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by the sweep after `ORDER_UNPAID_TTL_HOURS`.
 
 `payments.services._apply_state` is the one place a payment changes status. Each status is applied once, so a repeated or late webhook changes nothing, and payments never cancel an order. Money that arrives for an order canceled in the meantime is refunded.
@@ -131,6 +131,14 @@ Two files in domain apps touch HTTP:
 ### Delivery
 
 Each supplier ships its own pieces on its cheapest active `ShippingMethod`, priced by `shipping.selectors.get_shipping_quote`. A package holds at most `max_items_per_package` pieces and the country's heaviest weight band; a larger shipment is split, and each package pays the band of its own weight. With Baakman's 3 per package, 1 to 3 pieces pay the rate once, 4 to 6 twice and 7 to 9 three times. A freight-only piece, a country without a rate, or more packages than `max_packages` make the cart undeliverable, and `ShippingQuote.problem` says which, so checkout can word it. `ShippingRate.cost_price` is what the supplier charges; `price` is what the customer pays, VAT included (seeded as cost + 21%, rounded up to a whole euro).
+
+### Discounts
+
+Discount codes are `discounts.Voucher` rows, made in the admin: a percentage or a fixed amount, with an optional minimum subtotal, start and end, a usage limit overall and one per customer. `discounts.selectors.get_voucher_discount` checks a code and works out the amount: a percentage of the pieces' subtotal rounded half-up, or the fixed amount capped at the subtotal. Delivery is never discounted. A code matches whatever its case.
+
+- **Applying**: the checkout's "Add a discount code" box posts to `checkout/discount/`, and `cart.services.set_discount_code` keeps the code on the cart only when it holds. `get_cart_summary` checks the cart's code each time it prices the cart, so a code that expires, runs out or loses its minimum shows why beside a Remove link and takes nothing off.
+- **Uses**: `place_order` checks the code once more with the voucher row locked, so two orders cannot both take the last use, and records a `VoucherUse` for the order. A use counts for the account that placed the order and for its email, so guests are limited too. Canceling an unpaid order deletes its use; `reopen_checkout` puts the code back on the cart.
+- **Stripe**: the payment page gets a one-off coupon of the order's exact discount, named after the code, so Stripe shows the discount and charges the order's total to the cent. One coupon is made per discounted payment page.
 
 ### Search
 
@@ -207,3 +215,4 @@ HTMX 4 is copied to `static_build/vendor/htmx.js` by `npm run vendor`.
 - A link that swaps a region is a plain `<a href>` under an `hx-boost:inherited="true"` parent, so it works without JavaScript. Do not boost a parent that also holds links to other pages.
 - The view sends the URL to show with `HX-Push-Url` or `HX-Replace-Url`.
 - Event names are colon-separated, such as `htmx:after:swap`. A GET started by an element inside a form does not send the form's fields; add `hx-include="closest form"`.
+- Before a POST from a form, htmx runs `reportValidity()` on the form and on every field it pulls in with `hx-include`, and silently sends nothing when one fails. A form that includes a required field of another form, as the checkout's discount box includes `#shipping_country`, needs `novalidate`.

@@ -7,7 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from payments.models import Customer, Payment
 from payments.providers.base import (
-    CheckoutItem,
+    CheckoutContents,
     CheckoutSession,
     CheckoutState,
     CheckoutUpdate,
@@ -40,7 +40,7 @@ class DummyProvider:
         *,
         payment: Payment,
         customer: Customer,
-        items: list[CheckoutItem],
+        contents: CheckoutContents,
         success_url: str,
         cancel_url: str,
     ) -> CheckoutSession:

@@ -18,6 +18,8 @@ from cart.selectors import (
     get_cart_totals,
 )
 from cart.services import add_to_cart, set_checkout_details
+from common.money import ZERO
+from discounts.models import VoucherUse
 from mailer.services import send_email
 from orders.exceptions import (
     DeliveryUnavailableError,
@@ -42,8 +44,8 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
     """Turn the cart into an unpaid order and reserve its stock, in one transaction.
 
     Use from the checkout view, then start the payment outside this call; prices
-    come from get_cart_summary, delivery from get_cart_totals, and stock is decided
-    again with its rows locked.
+    and the discount come from get_cart_summary, delivery from get_cart_totals,
+    and stock and the voucher's uses are decided again with their rows locked.
 
     Args:
         cart: Cart to order; it needs an email, its own or its user's, and a
@@ -54,12 +56,19 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
     Returns:
         The order, unconfirmed and unpaid, with its lines and one pending
         fulfillment per supplier holding its delivery method and price; total is
-        subtotal plus delivery, vouchers are not applied yet. A signed-in customer
-        without a saved address gets the delivery address as their default.
+        the subtotal less the discount plus delivery, and a discount code's use
+        is recorded. A signed-in customer without a saved address gets the
+        delivery address as their default.
 
     Raises:
         EmptyCartError: when the cart has no lines or was already ordered.
         EmailRequiredError: when neither the cart nor its user has an email.
+        VoucherNotFoundError: when the cart's discount code no longer matches an
+            active voucher.
+        VoucherExpiredError: when the code's voucher has ended.
+        VoucherMinimumError: when the pieces cost less than the voucher's
+            minimum; params carry minimum.
+        VoucherUsedUpError: when the voucher's uses ran out.
         ProductUnavailableError: when a product is not published.
         QuantityUnavailableError: when a line exceeds stock; params carry
             available.
@@ -70,12 +79,15 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
     """
     with transaction.atomic():
         cart = _lock_cart(cart_id=cart.pk)
-        summary = get_cart_summary(cart=cart)
+        summary = get_cart_summary(cart=cart, lock=True)
         if not summary.lines:
             raise EmptyCartError()
         email = cart.email or (cart.user.email if cart.user else "")
         if not email:
             raise EmailRequiredError()
+        discount = summary.discount
+        if discount is not None and discount.error is not None:
+            raise discount.error
         totals = _price_cart(
             summary=summary,
             country=cart.shipping_address.country if cart.shipping_address else "",
@@ -94,6 +106,8 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
             shipping_address=shipping_address,
             billing_address=billing_address,
             subtotal=summary.subtotal,
+            discount_code=discount.code if discount else "",
+            discount_amount=discount.amount if discount else ZERO,
             shipping_price=totals.shipping.price,
             total=totals.total,
             customer_note=customer_note,
@@ -102,6 +116,10 @@ def place_order(*, cart: Cart, customer_note: str = "") -> Order:
         _create_fulfillments(
             order=order, order_lines=order_lines, shipping=totals.shipping
         )
+        if discount is not None and discount.voucher is not None:
+            VoucherUse.objects.create(
+                voucher=discount.voucher, order=order, user=cart.user
+            )
         OrderEvent.objects.create(
             order=order, kind=OrderEvent.Kind.PLACED, user=cart.user
         )
@@ -141,7 +159,7 @@ def mark_order_paid(*, order: Order) -> Order:
 
 
 def cancel_order(*, order: Order, user: User | None = None, message: str = "") -> Order:
-    """Cancel an unpaid order, release its reserved stock and email the customer.
+    """Cancel an unpaid order, release its stock and voucher use, email the customer.
 
     Use when the customer or staff gives up an order before paying, and from
     cancel_stale_orders; calling it again for a canceled order changes nothing.
@@ -174,16 +192,17 @@ def reopen_checkout(*, order: Order) -> Cart:
     """Cancel an unpaid order and put its pieces and details back in a cart.
 
     Use when the customer returns from the payment page without paying; the
-    reserved stock is released and no cancellation email is sent.
+    reserved stock and voucher use are released and no cancellation email is sent.
 
     Args:
         order: Order to reopen; re-fetched and row-locked inside the call.
 
     Returns:
-        The cart holding the order's email, copies of its addresses and its
-        lines: the user's cart, with quantities added to lines already in it, or
-        a new guest cart whose token the caller keeps in the session. A line whose
-        product is no longer published or in stock is left out.
+        The cart holding the order's email, copies of its addresses, its discount
+        code and its lines: the user's cart, with quantities added to lines
+        already in it, or a new guest cart whose token the caller keeps in the
+        session. A line whose product is no longer published or in stock is left
+        out.
 
     Raises:
         OrderCanceledError: when the order is already canceled; params carry
@@ -226,6 +245,9 @@ def reopen_checkout(*, order: Order) -> Cart:
                 copy_address(address=billing_address) if billing_address else None
             ),
         )
+        if order.discount_code:
+            cart.discount_code = order.discount_code
+            cart.save(update_fields=["discount_code", "last_updated_at"])
     return cart
 
 
@@ -414,7 +436,7 @@ def _order_address(*, address: Address | None) -> Address | None:
 
 
 def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
-    """Cancel the locked unpaid order and its fulfillments and release its stock."""
+    """Cancel the locked unpaid order and fulfillments; free its stock and voucher."""
     lines = (
         FulfillmentLine.objects.filter(fulfillment__order=order)
         .select_related("stock__variant")
@@ -430,6 +452,7 @@ def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
     Fulfillment.objects.filter(order=order).update(
         status=Fulfillment.Status.CANCELED, last_updated_at=timezone.now()
     )
+    VoucherUse.objects.filter(order=order).delete()
     order.status = Order.Status.CANCELED
     order.save(update_fields=["status", "last_updated_at"])
     OrderEvent.objects.create(

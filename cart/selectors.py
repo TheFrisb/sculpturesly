@@ -6,7 +6,10 @@ from django.db.models import Prefetch
 from cart.models import Cart, CartLine
 from catalog.models import AttributeValue
 from catalog.selectors import MATERIAL_SLUG
+from common.exceptions import BusinessError
 from common.money import ZERO, quantize
+from discounts.models import Voucher
+from discounts.selectors import get_voucher_discount
 from shipping.selectors import ShippingQuote, get_shipping_quote
 from suppliers.selectors import (
     AllocationPlan,
@@ -36,17 +39,38 @@ class CartSummaryLine:
 
 
 @dataclass(frozen=True, slots=True)
+class CartDiscount:
+    """The cart's discount code, checked against its pieces.
+
+    amount is what the voucher takes off the subtotal. error is the rule the code
+    breaks now, such as an end that passed or a subtotal under the minimum; the
+    code then takes nothing off, and the order cannot be placed with it.
+    """
+
+    code: str
+    voucher: Voucher | None = None
+    amount: Decimal = ZERO
+    error: BusinessError | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class CartSummary:
-    """Priced lines of a cart with its unit count and VAT-inclusive subtotal."""
+    """Priced lines of a cart: unit count, VAT-inclusive subtotal and discount."""
 
     lines: list[CartSummaryLine] = field(default_factory=list)
     quantity: int = 0
     subtotal: Decimal = ZERO
+    discount: CartDiscount | None = None
 
     @property
     def is_purchasable(self) -> bool:
         """Whether the cart has lines and stock covers every one of them."""
         return bool(self.lines) and not any(line.shortage for line in self.lines)
+
+    @property
+    def discounted_subtotal(self) -> Decimal:
+        """The subtotal less the discount: what the pieces cost before delivery."""
+        return self.subtotal - (self.discount.amount if self.discount else ZERO)
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,20 +82,24 @@ class CartTotals:
     total: Decimal
 
 
-def get_cart_summary(*, cart: Cart | None) -> CartSummary:
-    """Price the cart's lines and check them against stock in four queries.
+def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
+    """Price the cart's lines, check them against stock and check its discount code.
 
     Use wherever a cart is shown or totalled: the drawer, checkout and place_order;
-    prices are never taken from the browser.
+    prices are never taken from the browser. Four queries, and up to four more
+    when the cart has lines and a discount code.
 
     Args:
         cart: Cart to summarise; None, a visitor without a cart, gives an empty
             summary.
+        lock: Lock the row of the code's voucher; place_order passes True inside
+            its transaction.
 
     Returns:
         A CartSummary with lines in the order they were added; each line's variant,
         product, product type and product images are loaded, and the product's
-        material values are loaded as materials.
+        material values are loaded as materials. discount is None when the cart
+        has no lines or no code.
     """
     if cart is None:
         return CartSummary()
@@ -100,10 +128,16 @@ def get_cart_summary(*, cart: Cart | None) -> CartSummary:
         )
         for line in cart_lines
     ]
+    subtotal = sum((line.total for line in lines), ZERO)
     return CartSummary(
         lines=lines,
         quantity=sum(line.line.quantity for line in lines),
-        subtotal=sum((line.total for line in lines), ZERO),
+        subtotal=subtotal,
+        discount=(
+            _cart_discount(cart=cart, subtotal=subtotal, lock=lock)
+            if lines and cart.discount_code
+            else None
+        ),
     )
 
 
@@ -121,8 +155,9 @@ def get_cart_totals(
         lock: Lock the candidate stock rows; needs an open transaction.
 
     Returns:
-        A CartTotals whose total is the summary's subtotal plus the delivery
-        price; check shipping.is_deliverable before showing it as payable.
+        A CartTotals whose total is the summary's subtotal less its discount plus
+        the delivery price; check shipping.is_deliverable before showing it as
+        payable.
     """
     plan = get_allocation_plan(
         lines=[(priced.line.variant, priced.line.quantity) for priced in summary.lines],
@@ -130,5 +165,25 @@ def get_cart_totals(
     )
     shipping = get_shipping_quote(plan=plan, country=country)
     return CartTotals(
-        plan=plan, shipping=shipping, total=summary.subtotal + shipping.price
+        plan=plan,
+        shipping=shipping,
+        total=summary.discounted_subtotal + shipping.price,
+    )
+
+
+def _cart_discount(*, cart: Cart, subtotal: Decimal, lock: bool) -> CartDiscount:
+    """Check the cart's code against its subtotal, keeping the rule it breaks."""
+    user = cart.user
+    try:
+        discount = get_voucher_discount(
+            code=cart.discount_code,
+            subtotal=subtotal,
+            user=user,
+            email=cart.email or (user.email if user else ""),
+            lock=lock,
+        )
+    except BusinessError as error:
+        return CartDiscount(code=cart.discount_code, error=error)
+    return CartDiscount(
+        code=discount.voucher.code, voucher=discount.voucher, amount=discount.amount
     )

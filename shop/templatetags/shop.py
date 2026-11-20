@@ -2,13 +2,12 @@ import re
 from decimal import Decimal
 
 from django import template
-from django.conf import settings
 from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
 
 from catalog.models import AttributeValue, Product, ProductVariant
 from catalog.selectors import search_words
-from common.money import quantize
+from common.money import format_money
 
 register = template.Library()
 WORD_RUNS = re.compile(r"([^\W_]+)")
@@ -19,7 +18,7 @@ def money(amount: Decimal | None) -> str:
     """Format amount as 1,234.50 followed by the store currency, empty for None."""
     if amount is None:
         return ""
-    return f"{quantize(amount):,} {settings.STORE_CURRENCY}"
+    return format_money(amount)
 
 
 @register.filter

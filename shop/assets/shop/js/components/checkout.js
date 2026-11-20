@@ -1,5 +1,5 @@
 export function checkout(root, { signal }) {
-  const form = root.querySelector("form");
+  const form = root.querySelector("[data-checkout-form]");
   const summary = root.querySelector("[data-summary]");
   const summaryToggle = summary.querySelector("[data-summary-toggle]");
 

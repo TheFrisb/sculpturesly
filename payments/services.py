@@ -14,6 +14,8 @@ from payments.exceptions import PaymentUnavailableError
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 from payments.providers import get_payment_provider
 from payments.providers.base import (
+    CheckoutContents,
+    CheckoutDiscount,
     CheckoutItem,
     CheckoutState,
     PaymentProviderError,
@@ -71,7 +73,7 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
         session = provider.start_checkout(
             payment=payment,
             customer=customer,
-            items=_checkout_items(order=order),
+            contents=_checkout_contents(order=order),
             success_url=success_url,
             cancel_url=cancel_url,
         )
@@ -331,31 +333,41 @@ def _lock_payment(*, payment_id: int) -> Payment:
     )
 
 
-def _checkout_items(*, order: Order) -> list[CheckoutItem]:
-    """List what the payment page shows: the order's lines, then its delivery.
+def _checkout_contents(*, order: Order) -> CheckoutContents:
+    """List what the payment page shows: the order's lines, delivery and discount.
 
-    When those do not add up to the order's total, as with a discount, the page
-    shows the whole order as one item, so the amount charged is always the total.
+    When those do not add up to the order's total, the page shows the whole order
+    as one item, so the amount charged is always the total.
     """
-    items = [
-        CheckoutItem(
-            name=", ".join(filter(None, [line.product_name, line.variant_name])),
-            unit_amount=line.unit_price,
-            quantity=line.quantity,
-        )
-        for line in OrderLine.objects.filter(order=order).order_by("pk")
-    ]
-    if order.shipping_price:
-        items.append(
+    contents = CheckoutContents(
+        items=[
+            CheckoutItem(
+                name=", ".join(filter(None, [line.product_name, line.variant_name])),
+                unit_amount=line.unit_price,
+                quantity=line.quantity,
+            )
+            for line in OrderLine.objects.filter(order=order).order_by("pk")
+        ],
+        delivery=(
             CheckoutItem(
                 name=DELIVERY_ITEM, unit_amount=order.shipping_price, quantity=1
             )
+            if order.shipping_price
+            else None
+        ),
+        discount=(
+            CheckoutDiscount(code=order.discount_code, amount=order.discount_amount)
+            if order.discount_amount
+            else None
+        ),
+    )
+    if contents.total != order.total:
+        return CheckoutContents(
+            items=[
+                CheckoutItem(name=f"Order {order}", unit_amount=order.total, quantity=1)
+            ]
         )
-    if sum(item.unit_amount * item.quantity for item in items) != order.total:
-        return [
-            CheckoutItem(name=f"Order {order}", unit_amount=order.total, quantity=1)
-        ]
-    return items
+    return contents
 
 
 def _ensure_customer(*, order: Order) -> Customer:

@@ -3,7 +3,8 @@
 Thank you for your order. We received your payment and are preparing order {{ order }}.
 
 {% for line in order.lines.all %}{{ line.quantity }} x {{ line.product_name }}{% if line.variant_name %}, {{ line.variant_name }}{% endif %}: {{ line.total_price }} {{ order.currency }}
-{% endfor %}
+{% endfor %}{% if order.discount_amount %}
+Discount{% if order.discount_code %} ({{ order.discount_code }}){% endif %}: -{{ order.discount_amount }} {{ order.currency }}{% endif %}
 Delivery: {% if order.shipping_price %}{{ order.shipping_price }} {{ order.currency }}{% else %}free{% endif %}
 Total, VAT included: {{ order.total }} {{ order.currency }}
 {% if order.shipping_address %}

@@ -10,7 +10,9 @@ from cart.exceptions import (
     QuantityUnavailableError,
 )
 from cart.models import Cart, CartLine
+from cart.selectors import get_cart_summary
 from catalog.models import ProductVariant
+from discounts.selectors import get_voucher_discount
 from suppliers.selectors import get_available_quantities
 
 
@@ -164,6 +166,46 @@ def set_checkout_details(
         )
         kept = {cart.shipping_address_id, cart.billing_address_id}
         Address.objects.filter(pk__in=replaced - kept - {None}, user=None).delete()
+    return cart
+
+
+def set_discount_code(*, cart: Cart, code: str) -> Cart:
+    """Apply a discount code to the cart, or take its code off with an empty one.
+
+    Use for the discount box at checkout. Only a code that holds for the cart's
+    pieces is stored; it is checked again whenever the cart is priced, and by
+    place_order with its voucher locked.
+
+    Args:
+        cart: Saved cart being checked out.
+        code: Code the customer typed; case and surrounding spaces do not matter.
+
+    Returns:
+        The cart holding the voucher's code as written in the admin, or no code.
+
+    Raises:
+        VoucherNotFoundError: when no active voucher has the code, or it has not
+            started yet.
+        VoucherExpiredError: when the voucher's end has passed.
+        VoucherMinimumError: when the pieces cost less than the voucher's minimum;
+            params carry minimum.
+        VoucherUsedUpError: when the voucher reached its usage limit, overall or
+            for this customer.
+    """
+    code = code.strip()
+    if code:
+        user = cart.user
+        discount = get_voucher_discount(
+            code=code,
+            subtotal=get_cart_summary(cart=cart).subtotal,
+            user=user,
+            email=cart.email or (user.email if user else ""),
+        )
+        code = discount.voucher.code
+    Cart.objects.filter(pk=cart.pk).update(
+        discount_code=code, last_updated_at=timezone.now()
+    )
+    cart.discount_code = code
     return cart
 
 

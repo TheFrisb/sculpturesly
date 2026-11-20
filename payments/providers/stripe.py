@@ -7,11 +7,12 @@ from typing import Any
 import stripe
 from django.conf import settings
 from django.utils import timezone
+from stripe.params.checkout import SessionCreateParams
 
 from common.money import from_minor_units, to_minor_units
 from payments.models import Customer, Payment
 from payments.providers.base import (
-    CheckoutItem,
+    CheckoutContents,
     CheckoutSession,
     CheckoutState,
     CheckoutUpdate,
@@ -26,6 +27,7 @@ INTEGRATION_IDENTIFIER = "hosted_checkout_qmxtrvbz"
 SIGNATURE_HEADER = "Stripe-Signature"
 CHECKOUT_EVENT_PREFIX = "checkout.session."
 PAYMENT_FAILED_EVENT = "checkout.session.async_payment_failed"
+COUPON_NAME_LENGTH = 40
 
 
 class StripeProvider:
@@ -64,41 +66,70 @@ class StripeProvider:
         *,
         payment: Payment,
         customer: Customer,
-        items: list[CheckoutItem],
+        contents: CheckoutContents,
         success_url: str,
         cancel_url: str,
     ) -> CheckoutSession:
-        """Create a Checkout Session that closes after PAYMENT_CHECKOUT_TTL_MINUTES."""
+        """Create a Checkout Session that closes after PAYMENT_CHECKOUT_TTL_MINUTES.
+
+        Delivery is the session's shipping charge. A discount is a one-off coupon
+        of its exact amount, made first, so Stripe takes it off the items only and
+        charges the payment's amount.
+        """
         currency = payment.currency.lower()
         references = {"order": str(payment.order.token), "payment": str(payment.token)}
         expires_at = timezone.now() + timedelta(
             minutes=settings.PAYMENT_CHECKOUT_TTL_MINUTES
         )
-        with _provider_errors():
-            session = self._client.v1.checkout.sessions.create(
+        params: SessionCreateParams = {
+            "mode": "payment",
+            "customer": customer.provider_reference,
+            "client_reference_id": references["order"],
+            "line_items": [
                 {
-                    "mode": "payment",
-                    "customer": customer.provider_reference,
-                    "client_reference_id": references["order"],
-                    "line_items": [
-                        {
-                            "quantity": item.quantity,
-                            "price_data": {
-                                "currency": currency,
-                                "unit_amount": to_minor_units(item.unit_amount),
-                                "product_data": {"name": item.name},
-                            },
-                        }
-                        for item in items
-                    ],
-                    "metadata": references,
-                    "payment_intent_data": {"metadata": references},
-                    "expires_at": int(expires_at.timestamp()),
-                    "integration_identifier": INTEGRATION_IDENTIFIER,
-                    "success_url": success_url,
-                    "cancel_url": cancel_url,
+                    "quantity": item.quantity,
+                    "price_data": {
+                        "currency": currency,
+                        "unit_amount": to_minor_units(item.unit_amount),
+                        "product_data": {"name": item.name},
+                    },
                 }
-            )
+                for item in contents.items
+            ],
+            "metadata": references,
+            "payment_intent_data": {"metadata": references},
+            "expires_at": int(expires_at.timestamp()),
+            "integration_identifier": INTEGRATION_IDENTIFIER,
+            "success_url": success_url,
+            "cancel_url": cancel_url,
+        }
+        if contents.delivery:
+            params["shipping_options"] = [
+                {
+                    "shipping_rate_data": {
+                        "type": "fixed_amount",
+                        "display_name": contents.delivery.name,
+                        "fixed_amount": {
+                            "amount": to_minor_units(contents.delivery.unit_amount),
+                            "currency": currency,
+                        },
+                    }
+                }
+            ]
+        with _provider_errors():
+            if contents.discount:
+                coupon = self._client.v1.coupons.create(
+                    {
+                        "amount_off": to_minor_units(contents.discount.amount),
+                        "currency": currency,
+                        "duration": "once",
+                        "max_redemptions": 1,
+                        "name": contents.discount.code[:COUPON_NAME_LENGTH],
+                        "metadata": references,
+                    }
+                )
+                params["discounts"] = [{"coupon": coupon.id}]
+            session = self._client.v1.checkout.sessions.create(params)
         return CheckoutSession(
             reference=session.id, url=session.url or "", expires_at=expires_at
         )
