@@ -220,6 +220,32 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
     return details
 
 
+def next_fulfillment_status(*, fulfillment: Fulfillment) -> str | None:
+    """Return the status a fulfillment can move to next, if any.
+
+    Use to offer staff only the step ship_fulfillment or deliver_fulfillment
+    accepts: a pending fulfillment ships once its order is paid and not canceled,
+    a shipped one is delivered.
+
+    Args:
+        fulfillment: Fulfillment with its order; the order is queried unless loaded.
+
+    Returns:
+        SHIPPED or DELIVERED, or None when the fulfillment cannot move on.
+    """
+    if fulfillment.status == Fulfillment.Status.SHIPPED:
+        return Fulfillment.Status.DELIVERED
+    if fulfillment.status != Fulfillment.Status.PENDING:
+        return None
+    order = fulfillment.order
+    if (
+        order.status == Order.Status.CANCELED
+        or order.payment_status != Order.PaymentStatus.PAID
+    ):
+        return None
+    return Fulfillment.Status.SHIPPED
+
+
 def _parcels(
     *,
     lines: list[OrderLine],

@@ -132,6 +132,13 @@ Two files in domain apps touch HTTP:
 
 Each supplier ships its own pieces on its cheapest active `ShippingMethod`, priced by `shipping.selectors.get_shipping_quote`. A package holds at most `max_items_per_package` pieces and the country's heaviest weight band; a larger shipment is split, and each package pays the band of its own weight. With Baakman's 3 per package, 1 to 3 pieces pay the rate once, 4 to 6 twice and 7 to 9 three times. A freight-only piece, a country without a rate, or more packages than `max_packages` make the cart undeliverable, and `ShippingQuote.problem` says which, so checkout can word it. `ShippingRate.cost_price` is what the supplier charges; `price` is what the customer pays, VAT included (seeded as cost + 21%, rounded up to a whole euro).
 
+### Shipping an order
+
+Staff ship from the order's page in the admin. In the parcel row they type the supplier's reference, the carrier, the tracking number and the tracking page, set Status to Shipped and save. The save stores what they typed, then `ship_fulfillment` consumes the reserved stock, moves the order to fulfilled or partially fulfilled, logs the event under their name and emails the customer the tracking. Later, Status: Delivered runs `deliver_fulfillment`.
+
+- **One step at a time**: the dropdown offers only the step `orders.selectors.next_fulfillment_status` allows: Shipped once the order is paid and not canceled, then Delivered. Otherwise it is disabled. Parcels cannot be added or deleted by hand, and the order's status and payment status are read-only; only payments, the sweeps and shipping change them.
+- **Saving**: the order and parcel admins save only the fields that changed, never whole rows, so a double-clicked Save or a webhook that lands while the page is open cannot put back old values. A step the service refuses, such as shipping a parcel that already left, shows its reason and changes nothing else.
+
 ### Discounts
 
 Discount codes are `discounts.Voucher` rows, made in the admin: a percentage or a fixed amount, with an optional minimum subtotal, start and end, a usage limit overall and one per customer. `discounts.selectors.get_voucher_discount` checks a code and works out the amount: a percentage of the pieces' subtotal rounded half-up, or the fixed amount capped at the subtotal. Delivery is never discounted. A code matches whatever its case.
@@ -160,7 +167,7 @@ A guest has one Stripe customer per email; a signed-in account has one of its ow
 - **Links**: confirmation and email-change links carry an opaque token that points at an `EmailConfirmation` row; a new address replaces the old one only once its link is opened. Password reset uses Django's token generator and signs the visitor in.
 - **Account pages**: every view is wrapped in `account_required`, which sends anyone signed out to sign in and back; for an htmx request it answers with `HX-Redirect`, because htmx would follow a 302 inside the swap. Each row of the details page posts to its own URL and gets its partial back; a saved row is swapped whole with `HX-Reswap: innerHTML`, because a morph keeps typed values and the passwords would stay on the page. Saving the name also sends the header's account label out of band.
 - **Orders**: `list_account_orders` leaves out abandoned checkouts (canceled before payment). `get_order_details` loads any number of orders in seven queries and works out each one's stage and parcels. "Complete payment" posts to `checkout/resume/<token>/`, which hands the order to checkout, where it is reopened like an order whose customer came back from Stripe.
-- **Tracking**: staff paste the carrier's tracking page into `Fulfillment.tracking_url`; until they do, the parcel shows its carrier and number without a link.
+- **Tracking**: staff paste the carrier's tracking page into `Fulfillment.tracking_url` (see Shipping an order); until they do, the parcel shows its carrier and number without a link.
 - **Order emails**: the confirmation and shipped emails link to the order through `{% order_path order %}` (`orders/templatetags/orders.py`): an account's order opens in the account, a guest's on its thank-you page. The shipped email's button follows the parcel when there is a tracking link.
 
 ## Guidelines
