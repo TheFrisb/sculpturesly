@@ -29,7 +29,8 @@ from catalog.models import (
     ProductVariant,
     VariantAttributeValue,
 )
-from catalog.selectors import SEARCH_CONFIG, get_category_path
+from catalog.selectors import get_category_path
+from common.search import SEARCH_CONFIG
 
 Scope = ProductTypeAttribute.Scope
 

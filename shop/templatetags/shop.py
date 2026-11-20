@@ -6,8 +6,8 @@ from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
 
 from catalog.models import AttributeValue, Product, ProductVariant
-from catalog.selectors import search_words
 from common.money import format_money
+from common.search import search_words
 
 register = template.Library()
 WORD_RUNS = re.compile(r"([^\W_]+)")

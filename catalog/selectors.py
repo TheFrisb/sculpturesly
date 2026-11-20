@@ -1,16 +1,11 @@
-import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import reduce
-from operator import and_, or_
+from operator import or_
 
 from django.conf import settings
 from django.contrib.postgres.search import (
-    CombinedLexeme,
-    Lexeme,
-    SearchQuery,
-    SearchQueryCombinable,
     SearchRank,
     SearchVector,
     TrigramWordSimilarity,
@@ -39,6 +34,7 @@ from catalog.models import (
     ProductVariant,
     VariantAttributeValue,
 )
+from common.search import SEARCH_CONFIG, search_words, text_query
 
 DEFAULT_SORT = "newest"
 SORTS = {
@@ -57,9 +53,6 @@ PRICE_RANGES = (
     (2500, None),
 )
 RESERVED_KEYS = frozenset({"size", "price", "sort", "page", "q"})
-SEARCH_CONFIG = "english"
-TYPING_CONFIG = "simple"
-SEARCH_MAX_WORDS = 8
 CLOSE_MATCH_MIN_LETTERS = 4
 CLOSE_MATCH_SIMILARITY = 0.5
 SEARCH_DEFAULT_SORT = "relevance"
@@ -67,7 +60,6 @@ SEARCH_SORTS = {
     SEARCH_DEFAULT_SORT: (F("rank").desc(), "-published_at", "-pk"),
     **SORTS,
 }
-WORD = re.compile(r"[^\W_]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -469,11 +461,6 @@ def get_category_path(*, category: Category) -> list[Category]:
     return path[::-1]
 
 
-def search_words(query: str) -> list[str]:
-    """Split query into its lowercase words of letters and digits, without repeats."""
-    return list(dict.fromkeys(WORD.findall(query.lower())))[:SEARCH_MAX_WORDS]
-
-
 def search_products(*, query: str) -> ProductSearch:
     """Find the published products that match query.
 
@@ -492,11 +479,11 @@ def search_products(*, query: str) -> ProductSearch:
     words = search_words(query)
     if not words:
         return ProductSearch(products=_no_products(products=products), is_close=False)
-    text_query = _text_query(words=words)
-    if Product.objects.filter(is_published=True, search_vector=text_query).exists():
+    matching = text_query(words=words)
+    if Product.objects.filter(is_published=True, search_vector=matching).exists():
         return ProductSearch(
-            products=products.filter(search_vector=text_query).alias(
-                rank=SearchRank(F("search_vector"), text_query)
+            products=products.filter(search_vector=matching).alias(
+                rank=SearchRank(F("search_vector"), matching)
             ),
             is_close=False,
         )
@@ -535,7 +522,7 @@ def search_categories(*, query: str, limit: int) -> list[Category]:
     return list(
         Category.objects.filter(is_active=True)
         .alias(document=SearchVector("name", config=SEARCH_CONFIG))
-        .filter(document=_text_query(words=words))
+        .filter(document=text_query(words=words))
         .select_related("parent")[:limit]
     )
 
@@ -679,21 +666,6 @@ def _shown_variant(
         if variant.is_default:
             return variant
     return variants[0] if variants else None
-
-
-def _text_query(*, words: Sequence[str]) -> SearchQueryCombinable:
-    """Match every word as a prefix, the last one also before stemming."""
-    *typed, last = words
-    whole = SearchQuery(_prefixes(words=words), config=SEARCH_CONFIG)
-    typing = SearchQuery(Lexeme(last, prefix=True), config=TYPING_CONFIG)
-    if typed:
-        typing = SearchQuery(_prefixes(words=typed), config=SEARCH_CONFIG) & typing
-    return whole | typing
-
-
-def _prefixes(*, words: Sequence[str]) -> Lexeme | CombinedLexeme:
-    """Join the words as prefix lexemes that must all match."""
-    return reduce(and_, (Lexeme(word, prefix=True) for word in words))
 
 
 def _no_products(*, products: QuerySet[Product]) -> QuerySet[Product]:
