@@ -1,4 +1,6 @@
 from django.tasks import task
+from huey import crontab
+from huey.contrib.djhuey import db_periodic_task
 
 from payments import services
 from payments.models import Payment, WebhookEvent
@@ -34,7 +36,7 @@ def refund_payment_task(payment_id: int) -> None:
         raise
 
 
-@task
+@db_periodic_task(crontab(minute="0"))
 def sync_due_payments_task() -> None:
-    """Call sync_due_payments; enqueue it on a schedule, such as every hour."""
+    """Call sync_due_payments hourly on the hour, before cancel_stale_orders_task."""
     services.sync_due_payments()

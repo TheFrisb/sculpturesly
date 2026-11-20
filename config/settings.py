@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "django.contrib.postgres",
     "imagekit",
+    "huey.contrib.djhuey",
     "accounts",
     "common",
     "catalog",
@@ -202,7 +203,14 @@ STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
 STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
 
 TASKS = {
-    "default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"},
+    "default": {"BACKEND": "huey.contrib.djhuey.tasks_backend.HueyBackend"},
+}
+
+HUEY = {
+    "huey_class": "huey.PriorityRedisExpireHuey",
+    "immediate": config("TASKS_IMMEDIATE", default=DEBUG, cast=bool),
+    "connection": {"url": config("REDIS_URL", default="redis://localhost:6379/0")},
+    "consumer": {"workers": 4, "worker_type": "thread"},
 }
 
 SUPPLIER_FEED_PARSERS = {"baakman": "suppliers.feeds.baakman.BaakmanParser"}

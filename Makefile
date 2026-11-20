@@ -26,6 +26,9 @@ setup-dev: up
 build:
 	npm run build
 
+worker:
+	uv run python manage.py run_huey
+
 watch:
 	npm run vendor
 	$(MAKE) -j2 watch-css watch-js

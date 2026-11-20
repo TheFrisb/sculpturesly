@@ -13,7 +13,7 @@ make watch          # build CSS and JS, rebuild on change
 uv run python manage.py runserver
 ```
 
-Other commands: `make format`, `make check-format`, `make build`, `make down`.
+Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks).
 
 Once a supplier feed is imported, these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
@@ -36,7 +36,27 @@ make stripe-listen    # prints whsec_…; put it in .env as STRIPE_WEBHOOK_SECRE
 
 Pay with the test card `4242 4242 4242 4242`, any future date and any CVC. Without keys, set `PAYMENT_PROVIDER=payments.providers.dummy.DummyProvider`: every order is paid at once, and it only runs with `DEBUG` on.
 
-In production, add a webhook endpoint in the Stripe Dashboard at `/payments/webhook/` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`, and use a restricted key (`rk_…`). Keep delayed methods such as SEPA Direct Debit switched off: their money arrives after the unpaid-order sweep. Two tasks must run every hour, `payments.tasks.sync_due_payments_task` and then `orders.tasks.cancel_stale_orders_task`; nothing schedules them yet.
+In production, add a webhook endpoint in the Stripe Dashboard at `/payments/webhook/` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`, and use a restricted key (`rk_…`). Keep delayed methods such as SEPA Direct Debit switched off: their money arrives after the unpaid-order sweep. The hourly sweeps under Background tasks must run in production: `payments.tasks.sync_due_payments_task` confirms payments whose webhook never came, then `orders.tasks.cancel_stale_orders_task` cancels the orders still unpaid.
+
+### Background tasks
+
+Tasks use Django's `django.tasks` API with huey on Redis as the backend. While `TASKS_IMMEDIATE` is on (the default when `DEBUG` is on), each task runs inline as soon as it is queued, so development needs no worker. To run them the way production does, set `TASKS_IMMEDIATE=False` in `.env` and start the consumer:
+
+```sh
+make worker    # huey's consumer: 4 worker threads and the schedule
+```
+
+The consumer also runs the schedule:
+
+| Task | Runs |
+|---|---|
+| `payments.tasks.sync_due_payments_task` | every hour on the hour |
+| `orders.tasks.cancel_stale_orders_task` | every hour at half past, after the sync |
+| `common.tasks.clear_expired_sessions_task` | every night at 04:00 UTC |
+
+Feed image downloads have a low priority, so an import never holds up emails or payments.
+
+In production, run one `python manage.py run_huey` next to the web server. Start any extra consumer with `--no-periodic`, or the schedule runs twice. Stop it with SIGINT (compose `stop_signal: SIGINT`, systemd `KillSignal=SIGINT`), because SIGTERM interrupts running tasks. Turn on Redis's AOF (`appendonly yes`) so queued tasks survive a Redis crash.
 
 ## Formatting
 
@@ -87,7 +107,7 @@ A file that is still empty marks where that logic goes.
 | `services.py` | Writes that carry business rules: keyword-only functions that take and return model instances and raise the app's named exceptions. |
 | `exceptions.py` | One `BusinessError` subclass per business rule, each with a fixed `code` and `message`. |
 | `selectors.py` | Computed reads such as totals, quotes and plans, returned as frozen dataclasses. A listing the caller paginates is returned as an unevaluated queryset. |
-| `tasks.py` | Thin `<service>_task(id)` wrappers, enqueued with `enqueue_on_commit`. |
+| `tasks.py` | Thin `<service>_task(id)` wrappers, enqueued with `enqueue_on_commit`. A sweep that runs on a schedule is a huey `db_periodic_task` instead. |
 | `providers/`, `feeds/` | Adapters to an outside system: `base.py` defines the interface, `__init__.py` returns the configured one, every other module is one implementation. |
 | `forms.py` | Shape and type checks on submitted data. Presentation apps and `accounts` only. |
 | `views.py`, `views/` | Read input, call a service or selector, render. |
