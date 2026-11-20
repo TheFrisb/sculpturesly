@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.humanize",
     "django.contrib.postgres",
+    "django.contrib.sitemaps",
     "imagekit",
     "huey.contrib.djhuey",
     "accounts",
@@ -57,6 +58,7 @@ INSTALLED_APPS = [
     "newsletter",
     "shop",
     "checkout",
+    "blog",
 ]
 
 MIDDLEWARE = [

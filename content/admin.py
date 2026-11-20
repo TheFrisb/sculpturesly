@@ -1,4 +1,8 @@
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminTextareaWidget
+from django.db import models
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from content.models import (
@@ -6,11 +10,16 @@ from content.models import (
     CraftStep,
     Hero,
     PopularSearch,
+    Post,
+    PostSection,
     Room,
     SelectedPiece,
     Spotlight,
     Story,
+    Topic,
 )
+from content.prose import to_plain
+from content.services import update_post_text
 
 
 @admin.display(description="Image")
@@ -101,3 +110,69 @@ class PopularSearchAdmin(admin.ModelAdmin):
     list_display = ["term", "sortable_order"]
     list_editable = ["sortable_order"]
     search_fields = ["term"]
+
+
+@admin.register(Topic)
+class TopicAdmin(admin.ModelAdmin):
+    list_display = ["name", "text", "sortable_order"]
+    list_editable = ["sortable_order"]
+    search_fields = ["name"]
+    prepopulated_fields = {"slug": ["name"]}
+
+
+class PostSectionInline(admin.StackedInline):
+    model = PostSection
+    extra = 0
+    fieldsets = [
+        (None, {"fields": [("heading", "sortable_order"), "text", "quote"]}),
+        (
+            "Photo",
+            {
+                "classes": ["collapse"],
+                "fields": ["image", "alt", "caption", "image_layout"],
+            },
+        ),
+    ]
+    formfield_overrides = {
+        models.TextField: {"widget": AdminTextareaWidget(attrs={"rows": 8})}
+    }
+
+
+@admin.register(Post)
+class PostAdmin(admin.ModelAdmin):
+    list_display = [preview, "headline", "topic", "state", "published_at"]
+    list_display_links = [preview, "headline"]
+    list_filter = ["topic"]
+    list_select_related = ["topic"]
+    search_fields = ["title", "standfirst", "body_text"]
+    prepopulated_fields = {"slug": ["title"]}
+    autocomplete_fields = ["products"]
+    fieldsets = [
+        (
+            None,
+            {"fields": ["title", "slug", "topic", "standfirst", ("image", "alt")]},
+        ),
+        ("Publishing", {"fields": ["published_at"]}),
+        ("Pieces in this story", {"fields": ["products"]}),
+    ]
+    inlines = [PostSectionInline]
+    formfield_overrides = {
+        models.TextField: {"widget": AdminTextareaWidget(attrs={"rows": 3})}
+    }
+
+    @admin.display(description="Title", ordering="title")
+    def headline(self, obj: Post) -> str:
+        return to_plain(obj.title)
+
+    @admin.display(description="State")
+    def state(self, obj: Post) -> str:
+        if obj.published_at is None:
+            return "Draft"
+        return "Scheduled" if obj.published_at > timezone.now() else "Published"
+
+    def view_on_site(self, obj: Post) -> str:
+        return reverse("blog:post", args=[obj.slug])
+
+    def save_related(self, request, form, formsets, change) -> None:
+        super().save_related(request, form, formsets, change)
+        update_post_text(post=form.instance)

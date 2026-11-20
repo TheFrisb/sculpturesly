@@ -1,12 +1,30 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from django.contrib.postgres.search import SearchHeadline, SearchRank
+from django.db.models import F, QuerySet
+from django.utils import timezone
+
 from catalog.models import AttributeValue, Product, ProductVariant
 from catalog.selectors import list_products
-from content.models import Craft, Hero, Room, SelectedPiece, Spotlight, Story
+from common.search import SEARCH_CONFIG, search_words, text_query
+from content.models import (
+    Craft,
+    Hero,
+    Post,
+    Room,
+    SelectedPiece,
+    Spotlight,
+    Story,
+    Topic,
+)
 from suppliers.selectors import annotate_sold_out
 
 SELECTED_LIMIT = 4
+MARK_START = "\ue000"
+MARK_END = "\ue001"
+EXCERPT_MIN_WORDS = 18
+EXCERPT_MAX_WORDS = 34
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,3 +111,66 @@ def get_product_editorial(
             (crafts[value.pk] for value in materials if value.pk in crafts), None
         )
     return ProductEditorial(story=story, craft=craft)
+
+
+def list_posts(*, topic: Topic | None = None) -> QuerySet[Post]:
+    """Return the published posts for story cards as an unevaluated queryset.
+
+    Args:
+        topic: Limit to this topic.
+
+    Returns:
+        The posts whose publish date has passed, newest first, with their topic
+        loaded and body_text and search_vector left unloaded.
+    """
+    posts = Post.objects.filter(published_at__lte=timezone.now())
+    if topic is not None:
+        posts = posts.filter(topic=topic)
+    return posts.select_related("topic").defer("body_text", "search_vector")
+
+
+def search_posts(*, query: str, topic: Topic | None = None) -> QuerySet[Post]:
+    """Find the published posts that match query, best match first.
+
+    Every word must start a word of a post's title, standfirst or section text; the
+    last one, still being typed, may also start a stop word.
+
+    Args:
+        query: What the visitor typed.
+        topic: Limit to this topic.
+
+    Returns:
+        list_posts rows with marked_title, the title, and excerpt, the passage of
+        body_text around the first match; in both every match sits between
+        MARK_START and MARK_END, and neither is escaped. Empty when query has no
+        words.
+    """
+    posts = list_posts(topic=topic)
+    words = search_words(query)
+    if not words:
+        return posts.none()
+    matching = text_query(words=words)
+    return (
+        posts.filter(search_vector=matching)
+        .annotate(
+            rank=SearchRank(F("search_vector"), matching),
+            marked_title=SearchHeadline(
+                "title",
+                matching,
+                config=SEARCH_CONFIG,
+                start_sel=MARK_START,
+                stop_sel=MARK_END,
+                highlight_all=True,
+            ),
+            excerpt=SearchHeadline(
+                "body_text",
+                matching,
+                config=SEARCH_CONFIG,
+                start_sel=MARK_START,
+                stop_sel=MARK_END,
+                min_words=EXCERPT_MIN_WORDS,
+                max_words=EXCERPT_MAX_WORDS,
+            ),
+        )
+        .order_by("-rank", "-published_at", "-pk")
+    )

@@ -1,0 +1,12 @@
+<link rel="alternate"
+      type="application/rss+xml"
+      title="The Journal · sculpturesly"
+      href="{% url 'blog:feed' %}">
+<style>
+    @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+            navigation: auto;
+        }
+    }
+</style>
+<script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/blog/*"}, {"not": {"href_matches": "/blog/rss.xml"}}]}, "eagerness": "moderate"}]}</script>

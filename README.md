@@ -21,6 +21,7 @@ Once a supplier feed is imported, these commands fill the storefront. Each only 
 uv run python manage.py seed_catalog    # categories, filter attributes, and the pieces the pages show
 uv run python manage.py seed_home       # the home page content and the search panel's popular searches
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
+uv run python manage.py seed_journal    # the journal's sample topics and stories
 uv run python manage.py seed_shipping_rates  # the supplier's parcel rates per country; pieces over 30 kg become freight-only
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
 uv run python manage.py update_search_vectors  # the search index of every product; run it last
@@ -74,9 +75,9 @@ Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format`
 ## Structure
 
 - **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`): models, services, selectors, tasks and admin. No page views.
-- **Presentation apps** (`shop`, `checkout`): views, forms, URLs, templates and assets.
+- **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
-- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the HTMX render helper and the icon sprite.
+- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
 - **`config`**: settings and root URLs.
 
 ### Layers
@@ -85,12 +86,12 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 
 | Apps | Owns |
 |---|---|
-| `shop`, `checkout`, `accounts` views | Pages: storefront and cart drawer, checkout, sign-in and account. |
+| `shop`, `checkout`, `blog`, `accounts` views | Pages: storefront and cart drawer, checkout, journal, sign-in and account. |
 | `payments` | Starting a payment and handling provider webhooks. |
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
-| `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, and the search panel's popular searches. |
+| `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
 | `suppliers` | Stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
 | `newsletter` | Newsletter sign-ups: confirming, leaving, and the nightly sweep of unconfirmed addresses. |
@@ -154,7 +155,7 @@ Discount codes are `discounts.Voucher` rows, made in the admin: a percentage or 
 `catalog.selectors.search_products` finds the published products for the search page, `search/?q=`, and for the header's search panel. While the visitor types, the panel asks `search/suggestions/?q=` and shows the matching categories and the first four pieces.
 
 - **Index**: `Product.search_vector` is a weighted `tsvector` in the english configuration, with a GIN index. The name weighs most (A), then the category with its parent and the filterable attribute values such as material and subject (B), then the description (C). `catalog.services.update_search_vectors` writes it in one UPDATE. `publish_product`, `set_product_attribute_values`, `move_category` and the catalog admin call it, and `manage.py update_search_vectors` rebuilds every product.
-- **Matching**: every word must start a word of the index, so results come while typing and "horses" finds "Horse". The last word also matches as a plain prefix, because the english configuration drops stop words such as "he" and "her", the start of "heron". Results rank by `ts_rank`, sold-out pieces last.
+- **Matching**: `common.search.text_query` builds the query, for products and for journal stories alike. Every word must start a word of the index, so results come while typing and "horses" finds "Horse". The last word also matches as a plain prefix, because the english configuration drops stop words such as "he" and "her", the start of "heron". Results rank by `ts_rank`, sold-out pieces last.
 - **Close matches**: when no product matches every word, products whose name or index words look like the query are shown as close matches, so "bronse" finds the bronze pieces. The test is pg_trgm word similarity of at least 0.5; the extension is installed by `TrigramExtension()` in the catalog migration. Letters swapped in a short word, as in "heorn", find nothing.
 - **Page**: the search page shares the category grid, `shop/partials/listing.html`: the same filters, a "Best match" sort, and `q` kept in every link. It is marked `noindex`.
 - **Panel**: popular searches are `content.PopularSearch` rows, edited in the admin. Recent searches stay in the visitor's browser.
@@ -180,6 +181,16 @@ The sign-up forms on the home page and in the footer post to `newsletter/`, and 
 - **Confirming**: `newsletter/confirm/<token>/` sets `confirmed_at`, the record of consent. A link left unopened for `EMAIL_CONFIRMATION_TTL_HOURS` stops working, and the nightly sweep deletes the address.
 - **Leaving**: `newsletter/unsubscribe/<token>/` asks first and deletes the address on the POST, because mail scanners open the links in an email. Every newsletter email should carry this link.
 - **Sending**: the list stays in the database. The admin lists the subscribers and exports the confirmed ones as CSV.
+
+### Journal
+
+The journal is the store's blog: `blog/` lists the stories, `blog/topic/<slug>/` those of one topic and `blog/<slug>/` is one story. The models are in `content` (`Topic`, `Post`, `PostSection`); the pages are the `blog` app.
+
+- **Writing**: a story is a post with sections, written in the admin. A section has an optional heading, text, an optional line set large after it, and an optional photo shown full width or beside its caption. Section text is plain text with a few marks, turned into HTML by `content.prose.to_html`: an empty line starts a paragraph, lines that start with a dash make a list, and `**bold**`, `*italic*` and `[label](address)` work inside a line. Everything else is escaped.
+- **Preview**: the post form shows the story beside it, as a phone or a desktop page. `content/static/content/post-preview.js` posts the form's fields to `blog/draft/preview/` half a second after a change. The view fills the admin's own forms, saves nothing and renders the story template. A photo that has not been uploaded yet is missing from it.
+- **Publishing**: a post without a publish date is a draft, and one dated in the future is scheduled. Both are shown to signed-in staff only, so "View on site" works before a story is public.
+- **Search**: `Post.search_vector` is a generated column over the title (A), the standfirst (B) and `body_text` (C), with a GIN index. `content.services.update_post_text` writes `body_text` and `reading_minutes` from the sections, and the admin calls it after every save. `content.selectors.search_posts` returns each matching story with the passage that matches. The field on the journal page searches while the visitor types, within the open topic.
+- **Finding it**: a story carries a canonical link, Open Graph tags and `BlogPosting` data. `sitemap.xml` lists the published stories and `blog/rss.xml` is their feed. Journal pages ask the browser to prefetch a story on hover and to animate the move between two journal pages; a browser that knows neither ignores them.
 
 ### Catalog admin
 

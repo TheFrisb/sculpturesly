@@ -1,11 +1,18 @@
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.core.validators import MaxValueValidator
 from django.db import models
 
 from common.images import Renditions
 from common.models import ImageModel, SortableModel, TimestampedModel, image_field
+from common.search import SEARCH_CONFIG
 
 ACCENT_HELP = "Wrap the accented words in *asterisks*."
 PARAGRAPH_HELP = "Leave an empty line between paragraphs."
+PROSE_HELP = (
+    f"{PARAGRAPH_HELP} **bold**, *italic*, [a link](/product/…) and lists "
+    "with a dash at the start of each line."
+)
 
 
 class Hero(TimestampedModel):
@@ -173,3 +180,101 @@ class PopularSearch(TimestampedModel, SortableModel):
 
     def __str__(self) -> str:
         return self.term
+
+
+class Topic(TimestampedModel, SortableModel):
+    name = models.CharField(max_length=60)
+    slug = models.SlugField(max_length=60, unique=True)
+    text = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="One line shown with the topic at the foot of the journal page.",
+    )
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Post(TimestampedModel):
+    title = models.CharField(max_length=255, help_text=ACCENT_HELP)
+    slug = models.SlugField(max_length=255, unique=True)
+    topic = models.ForeignKey(Topic, on_delete=models.PROTECT, related_name="posts")
+    standfirst = models.TextField(
+        max_length=300,
+        help_text="One or two sentences. Shown under the title, on the journal page "
+        "and in search results.",
+    )
+    image = image_field(size=2560)
+    alt = models.CharField(max_length=255, blank=True)
+    published_at = models.DateTimeField(
+        "publish on",
+        null=True,
+        blank=True,
+        help_text="Leave empty to keep the story a draft. A date in the future "
+        "publishes it then.",
+    )
+    products = models.ManyToManyField(
+        "catalog.Product",
+        blank=True,
+        related_name="+",
+        verbose_name="pieces",
+        help_text="Shown as product cards at the end of the story.",
+    )
+    body_text = models.TextField(blank=True, editable=False)
+    reading_minutes = models.PositiveSmallIntegerField(default=1, editable=False)
+    search_vector = models.GeneratedField(
+        expression=SearchVector("title", weight="A", config=SEARCH_CONFIG)
+        + SearchVector("standfirst", weight="B", config=SEARCH_CONFIG)
+        + SearchVector("body_text", weight="C", config=SEARCH_CONFIG),
+        output_field=SearchVectorField(),
+        db_persist=True,
+    )
+    picture = Renditions(source="image", widths=(600, 1000, 1600, 2400))
+
+    class Meta:
+        ordering = ["-published_at", "-pk"]
+        indexes = [GinIndex(fields=["search_vector"])]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class PostSection(SortableModel):
+    class Layout(models.TextChoices):
+        WIDE = "wide", "Full width"
+        BESIDE = "beside", "Beside its caption"
+
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="sections")
+    heading = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Optional. Sections with a heading are numbered.",
+    )
+    text = models.TextField(blank=True, help_text=PROSE_HELP)
+    quote = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text=f"A line set large after the text. {ACCENT_HELP}",
+    )
+    image = image_field(size=2560, blank=True)
+    alt = models.CharField(max_length=255, blank=True)
+    caption = models.CharField(max_length=255, blank=True, help_text=ACCENT_HELP)
+    image_layout = models.CharField(
+        "photo layout",
+        max_length=10,
+        choices=Layout.choices,
+        default=Layout.WIDE,
+        help_text="Beside its caption suits an upright photo; the caption is then "
+        "set large.",
+    )
+    picture = Renditions(source="image", widths=(600, 1000, 1600, 2400))
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+        verbose_name = "section"
+
+    def __str__(self) -> str:
+        return self.heading or "Section"

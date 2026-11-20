@@ -39,6 +39,10 @@
                                class="block py-4 font-display text-2xl leading-none">Our story</a>
                         </li>
                         <li class="border-b border-(color:--rule)">
+                            <a href="{% url 'blog:index' %}"
+                               class="block py-4 font-display text-2xl leading-none">Journal</a>
+                        </li>
+                        <li class="border-b border-(color:--rule)">
                             {% if user.is_authenticated %}
                                 <a href="{% url 'accounts:orders' %}"
                                    class="block py-4 font-display text-2xl leading-none">
@@ -59,6 +63,9 @@
             <a href="{% url 'shop:our-story' %}"
                {% if request.resolver_match.view_name == "shop:our-story" %}aria-current="page"{% endif %}
                class="bar-cell aria-[current=page]:bg-inverse-accent/15 max-lg:hidden">Our story</a>
+            <a href="{% url 'blog:index' %}"
+               {% if request.resolver_match.namespace == "blog" %}aria-current="page"{% endif %}
+               class="bar-cell aria-[current=page]:bg-inverse-accent/15 max-lg:hidden">Journal</a>
         </div>
         <a href="{% url 'shop:home' %}"
            aria-label="sculpturesly"
