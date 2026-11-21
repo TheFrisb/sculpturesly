@@ -69,8 +69,11 @@ def get_home_page() -> HomePage:
         )
     }
     for row in rows:
-        row.product = products.get(row.product_id)
-    if spotlight is not None and spotlight.product is None:
+        if row.product_id in products:
+            row.product = products[row.product_id]
+    if hero is not None and hero.product_id not in products:
+        hero.product = None
+    if spotlight is not None and spotlight.product_id not in products:
         spotlight = None
     variant = None
     if spotlight is not None:
@@ -83,8 +86,8 @@ def get_home_page() -> HomePage:
         hero=hero,
         spotlight=spotlight,
         spotlight_variant=variant,
-        selected=[piece for piece in selected if piece.product is not None],
-        rooms=[room for room in rooms if room.product is not None],
+        selected=[piece for piece in selected if piece.product_id in products],
+        rooms=[room for room in rooms if room.product_id in products],
     )
 
 

@@ -13,6 +13,8 @@
                     Check your <em class="text-inverse-accent">inbox.</em>
                 {% elif state == "malformed" %}
                     Check the <em class="text-inverse-accent">address.</em>
+                {% elif state == "confirm" %}
+                    Join the <em class="text-inverse-accent">list?</em>
                 {% elif state == "confirmed" %}
                     You're on <em class="text-inverse-accent">the list.</em>
                 {% elif state == "unsubscribe" %}
@@ -28,6 +30,8 @@
                     We sent a link to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>. Open it to confirm, and the news starts.
                 {% elif state == "malformed" %}
                     That email address doesn't look right. Sign up again from the bottom of any page.
+                {% elif state == "confirm" %}
+                    One more step: confirm that you want news from sculpturesly, a few times a month.
                 {% elif state == "confirmed" %}
                     New pieces and the occasional offer, a few times a month. Nothing else, and every email has a link to leave.
                 {% elif state == "unsubscribe" %}
@@ -39,7 +43,12 @@
                 {% endif %}
             </p>
             <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
-                {% if state == "unsubscribe" %}
+                {% if state == "confirm" %}
+                    <form method="post" class="max-sm:w-full">
+                        {% csrf_token %}
+                        {% include "common/partials/action.html" with label="Confirm" width="max-sm:w-full" %}
+                    </form>
+                {% elif state == "unsubscribe" %}
                     <form method="post" class="max-sm:w-full">
                         {% csrf_token %}
                         {% include "common/partials/action.html" with label="Unsubscribe" width="max-sm:w-full" %}

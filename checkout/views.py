@@ -43,6 +43,7 @@ from suppliers.selectors import annotate_sold_out
 
 ORDER_SESSION_KEY = "checkout_order"
 SUGGESTION_LIMIT = 4
+NAME_LENGTH = 150
 UNPAID_NOTICE = "unpaid"
 UNAVAILABLE_ERROR = (
     "Some pieces in your cart are no longer available in that number. "
@@ -182,8 +183,8 @@ def _keep_order(request: HttpRequest, *, order: Order) -> HttpResponse:
             register_user(
                 email=order.email,
                 password=form.cleaned_data["password"],
-                first_name=address.first_name if address else "",
-                last_name=address.last_name if address else "",
+                first_name=address.first_name[:NAME_LENGTH] if address else "",
+                last_name=address.last_name[:NAME_LENGTH] if address else "",
             )
         except EmailTakenError:
             pass

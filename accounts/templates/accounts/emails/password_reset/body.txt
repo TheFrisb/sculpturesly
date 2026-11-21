@@ -1,7 +1,8 @@
-Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
+{% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
 
 Open this link to choose a new password:
 
 {{ url }}
 
 The link works for one hour and only once. If you did not ask for it, you can ignore this email; your password stays as it is.
+{% endautoescape %}

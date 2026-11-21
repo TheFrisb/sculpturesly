@@ -1,3 +1,4 @@
+import logging
 from contextlib import suppress
 from datetime import timedelta
 from typing import Any
@@ -19,6 +20,7 @@ from cart.selectors import (
     get_cart_totals,
 )
 from cart.services import add_to_cart, set_checkout_details
+from common.exceptions import BusinessError
 from common.money import ZERO
 from common.tasks import enqueue_on_commit
 from discounts.models import VoucherUse
@@ -39,8 +41,11 @@ from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, Order
 from shipping.selectors import ShippingQuote
 from suppliers.services import allocate_stock, deallocate_stock, fulfill_stock
 
+logger = logging.getLogger(__name__)
+
 STALE_ORDER_MESSAGE = "Not paid in time."
 REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
+PAYMENT_PROCESSING = "processing"
 
 
 def place_order(*, cart: Cart) -> Order:
@@ -274,6 +279,9 @@ def claim_guest_orders(*, user: User) -> int:
 def cancel_stale_orders() -> int:
     """Cancel every order left unpaid for longer than ORDER_UNPAID_TTL_HOURS.
 
+    An order whose payment is still being processed is left alone: its money may
+    yet arrive. One that cannot be canceled is logged and skipped.
+
     Returns:
         The number of orders canceled.
     """
@@ -282,12 +290,15 @@ def cancel_stale_orders() -> int:
         status=Order.Status.UNCONFIRMED,
         payment_status=Order.PaymentStatus.UNPAID,
         created_at__lt=cutoff,
-    )
+    ).exclude(payments__status=PAYMENT_PROCESSING)
     canceled = 0
     for order in stale:
         try:
             cancel_order(order=order, message=STALE_ORDER_MESSAGE)
         except OrderPaidError:
+            continue
+        except BusinessError:
+            logger.exception("Could not cancel stale order %s", order.pk)
             continue
         canceled += 1
     return canceled

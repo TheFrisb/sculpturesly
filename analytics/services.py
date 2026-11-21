@@ -24,7 +24,8 @@ def remember_order_visitor(
     if not settings.POSTHOG_ENABLED or not distinct_id:
         return
     OrderVisitor.objects.update_or_create(
-        order=order, defaults={"distinct_id": distinct_id, "session_id": session_id}
+        order=order,
+        defaults={"distinct_id": distinct_id[:200], "session_id": session_id[:64]},
     )
 
 
@@ -32,9 +33,10 @@ def capture_purchase(*, order: Order) -> None:
     """Report a paid order to PostHog as a purchase_completed event.
 
     The event joins the visitor who placed the order when their PostHog ids were
-    kept; otherwise it is anonymous, under the order's token. It carries amounts
-    and the pieces bought, and no name, email or address. Reporting the same order
-    again does not count it twice. Nothing is sent while POSTHOG_ENABLED is off.
+    kept; otherwise it is anonymous, under an id derived from the order. It
+    carries amounts and the pieces bought, and no name, email or address. Reporting
+    the same order again does not count it twice. Nothing is sent while
+    POSTHOG_ENABLED is off.
 
     Args:
         order: A paid order.
@@ -72,7 +74,9 @@ def capture_purchase(*, order: Order) -> None:
         properties["$session_id"] = visitor.session_id
     send_event(
         event=Event.PURCHASE_COMPLETED,
-        distinct_id=visitor.distinct_id if visitor else str(order.token),
+        distinct_id=visitor.distinct_id
+        if visitor
+        else str(uuid5(NAMESPACE_URL, f"visitor:{order.token}")),
         properties=properties,
         timestamp=paid.created_at,
         uuid=uuid5(NAMESPACE_URL, f"purchase:{order.token}"),

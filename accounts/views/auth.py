@@ -5,14 +5,11 @@ from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.encoding import iri_to_uri
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import (
-    require_GET,
-    require_http_methods,
-    require_POST,
-)
+from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.exceptions import (
     EmailConfirmationExpiredError,
@@ -164,14 +161,18 @@ def password_reset(request: HttpRequest, uidb64: str, token: str) -> HttpRespons
 
 
 @never_cache
-@require_GET
+@require_http_methods(["GET", "POST"])
 def email_verify(request: HttpRequest, token: str) -> HttpResponse:
-    """Confirm the address a confirmation link was sent to, and say how it went.
+    """Ask to confirm the address a confirmation link was sent to, and confirm it.
 
-    The account then holds the orders placed as a guest with that address. An
-    expired link offers a new one; a used or unknown link, or an address another
-    account took meanwhile, says why it cannot be confirmed.
+    The question is a GET and the confirmation a POST, because mail scanners open
+    the links in an email and must not confirm an address for anyone. The account
+    then holds the orders placed as a guest with that address. An expired link
+    offers a new one; a used or unknown link, or an address another account took
+    meanwhile, says why it cannot be confirmed.
     """
+    if request.method == "GET":
+        return render(request, "accounts/pages/email_verify.html", {"ask": True})
     context: dict[str, Any] = {}
     try:
         user = confirm_email(token=token)
@@ -210,8 +211,8 @@ def _sign_in(request: HttpRequest, *, user: User) -> None:
 def _next_url(request: HttpRequest) -> str:
     """Return where to go after signing in: ?next= when it is on this site."""
     url = request.POST.get("next") or request.GET.get("next", "")
-    if url and url_has_allowed_host_and_scheme(
+    if url.startswith("/") and url_has_allowed_host_and_scheme(
         url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
-        return url
+        return iri_to_uri(url)
     return reverse("accounts:orders")

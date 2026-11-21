@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 from django.forms import ModelForm
 from django.http import HttpRequest
@@ -146,8 +147,20 @@ class StockMovementInline(admin.TabularInline):
         return super().get_queryset(request).select_related("created_by")
 
 
+class SupplierStockForm(ModelForm):
+    def clean_quantity(self) -> int:
+        quantity = self.cleaned_data["quantity"]
+        allocated = self.instance.quantity_allocated
+        if quantity < allocated:
+            raise ValidationError(
+                f"{allocated} are reserved for orders; the quantity cannot go lower."
+            )
+        return quantity
+
+
 @admin.register(SupplierStock)
 class SupplierStockAdmin(admin.ModelAdmin):
+    form = SupplierStockForm
     list_display = [
         "variant",
         "supplier",

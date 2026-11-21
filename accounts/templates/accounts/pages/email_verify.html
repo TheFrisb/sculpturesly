@@ -4,7 +4,16 @@
     {% include "accounts/partials/photo.html" with slug="stag-night" title="Stag on a Rock" detail="Bronze · 56 cm" alt="Stag on a Rock, a bronze sculpture, lit against a dark wall" %}
 {% endblock %}
 {% block account %}
-    {% if confirmed %}
+    {% if ask %}
+        {% include "accounts/partials/heading.html" with lead="Confirm your" tail="email." %}
+        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            One more step: confirm that this email address is yours.
+        </p>
+        <form method="post" class="mt-8">
+            {% csrf_token %}
+            {% include "common/partials/action.html" with label="Confirm email" %}
+        </form>
+    {% elif confirmed %}
         {% include "accounts/partials/heading.html" with lead="Email" tail="confirmed." %}
         <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
             Thank you. Orders placed with {{ confirmed.email }} now appear in your account.

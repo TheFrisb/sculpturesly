@@ -194,6 +194,7 @@ class ProductVariantInline(admin.TabularInline):
         "price",
         "compare_at_price",
         "track_inventory",
+        "weight_grams",
         "is_freight_only",
     ]
     readonly_fields = ["is_default"]
@@ -252,7 +253,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_select_related = ["product_type", "category"]
     search_fields = ["name", "original_name", "slug", "variants__sku"]
     autocomplete_fields = ["product_type", "category"]
-    readonly_fields = ["original_name", "writer"]
+    readonly_fields = ["original_name", "writer", "is_published", "published_at"]
     prepopulated_fields = {"slug": ["name"]}
     date_hierarchy = "published_at"
     inlines = [ProductAttributeValueInline, ProductVariantInline, ProductImageInline]
@@ -283,7 +284,7 @@ class ProductAdmin(admin.ModelAdmin):
             product=form.instance, values=_kept_values(formset)
         )
 
-    @admin.action(description="Publish selected products")
+    @admin.action(description="Publish selected products", permissions=["change"])
     def publish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
         for product in queryset:
             try:
@@ -293,7 +294,7 @@ class ProductAdmin(admin.ModelAdmin):
                     request, f"{product}: {' '.join(exc.messages)}", messages.ERROR
                 )
 
-    @admin.action(description="Unpublish selected products")
+    @admin.action(description="Unpublish selected products", permissions=["change"])
     def unpublish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
         for product in queryset:
             unpublish_product(product=product)

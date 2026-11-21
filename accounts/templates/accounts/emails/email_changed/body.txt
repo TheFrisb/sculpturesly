@@ -1,5 +1,6 @@
-Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
+{% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
 
 The email address of your account was changed to {{ email }}. You now sign in with that address, and this one no longer receives our emails.
 
 If you did not make this change, contact us right away.
+{% endautoescape %}

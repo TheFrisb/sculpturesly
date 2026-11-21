@@ -109,7 +109,11 @@ def notify_contact_message(*, subject: str, order_number: str = "") -> None:
             the admin, only when an order has that number.
     """
     number = order_number.strip().lstrip("#")
-    order = Order.objects.filter(pk=number).first() if number.isdigit() else None
+    order = (
+        Order.objects.filter(pk=number).first()
+        if number.isascii() and number.isdigit()
+        else None
+    )
     _notify(
         title="New contact message",
         color=BLUE,

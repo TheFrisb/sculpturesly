@@ -1,4 +1,4 @@
-{% load orders %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
+{% load orders %}{% autoescape off %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
 
 Thank you for your order. We received your payment and are preparing order {{ order }}.
 
@@ -18,3 +18,4 @@ Delivery address:
 We will email you again when your order ships.
 
 Follow your order: {{ site_url }}{% order_path order %}
+{% endautoescape %}

@@ -109,6 +109,10 @@ def sync_payment(*, payment: Payment) -> Payment:
     """
     if payment.status not in OPEN_STATUSES:
         return payment
+    if not payment.provider_reference:
+        return _apply_state(
+            payment=payment, state=CheckoutState(status=Payment.Status.FAILED)
+        )
     try:
         state = get_payment_provider().get_checkout(payment=payment)
     except PaymentProviderError as exc:
@@ -131,6 +135,10 @@ def cancel_payment(*, payment: Payment) -> Payment:
     """
     if payment.status not in OPEN_STATUSES:
         return payment
+    if not payment.provider_reference:
+        return _apply_state(
+            payment=payment, state=CheckoutState(status=Payment.Status.FAILED)
+        )
     try:
         state = get_payment_provider().expire_checkout(payment=payment)
     except PaymentProviderError as exc:

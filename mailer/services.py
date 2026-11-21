@@ -12,6 +12,8 @@ from mailer.models import OutboundEmail
 from mailer.providers import get_email_provider
 from mailer.providers.base import EmailDeliveryError
 
+SUBJECT_LENGTH = 255
+
 
 def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> OutboundEmail:
     """Render an email, log it as queued and queue its delivery after commit.
@@ -34,7 +36,9 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
     email = OutboundEmail.objects.create(
         to=to,
         template=template,
-        subject=" ".join(render_to_string(f"{template}/subject.txt", values).split()),
+        subject=" ".join(render_to_string(f"{template}/subject.txt", values).split())[
+            :SUBJECT_LENGTH
+        ],
         body_text=render_to_string(f"{template}/body.txt", values).strip(),
         body_html=_render_html(template=template, context=values),
     )

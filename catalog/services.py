@@ -36,6 +36,9 @@ from catalog.models import (
 from catalog.selectors import get_category_path
 from common.search import SEARCH_CONFIG
 
+IMAGE_URL_SCHEMES = ("http", "https")
+IMAGE_MAX_BYTES = 50 * 1024 * 1024
+
 Scope = ProductTypeAttribute.Scope
 
 
@@ -297,14 +300,18 @@ def download_product_image(
     Raises:
         urllib.error.URLError: including HTTPError, when the fetch fails.
         TimeoutError: when the fetch exceeds 30 seconds.
-        ValueError: for an unsupported URL scheme.
+        ValueError: for a URL that is not http or https, or a file over 50 MB.
         PIL.UnidentifiedImageError: when the content is not an image.
     """
     existing = product.images.filter(sortable_order=position).first()
     if existing is not None:
         return existing
+    if urlparse(url).scheme not in IMAGE_URL_SCHEMES:
+        raise ValueError(f"Unsupported image URL scheme: {url}")
     with urlopen(url, timeout=30) as response:
-        content = response.read()
+        content = response.read(IMAGE_MAX_BYTES + 1)
+    if len(content) > IMAGE_MAX_BYTES:
+        raise ValueError(f"Image is larger than {IMAGE_MAX_BYTES} bytes: {url}")
     image = ProductImage(
         product=product, alt=product.name, sortable_order=position, source_url=url
     )

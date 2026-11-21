@@ -1,7 +1,7 @@
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from analytics.events import Event, track
 from common.htmx import fragment_target
@@ -40,10 +40,16 @@ def newsletter(request: HttpRequest) -> HttpResponse:
     return response
 
 
-@require_GET
+@require_http_methods(["GET", "POST"])
 @never_cache
 def newsletter_confirm(request: HttpRequest, token: str) -> HttpResponse:
-    """Confirm the sign-up a confirmation link points to, and say how it went."""
+    """Ask to confirm the sign-up a confirmation link points to, and confirm it.
+
+    The question is a GET and the confirmation a POST, because mail scanners open
+    the links in an email and must not sign anyone up.
+    """
+    if request.method == "GET":
+        return render(request, PAGE_TEMPLATE, {"state": "confirm"})
     state = "confirmed"
     try:
         confirm_subscription(token=token)

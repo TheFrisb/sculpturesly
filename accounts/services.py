@@ -196,7 +196,9 @@ def change_password(*, user: User, current_password: str, new_password: str) -> 
     _check_password(user=user, password=current_password)
     validate_password(new_password, user)
     user.set_password(new_password)
-    user.save(update_fields=["password", "last_updated_at"])
+    with transaction.atomic():
+        user.save(update_fields=["password", "last_updated_at"])
+        EmailConfirmation.objects.filter(user=user).delete()
     return user
 
 
@@ -259,7 +261,9 @@ def reset_password(*, uidb64: str, token: str, password: str) -> User:
     validate_password(password, user)
     user.set_password(password)
     user.email_verified_at = user.email_verified_at or timezone.now()
-    user.save(update_fields=["password", "email_verified_at", "last_updated_at"])
+    with transaction.atomic():
+        user.save(update_fields=["password", "email_verified_at", "last_updated_at"])
+        EmailConfirmation.objects.filter(user=user).delete()
     return user
 
 
