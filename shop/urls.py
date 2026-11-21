@@ -15,6 +15,8 @@ urlpatterns = [
         catalog.search_suggestions,
         name="search-suggestions",
     ),
+    path("robots.txt", pages.robots, name="robots"),
+    path("llms.txt", pages.llms, name="llms"),
     path("our-story/", pages.our_story, name="our-story"),
     path("contact/", pages.contact, name="contact"),
     path("newsletter/", newsletter.newsletter, name="newsletter"),

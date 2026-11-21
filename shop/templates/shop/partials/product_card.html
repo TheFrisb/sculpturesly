@@ -4,12 +4,12 @@
         <div class="relative aspect-4/5 overflow-hidden p-3 md:p-4 {{ tile|default:'bg-muted' }} {% if product.is_sold_out %}[&>picture:first-of-type>img]:opacity-50{% endif %}">
             {% with image=product.images.all.0 %}
                 {% if image %}
-                    {% firstof sizes "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" as card_sizes %}
+                    {% firstof sizes "(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 40vw" as card_sizes %}
                     {% include "common/partials/picture.html" with picture=image.picture sizes=card_sizes alt=image.alt|default:product.name class="size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-104" %}
                 {% endif %}
             {% endwith %}
             {% if hover %}
-                {% include "common/partials/picture.html" with picture=hover.picture sizes="(min-width: 768px) 25vw, 62vw" alt="" picture_class="pointer-coarse:hidden" class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100" %}
+                {% include "common/partials/picture.html" with picture=hover.picture sizes="(min-width: 768px) 22vw, 50vw" alt="" picture_class="pointer-coarse:hidden" class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100" %}
             {% endif %}
             {% if product.is_sold_out %}
                 <span class="absolute top-3 left-3 bg-background px-2 py-1 text-3xs font-medium uppercase tracking-caps text-muted-foreground">Sold out</span>

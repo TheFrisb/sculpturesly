@@ -1,9 +1,7 @@
 {% extends "shop/base.html" %}
 {% load icons shop %}
 {% block title %}{{ product.name|without_article }} · sculpturesly{% endblock %}
-{% block head %}
-    {% if product.description %}<meta name="description" content="{{ product.description }}">{% endif %}
-{% endblock %}
+{% block description %}{% if product.description %}{{ product.description|truncatechars:160 }}{% else %}{{ product.name|without_article }}, delivered insured across the European Union, with 14 days to change your mind.{% endif %}{% endblock %}
 {% block content %}
     {% with name=product.name|without_article story=editorial.story craft=editorial.craft %}
         <section class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
@@ -356,7 +354,7 @@
                 <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
                     {% for product in related %}
                         <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                            {% include "shop/partials/product_card.html" with tile="bg-background" sizes="(min-width: 768px) 25vw, 62vw" %}
+                            {% include "shop/partials/product_card.html" with tile="bg-background" sizes="(min-width: 768px) 22vw, 50vw" %}
                         </div>
                     {% endfor %}
                 </div>

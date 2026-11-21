@@ -1,6 +1,7 @@
 {% extends "shop/base.html" %}
 {% load icons %}
 {% block title %}Our story · sculpturesly{% endblock %}
+{% block description %}Most shops list everything they can get. We would rather show less: how we choose each bronze, glass and brass piece.{% endblock %}
 {% block content %}
     <section class="lg:grid lg:min-h-[42rem] lg:grid-cols-2">
         {% include "shop/partials/story_photo.html" with class="lg:order-2" base="shop/images/feature/chosen" small="800" large="1400" fallback="shop/images/feature/chosen-1000.jpg" width="1000" height="750" eager=True alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf" %}

@@ -1,6 +1,7 @@
 {% extends "shop/base.html" %}
 {% load icons shop %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
+{% block description %}{% if branches.root.description %}{{ branches.root.description }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
     {% with root=branches.root %}
         <section class="bg-inverse text-inverse-foreground">

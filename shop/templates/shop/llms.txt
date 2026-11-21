@@ -1,0 +1,29 @@
+{% autoescape off %}# sculpturesly
+
+> Bronze, glass and brass sculptures, chosen one by one and delivered insured across the European Union.
+
+Prices are in {{ currency }} and include VAT. Every piece can be returned within 14 days of delivery.
+
+## Shop
+
+- [The collection]({{ site_url }}{% url 'shop:catalog' %}): every piece in the shop
+{% for category in categories %}- [{{ category.name }}]({{ site_url }}{% url 'shop:category' category.slug %}){% if category.description %}: {{ category.description }}{% endif %}
+{% endfor %}
+## Help
+
+- [Delivery]({{ site_url }}{% url 'shop:delivery' %}): countries, costs and how long a parcel takes
+- [Returns]({{ site_url }}{% url 'shop:returns' %}): how to send a piece back
+- [Questions & answers]({{ site_url }}{% url 'shop:questions' %}): the questions we hear most
+- [Write to us]({{ site_url }}{% url 'shop:contact' %}): ask about a piece, an order or a delivery
+
+## About
+
+- [Our story]({{ site_url }}{% url 'shop:our-story' %}): how we choose the pieces
+- [The Journal]({{ site_url }}{% url 'blog:index' %}): how bronze is cast, where a sculpture sits best and how to look after it
+
+## Optional
+
+- [Terms & conditions]({{ site_url }}{% url 'shop:terms' %})
+- [Privacy]({{ site_url }}{% url 'shop:privacy' %})
+- [Cookies]({{ site_url }}{% url 'shop:cookies' %})
+{% endautoescape %}

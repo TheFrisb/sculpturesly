@@ -10,10 +10,10 @@
     <div data-cart-close
          class="absolute inset-0 bg-scrim opacity-0 transition-opacity duration-300 group-data-open/cart:opacity-100">
     </div>
-    <aside role="dialog"
-           aria-modal="true"
-           aria-labelledby="cart-title"
-           class="absolute inset-y-0 right-0 flex w-full flex-col border-inverse-line bg-inverse text-inverse-foreground shadow-2xl transition-[translate] duration-300 ease-out group-data-open/cart:translate-x-0 group-data-open/cart:translate-y-0 max-sm:translate-y-full sm:max-w-[30rem] sm:translate-x-full sm:border-l">
+    <div role="dialog"
+         aria-modal="true"
+         aria-labelledby="cart-title"
+         class="absolute inset-y-0 right-0 flex w-full flex-col border-inverse-line bg-inverse text-inverse-foreground shadow-2xl transition-[translate] duration-300 ease-out group-data-open/cart:translate-x-0 group-data-open/cart:translate-y-0 max-sm:translate-y-full sm:max-w-[30rem] sm:translate-x-full sm:border-l">
         <div class="flex h-[4.0625rem] shrink-0 items-stretch border-b border-inverse-line lg:h-[4.5625rem]">
             <h2 id="cart-title"
                 class="flex flex-1 items-center px-6 font-display text-display-md leading-none sm:px-8 sm:text-3xl">
@@ -118,7 +118,7 @@
                 {% endif %}
             {% endpartialdef %}
         </div>
-    </aside>
+    </div>
 </div>
 {% partialdef response %}
     {% partial region %}

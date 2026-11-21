@@ -1,6 +1,7 @@
 {% extends "shop/base.html" %}
 {% load icons %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
+{% block description %}{{ intro }}{% endblock %}
 {% block content %}
     <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground print:bg-transparent print:text-foreground">
         <div class="print:hidden">{% include "common/partials/masthead_photo.html" with slug=photo tall=True %}</div>

@@ -1,8 +1,8 @@
 {% extends "shop/base.html" %}
 {% load blog %}
 {% block title %}{{ post.title|plain }} · The Journal · sculpturesly{% endblock %}
+{% block description %}{{ post.standfirst }}{% endblock %}
 {% block head %}
-    <meta name="description" content="{{ post.standfirst }}">
     {% if is_preview %}
         <base target="_blank">
     {% endif %}

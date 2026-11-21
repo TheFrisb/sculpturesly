@@ -15,6 +15,26 @@ def our_story(request: HttpRequest) -> HttpResponse:
     return render(request, "shop/pages/our_story.html")
 
 
+def robots(request: HttpRequest) -> HttpResponse:
+    """Render robots.txt, which keeps crawlers out of the private pages."""
+    return render(
+        request,
+        "shop/robots.txt",
+        {"site_url": settings.SITE_URL},
+        content_type="text/plain",
+    )
+
+
+def llms(request: HttpRequest) -> HttpResponse:
+    """Render llms.txt, a plain-text guide to the shop for language models."""
+    return render(
+        request,
+        "shop/llms.txt",
+        {"site_url": settings.SITE_URL, "currency": settings.STORE_CURRENCY},
+        content_type="text/plain; charset=utf-8",
+    )
+
+
 @require_http_methods(["GET", "POST"])
 def contact(request: HttpRequest) -> HttpResponse:
     """Render the contact page, and email a posted message to the store's inbox.

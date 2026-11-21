@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /account/
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /payments/
+Disallow: /search/
+Disallow: /blog/draft/
+
+Sitemap: {{ site_url }}{% url 'django.contrib.sitemaps.views.sitemap' %}

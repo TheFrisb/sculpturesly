@@ -42,7 +42,8 @@ if settings.DEBUG:
     urlpatterns = urlpatterns + static(
         settings.MEDIA_URL, document_root=settings.MEDIA_ROOT
     )
-    # Enable django debug toolbar during development
+
+if settings.DEBUG_TOOLBAR_ENABLED:
     from debug_toolbar.toolbar import debug_toolbar_urls
 
     urlpatterns = urlpatterns + debug_toolbar_urls()

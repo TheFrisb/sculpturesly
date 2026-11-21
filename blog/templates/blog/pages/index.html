@@ -1,9 +1,8 @@
 {% extends "shop/base.html" %}
 {% load blog icons %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
+{% block description %}{% if topic.text %}{{ topic.text }}{% else %}How bronze is cast, where a sculpture sits best and how to look after it.{% endif %}{% endblock %}
 {% block head %}
-    <meta name="description"
-          content="{% if topic.text %}{{ topic.text }}{% else %}How bronze is cast, where a sculpture sits best and how to look after it.{% endif %}">
     {% if query %}
         <meta name="robots" content="noindex">
     {% else %}

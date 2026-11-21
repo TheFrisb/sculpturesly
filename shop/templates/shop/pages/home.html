@@ -74,7 +74,7 @@
         <div data-reveal
              class="mt-8 grid grid-cols-3 gap-x-3 gap-y-8 md:mt-10 md:grid-cols-6 md:gap-x-4 lg:gap-x-6">
             {% for category in categories|slice:":6" %}
-                {% include "shop/partials/theme_card.html" %}
+                {% include "shop/partials/theme_card.html" with sizes="(min-width: 768px) 15vw, 28vw" %}
             {% endfor %}
         </div>
     </section>
@@ -153,7 +153,7 @@
                  class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
                 {% for piece in page.selected %}
                     <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                        {% include "shop/partials/product_card.html" with product=piece.product hover=piece sizes="(min-width: 768px) 25vw, 62vw" %}
+                        {% include "shop/partials/product_card.html" with product=piece.product hover=piece sizes="(min-width: 768px) 22vw, 50vw" %}
                     </div>
                 {% endfor %}
             </div>
@@ -180,7 +180,7 @@
                              {% if forloop.first %}data-active{% endif %}
                              class="group relative aspect-4/5 overflow-hidden bg-inverse text-inverse-foreground [container-type:size] md:aspect-auto md:min-w-0 md:grow md:basis-0 md:cursor-pointer md:transition-[flex-grow] md:duration-700 md:ease-out md:data-active:grow-[5] md:data-active:cursor-default">
                             <div class="absolute top-1/2 left-1/2 size-[max(100cqw,100cqh)] -translate-x-1/2 -translate-y-1/2">
-                                {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 768px) 60vw, 100vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
+                                {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 1024px) 55rem, (min-width: 768px) 40rem, 125vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
                                 <a href="{{ piece_url }}"
                                    aria-label="{{ room.product.name }}, {{ room.product.min_price|money }}"
                                    class="absolute grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center transition-opacity duration-500 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300"

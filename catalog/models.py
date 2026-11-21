@@ -37,7 +37,7 @@ class Category(TimestampedModel, SortableModel):
     description = models.TextField(blank=True)
     image = image_field(blank=True)
     alt = models.CharField(max_length=255, blank=True)
-    picture = Renditions(source="image", widths=(600, 1000, 1400))
+    picture = Renditions(source="image", widths=(320, 600, 1000, 1400))
     lead_product = models.ForeignKey(
         "Product",
         null=True,
