@@ -1,3 +1,4 @@
+import logging
 import re
 from dataclasses import dataclass
 from datetime import timedelta
@@ -37,6 +38,8 @@ from transfer.exceptions import (
     UnknownItemError,
 )
 from transfer.selectors import get_bundle_digest, get_bundle_items, get_item_bundle
+
+logger = logging.getLogger(__name__)
 
 Status = SupplierItem.Status
 APPLIED = "applied"
@@ -113,6 +116,14 @@ def apply_item_bundle(*, bundle: dict[str, Any], force: bool = False) -> Applied
             item = get_bundle_items().get(pk=locked.pk)
             digest = get_bundle_digest(bundle=get_item_bundle(item=item))
             SupplierItem.objects.filter(pk=locked.pk).update(pushed_digest=digest)
+    logger.info(
+        "Pushed item %s %s (%s) %s%s",
+        bundle["supplier"],
+        bundle["sku"],
+        bundle["status"],
+        applied.result,
+        f": {'; '.join(applied.notes)}" if applied.notes else "",
+    )
     return applied
 
 
@@ -182,6 +193,7 @@ def queue_feed_import(
     path = root / f"{timezone.now():%Y%m%dT%H%M%S}-{feed.slug}.xml"
     path.write_bytes(content)
     import_supplier_feed_task.enqueue(feed_id=feed.pk, path=str(path), force=force)
+    logger.info("Pushed feed file for %s queued for import: %s", feed.slug, path.name)
 
 
 def _reject(*, item: SupplierItem) -> AppliedBundle:

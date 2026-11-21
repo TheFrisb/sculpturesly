@@ -1,0 +1,92 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <title>Review supplier items</title>
+        <link rel="icon" href="{% static 'shop/favicon.svg' %}">
+        <link rel="stylesheet" href="{% static 'suppliers/review.css' %}">
+        <script src="{% static 'suppliers/review.js' %}" defer></script>
+    </head>
+    <body data-review
+          data-queue-url="{% url 'admin:suppliers_supplieritem_review_queue' %}?{{ query }}"
+          data-decide-url="{% url 'admin:suppliers_supplieritem_review_decide' %}"
+          data-csrf="{{ csrf_token }}">
+        <header class="bar">
+            <strong class="title">Review</strong>
+            <form method="get" class="filters" data-filters>
+                {% for filter in filters %}
+                    <select name="{{ filter.name }}"
+                            aria-label="{{ filter.name|capfirst }}"
+                            class="chip{% if filter.value %} on{% endif %}">
+                        {% for value, label in filter.choices %}
+                            <option value="{{ value }}"{% if value == filter.value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                {% endfor %}
+            </form>
+            <p class="count">
+                <strong data-left>…</strong> left<span class="wide"> · <span data-decided>0</span> decided now</span>
+            </p>
+            <a class="back"
+               href="{% url 'admin:suppliers_supplieritem_changelist' %}">Back to admin</a>
+            <i class="meter" data-meter></i>
+        </header>
+        <main class="split" data-item hidden>
+            <div class="photo">
+                <img data-photo alt="" referrerpolicy="no-referrer">
+                <p data-no-photo hidden>No photo</p>
+            </div>
+            <aside class="panel">
+                <p class="eyebrow">
+                    <a data-sku title="Open in the admin"></a> · <span data-feed></span>
+                </p>
+                <h1 data-name></h1>
+                <p class="price">
+                    <span data-price></span><small>shop price</small>
+                </p>
+                <dl>
+                    <dt>Size</dt>
+                    <dd data-size>
+                    </dd>
+                    <dt>Weight</dt>
+                    <dd data-weight>
+                    </dd>
+                    <dt>Stock</dt>
+                    <dd data-stock>
+                    </dd>
+                    <dt>Cost</dt>
+                    <dd data-cost>
+                    </dd>
+                </dl>
+                <div class="pair">
+                    <button type="button" class="btn no" data-decide="rejected">
+                        Reject <kbd>R</kbd>
+                    </button>
+                    <button type="button" class="btn yes" data-decide="accepted">
+                        Accept <kbd>A</kbd>
+                    </button>
+                </div>
+                <div class="minor">
+                    <button type="button" data-skip>
+                        Skip <kbd>S</kbd>
+                    </button>
+                    <button type="button" data-undo>
+                        Undo <kbd>Z</kbd>
+                    </button>
+                    <a class="wide" data-open target="_blank" rel="noreferrer">Open supplier photo <kbd>O</kbd></a>
+                    <a data-product target="_blank" hidden>Open product</a>
+                </div>
+                <p class="last" data-last role="status"></p>
+            </aside>
+        </main>
+        <p class="empty" data-empty hidden>
+            Nothing left to review with these filters.
+            <button type="button" data-undo>Undo the last decision</button>
+        </p>
+        <nav class="strip" data-strip aria-label="Decided and upcoming items">
+        </nav>
+    </body>
+</html>

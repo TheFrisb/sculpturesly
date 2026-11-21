@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
@@ -36,6 +37,8 @@ from suppliers.models import (
     SupplierItem,
     SupplierStock,
 )
+
+logger = logging.getLogger(__name__)
 
 Reason = StockMovement.Reason
 Status = SupplierItem.Status
@@ -280,6 +283,7 @@ def import_feed(
     with transaction.atomic():
         run = _import_feed(feed=feed, source=source, force=force)
         transaction.set_rollback(True)
+    logger.info("Feed run %s was a dry run; everything is rolled back", run.pk)
     return run
 
 
@@ -341,6 +345,7 @@ def review_items(
     except IntegrityError as exc:
         named = items[0] if len(items) == 1 else "One of the items"
         raise ItemConflictError(item=named) from exc
+    logger.info("Supplier items marked %s: %s", status, len(locked))
     return locked
 
 
@@ -386,6 +391,7 @@ def _import_feed(
 ) -> SupplierFeedRun:
     """Create the run row and import; on any error or interrupt save it as FAILED."""
     run = SupplierFeedRun.objects.create(feed=feed, source=_source_name(source))
+    logger.info("Feed run %s started: %s from %s", run.pk, feed.slug, run.source)
     try:
         rows = get_feed_parser(feed.parser).parse(source)
         item_ids, stock_ids = _import_rows(run=run, rows=rows)
@@ -396,9 +402,24 @@ def _import_feed(
         run.status = SupplierFeedRun.Status.FAILED
         run.error = _error_text(exc)
         _finish_run(run=run)
+        logger.warning("Feed run %s failed: %s", run.pk, run.error)
         raise
     run.status = SupplierFeedRun.Status.SUCCEEDED
-    return _finish_run(run=run)
+    _finish_run(run=run)
+    logger.info(
+        "Feed run %s succeeded in %.1fs: %s created, %s updated, %s unchanged, "
+        "%s deactivated, %s invalid, %s skipped, %s price warnings",
+        run.pk,
+        (run.finished_at - run.created_at).total_seconds(),
+        run.created_count,
+        run.updated_count,
+        run.unchanged_count,
+        run.deactivated_count,
+        run.invalid_count,
+        run.skipped_count,
+        len(run.price_warnings),
+    )
+    return run
 
 
 def _error_text(exc: BaseException) -> str:

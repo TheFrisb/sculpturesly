@@ -1,3 +1,4 @@
+import logging
 from uuid import NAMESPACE_URL, uuid5
 
 from django.conf import settings
@@ -6,6 +7,8 @@ from analytics.events import Event
 from analytics.models import OrderVisitor
 from analytics.posthog import send_event
 from orders.models import Order, OrderEvent, OrderLine
+
+logger = logging.getLogger(__name__)
 
 
 def remember_order_visitor(
@@ -81,3 +84,4 @@ def capture_purchase(*, order: Order) -> None:
         timestamp=paid.created_at,
         uuid=uuid5(NAMESPACE_URL, f"purchase:{order.token}"),
     )
+    logger.info("Purchase of order %s reported to PostHog", order.pk)

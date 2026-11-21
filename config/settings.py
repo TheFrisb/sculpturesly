@@ -332,6 +332,21 @@ LOGGING = {
         "django.db.backends": {
             "level": "WARNING",
         },
+        "django.server": {
+            "handlers": ["console"],
+            "propagate": False,
+        },
+        "django.tasks": {
+            "handlers": ["null"],
+            "propagate": False,
+        },
+        "huey": {
+            "handlers": ["null"],
+            "level": "WARNING",
+        },
+        "huey.consumer": {
+            "level": "INFO",
+        },
         "httpx2": {
             "level": "WARNING",
         },

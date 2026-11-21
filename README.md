@@ -15,6 +15,8 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy), `make push` (see Pushing to production).
 
+Production: `deploy/` has the config files for a Fedora server behind Cloudflare.
+
 Once a supplier feed is imported and the pieces the pages show are accepted (see Supplier items), these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
 ```sh
@@ -59,6 +61,16 @@ In production, copy `deploy/logrotate.conf` to `/etc/logrotate.d/ecommerce` and 
 
 In development, `make clean-logs` empties both files.
 
+What a line means:
+
+- **INFO** is a store event that went as intended: an order placed, paid, canceled, shipped or delivered; a payment started, each change of its status and each refund; every Stripe webhook; an email sent; an account registered, signed in, confirmed, deleted, its password changed or reset, and a failed sign-in; a newsletter sign-up, confirmation and removal; a feed run with its counts; supplier items decided or pushed; a product published or unpublished; an order the checkout refused, with the rule's code.
+- **WARNING** is something refused or failed that the app copes with or tries again: a webhook with a wrong signature or secret, a webhook for a payment the store does not have, a payment provider that could not be reached, a payment for a canceled order, a bounced email, a failed feed run.
+- **ERROR** needs a person, and also goes to Discord: an email the provider would not take, a payment of the wrong amount, a failed task, an unhandled exception.
+- **Ids, not people**: a line names the order number, the user id, the email's id or the payment's token, never a name, an email address or a postal address. A provider's error text is logged as it came.
+- **Tasks**: the per-task lines of huey and `django.tasks` are switched off; the service a task calls says what it did. A failed task is logged once, by huey, with its traceback and the note that names its ids. The consumer's start and stop and each scheduled task's start are kept.
+- **Requests**: `runserver` prints its request lines to the console only. In production nginx's access log has every request with its timings.
+- **Adding one**: `logger = logging.getLogger(__name__)` in the module, one line once the work is done, with ids as `%s` arguments.
+
 ### Background tasks
 
 Tasks use Django's `django.tasks` API with huey on Redis as the backend. While `TASKS_IMMEDIATE` is on (the default when `DEBUG` is on), each task runs inline as soon as it is queued, so development needs no worker. To run them the way production does, set `TASKS_IMMEDIATE=False` in `.env` and start the consumer:
@@ -91,6 +103,7 @@ uv run python manage.py import_supplier_feed dropshipping feed.xml --dry-run  # 
 
 - **Importing**: each row makes or updates a `SupplierItem` with the supplier's name, cost, stock, size and photo address. A SKU in two feeds of one supplier belongs to the feed with the better `priority`. A row that leaves the feed is deactivated, never deleted, and a file that would deactivate more than 20% of a feed's items is refused unless `--force` is given. For an item that has a product, the import also updates its stock row and re-prices its variant while the price is still the one the feed gave.
 - **Reviewing**: the admin lists them under Suppliers > Supplier items with the supplier's photo, cost, shop price and stock. Set Status on the rows and save the page, or tick rows and run an action. Running an action discards dropdown changes that were not saved yet.
+- **Reviewing one at a time**: "Review one at a time" on that list opens a full-screen page (`/admin/suppliers/supplieritem/review/`) with one item's photo, shop price, size, stock and cost. `A` accepts, `R` rejects, `S` skips and `Z` undoes the last decision; each decision is saved at once and the next item shows without waiting for it. The strip along the bottom holds the items just decided and the ones coming up, and a click on one opens it again. The filters choose stock, feed, shop price band and status, and start at undecided items in stock. Undoing an accept deletes the product it made. A decision the rules refuse is marked on the strip with the reason beside it. The page is three views on `SupplierItemAdmin`, with `suppliers/static/suppliers/review.js` and `review.css`.
 - **Accepting** makes an unpublished product with a default variant and a stock row, and queues the photo download. The product is then ready for `make upscale` and `make describe`, and for Publish in the catalog admin.
 - **Rejecting** marks the item. A product that is still as accepting made it (never published, no description, one variant) is deleted with it; any other product has to be deleted under Products first, so a dropdown never destroys written copy. Photo files are never deleted.
 - **Later imports** never make a product for an undecided or rejected item. An item already has a product when a stock row carried its SKU before the item existed; it then counts as accepted if that product was ever published.

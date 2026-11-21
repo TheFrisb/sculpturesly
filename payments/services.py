@@ -92,6 +92,13 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
             "last_updated_at",
         ]
     )
+    logger.info(
+        "Payment %s started for order %s: %s %s",
+        payment.token,
+        order.pk,
+        payment.amount,
+        payment.currency,
+    )
     return payment
 
 
@@ -116,6 +123,7 @@ def sync_payment(*, payment: Payment) -> Payment:
     try:
         state = get_payment_provider().get_checkout(payment=payment)
     except PaymentProviderError as exc:
+        logger.warning("Could not check payment %s: %s", payment.token, exc)
         raise PaymentUnavailableError() from exc
     return _apply_state(payment=payment, state=state)
 
@@ -142,6 +150,7 @@ def cancel_payment(*, payment: Payment) -> Payment:
     try:
         state = get_payment_provider().expire_checkout(payment=payment)
     except PaymentProviderError as exc:
+        logger.warning("Could not close payment %s: %s", payment.token, exc)
         raise PaymentUnavailableError() from exc
     return _apply_state(payment=payment, state=state)
 
@@ -163,6 +172,7 @@ def refund_payment(*, payment: Payment) -> Payment:
     try:
         reference = get_payment_provider().refund(payment=payment)
     except PaymentProviderError as exc:
+        logger.warning("Could not refund payment %s: %s", payment.token, exc)
         raise PaymentUnavailableError() from exc
     with transaction.atomic():
         payment = _lock_payment(payment_id=payment.pk)
@@ -178,6 +188,13 @@ def refund_payment(*, payment: Payment) -> Payment:
             provider_reference=reference,
         )
         notify_payment_problem(payment=payment)
+        logger.info(
+            "Payment %s of order %s refunded: %s %s",
+            payment.token,
+            payment.order_id,
+            payment.refunded_amount,
+            payment.currency,
+        )
     return payment
 
 
@@ -187,10 +204,16 @@ def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
     Args:
         notice: Event read by the provider's parse_webhook.
     """
-    event, _ = WebhookEvent.objects.get_or_create(
+    event, created = WebhookEvent.objects.get_or_create(
         provider=get_payment_provider().name,
         event_id=notice.event_id,
         defaults={"event_type": notice.event_type, "payload": notice.payload},
+    )
+    logger.info(
+        "Webhook %s (%s) %s",
+        notice.event_id,
+        notice.event_type,
+        "received" if created else "received again",
     )
     if event.processed_at is None:
         enqueue_on_commit(tasks.process_webhook_event_task, webhook_event_id=event.pk)
@@ -222,6 +245,13 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
             )
             if update and payment:
                 _apply_state(payment=payment, state=update.state, webhook=event)
+            elif update:
+                logger.warning(
+                    "Webhook %s (%s) matches no payment: %s",
+                    event.event_id,
+                    event.event_type,
+                    update.reference,
+                )
             event.processed_at = timezone.now()
             event.error = ""
             event.save(update_fields=["processed_at", "error"])
@@ -269,6 +299,7 @@ def _apply_state(
         payment = _lock_payment(payment_id=payment.pk)
         if payment.status not in ADVANCES.get(state.status, ()):
             return payment
+        previous = payment.status
         payment.status = state.status
         if state.status == Payment.Status.PAID:
             payment.paid_amount = state.amount
@@ -305,10 +336,22 @@ def _apply_state(
             provider_reference=state.payment_reference,
             webhook=webhook,
         )
+        logger.info(
+            "Payment %s of order %s: %s -> %s",
+            payment.token,
+            payment.order_id,
+            previous,
+            payment.status,
+        )
         if payment.status == Payment.Status.PAID:
             try:
                 mark_order_paid(order=payment.order)
             except OrderCanceledError:
+                logger.warning(
+                    "Payment %s arrived for canceled order %s; refund queued",
+                    payment.token,
+                    payment.order_id,
+                )
                 enqueue_on_commit(tasks.refund_payment_task, payment_id=payment.pk)
                 notify_payment_problem(payment=payment)
         elif payment.status in (

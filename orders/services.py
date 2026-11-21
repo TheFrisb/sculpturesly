@@ -128,6 +128,15 @@ def place_order(*, cart: Cart) -> Order:
             order=order, kind=OrderEvent.Kind.PLACED, user=cart.user
         )
         cart.delete()
+    logger.info(
+        "Order %s placed: total %s %s, %s line(s), voucher %s, user %s",
+        order.pk,
+        order.total,
+        order.currency,
+        len(order_lines),
+        order.discount_code or "none",
+        order.user_id or "guest",
+    )
     return order
 
 
@@ -167,6 +176,7 @@ def mark_order_paid(*, order: Order) -> Order:
             )
         enqueue_on_commit(capture_purchase_task, order_id=order.pk)
         notify_order_paid(order=order)
+        logger.info("Order %s paid, now %s", order.pk, order.status)
     return order
 
 
@@ -271,9 +281,12 @@ def claim_guest_orders(*, user: User) -> int:
     """
     if user.email_verified_at is None:
         return 0
-    return Order.objects.filter(user=None, email__iexact=user.email).update(
+    claimed = Order.objects.filter(user=None, email__iexact=user.email).update(
         user=user, last_updated_at=timezone.now()
     )
+    if claimed:
+        logger.info("User %s claimed %s guest order(s)", user.pk, claimed)
+    return claimed
 
 
 def cancel_stale_orders() -> int:
@@ -387,6 +400,12 @@ def ship_fulfillment(
             fulfillment=fulfillment,
             lines=lines,
         )
+    logger.info(
+        "Fulfillment %s of order %s shipped, order now %s",
+        fulfillment.pk,
+        order.pk,
+        order.status,
+    )
     return fulfillment
 
 
@@ -416,6 +435,7 @@ def deliver_fulfillment(
         OrderEvent.objects.create(
             order=order, kind=OrderEvent.Kind.FULFILLMENT_DELIVERED, user=user
         )
+    logger.info("Fulfillment %s of order %s delivered", fulfillment.pk, order.pk)
     return fulfillment
 
 
@@ -462,6 +482,7 @@ def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
     OrderEvent.objects.create(
         order=order, kind=OrderEvent.Kind.CANCELED, message=message, user=user
     )
+    logger.info("Order %s canceled: %s", order.pk, message or "no reason given")
 
 
 def _price_cart(*, summary: CartSummary, country: str) -> CartTotals:

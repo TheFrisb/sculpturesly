@@ -1,3 +1,5 @@
+import logging
+
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -5,6 +7,8 @@ from django.views.decorators.http import require_POST
 from payments.providers import get_payment_provider
 from payments.providers.base import WebhookSignatureError
 from payments.services import record_webhook
+
+logger = logging.getLogger(__name__)
 
 
 @csrf_exempt
@@ -23,7 +27,8 @@ def webhook(request: HttpRequest) -> HttpResponse:
         notice = get_payment_provider().parse_webhook(
             payload=request.body, headers=request.headers
         )
-    except WebhookSignatureError:
+    except WebhookSignatureError as exc:
+        logger.warning("Payment webhook refused: %s", exc)
         return HttpResponseBadRequest()
     record_webhook(notice=notice)
     return HttpResponse()

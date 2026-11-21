@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -13,6 +14,8 @@ from mailer.models import OutboundEmail
 from mailer.providers import get_email_provider
 from mailer.providers.base import DeliveryNotice, EmailDeliveryError
 from notifications.services import notify_email_undelivered
+
+logger = logging.getLogger(__name__)
 
 SUBJECT_LENGTH = 255
 
@@ -67,10 +70,17 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     except EmailDeliveryError as exc:
         email.status = OutboundEmail.Status.FAILED
         email.error = str(exc)
+        logger.error("Email %s (%s) not sent: %s", email.pk, email.template, exc)
     else:
         email.status = OutboundEmail.Status.SENT
         email.error = ""
         email.sent_at = timezone.now()
+        logger.info(
+            "Email %s (%s) sent as %s",
+            email.pk,
+            email.template,
+            email.provider_message_id,
+        )
     email.save(
         update_fields=[
             "status",
@@ -101,12 +111,26 @@ def record_delivery_notice(*, notice: DeliveryNotice) -> OutboundEmail | None:
             .filter(provider_message_id=notice.message_id)
             .first()
         )
-        if email is None or email.status == notice.status:
+        if email is None:
+            logger.info(
+                "Delivery notice (%s) for an unknown message: %s",
+                notice.status,
+                notice.message_id,
+            )
+            return None
+        if email.status == notice.status:
             return email
         email.status = notice.status
         email.error = notice.reason
         email.save(update_fields=["status", "error", "last_updated_at"])
         notify_email_undelivered(email=email)
+        logger.warning(
+            "Email %s (%s) %s: %s",
+            email.pk,
+            email.template,
+            email.status,
+            email.error,
+        )
     return email
 
 

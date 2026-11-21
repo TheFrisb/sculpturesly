@@ -2,11 +2,18 @@ from decimal import Decimal
 from typing import Any
 
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
-from django.db.models import QuerySet
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import F, Q, QuerySet
 from django.forms import ModelForm
-from django.http import HttpRequest
-from django.urls import reverse
+from django.http import (
+    HttpRequest,
+    HttpResponse,
+    HttpResponseNotAllowed,
+    JsonResponse,
+)
+from django.shortcuts import get_object_or_404, render
+from django.urls import URLPattern, path, reverse
 from django.utils.html import format_html
 
 from common.exceptions import BusinessError
@@ -28,6 +35,14 @@ from suppliers.services import (
 )
 
 Status = SupplierItem.Status
+
+REVIEW_BATCH_SIZE = 40
+REVIEW_PRICE_BANDS = {
+    "0-100": ("Up to €100", 0, 100),
+    "100-250": ("€100 to €250", 100, 250),
+    "250-500": ("€250 to €500", 250, 500),
+    "500-": ("Over €500", 500, None),
+}
 
 
 class ShippingMethodInline(admin.TabularInline):
@@ -319,6 +334,146 @@ class SupplierItemAdmin(admin.ModelAdmin):
     ]
     actions = ["accept", "reject", "undecide"]
 
+    def get_urls(self) -> list[URLPattern]:
+        view = self.admin_site.admin_view
+        return [
+            path(
+                "review/",
+                view(self.review_view),
+                name="suppliers_supplieritem_review",
+            ),
+            path(
+                "review/queue/",
+                view(self.review_queue_view),
+                name="suppliers_supplieritem_review_queue",
+            ),
+            path(
+                "review/decide/",
+                view(self.review_decide_view),
+                name="suppliers_supplieritem_review_decide",
+            ),
+            *super().get_urls(),
+        ]
+
+    def review_view(self, request: HttpRequest) -> HttpResponse:
+        """Render the page that shows one item at a time to accept or reject."""
+        self._check_review_permission(request)
+        feeds = SupplierFeed.objects.order_by("name")
+        prices = [(key, band[0]) for key, band in REVIEW_PRICE_BANDS.items()]
+        choices = {
+            "stock": [("", "In stock"), ("all", "Any stock")],
+            "feed": [("", "All feeds"), *((str(feed.pk), feed.name) for feed in feeds)],
+            "price": [("", "Any price"), *prices],
+            "status": [
+                ("", "Undecided"),
+                (Status.ACCEPTED, "Accepted"),
+                (Status.REJECTED, "Rejected"),
+            ],
+        }
+        filters = [
+            {"name": name, "value": request.GET.get(name, ""), "choices": options}
+            for name, options in choices.items()
+        ]
+        return render(
+            request,
+            "admin/suppliers/supplieritem/review.html",
+            {"filters": filters, "query": request.GET.urlencode()},
+        )
+
+    def review_queue_view(self, request: HttpRequest) -> JsonResponse:
+        """Return the next items of the filtered queue and how many are undecided.
+
+        ?after_sku= and ?after_id= name the last item the page already holds.
+        """
+        self._check_review_permission(request)
+        queue = self._review_queue(request)
+        status = request.GET.get("status")
+        items = queue.filter(
+            status=status if status in Status.values else Status.UNDECIDED
+        )
+        sku, pk = request.GET.get("after_sku"), request.GET.get("after_id", "")
+        if sku is not None and pk.isdigit():
+            items = items.filter(Q(sku__gt=sku) | Q(sku=sku, pk__gt=int(pk)))
+        return JsonResponse(
+            {
+                "items": [
+                    self._review_row(item)
+                    for item in items.order_by("sku", "pk")[:REVIEW_BATCH_SIZE]
+                ],
+                "left": queue.filter(status=Status.UNDECIDED).count(),
+            }
+        )
+
+    def review_decide_view(self, request: HttpRequest) -> HttpResponse:
+        """Give one item the posted status and return it, or the refusal with a 409.
+
+        An accepted item goes back to undecided by way of rejected, which deletes
+        the product accepting made.
+        """
+        self._check_review_permission(request)
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        status = request.POST.get("status")
+        if status not in Status.values or not request.POST.get("id", "").isdigit():
+            return JsonResponse({"error": "Unknown item or status."}, status=400)
+        item = get_object_or_404(SupplierItem, pk=int(request.POST["id"]))
+        try:
+            with transaction.atomic():
+                if status == Status.UNDECIDED and item.status == Status.ACCEPTED:
+                    review_items(items=[item], status=Status.REJECTED)
+                [item] = review_items(items=[item], status=status)
+        except BusinessError as exc:
+            return JsonResponse({"error": " ".join(exc.messages)}, status=409)
+        return JsonResponse(self._review_row(item))
+
+    def _check_review_permission(self, request: HttpRequest) -> None:
+        """Refuse a user who may not change supplier items."""
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+
+    def _review_queue(self, request: HttpRequest) -> QuerySet[SupplierItem]:
+        """Return the active items that match the stock, feed and price filters."""
+        items = SupplierItem.objects.filter(is_active=True).select_related(
+            "feed", "stock__variant"
+        )
+        if request.GET.get("stock") != "all":
+            items = items.filter(quantity__gt=0)
+        feed = request.GET.get("feed", "")
+        if feed.isdigit():
+            items = items.filter(feed_id=int(feed))
+        band = REVIEW_PRICE_BANDS.get(request.GET.get("price", ""))
+        if band is not None:
+            _, low, high = band
+            items = items.annotate(
+                shop_price=F("cost_price") * F("feed__price_multiplier")
+            ).filter(shop_price__gte=low)
+            if high is not None:
+                items = items.filter(shop_price__lt=high)
+        return items
+
+    def _review_row(self, item: SupplierItem) -> dict[str, Any]:
+        """Return what the review page shows of an item."""
+        stock = item.stock
+        return {
+            "id": item.pk,
+            "sku": item.sku,
+            "name": item.name,
+            "feed": item.feed.name if item.feed else "",
+            "cost": str(item.cost_price),
+            "price": str(self.shop_price(item) or ""),
+            "size": _dimensions(item),
+            "weight": _weight(item),
+            "quantity": item.quantity,
+            "photo": item.image_urls[0] if item.image_urls else "",
+            "status": item.status,
+            "url": reverse("admin:suppliers_supplieritem_change", args=[item.pk]),
+            "product_url": reverse(
+                "admin:catalog_product_change", args=[stock.variant.product_id]
+            )
+            if stock
+            else "",
+        }
+
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False
 
@@ -355,16 +510,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
 
     @admin.display(description="Size")
     def size(self, obj: SupplierItem) -> str:
-        sides = [obj.height_mm, obj.width_mm, obj.depth_mm]
-        parts = []
-        if any(sides):
-            centimetres = " x ".join(
-                f"{side / 10:g}" if side else "?" for side in sides
-            )
-            parts.append(f"{centimetres} cm")
-        if obj.weight_grams:
-            parts.append(f"{obj.weight_grams / 1000:g} kg")
-        return ", ".join(parts)
+        return ", ".join(filter(None, [_dimensions(obj), _weight(obj)]))
 
     @admin.display(description="Product")
     def product(self, obj: SupplierItem) -> str:
@@ -419,3 +565,16 @@ class SupplierItemAdmin(admin.ModelAdmin):
             self.message_user(request, " ".join(exc.messages), messages.ERROR)
             return False
         return True
+
+
+def _dimensions(item: SupplierItem) -> str:
+    """Return height x width x depth in centimetres, or "" when none is known."""
+    sides = [item.height_mm, item.width_mm, item.depth_mm]
+    if not any(sides):
+        return ""
+    return " x ".join(f"{side / 10:g}" if side else "?" for side in sides) + " cm"
+
+
+def _weight(item: SupplierItem) -> str:
+    """Return the weight in kilograms, or "" when it is unknown."""
+    return f"{item.weight_grams / 1000:g} kg" if item.weight_grams else ""

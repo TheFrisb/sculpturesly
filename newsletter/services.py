@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import datetime, timedelta
 
@@ -9,6 +10,8 @@ from mailer.services import send_email
 from newsletter.exceptions import SubscriptionLinkInvalidError
 from newsletter.models import Subscriber
 from notifications.services import notify_subscriber_confirmed
+
+logger = logging.getLogger(__name__)
 
 RESEND_INTERVAL = timedelta(minutes=10)
 
@@ -38,6 +41,8 @@ def subscribe(*, email: str) -> Subscriber:
             ):
                 return subscriber
             subscriber.save(update_fields=["last_updated_at"])
+        else:
+            logger.info("Newsletter sign-up %s awaits confirmation", subscriber.pk)
         send_email(
             to=email,
             template="newsletter/emails/confirm_subscription",
@@ -74,6 +79,7 @@ def confirm_subscription(*, token: str) -> Subscriber:
             subscriber.confirmed_at = timezone.now()
             subscriber.save(update_fields=["confirmed_at", "last_updated_at"])
             notify_subscriber_confirmed(subscriber=subscriber)
+            logger.info("Newsletter subscriber %s confirmed", subscriber.pk)
     return subscriber
 
 
@@ -83,7 +89,9 @@ def unsubscribe(*, token: str) -> None:
     Args:
         token: Token from the link.
     """
-    Subscriber.objects.filter(token=token).delete()
+    deleted, _ = Subscriber.objects.filter(token=token).delete()
+    if deleted:
+        logger.info("A newsletter subscriber unsubscribed")
 
 
 def remove_subscriber(*, email: str) -> None:
@@ -92,7 +100,9 @@ def remove_subscriber(*, email: str) -> None:
     Args:
         email: Address to remove; case and surrounding spaces do not matter.
     """
-    Subscriber.objects.filter(email=email.strip().lower()).delete()
+    deleted, _ = Subscriber.objects.filter(email=email.strip().lower()).delete()
+    if deleted:
+        logger.info("A newsletter subscriber was removed by address")
 
 
 def delete_unconfirmed_subscribers() -> int:
@@ -104,6 +114,8 @@ def delete_unconfirmed_subscribers() -> int:
     deleted, _ = Subscriber.objects.filter(
         confirmed_at=None, last_updated_at__lt=_expiry_cutoff()
     ).delete()
+    if deleted:
+        logger.info("Deleted %s unconfirmed newsletter sign-up(s)", deleted)
     return deleted
 
 

@@ -12,7 +12,7 @@ def import_supplier_feed_task(feed_id: int, path: str, force: bool = False) -> N
 
     Arguments must be JSON-serializable, so path is a string. The import records
     its own failure on its run row; errors, including SupplierFeed.DoesNotExist,
-    are stored on the TaskResult, not raised, and logged by django.tasks with a
+    are stored on the TaskResult, not raised, and logged by huey with a
     note naming the feed id and path.
     """
     file = Path(path)

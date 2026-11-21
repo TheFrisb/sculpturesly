@@ -1,3 +1,4 @@
+import logging
 import secrets
 import uuid
 from datetime import timedelta
@@ -27,6 +28,8 @@ from accounts.exceptions import (
 from accounts.models import Address, EmailConfirmation, User
 from mailer.services import send_email
 from notifications.services import notify_account_registered
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_FLAGS = ("is_default_shipping", "is_default_billing")
 
@@ -68,6 +71,7 @@ def register_user(
         user.save()
         _issue_email_confirmation(user=user, email=user.email)
         notify_account_registered(user=user)
+    logger.info("User %s registered", user.pk)
     return user
 
 
@@ -85,9 +89,12 @@ def authenticate_user(*, identifier: str, password: str) -> User:
     """
     user = authenticate(username=identifier, password=password)
     if not isinstance(user, User):
+        logger.info("Sign-in failed: wrong credentials or inactive account")
         raise InvalidCredentialsError()
     if user.email_verified_at is None:
+        logger.info("Sign-in refused for user %s: email not confirmed", user.pk)
         raise EmailNotVerifiedError(email=user.email)
+    logger.info("User %s signed in", user.pk)
     return user
 
 
@@ -151,6 +158,11 @@ def confirm_email(*, token: str) -> User:
                 template="accounts/emails/email_changed",
                 context={"user": user, "email": user.email},
             )
+    logger.info(
+        "User %s confirmed %s",
+        user.pk,
+        "a new email" if previous_email != user.email else "their email",
+    )
     return user
 
 
@@ -178,7 +190,9 @@ def request_email_change(
         raise EmailUnchangedError()
     _check_email_free(email=email)
     with transaction.atomic():
-        return _issue_email_confirmation(user=user, email=email)
+        confirmation = _issue_email_confirmation(user=user, email=email)
+    logger.info("User %s asked to change their email", user.pk)
+    return confirmation
 
 
 def change_password(*, user: User, current_password: str, new_password: str) -> User:
@@ -199,6 +213,7 @@ def change_password(*, user: User, current_password: str, new_password: str) -> 
     with transaction.atomic():
         user.save(update_fields=["password", "last_updated_at"])
         EmailConfirmation.objects.filter(user=user).delete()
+    logger.info("User %s changed their password", user.pk)
     return user
 
 
@@ -223,6 +238,7 @@ def request_password_reset(*, email: str) -> None:
             "url": _absolute_url("accounts:password-reset", uidb64, token),
         },
     )
+    logger.info("Password reset link sent to user %s", user.pk)
 
 
 def get_password_reset_user(*, uidb64: str, token: str) -> User:
@@ -264,6 +280,7 @@ def reset_password(*, uidb64: str, token: str, password: str) -> User:
     with transaction.atomic():
         user.save(update_fields=["password", "email_verified_at", "last_updated_at"])
         EmailConfirmation.objects.filter(user=user).delete()
+    logger.info("User %s reset their password by link", user.pk)
     return user
 
 
@@ -280,7 +297,9 @@ def delete_account(*, user: User, current_password: str) -> None:
             instead of a copy from copy_address.
     """
     _check_password(user=user, password=current_password)
+    user_id = user.pk
     user.delete()
+    logger.info("User %s deleted their account", user_id)
 
 
 def save_address(*, address: Address) -> Address:

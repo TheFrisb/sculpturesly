@@ -1,3 +1,5 @@
+import logging
+
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -6,6 +8,8 @@ from mailer.providers import get_email_provider
 from mailer.providers.base import EmailWebhookError
 from mailer.services import record_delivery_notice
 from newsletter.services import remove_subscriber
+
+logger = logging.getLogger(__name__)
 
 
 @csrf_exempt
@@ -25,7 +29,8 @@ def webhook(request: HttpRequest) -> HttpResponse:
         notice = get_email_provider().parse_webhook(
             payload=request.body, headers=request.headers
         )
-    except EmailWebhookError:
+    except EmailWebhookError as exc:
+        logger.warning("Email webhook refused: %s", exc)
         return HttpResponseBadRequest()
     if notice is not None:
         email = record_delivery_notice(notice=notice)

@@ -1,3 +1,4 @@
+import logging
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -36,6 +37,8 @@ from catalog.models import (
 )
 from catalog.selectors import get_category_path
 from common.search import SEARCH_CONFIG
+
+logger = logging.getLogger(__name__)
 
 IMAGE_URL_SCHEMES = ("http", "https")
 IMAGE_MAX_BYTES = 50 * 1024 * 1024
@@ -78,6 +81,7 @@ def publish_product(*, product: Product) -> Product:
     product.published_at = product.published_at or timezone.now()
     product.save(update_fields=["is_published", "published_at", "last_updated_at"])
     update_search_vectors(products=Product.objects.filter(pk=product.pk))
+    logger.info("Product %s published", product.pk)
     return product
 
 
@@ -92,6 +96,7 @@ def unpublish_product(*, product: Product) -> Product:
     """
     product.is_published = False
     product.save(update_fields=["is_published", "last_updated_at"])
+    logger.info("Product %s unpublished", product.pk)
     return product
 
 

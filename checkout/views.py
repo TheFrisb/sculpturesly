@@ -1,3 +1,4 @@
+import logging
 from contextlib import suppress
 from typing import Any
 from uuid import UUID
@@ -40,6 +41,8 @@ from payments.models import Payment
 from payments.services import cancel_payment, start_payment, sync_payment
 from shipping.selectors import DeliveryProblem
 from suppliers.selectors import annotate_sold_out
+
+logger = logging.getLogger(__name__)
 
 ORDER_SESSION_KEY = "checkout_order"
 SUGGESTION_LIMIT = 4
@@ -259,6 +262,7 @@ def _place(request: HttpRequest) -> HttpResponse:
     except Cart.DoesNotExist:
         return _resume(request, form=form)
     except BusinessError as exc:
+        logger.info("Order of cart %s refused: %s", cart.pk, exc.code)
         return _render(
             request,
             form=form,

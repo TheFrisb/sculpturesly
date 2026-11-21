@@ -14,7 +14,7 @@ def download_product_image_task(product_id: int, url: str, position: int = 0) ->
     Enqueue through enqueue_on_commit; arguments must be JSON-serializable. Its low
     priority lets every other queued task run first, so a feed import never delays
     emails or payments. Errors, including Product.DoesNotExist, are stored on the
-    TaskResult, not raised, and logged by django.tasks with a note naming the
+    TaskResult, not raised, and logged by huey with a note naming the
     product id and url.
     """
     try:
@@ -32,7 +32,7 @@ def generate_product_image_renditions_task(image_id: int) -> None:
 
     Its low priority matches the image download. Errors, including
     ProductImage.DoesNotExist, are stored on the TaskResult, not raised, and
-    logged by django.tasks with a note naming the image id.
+    logged by huey with a note naming the image id.
     """
     try:
         generate_product_image_renditions(image=ProductImage.objects.get(pk=image_id))
