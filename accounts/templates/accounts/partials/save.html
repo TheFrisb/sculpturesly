@@ -1,6 +1,9 @@
 {% load icons %}
 <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
-    {% include "common/partials/action.html" with width="max-sm:w-full" %}
+    <button type="submit" class="btn btn-action max-sm:w-full">
+        <span class="in-[form.htmx-request]:hidden">{{ label }}</span>
+        <span class="hidden in-[form.htmx-request]:inline">One moment…</span>
+    </button>
     {% if saved and saved == row %}
         <p role="status"
            tabindex="-1"

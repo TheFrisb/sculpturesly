@@ -1,15 +1,22 @@
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from accounts.forms import AddressDefaultForm, AddressForm
+from accounts.forms import AddressForm
 from accounts.models import Address
-from accounts.services import delete_address, save_address, set_default_address
-from accounts.views.base import account_context, account_required
-from accounts.views.details import render_details
+from accounts.services import delete_address, save_address
+from accounts.views.base import account_context, account_required, list_saved_addresses
 from common.countries import COUNTRIES
-from common.htmx import redirect_page, render_page, wants_fragment
+from common.htmx import redirect_page, render_page
+
+
+@require_GET
+@account_required
+def addresses(request: HttpRequest) -> HttpResponse:
+    """Render the address book, opened on the default address or an empty form."""
+    address = list_saved_addresses(user=request.user).first()
+    return _address_form(request, address=address or Address(user=request.user))
 
 
 @require_http_methods(["GET", "POST"])
@@ -33,24 +40,6 @@ def address_edit(request: HttpRequest, pk: int) -> HttpResponse:
 
 @require_POST
 @account_required
-def address_default(request: HttpRequest, pk: int) -> HttpResponse:
-    """Make one of the visitor's addresses their default for delivery or billing.
-
-    Raises:
-        Http404: when the visitor has no address with that id.
-    """
-    address = get_object_or_404(Address, pk=pk, user=request.user)
-    form = AddressDefaultForm(request.POST)
-    if form.is_valid():
-        use = form.cleaned_data["use"]
-        set_default_address(
-            address=address, shipping=use == "delivery", billing=use == "billing"
-        )
-    return _answer_list(request)
-
-
-@require_POST
-@account_required
 def address_remove(request: HttpRequest, pk: int) -> HttpResponse:
     """Delete one of the visitor's addresses; another takes over its defaults.
 
@@ -60,28 +49,30 @@ def address_remove(request: HttpRequest, pk: int) -> HttpResponse:
     address = Address.objects.filter(pk=pk, user=request.user).first()
     if address is not None:
         delete_address(address=address)
-    return _answer_list(request)
+    return redirect_page(request, "accounts:addresses")
 
 
 def _address_form(request: HttpRequest, *, address: Address) -> HttpResponse:
-    """Render the address form, or save the posted address and go back to the list."""
+    """Render the address form, or save the posted address and show it as saved."""
+    is_new = address.pk is None
     form = AddressForm(request.POST or None, instance=address)
     if form.is_valid():
-        save_address(address=form.save(commit=False))
-        return redirect_page(request, f"{reverse('accounts:details')}#addresses")
+        saved = save_address(address=form.save(commit=False))
+        return redirect_page(
+            request, f"{reverse('accounts:address-edit', args=[saved.pk])}?saved=1"
+        )
     context = {
-        **account_context(request, section="details"),
+        **account_context(request, section="addresses"),
         "form": form,
-        "is_new": address.pk is None,
+        "address": address,
+        "addresses": list_saved_addresses(user=request.user),
+        "is_new": is_new,
+        "saved": "saved" in request.GET,
+        "action": reverse("accounts:address-add")
+        if is_new
+        else reverse("accounts:address-edit", args=[address.pk]),
         "countries": COUNTRIES.items(),
     }
     return render_page(
-        request, "accounts/pages/address_form.html", context, partial="form"
+        request, "accounts/pages/addresses.html", context, partial="form"
     )
-
-
-def _answer_list(request: HttpRequest) -> HttpResponse:
-    """Answer an address card's action: the list again for htmx, else the page."""
-    if not wants_fragment(request):
-        return redirect(f"{reverse('accounts:details')}#addresses")
-    return render_details(request, row="addresses")

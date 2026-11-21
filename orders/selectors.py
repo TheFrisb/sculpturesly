@@ -72,11 +72,6 @@ class OrderDetail:
     min_delivery_days: int | None
     max_delivery_days: int | None
 
-    @property
-    def is_open(self) -> bool:
-        """Tell whether the order is still on its way to the customer."""
-        return self.stage not in (OrderStage.DELIVERED, OrderStage.CANCELED)
-
 
 def list_account_orders(*, user: User) -> QuerySet[Order]:
     """Return the orders a customer's account shows, newest first.

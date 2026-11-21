@@ -1,17 +1,19 @@
 {% extends "shop/base.html" %}
 {% block content %}
     <div data-account>
-        <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground">
-            {% block photo %}
-                {% include "common/partials/masthead_photo.html" with slug="heron-night" %}
-            {% endblock %}
-            <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-14 lg:pr-20 lg:pl-0">
-                {% block masthead %}{% endblock %}
+        <section class="border-t border-inverse-line bg-inverse text-inverse-foreground">
+            <div class="mx-auto flex max-w-page flex-wrap items-end justify-between gap-x-10 gap-y-3 px-6 py-7 md:px-12 lg:px-20 lg:py-9">
+                <p class="font-display text-5xl leading-none lg:text-6xl">
+                    Your <em class="text-inverse-accent">account</em>
+                </p>
+                <p class="ph-no-capture text-sm text-inverse-muted-foreground">{{ user.email }}</p>
             </div>
-            {% include "accounts/partials/nav.html" %}
         </section>
-        <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:px-20 lg:py-16">
-            {% block account %}{% endblock %}
+        <div class="mx-auto max-w-page px-6 pb-12 md:px-12 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16 lg:px-20 lg:py-14">
+            {% include "accounts/partials/nav.html" %}
+            <div class="min-w-0 pt-8 lg:pt-0">
+                {% block account %}{% endblock %}
+            </div>
         </div>
     </div>
 {% endblock %}

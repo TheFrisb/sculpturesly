@@ -4,7 +4,6 @@ from accounts.models import Address, User
 from common.countries import COUNTRIES
 
 PASSWORD_MAX_LENGTH = 4096
-ADDRESS_USES = (("delivery", "Delivery"), ("billing", "Billing"))
 
 
 class SignInForm(forms.Form):
@@ -83,9 +82,3 @@ class AddressForm(forms.ModelForm):
             "is_default_shipping",
             "is_default_billing",
         )
-
-
-class AddressDefaultForm(forms.Form):
-    """Which default a saved address is made: delivery or billing."""
-
-    use = forms.ChoiceField(choices=ADDRESS_USES)

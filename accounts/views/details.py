@@ -18,7 +18,7 @@ from accounts.forms import (
 )
 from accounts.models import EmailConfirmation
 from accounts.services import change_password, delete_account, request_email_change
-from accounts.views.base import account_context, account_required, list_saved_addresses
+from accounts.views.base import account_context, account_required
 from common.htmx import redirect_page, render_page, wants_fragment
 
 DELETE_FAILED = "We couldn't delete your account. Write to us and we'll do it for you."
@@ -27,7 +27,7 @@ DELETE_FAILED = "We couldn't delete your account. Write to us and we'll do it fo
 @require_GET
 @account_required
 def details(request: HttpRequest) -> HttpResponse:
-    """Render the addresses and details page."""
+    """Render the sign-in details page."""
     return render_details(request)
 
 
@@ -132,7 +132,7 @@ def account_delete(request: HttpRequest) -> HttpResponse:
 def render_details(
     request: HttpRequest,
     *,
-    row: str = "addresses",
+    row: str = "name",
     saved: str = "",
     name_form: NameForm | None = None,
     email_form: EmailChangeForm | None = None,
@@ -140,12 +140,11 @@ def render_details(
     delete_form: CurrentPasswordForm | None = None,
     delete_notice: str = "",
 ) -> HttpResponse:
-    """Render the addresses and details page, or the row htmx asked for.
+    """Render the sign-in details page, or the row htmx asked for.
 
     Args:
         request: The current request, from a signed-in visitor.
-        row: Partial to render for htmx: name, email, password, addresses or
-            delete.
+        row: Partial to render for htmx: name, email, password or delete.
         saved: Row whose change was saved, to confirm it.
         name_form: Posted name form to show again; None for the saved name.
         email_form: Posted email form to show again; None for the current email.
@@ -157,7 +156,7 @@ def render_details(
     context = {
         **account_context(request, section="details"),
         "name_form": name_form or NameForm(instance=user),
-        "email_form": email_form or EmailChangeForm(initial={"email": user.email}),
+        "email_form": email_form or EmailChangeForm(),
         "password_form": password_form or PasswordChangeForm(),
         "delete_form": delete_form or CurrentPasswordForm(),
         "delete_notice": delete_notice,
@@ -170,7 +169,6 @@ def render_details(
                 .first()
             )
         ),
-        "addresses": SimpleLazyObject(lambda: list(list_saved_addresses(user=user))),
     }
     return render_page(request, "accounts/pages/details.html", context, partial=row)
 

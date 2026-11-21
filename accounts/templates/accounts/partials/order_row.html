@@ -1,24 +1,40 @@
 {% load shop %}
-<li>
-    <a href="{% url 'accounts:order' detail.order.pk %}"
-       class="group grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-5 py-5 lg:grid-cols-[5.5rem_minmax(0,1fr)_11rem_8rem_5rem] lg:gap-8">
-        {% include "common/partials/tile.html" with image=detail.lines.0.variant.product.images.all.0 %}
-        <div class="min-w-0">
-            <p class="font-display text-2xl leading-tight lg:text-3xl">
+<li class="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 py-5 lg:grid-cols-[4.5rem_minmax(0,1fr)_10.5rem_6.5rem_13rem] lg:gap-x-8">
+    {% include "common/partials/tile.html" with image=detail.lines.0.variant.product.images.all.0 %}
+    <div class="min-w-0">
+        <p class="font-display text-2xl leading-tight">
+            <a href="{% url 'accounts:order' detail.order.pk %}" class="link-draw">
                 {% include "accounts/partials/order_summary.html" %}
-            </p>
-            <p class="mt-1.5 text-sm text-muted-foreground">
-                Order #{{ detail.order.pk }} · {{ detail.order.created_at|date:"j F Y" }}
-            </p>
-            <p class="mt-3 flex items-center justify-between gap-4 lg:hidden">
-                {% include "accounts/partials/stage_chip.html" %}
-                <span class="text-sm tabular-nums">{{ detail.order.total|money }}</span>
-            </p>
-        </div>
-        <p class="max-lg:hidden">{% include "accounts/partials/stage_chip.html" %}</p>
-        <p class="text-right tabular-nums max-lg:hidden">{{ detail.order.total|money }}</p>
-        <p class="text-right font-display text-xl leading-none whitespace-nowrap transition-colors group-hover:text-accent max-lg:hidden">
-            View <span aria-hidden="true">→</span>
+            </a>
         </p>
-    </a>
+        <p class="mt-1 text-sm text-muted-foreground">
+            #{{ detail.order.pk }} · {{ detail.order.created_at|date:"j F Y" }}
+        </p>
+        {% if detail.stage == "awaiting_payment" %}
+            <p class="mt-1 text-sm text-muted-foreground">{% include "accounts/partials/held.html" %}</p>
+        {% endif %}
+        <p class="mt-3 flex items-center justify-between gap-4 lg:hidden">
+            {% include "accounts/partials/stage_chip.html" %}
+            <span class="text-sm tabular-nums">{{ detail.order.total|money }}</span>
+        </p>
+    </div>
+    <p class="max-lg:hidden">{% include "accounts/partials/stage_chip.html" %}</p>
+    <p class="text-right text-sm tabular-nums max-lg:hidden">{{ detail.order.total|money }}</p>
+    <div class="max-lg:col-span-2 lg:justify-self-end">
+        {% with parcel=detail.parcels.0 %}
+            {% if detail.stage == "awaiting_payment" %}
+                <form method="post" action="{% url 'checkout:resume' detail.order.token %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="btn btn-sm btn-action max-lg:flex max-lg:w-full">Complete payment</button>
+                </form>
+            {% elif detail.stage == "shipped" and detail.parcels|length == 1 and parcel.fulfillment.tracking_url %}
+                <a href="{{ parcel.fulfillment.tracking_url }}"
+                   class="btn btn-sm btn-action max-lg:flex">Track parcel</a>
+            {% else %}
+                <a href="{% url 'accounts:order' detail.order.pk %}"
+                   class="link text-sm">View order</a>
+            {% endif %}
+        {% endwith %}
+    </div>
 </li>

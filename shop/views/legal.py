@@ -118,7 +118,7 @@ TERMS = [
                 "You can order without an account. If you create one, keep your "
                 "password private and tell us if you think someone else has used it."
             ),
-            "You can delete your account at any time from Addresses &amp; details.",
+            "You can delete your account at any time from Sign-in details.",
         ],
     },
     {
@@ -188,7 +188,7 @@ PRIVACY_QUESTIONS = [
         "question": "Can I have it deleted?",
         "answer": "Yes",
         "text": (
-            "Delete your account yourself from Addresses &amp; details, or write "
+            "Delete your account yourself from Sign-in details, or write "
             "to us and we do it."
         ),
     },
@@ -338,7 +338,7 @@ PRIVACY = [
             ),
             (
                 "You can change your details and delete your account yourself, "
-                "from Addresses &amp; details."
+                "from Sign-in details."
             ),
             (
                 "If you think we have got it wrong, you can complain to "

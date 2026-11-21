@@ -1,0 +1,77 @@
+{% extends "accounts/layouts/account.html" %}
+{% load icons %}
+{% block title %}Addresses · sculpturesly{% endblock %}
+{% block account %}
+    {% if addresses %}
+        {% include "accounts/partials/title.html" with title="Addresses" note="Checkout fills in your default." %}
+        <ul class="mt-6 flex flex-wrap gap-2">
+            {% for saved in addresses %}
+                <li>
+                    <a href="{% url 'accounts:address-edit' saved.pk %}"
+                       {% if saved.pk == address.pk %}aria-current="true"{% endif %}
+                       class="chip ph-no-capture">
+                        {{ saved.street_address_1 }}, {{ saved.city }}
+                        {% if saved.is_default_shipping %}<span class="opacity-60">· default</span>{% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+            <li>
+                <a href="{% url 'accounts:address-add' %}"
+                   {% if is_new %}aria-current="true"{% endif %}
+                   class="chip">+ New address</a>
+            </li>
+        </ul>
+    {% else %}
+        {% include "accounts/partials/title.html" with title="Addresses" note="Add one and checkout fills it in for you." %}
+    {% endif %}
+    <form method="post"
+          action="{{ action }}"
+          novalidate
+          data-validate
+          hx-post="{{ action }}"
+          hx-target="this"
+          hx-swap="innerMorph"
+          hx-sync="this:drop"
+          class="panel mt-5 max-w-2xl space-y-6 p-5 lg:p-8">
+        {% partialdef form inline %}
+            {% csrf_token %}
+            {% include "accounts/partials/notice.html" with notice="" %}
+            <div class="grid grid-cols-2 gap-x-4 gap-y-6">
+                {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter a first name" %}
+                {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter a last name" %}
+                {% include "common/partials/field.html" with class="col-span-2" name="street_address_1" label="Street and house number" autocomplete="address-line1" missing="Enter the street and house number" %}
+                {% include "common/partials/field.html" with name="postal_code" label="Postcode" autocomplete="postal-code" missing="Enter the postcode" %}
+                {% include "common/partials/field.html" with name="city" label="City" autocomplete="address-level2" missing="Enter the city" %}
+            </div>
+            {% include "common/partials/country.html" with name="country" %}
+            {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
+            <div class="space-y-3 border-t border-line-strong pt-6">
+                {% include "accounts/partials/default_check.html" with name="is_default_shipping" label="Deliver here by default" checked=form.is_default_shipping.value locked=address.is_default_shipping %}
+                {% include "accounts/partials/default_check.html" with name="is_default_billing" label="Use as my billing address" checked=form.is_default_billing.value locked=address.is_default_billing %}
+            </div>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-line-strong pt-6">
+                {% include "common/partials/action.html" with label="Save address" width="max-sm:w-full" %}
+                {% if saved %}
+                    <p role="status"
+                       tabindex="-1"
+                       data-account-focus
+                       class="flex items-center gap-2 text-sm focus:outline-none">
+                        {% icon 'check' class="size-4 text-success" %}
+                        Address saved
+                    </p>
+                {% endif %}
+            </div>
+        {% endpartialdef %}
+    </form>
+    {% if not is_new %}
+        <form method="post"
+              action="{% url 'accounts:address-remove' address.pk %}"
+              hx-post="{% url 'accounts:address-remove' address.pk %}"
+              hx-swap="none"
+              hx-confirm="Remove this address?"
+              class="mt-5 max-w-2xl text-right text-sm">
+            {% csrf_token %}
+            <button type="submit" class="link link-destructive text-muted-foreground">Remove this address</button>
+        </form>
+    {% endif %}
+{% endblock %}

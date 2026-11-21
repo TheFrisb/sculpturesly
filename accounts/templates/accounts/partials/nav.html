@@ -1,24 +1,18 @@
-<nav aria-label="Account" class="border-t border-inverse-line bg-inverse">
-    <div class="mx-auto flex max-w-page font-display text-lg leading-none tracking-display whitespace-nowrap lg:px-20 lg:text-2xl">
-        <a href="{% url 'accounts:orders' %}"
-           {% if section == "orders" %}aria-current="page"{% endif %}
-           class="bar-item bar-tab flex items-center gap-2 border-r border-inverse-line px-4 py-4 lg:border-l lg:px-8 lg:py-5">
-            Orders
-            {% if order_count %}
-                <span class="text-base font-normal lining-nums opacity-60 lg:text-lg">{{ order_count }}</span>
-            {% endif %}
-        </a>
-        <a href="{% url 'accounts:details' %}"
-           {% if section == "details" %}aria-current="page"{% endif %}
-           class="bar-item bar-tab flex items-center border-r border-inverse-line px-4 py-4 lg:px-8 lg:py-5">Addresses &amp; details</a>
-        <form method="post"
-              action="{% url 'accounts:sign-out' %}"
-              class="ml-auto flex">
-            {% csrf_token %}
-            <button type="submit"
-                    class="bar-item flex items-center border-l border-inverse-line px-4 py-4 text-inverse-muted-foreground hover:text-inverse-foreground lg:border-r lg:px-8 lg:py-5">
-                Sign out
-            </button>
-        </form>
-    </div>
+<nav aria-label="Account"
+     class="-mx-6 flex gap-6 overflow-x-auto border-b border-line-strong px-6 font-display text-xl leading-none whitespace-nowrap md:-mx-12 md:px-12 lg:mx-0 lg:block lg:self-start lg:border-b-0 lg:border-l lg:px-0 lg:text-2xl">
+    {% url 'accounts:orders' as orders_url %}
+    {% url 'accounts:addresses' as addresses_url %}
+    {% url 'accounts:details' as details_url %}
+    {% include "accounts/partials/nav_item.html" with href=orders_url key="orders" label="Orders" count=order_count %}
+    {% include "accounts/partials/nav_item.html" with href=addresses_url key="addresses" label="Addresses" count=None %}
+    {% include "accounts/partials/nav_item.html" with href=details_url key="details" label="Sign-in details" count=None %}
+    <form method="post"
+          action="{% url 'accounts:sign-out' %}"
+          class="flex shrink-0 lg:mt-6">
+        {% csrf_token %}
+        <button type="submit"
+                class="border-b-2 border-transparent px-1 py-3 text-muted-foreground transition-colors hover:text-accent lg:-ml-px lg:border-b-0 lg:border-l-2 lg:py-2.5 lg:pl-5">
+            Sign out
+        </button>
+    </form>
 </nav>

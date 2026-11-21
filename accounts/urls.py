@@ -20,13 +20,9 @@ urlpatterns = [
     path("account/email/resend/", auth.email_resend, name="email-resend"),
     path("account/orders/", orders.orders, name="orders"),
     path("account/order/<int:number>/", orders.order, name="order"),
+    path("account/addresses/", addresses.addresses, name="addresses"),
     path("account/address/add/", addresses.address_add, name="address-add"),
     path("account/address/<int:pk>/", addresses.address_edit, name="address-edit"),
-    path(
-        "account/address/<int:pk>/default/",
-        addresses.address_default,
-        name="address-default",
-    ),
     path(
         "account/address/<int:pk>/remove/",
         addresses.address_remove,

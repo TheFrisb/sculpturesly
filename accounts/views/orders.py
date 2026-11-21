@@ -17,37 +17,26 @@ from orders.selectors import (
 from suppliers.selectors import annotate_sold_out
 
 SUGGESTION_LIMIT = 4
-MASTHEAD_PHOTOS = ("heron-night", "greyhound-night", "stag-night", "horse-night")
 
 
 @require_GET
 @account_required
 def orders(request: HttpRequest) -> HttpResponse:
-    """Render the account home page: orders in progress, earlier ones and suggestions.
+    """Render the visitor's orders, newest first.
 
-    The masthead tells the news of the newest order with a parcel on its way.
+    A visitor without orders sees a few pieces from the shop instead.
     """
     details = get_order_details(orders=list(list_account_orders(user=request.user)))
-    in_progress = [detail for detail in details if detail.is_open]
-    ordered = {
-        line.variant.product_id
-        for detail in details
-        for line in detail.lines
-        if line.variant
-    }
     context = {
         **account_context(request, section="orders"),
         "order_count": len(details),
-        "greeting": _greeting(),
-        "lead_order": next(
-            (detail for detail in in_progress if detail.shipped_count), None
-        ),
-        "open_orders": in_progress,
-        "past_orders": [detail for detail in details if not detail.is_open],
+        "orders": details,
         "now": timezone.now(),
-        "suggestions": annotate_sold_out(
-            products=list_products().exclude(pk__in=ordered)
-        ).filter(is_sold_out=False)[:SUGGESTION_LIMIT],
+        "suggestions": []
+        if details
+        else annotate_sold_out(products=list_products()).filter(is_sold_out=False)[
+            :SUGGESTION_LIMIT
+        ],
     }
     return render(request, "accounts/pages/orders.html", context)
 
@@ -71,7 +60,6 @@ def order(request: HttpRequest, number: int) -> HttpResponse:
     context = {
         **account_context(request, section="orders"),
         "detail": detail,
-        "photo": MASTHEAD_PHOTOS[found.pk % len(MASTHEAD_PHOTOS)],
         "now": timezone.now(),
         "craft": craft,
         "care_product": care_product,
@@ -98,13 +86,3 @@ def _care(*, detail: OrderDetail) -> tuple[Craft | None, Product | None]:
     if craft is None:
         return None, None
     return craft, pieces[craft.material_id]
-
-
-def _greeting() -> str:
-    """Return the greeting that fits the current local hour."""
-    hour = timezone.localtime().hour
-    if 5 <= hour < 12:
-        return "Good morning"
-    if 12 <= hour < 18:
-        return "Good afternoon"
-    return "Good evening"

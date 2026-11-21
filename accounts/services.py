@@ -300,21 +300,6 @@ def save_address(*, address: Address) -> Address:
     return address
 
 
-def set_default_address(
-    *, address: Address, shipping: bool = False, billing: bool = False
-) -> Address:
-    """Make a saved address its owner's default for delivery, billing or both.
-
-    Args:
-         address: Address to promote.
-         shipping: Make it the default delivery address.
-         billing: Make it the default billing address.
-    """
-    address.is_default_shipping = address.is_default_shipping or shipping
-    address.is_default_billing = address.is_default_billing or billing
-    return save_address(address=address)
-
-
 def delete_address(*, address: Address) -> None:
     """Delete a saved address; another one takes over the defaults it held.
 

@@ -419,8 +419,8 @@ QUESTIONS = [
             },
             {
                 "question": "Can I delete my account?",
-                "paragraphs": ["Yes, at any time from Addresses & details."],
-                "link": {"label": "Addresses & details", "name": "accounts:details"},
+                "paragraphs": ["Yes, at any time from Sign-in details."],
+                "link": {"label": "Sign-in details", "name": "accounts:details"},
             },
         ],
     },

@@ -1,0 +1,12 @@
+<label class="flex items-center gap-3 text-sm {% if locked %}text-muted-foreground{% else %}cursor-pointer{% endif %}">
+    {% if locked %}
+        <input type="hidden" name="{{ name }}" value="on">
+        <input type="checkbox" checked disabled class="check">
+    {% else %}
+        <input type="checkbox"
+               name="{{ name }}"
+               {% if checked %}checked{% endif %}
+               class="check">
+    {% endif %}
+    {{ label }}
+</label>

@@ -1,34 +1,28 @@
 {% extends "accounts/layouts/account.html" %}
 {% load countries shop %}
 {% block title %}Order #{{ detail.order.pk }} · sculpturesly{% endblock %}
-{% block photo %}
-    {% include "common/partials/masthead_photo.html" with slug=photo %}
-{% endblock %}
-{% block masthead %}
-    <div class="lg:flex lg:items-end lg:justify-between lg:gap-10">
+{% block account %}
+    <p class="font-display text-xl leading-none">
+        <a href="{% url 'accounts:orders' %}" class="link-draw"><span aria-hidden="true">←</span> All orders</a>
+    </p>
+    <div class="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-            <p class="font-display text-xl leading-none">
-                <a href="{% url 'accounts:orders' %}"
-                   class="link-draw link-draw-inverse"><span aria-hidden="true">←</span> All orders</a>
-            </p>
-            <h1 class="mt-5 font-display text-6xl leading-display lg:text-[5rem]">
-                Order <em class="text-inverse-accent">#{{ detail.order.pk }}</em>
+            <h1 class="font-display text-4xl leading-none lg:text-5xl">
+                Order <em class="text-accent">#{{ detail.order.pk }}</em>
             </h1>
-            <p class="mt-4 text-sm text-inverse-muted-foreground">
+            <p class="mt-3 text-sm text-muted-foreground">
                 Placed {{ detail.order.created_at|date:"j F Y" }} ·
                 {% filter lower %}
                     {% include "accounts/partials/contents.html" %}
                 {% endfilter %}
             </p>
         </div>
-        <div class="mt-6 flex items-center gap-5 lg:mt-0 lg:flex-col lg:items-end lg:gap-4">
-            {% include "accounts/partials/stage_chip.html" with dark=True %}
-            <p class="text-2xl whitespace-nowrap tabular-nums lg:text-3xl">{{ detail.order.total|money }}</p>
+        <div class="flex items-center gap-5">
+            {% include "accounts/partials/stage_chip.html" %}
+            <p class="text-2xl whitespace-nowrap tabular-nums">{{ detail.order.total|money }}</p>
         </div>
     </div>
-{% endblock %}
-{% block account %}
-    <div class="space-y-5">
+    <div class="mt-8 space-y-5">
         {% if detail.stage == "awaiting_payment" %}
             <div class="panel flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-l-3 border-l-warning px-5 py-5 lg:px-8">
                 <div>
