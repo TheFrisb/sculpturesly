@@ -21,14 +21,23 @@ from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 
-from blog.sitemaps import PostSitemap
+from blog.sitemaps import PostSitemap, TopicSitemap
+from shop.sitemaps import CategorySitemap, PageSitemap, ProductSitemap
+
+SITEMAPS = {
+    "pages": PageSitemap,
+    "categories": CategorySitemap,
+    "products": ProductSitemap,
+    "journal": PostSitemap,
+    "topics": TopicSitemap,
+}
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path(
         "sitemap.xml",
         sitemap,
-        {"sitemaps": {"journal": PostSitemap}},
+        {"sitemaps": SITEMAPS},
         name="django.contrib.sitemaps.views.sitemap",
     ),
     path("", include("shop.urls")),

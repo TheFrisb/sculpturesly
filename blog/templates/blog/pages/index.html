@@ -2,12 +2,14 @@
 {% load blog icons %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
 {% block description %}{% if topic.text %}{{ topic.text }}{% else %}How bronze is cast, where a sculpture sits best and how to look after it.{% endif %}{% endblock %}
-{% block head %}
+{% block indexing %}
     {% if query %}
         <meta name="robots" content="noindex">
     {% else %}
-        <link rel="canonical" href="{{ canonical }}">
+        {{ block.super }}
     {% endif %}
+{% endblock %}
+{% block head %}
     {% include "blog/partials/head.html" %}
 {% endblock %}
 {% block content %}

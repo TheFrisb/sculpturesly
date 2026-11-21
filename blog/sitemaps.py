@@ -1,21 +1,36 @@
 from datetime import datetime
 
-from django.contrib.sitemaps import Sitemap
 from django.db.models import QuerySet
 from django.urls import reverse
+from django.utils import timezone
 
-from content.models import Post
+from common.seo import SiteSitemap
+from content.models import Post, Topic
 from content.selectors import list_posts
 
 
-class PostSitemap(Sitemap):
+class PostSitemap(SiteSitemap):
     """Every published story, for sitemap.xml."""
 
     def items(self) -> QuerySet[Post]:
-        return list_posts()
+        return list_posts().order_by("pk")
 
     def location(self, item: Post) -> str:
         return reverse("blog:post", args=[item.slug])
 
     def lastmod(self, item: Post) -> datetime:
         return item.last_updated_at
+
+
+class TopicSitemap(SiteSitemap):
+    """Every topic that has a published story, for sitemap.xml."""
+
+    def items(self) -> QuerySet[Topic]:
+        return (
+            Topic.objects.filter(posts__published_at__lte=timezone.now())
+            .distinct()
+            .order_by("pk")
+        )
+
+    def location(self, item: Topic) -> str:
+        return reverse("blog:topic", args=[item.slug])

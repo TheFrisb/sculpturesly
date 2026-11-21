@@ -1,7 +1,5 @@
-import json
 from typing import Any
 
-from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import PermissionDenied
@@ -12,11 +10,12 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
-from django.utils.safestring import SafeString, mark_safe
+from django.utils.safestring import SafeString
 from django.views.decorators.http import require_POST
 
 from catalog.selectors import list_products
 from common.htmx import render_page, wants_fragment
+from common.seo import SITE_NAME, absolute_url, structured_data
 from content.models import Post, PostSection, Topic
 from content.prose import reading_minutes, to_plain
 from content.selectors import list_posts, search_posts
@@ -28,8 +27,6 @@ MORE_SIZE = 6
 RESULTS_SIZE = 12
 MIN_QUERY_LENGTH = 2
 MAX_QUERY_LENGTH = 100
-SITE_NAME = "sculpturesly"
-JSON_ESCAPES = {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
 
 
 def index(request: HttpRequest, slug: str | None = None) -> HttpResponse:
@@ -60,7 +57,7 @@ def index(request: HttpRequest, slug: str | None = None) -> HttpResponse:
         "query": query,
         "path": path,
         "suffix": suffix,
-        "canonical": _absolute(path),
+        "canonical": absolute_url(path),
         "total": total,
         "shown": shown,
         "next_url": _page_url(path, query=query, page=page + 1)
@@ -166,10 +163,10 @@ def _story_context(
         "sections": sections,
         "pieces": pieces,
         "next": older or others.first(),
-        "canonical": _absolute(reverse("blog:post", args=[post.slug]))
+        "canonical": absolute_url(reverse("blog:post", args=[post.slug]))
         if post.slug
         else "",
-        "share_image": _absolute(post.picture.src) if post.picture else "",
+        "share_image": absolute_url(post.picture.src) if post.picture else "",
     }
 
 
@@ -188,24 +185,20 @@ def _typed_sections(*, forms: list[Any]) -> list[PostSection]:
 
 def _structured_data(*, post: Post) -> SafeString:
     """Return the story as schema.org BlogPosting JSON, safe inside a script tag."""
+    publisher = {"@type": "Organization", "name": SITE_NAME, "url": absolute_url("/")}
     data = {
-        "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": to_plain(post.title),
         "description": post.standfirst,
         "articleSection": post.topic.name,
         "datePublished": post.published_at.isoformat(),
         "dateModified": post.last_updated_at.isoformat(),
-        "image": [_absolute(post.picture.src)],
-        "mainEntityOfPage": _absolute(reverse("blog:post", args=[post.slug])),
-        "publisher": {"@type": "Organization", "name": SITE_NAME},
+        "image": [absolute_url(post.picture.src)],
+        "mainEntityOfPage": absolute_url(reverse("blog:post", args=[post.slug])),
+        "author": publisher,
+        "publisher": publisher,
     }
-    return mark_safe(json.dumps(data).translate(JSON_ESCAPES))
-
-
-def _absolute(path: str) -> str:
-    """Return the full address of a path on the site."""
-    return f"{settings.SITE_URL}{path}"
+    return structured_data(data)
 
 
 def _topics() -> list[Topic]:

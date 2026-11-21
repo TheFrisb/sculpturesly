@@ -1,13 +1,29 @@
-{% load static %}
+{% load head static %}
 <!DOCTYPE html>
 <html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         {% if is_private_page %}<meta name="referrer" content="strict-origin">{% endif %}
-        <title>{% block title %}Store{% endblock %}</title>
-        <meta name="description"
-              content="{% block description %}Bronze, glass and brass sculptures, chosen one by one and delivered insured across the European Union.{% endblock %}">
+        {% capture page_title %}{% block title %}sculpturesly{% endblock %}{% endcapture %}
+        {% capture page_description %}{% block description %}Bronze, glass and brass sculptures, chosen one by one and delivered insured across the European Union.{% endblock %}{% endcapture %}
+        <title>{{ page_title }}</title>
+        <meta name="description" content="{{ page_description }}">
+        {% block indexing %}
+            {% if is_private_page %}
+                <meta name="robots" content="noindex">
+            {% else %}
+                <link rel="canonical" href="{{ canonical }}">
+            {% endif %}
+        {% endblock %}
+        <meta property="og:site_name" content="sculpturesly">
+        <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+        <meta property="og:title" content="{{ page_title }}">
+        <meta property="og:description" content="{{ page_description }}">
+        <meta property="og:url" content="{{ canonical }}">
+        <meta property="og:image"
+              content="{% block og_image %}{{ site_url }}{% static 'shop/images/feature/chosen-1000.jpg' %}{% endblock %}">
+        <meta name="twitter:card" content="summary_large_image">
         <link rel="icon"
               href="{% static 'shop/favicon.svg' %}"
               type="image/svg+xml">

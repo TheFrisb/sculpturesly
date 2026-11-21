@@ -1,7 +1,19 @@
 {% extends "shop/base.html" %}
-{% load icons shop %}
-{% block title %}{{ product.name|without_article }} · sculpturesly{% endblock %}
-{% block description %}{% if product.description %}{{ product.description|truncatechars:160 }}{% else %}{{ product.name|without_article }}, delivered insured across the European Union, with 14 days to change your mind.{% endif %}{% endblock %}
+{% load icons l10n shop %}
+{% block title %}{{ title }} · sculpturesly{% endblock %}
+{% block description %}{% if product.description %}{{ product.description|truncatechars:160 }}{% else %}{{ product.name|without_article }}{% if detail.materials %} in {{ detail.materials|names|lower }}{% endif %}{% if variant.height_mm %}, {{ variant.height_mm|centimetres }} cm tall{% endif %}. Delivered insured across the European Union, with 14 days to change your mind.{% endif %}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_image %}{% if detail.gallery %}{{ site_url }}{{ detail.gallery.0.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block head %}
+    {% if variant %}
+        <meta property="product:price:amount"
+              content="{{ variant.price|unlocalize }}">
+        <meta property="product:price:currency" content="{{ currency }}">
+    {% endif %}
+    {% if structured_data %}
+        <script type="application/ld+json">{{ structured_data }}</script>
+    {% endif %}
+{% endblock %}
 {% block content %}
     {% with name=product.name|without_article story=editorial.story craft=editorial.craft %}
         <section class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">

@@ -2,18 +2,21 @@ from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Any
 
+from django.conf import settings
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils.safestring import SafeString
 
-from catalog.models import Category, Product
+from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import (
     DEFAULT_SORT,
     SEARCH_DEFAULT_SORT,
     SEARCH_SORTS,
     SORTS,
+    ProductDetail,
     filter_products,
     get_category_branches,
     get_category_path,
@@ -24,8 +27,10 @@ from catalog.selectors import (
     search_products,
 )
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
+from common.seo import SITE_NAME, absolute_url, structured_data
 from content.selectors import get_home_page, get_product_editorial
 from shop.scale import get_scale_drawing
+from shop.templatetags.shop import names, without_article
 from suppliers.selectors import annotate_sold_out, get_available_quantities
 
 PAGE_SIZE = 24
@@ -48,7 +53,14 @@ SUGGESTED_PRODUCTS = 4
 
 def home(request: HttpRequest) -> HttpResponse:
     """Render the home page from its content rows."""
-    return render(request, "shop/pages/home.html", {"page": get_home_page()})
+    home_url = absolute_url(reverse("shop:home"))
+    site = {"@type": "WebSite", "name": SITE_NAME, "url": home_url}
+    store = {"@type": "OnlineStore", "name": SITE_NAME, "url": home_url}
+    context = {
+        "page": get_home_page(),
+        "structured_data": structured_data({"@graph": [site, store]}),
+    }
+    return render(request, "shop/pages/home.html", context)
 
 
 def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
@@ -66,6 +78,10 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
         labels=SORT_LABELS,
         default_sort=DEFAULT_SORT,
     )
+    branches = None if listing["is_more"] else get_category_branches(category=category)
+    title = category.name if category else "The collection"
+    if branches and branches.root not in (None, category):
+        title = f"{title} · {branches.root.name}"
     is_curated = (
         category is not None
         and category.parent_id is None
@@ -74,11 +90,9 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     )
     context = {
         **listing,
-        "title": category.name if category else "The collection",
+        "title": title,
         "category": category,
-        "branches": (
-            None if listing["is_more"] else get_category_branches(category=category)
-        ),
+        "branches": branches,
         "lead": (
             list_products().filter(pk=category.lead_product_id).first()
             if is_curated
@@ -165,16 +179,14 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
     )
     detail = get_product_detail(product=product, variant_id=_variant_id(request))
     variant = detail.variant
-    available = 0
+    quantities = get_available_quantities(variants=detail.variants)
     scale = None
-    if variant is not None:
-        available = get_available_quantities(variants=[variant])[variant.pk]
-        if detail.cutout is not None:
-            scale = get_scale_drawing(
-                height_mm=variant.height_mm,
-                width_mm=variant.width_mm,
-                depth_mm=variant.depth_mm,
-            )
+    if variant is not None and detail.cutout is not None:
+        scale = get_scale_drawing(
+            height_mm=variant.height_mm,
+            width_mm=variant.width_mm,
+            depth_mm=variant.depth_mm,
+        )
     path = []
     related = []
     if product.category is not None:
@@ -191,17 +203,107 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             .annotate(is_other=~Q(category=product.category))
             .order_by("is_other", "is_sold_out", *SORTS[DEFAULT_SORT])[:RELATED_LIMIT]
         )
+    name = without_article(product.name)
+    material = names(detail.materials)
     context = {
         "product": product,
         "detail": detail,
         "variant": variant,
-        "is_available": available is None or available > 0,
+        "title": (
+            f"{name} · {material}"
+            if material and material.lower() not in name.lower()
+            else name
+        ),
+        "is_available": variant is not None and _is_in_stock(variant, quantities),
+        "currency": settings.STORE_CURRENCY,
         "path": path,
+        "structured_data": (
+            _product_data(
+                product=product,
+                detail=detail,
+                variant=variant,
+                path=path,
+                quantities=quantities,
+            )
+            if variant is not None
+            else None
+        ),
         "editorial": get_product_editorial(product=product, materials=detail.materials),
         "scale": scale,
         "related": related,
     }
     return render(request, "shop/pages/product.html", context)
+
+
+def _is_in_stock(variant: ProductVariant, quantities: Mapping[int, int | None]) -> bool:
+    """Tell whether a variant can be bought, from get_available_quantities."""
+    quantity = quantities[variant.pk]
+    return quantity is None or quantity > 0
+
+
+def _product_data(
+    *,
+    product: Product,
+    detail: ProductDetail,
+    variant: ProductVariant,
+    path: Sequence[Category],
+    quantities: Mapping[int, int | None],
+) -> SafeString:
+    """Return the product, its offers and its breadcrumb trail as schema.org JSON.
+
+    variant is the one shown; every variant of the product is listed as an offer.
+    """
+    name = without_article(product.name)
+    url = absolute_url(reverse("shop:product", args=[product.slug]))
+    piece = {
+        "@type": "Product",
+        "name": name,
+        "url": url,
+        "image": [absolute_url(image.picture.src) for image in detail.gallery],
+        "sku": variant.sku,
+        "offers": [
+            {
+                "@type": "Offer",
+                "url": url,
+                "sku": offered.sku,
+                "price": str(offered.price),
+                "priceCurrency": settings.STORE_CURRENCY,
+                "availability": "https://schema.org/InStock"
+                if _is_in_stock(offered, quantities)
+                else "https://schema.org/OutOfStock",
+                "itemCondition": "https://schema.org/NewCondition",
+            }
+            for offered in detail.variants
+        ],
+    }
+    description = product.description or product.long_description
+    if description:
+        piece["description"] = description
+    if detail.materials:
+        piece["material"] = names(detail.materials)
+    if product.category is not None:
+        piece["category"] = product.category.name
+    crumbs = [
+        ("Home", reverse("shop:home")),
+        *(
+            (category.name, reverse("shop:category", args=[category.slug]))
+            for category in path
+        ),
+        (name, reverse("shop:product", args=[product.slug])),
+    ]
+    trail = {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": position,
+                "name": label,
+                "item": absolute_url(crumb_path),
+            }
+            for position, (label, crumb_path) in enumerate(crumbs, start=1)
+        ],
+    }
+    return structured_data({"@graph": [piece, trail]})
 
 
 def _listing(

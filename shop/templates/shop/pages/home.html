@@ -1,6 +1,9 @@
 {% extends "shop/base.html" %}
 {% load shop static %}
-{% block title %}sculpturesly{% endblock %}
+{% block title %}Bronze, glass and brass sculptures · sculpturesly{% endblock %}
+{% block head %}
+    <script type="application/ld+json">{{ structured_data }}</script>
+{% endblock %}
 {% block header %}
     {% include "shop/partials/header.html" with overlay=True %}
 {% endblock %}

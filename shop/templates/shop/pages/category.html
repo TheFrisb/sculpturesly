@@ -1,7 +1,8 @@
 {% extends "shop/base.html" %}
 {% load icons shop %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
-{% block description %}{% if branches.root.description %}{{ branches.root.description }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block description %}{% if category.description %}{{ category.description }}{% elif category %}{{ category.name }}{% if branches.root != category %} from our {{ branches.root.name|lower }} pieces{% endif %}: sculpture and decorative objects, chosen one by one and delivered insured across the European Union.{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image %}{% if branches.root.picture %}{{ site_url }}{{ branches.root.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
     {% with root=branches.root %}
         <section class="bg-inverse text-inverse-foreground">

@@ -1,9 +1,11 @@
+from django.conf import settings
 from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
 from cart.selectors import get_cart_summary
 from cart.session import get_request_cart
 from catalog.models import Category
+from common.seo import absolute_url
 from content.models import PopularSearch
 
 POPULAR_SEARCH_LIMIT = 5
@@ -48,4 +50,16 @@ def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
                 ]
             )
         )
+    }
+
+
+def site(request: HttpRequest) -> dict[str, str]:
+    """Expose the site's address as site_url and the page's own as canonical.
+
+    canonical leaves out the query string, so a filtered, sorted or paged grid
+    names its plain page; a view that passes its own canonical replaces it.
+    """
+    return {
+        "site_url": settings.SITE_URL,
+        "canonical": absolute_url(request.path),
     }

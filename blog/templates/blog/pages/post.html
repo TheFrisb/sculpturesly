@@ -2,20 +2,20 @@
 {% load blog %}
 {% block title %}{{ post.title|plain }} · The Journal · sculpturesly{% endblock %}
 {% block description %}{{ post.standfirst }}{% endblock %}
+{% block indexing %}
+    {% if is_preview or is_draft %}
+        <meta name="robots" content="noindex">
+    {% else %}
+        {{ block.super }}
+    {% endif %}
+{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_image %}{% if share_image %}{{ share_image }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block head %}
     {% if is_preview %}
         <base target="_blank">
     {% endif %}
-    {% if is_preview or is_draft %}
-        <meta name="robots" content="noindex">
-    {% else %}
-        <link rel="canonical" href="{{ canonical }}">
-        <meta property="og:type" content="article">
-        <meta property="og:title" content="{{ post.title|plain }}">
-        <meta property="og:description" content="{{ post.standfirst }}">
-        <meta property="og:url" content="{{ canonical }}">
-        <meta property="og:image" content="{{ share_image }}">
-        <meta name="twitter:card" content="summary_large_image">
+    {% if structured_data %}
         <script type="application/ld+json">{{ structured_data }}</script>
     {% endif %}
     {% include "blog/partials/head.html" %}
