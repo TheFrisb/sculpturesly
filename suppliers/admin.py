@@ -1,9 +1,15 @@
-from django.contrib import admin
+from decimal import Decimal
+from typing import Any
+
+from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 from django.forms import ModelForm
 from django.http import HttpRequest
+from django.urls import reverse
+from django.utils.html import format_html
 
+from common.exceptions import BusinessError
 from orders.models import FulfillmentLine
 from shipping.models import ShippingMethod
 from suppliers.models import (
@@ -11,9 +17,17 @@ from suppliers.models import (
     Supplier,
     SupplierFeed,
     SupplierFeedRun,
+    SupplierItem,
     SupplierStock,
 )
-from suppliers.services import set_stock_quantity
+from suppliers.services import (
+    check_item_status,
+    retail_price,
+    review_items,
+    set_stock_quantity,
+)
+
+Status = SupplierItem.Status
 
 
 class ShippingMethodInline(admin.TabularInline):
@@ -206,3 +220,202 @@ class SupplierStockAdmin(admin.ModelAdmin):
             obj.quantity = set_stock_quantity(
                 stock=obj, quantity=quantity, user=request.user
             ).quantity
+
+
+class SupplierItemForm(ModelForm):
+    """Supplier item whose status change is checked before anything is saved."""
+
+    def clean_status(self) -> str:
+        status = self.cleaned_data["status"]
+        if "status" in self.changed_data:
+            check_item_status(item=self.instance, status=status)
+        return status
+
+
+class InStockFilter(admin.SimpleListFilter):
+    title = "in stock"
+    parameter_name = "in_stock"
+
+    def lookups(self, request: HttpRequest, model_admin: Any) -> list[tuple[str, str]]:
+        return [("yes", "Yes"), ("no", "No")]
+
+    def queryset(
+        self, request: HttpRequest, queryset: QuerySet[SupplierItem]
+    ) -> QuerySet[SupplierItem]:
+        if self.value() == "yes":
+            return queryset.filter(quantity__gt=0)
+        if self.value() == "no":
+            return queryset.filter(quantity=0)
+        return queryset
+
+
+class HasProductFilter(admin.SimpleListFilter):
+    title = "product"
+    parameter_name = "has_product"
+
+    def lookups(self, request: HttpRequest, model_admin: Any) -> list[tuple[str, str]]:
+        return [("yes", "Has a product"), ("no", "No product")]
+
+    def queryset(
+        self, request: HttpRequest, queryset: QuerySet[SupplierItem]
+    ) -> QuerySet[SupplierItem]:
+        if self.value() == "yes":
+            return queryset.filter(stock__isnull=False)
+        if self.value() == "no":
+            return queryset.filter(stock__isnull=True)
+        return queryset
+
+
+@admin.register(SupplierItem)
+class SupplierItemAdmin(admin.ModelAdmin):
+    form = SupplierItemForm
+    list_display = [
+        "photo",
+        "name",
+        "sku",
+        "feed",
+        "cost_price",
+        "shop_price",
+        "quantity",
+        "size",
+        "status",
+        "product",
+        "is_active",
+    ]
+    list_display_links = ["name"]
+    list_editable = ["status"]
+    list_filter = ["status", "feed", "is_active", InStockFilter, HasProductFilter]
+    list_select_related = ["feed", "stock__variant__product"]
+    list_per_page = 100
+    search_fields = ["sku", "name"]
+    fields = [
+        "photo",
+        "status",
+        "product",
+        "supplier",
+        "feed",
+        "sku",
+        "name",
+        "cost_price",
+        "shop_price",
+        "quantity",
+        "size",
+        "pieces_per_carton",
+        "is_active",
+    ]
+    readonly_fields = [
+        "photo",
+        "product",
+        "supplier",
+        "feed",
+        "sku",
+        "name",
+        "cost_price",
+        "shop_price",
+        "quantity",
+        "size",
+        "pieces_per_carton",
+        "is_active",
+    ]
+    actions = ["accept", "reject", "undecide"]
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_delete_permission(
+        self, request: HttpRequest, obj: SupplierItem | None = None
+    ) -> bool:
+        return False
+
+    def get_changelist_form(self, request: HttpRequest, **kwargs: Any) -> Any:
+        return super().get_changelist_form(request, form=SupplierItemForm, **kwargs)
+
+    def save_model(
+        self, request, obj: SupplierItem, form: ModelForm, change: bool
+    ) -> None:
+        if "status" in form.changed_data:
+            self._review(request, items=[obj], status=obj.status)
+
+    @admin.display(description="Photo")
+    def photo(self, obj: SupplierItem) -> str:
+        if not obj.image_urls:
+            return ""
+        return format_html(
+            '<a href="{0}" target="_blank" rel="noreferrer">'
+            '<img src="{0}" loading="lazy" referrerpolicy="no-referrer" '
+            'style="height: 96px;"></a>',
+            obj.image_urls[0],
+        )
+
+    @admin.display(description="Shop price")
+    def shop_price(self, obj: SupplierItem) -> Decimal | None:
+        if obj.feed is None:
+            return None
+        return retail_price(cost_price=obj.cost_price, feed=obj.feed)
+
+    @admin.display(description="Size")
+    def size(self, obj: SupplierItem) -> str:
+        sides = [obj.height_mm, obj.width_mm, obj.depth_mm]
+        parts = []
+        if any(sides):
+            centimetres = " x ".join(
+                f"{side / 10:g}" if side else "?" for side in sides
+            )
+            parts.append(f"{centimetres} cm")
+        if obj.weight_grams:
+            parts.append(f"{obj.weight_grams / 1000:g} kg")
+        return ", ".join(parts)
+
+    @admin.display(description="Product")
+    def product(self, obj: SupplierItem) -> str:
+        if obj.stock is None:
+            return ""
+        product = obj.stock.variant.product
+        return format_html(
+            '<a href="{}">{}</a>',
+            reverse("admin:catalog_product_change", args=[product.pk]),
+            "Published" if product.is_published else "Unpublished",
+        )
+
+    @admin.action(
+        description="Accept: make products of the selected items",
+        permissions=["change"],
+    )
+    def accept(self, request: HttpRequest, queryset: QuerySet[SupplierItem]) -> None:
+        self._review_each(request, queryset=queryset, status=Status.ACCEPTED)
+
+    @admin.action(description="Reject the selected items", permissions=["change"])
+    def reject(self, request: HttpRequest, queryset: QuerySet[SupplierItem]) -> None:
+        self._review_each(request, queryset=queryset, status=Status.REJECTED)
+
+    @admin.action(
+        description="Mark the selected items as undecided", permissions=["change"]
+    )
+    def undecide(self, request: HttpRequest, queryset: QuerySet[SupplierItem]) -> None:
+        self._review_each(request, queryset=queryset, status=Status.UNDECIDED)
+
+    def _review_each(
+        self, request, *, queryset: QuerySet[SupplierItem], status: str
+    ) -> None:
+        """Give the items that may take status that status, and name the others."""
+        allowed = []
+        for item in queryset.select_related("feed", "stock__variant__product"):
+            try:
+                check_item_status(item=item, status=status)
+            except BusinessError as exc:
+                self.message_user(request, " ".join(exc.messages), messages.ERROR)
+            else:
+                allowed.append(item)
+        if self._review(request, items=allowed, status=status) and allowed:
+            self.message_user(
+                request, f"{len(allowed)} items are now {status}.", messages.SUCCESS
+            )
+
+    def _review(self, request, *, items: list[SupplierItem], status: str) -> bool:
+        """Review the items; show a refusal as a message and return whether it held."""
+        try:
+            review_items(items=items, status=status)
+        except BusinessError as exc:
+            self.message_user(request, " ".join(exc.messages), messages.ERROR)
+            return False
+        return True

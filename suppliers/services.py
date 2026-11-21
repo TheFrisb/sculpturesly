@@ -1,13 +1,14 @@
+from collections import defaultdict
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from decimal import Decimal
 from itertools import batched
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.db.models import Exists, OuterRef, QuerySet
+from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef, ProtectedError, QuerySet
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -17,7 +18,14 @@ from catalog.tasks import download_product_image_task
 from common.money import quantize
 from common.tasks import enqueue_on_commit
 from notifications.services import notify_feed_run
-from suppliers.exceptions import InsufficientStockError, TooManyDeactivationsError
+from suppliers.exceptions import (
+    InsufficientStockError,
+    ItemConflictError,
+    ItemHasNoFeedError,
+    ItemHasProductError,
+    ItemProductInUseError,
+    TooManyDeactivationsError,
+)
 from suppliers.feeds import get_feed_parser
 from suppliers.feeds.base import FeedProduct
 from suppliers.models import (
@@ -25,10 +33,23 @@ from suppliers.models import (
     Supplier,
     SupplierFeed,
     SupplierFeedRun,
+    SupplierItem,
     SupplierStock,
 )
 
 Reason = StockMovement.Reason
+Status = SupplierItem.Status
+ITEM_FIELDS = (
+    "name",
+    "cost_price",
+    "quantity",
+    "weight_grams",
+    "height_mm",
+    "width_mm",
+    "depth_mm",
+    "pieces_per_carton",
+    "image_urls",
+)
 BATCH_SIZE = 500
 MAX_DEACTIVATED_PERCENT = 20
 MAX_COST_JUMP_PERCENT = 50
@@ -210,6 +231,19 @@ def fulfill_stock(
     )
 
 
+def retail_price(*, cost_price: Decimal, feed: SupplierFeed) -> Decimal:
+    """Return the shop price a feed gives a cost price.
+
+    Args:
+        cost_price: What the supplier charges.
+        feed: Feed whose price_multiplier applies.
+
+    Returns:
+        cost_price times the multiplier, quantized to 2 places.
+    """
+    return quantize(cost_price * feed.price_multiplier)
+
+
 def import_feed(
     *,
     feed: SupplierFeed,
@@ -217,29 +251,29 @@ def import_feed(
     dry_run: bool = False,
     force: bool = False,
 ) -> SupplierFeedRun:
-    """Import a feed: upsert stocks, deactivate unseen ones, queue image downloads.
+    """Import a feed: upsert its items, update their stocks, deactivate unseen ones.
+
+    No product is made here; an item gets one when it is accepted.
 
     Args:
-        feed: Feed to import; a new sku gets a product, variant and stock under the
-            feed's sku prefix, product type and price multiplier. A sku whose active
-            stock belongs to a feed of equal or better priority is skipped.
+        feed: Feed to import; a new sku becomes an undecided item. A sku whose
+            active item belongs to a feed of equal or better priority is skipped.
         source: Open binary file; its basename is stored as the run's source.
         dry_run: Roll everything back at the end, dropping queued image downloads.
         force: Allow deactivating more than MAX_DEACTIVATED_PERCENT of the feed's
-            active stocks.
+            active items.
 
     Returns:
-        The finished SupplierFeedRun with its counters; after a dry run the row no
-        longer exists in the database.
+        The finished SupplierFeedRun, its counters counting items; after a dry run
+        the row no longer exists in the database.
 
     Raises:
         UnknownFeedParserError: when feed.parser is not configured.
         TooManyDeactivationsError: when force is off and the feed drops
-            too many active stocks; stock already imported stays, nothing deactivates.
+            too many active items; what was imported stays, nothing deactivates.
         BusinessError: raised by the parser, e.g. UnknownStockStatusError.
         ImportError: when the configured parser class cannot be imported.
         xml.etree.ElementTree.ParseError: on malformed XML, raised mid-import.
-        IntegrityError: on a conflicting product slug or variant sku.
     """
     if not dry_run:
         return _import_feed(feed=feed, source=source, force=force)
@@ -249,6 +283,104 @@ def import_feed(
     return run
 
 
+def review_items(
+    *, items: Iterable[SupplierItem], status: str, download_photos: bool = True
+) -> list[SupplierItem]:
+    """Record the decision on supplier items and act on it.
+
+    Accepting gives each item without a stock an unpublished product, a default
+    variant and a stock, or links the stock row that already carries its sku.
+    Rejecting an item that has a product deletes the product, which is only
+    allowed while it is as the import made it; its photo files stay in storage.
+
+    Args:
+        items: Items to decide; read again and row-locked inside the call.
+        status: SupplierItem.Status value to give them.
+        download_photos: Queue the download of the feed's photos for the products
+            made.
+
+    Returns:
+        The locked, re-fetched items, not the passed instances.
+
+    Raises:
+        ItemHasNoFeedError: when an accepted item has no feed and no stock.
+        ItemHasProductError: when an item with a product goes back to undecided.
+        ItemProductInUseError: when a rejected item's product was published,
+            written or given another variant, or something still refers to it.
+        ItemConflictError: when an accepted item's SKU already belongs to
+            another variant or stock row.
+    """
+    items = list(items)
+    try:
+        with transaction.atomic():
+            locked = list(
+                SupplierItem.objects.filter(pk__in=[item.pk for item in items])
+                .select_related("feed", "stock__variant__product")
+                .order_by("pk")
+                .select_for_update(of=("self",))
+            )
+            for item in locked:
+                check_item_status(item=item, status=status)
+            if status == Status.ACCEPTED:
+                _link_stocks(items=locked)
+                _create_products(
+                    items=[item for item in locked if item.stock_id is None],
+                    download_photos=download_photos,
+                )
+            elif status == Status.REJECTED:
+                for item in locked:
+                    if item.stock_id is not None:
+                        _delete_product(item=item)
+            now = timezone.now()
+            for item in locked:
+                item.status = status
+                item.last_updated_at = now
+            SupplierItem.objects.bulk_update(
+                locked, ["status", "stock", "last_updated_at"]
+            )
+    except IntegrityError as exc:
+        named = items[0] if len(items) == 1 else "One of the items"
+        raise ItemConflictError(item=named) from exc
+    return locked
+
+
+def check_item_status(*, item: SupplierItem, status: str) -> None:
+    """Check that an item may be given status.
+
+    Args:
+        item: Item to decide, with its feed and stock as they are now.
+        status: SupplierItem.Status value it would get.
+
+    Raises:
+        ItemHasNoFeedError: when an accepted item has no feed and no stock.
+        ItemHasProductError: when an item with a product goes back to undecided.
+        ItemProductInUseError: when a rejected item's product was published,
+            written or given another variant.
+    """
+    stock = item.stock
+    if stock is None:
+        if status == Status.ACCEPTED and item.feed is None:
+            raise ItemHasNoFeedError(item=item)
+        return
+    if status == Status.ACCEPTED:
+        return
+    if status == Status.UNDECIDED:
+        if item.status != Status.UNDECIDED:
+            raise ItemHasProductError(item=item)
+        return
+    product = stock.variant.product
+    siblings = ProductVariant.objects.filter(product=product).exclude(
+        pk=stock.variant_id
+    )
+    if (
+        product.published_at
+        or product.description
+        or product.writer
+        or siblings.exists()
+    ):
+        raise ItemProductInUseError(item=item)
+
+
 def _import_feed(
     *, feed: SupplierFeed, source: BinaryIO, force: bool
 ) -> SupplierFeedRun:
@@ -256,9 +388,9 @@ def _import_feed(
     run = SupplierFeedRun.objects.create(feed=feed, source=_source_name(source))
     try:
         rows = get_feed_parser(feed.parser).parse(source)
-        seen_ids = _import_rows(run=run, rows=rows)
+        item_ids, stock_ids = _import_rows(run=run, rows=rows)
         run.deactivated_count = _deactivate_missing(
-            feed=feed, seen_ids=seen_ids, force=force
+            run=run, item_ids=item_ids, stock_ids=stock_ids, force=force
         )
     except BaseException as exc:
         run.status = SupplierFeedRun.Status.FAILED
@@ -289,19 +421,23 @@ def _finish_run(*, run: SupplierFeedRun) -> SupplierFeedRun:
     return run
 
 
-def _import_rows(*, run: SupplierFeedRun, rows: Iterable[FeedProduct]) -> set[int]:
+def _import_rows(
+    *, run: SupplierFeedRun, rows: Iterable[FeedProduct]
+) -> tuple[set[int], set[int]]:
     """Import rows in BATCH_SIZE batches, each committed in its own transaction.
 
     Returns:
-        The pks of every stock the rows created or updated.
+        The pks of every item the rows created or updated, and of the stocks
+        updated with them.
     """
-    existing = _existing_stock_ids(supplier=run.feed.supplier)
-    seen_ids = set()
+    existing = _existing_item_ids(supplier=run.feed.supplier)
+    item_ids, stock_ids = set(), set()
     for batch in batched(rows, BATCH_SIZE, strict=False):
         with _atomic_batch(run=run):
-            stocks = _import_batch(run=run, batch=batch, existing=existing)
-            seen_ids.update(stock.pk for stock in stocks)
-    return seen_ids
+            items, stocks = _import_batch(run=run, batch=batch, existing=existing)
+            item_ids.update(item.pk for item in items)
+            stock_ids.update(stock.pk for stock in stocks)
+    return item_ids, stock_ids
 
 
 @contextmanager
@@ -319,35 +455,171 @@ def _atomic_batch(*, run: SupplierFeedRun) -> Generator[None]:
         raise
 
 
-def _existing_stock_ids(*, supplier: Supplier) -> dict[str, int]:
-    """Map supplier_sku to stock pk across all of the supplier's feeds."""
-    stocks = SupplierStock.objects.filter(supplier=supplier).exclude(supplier_sku="")
-    return dict(stocks.values_list("supplier_sku", "pk"))
+def _existing_item_ids(*, supplier: Supplier) -> dict[str, int]:
+    """Map sku to item pk across all of the supplier's feeds."""
+    items = SupplierItem.objects.filter(supplier=supplier)
+    return dict(items.values_list("sku", "pk"))
 
 
 def _import_batch(
     *, run: SupplierFeedRun, batch: tuple[FeedProduct, ...], existing: dict[str, int]
-) -> list[SupplierStock]:
+) -> tuple[list[SupplierItem], list[SupplierStock]]:
     """Count invalid rows, update known skus and create the rest; last duplicate wins.
 
     Returns:
-        The updated then created stocks, without skipped ones; existing gains the
-        newly created skus.
+        The updated then created items, without skipped ones, and the stocks
+        updated from the same rows; existing gains the newly created skus.
     """
-    rows = [row for row in batch if _is_valid(row)]
-    run.invalid_count += len(batch) - len(rows)
-    updates = {existing[row.sku]: row for row in rows if row.sku in existing}
-    creates = {row.sku: row for row in rows if row.sku not in existing}
-    updated = _update_stocks(run=run, rows=updates)
-    created = _create_stocks(run=run, rows=list(creates.values()))
-    stocks = updated + created
-    existing.update({stock.supplier_sku: stock.pk for stock in stocks})
-    return stocks
+    valid = [row for row in batch if _is_valid(row)]
+    run.invalid_count += len(batch) - len(valid)
+    rows = {row.sku: row for row in valid}
+    updates = {existing[sku]: row for sku, row in rows.items() if sku in existing}
+    creates = [row for sku, row in rows.items() if sku not in existing]
+    items = _update_items(run=run, rows=updates) + _create_items(run=run, rows=creates)
+    existing.update({item.sku: item.pk for item in items})
+    _adopt_stocks(run=run, items=items)
+    stocks = _update_stocks(
+        run=run,
+        rows={item.stock_id: rows[item.sku] for item in items if item.stock_id},
+    )
+    return items, stocks
 
 
 def _is_valid(row: FeedProduct) -> bool:
     """Return whether the row has a sku and a positive cost price."""
     return bool(row.sku) and row.cost_price > 0
+
+
+def _update_items(
+    *, run: SupplierFeedRun, rows: dict[int, FeedProduct]
+) -> list[SupplierItem]:
+    """Lock and bulk-update items from rows, reactivating them under the run's feed.
+
+    Returns:
+        Every locked item the run's feed may claim, changed or not; items left to
+        another feed are counted as skipped.
+    """
+    feed = run.feed
+    locked = list(
+        SupplierItem.objects.filter(pk__in=rows)
+        .select_related("feed")
+        .order_by("pk")
+        .select_for_update(of=("self",))
+    )
+    items = [item for item in locked if not _is_outranked(row=item, feed=feed)]
+    run.skipped_count += len(locked) - len(items)
+    changed = [
+        item for item in items if _update_item(item=item, row=rows[item.pk], feed=feed)
+    ]
+    SupplierItem.objects.bulk_update(
+        changed, [*ITEM_FIELDS, "is_active", "feed", "last_updated_at"]
+    )
+    run.updated_count += len(changed)
+    run.unchanged_count += len(items) - len(changed)
+    return items
+
+
+def _update_item(*, item: SupplierItem, row: FeedProduct, feed: SupplierFeed) -> bool:
+    """Apply the row, the active flag and the feed in memory.
+
+    Returns:
+        Whether anything changed; last_updated_at is set by hand because bulk_update
+        skips auto_now.
+    """
+    values = _item_values(row=row)
+    if (
+        item.is_active
+        and item.feed_id == feed.pk
+        and all(getattr(item, name) == value for name, value in values.items())
+    ):
+        return False
+    for name, value in values.items():
+        setattr(item, name, value)
+    item.is_active = True
+    item.feed = feed
+    item.last_updated_at = timezone.now()
+    return True
+
+
+def _create_items(
+    *, run: SupplierFeedRun, rows: list[FeedProduct]
+) -> list[SupplierItem]:
+    """Bulk-create an undecided item per row under the run's feed."""
+    feed = run.feed
+    items = SupplierItem.objects.bulk_create(
+        [
+            SupplierItem(
+                supplier_id=feed.supplier_id,
+                feed=feed,
+                sku=row.sku,
+                **_item_values(row=row),
+            )
+            for row in rows
+        ]
+    )
+    run.created_count += len(items)
+    return items
+
+
+def _item_values(*, row: FeedProduct) -> dict[str, Any]:
+    """Return the item fields a feed row sets, by field name."""
+    return {
+        "name": row.name,
+        "cost_price": quantize(row.cost_price),
+        "quantity": row.quantity,
+        "weight_grams": row.weight_grams,
+        "height_mm": row.height_mm,
+        "width_mm": row.width_mm,
+        "depth_mm": row.depth_mm,
+        "pieces_per_carton": row.pieces_per_carton,
+        "image_urls": list(row.image_urls),
+    }
+
+
+def _adopt_stocks(*, run: SupplierFeedRun, items: list[SupplierItem]) -> None:
+    """Link items to the stock rows that carried their sku before them, and save.
+
+    An item whose product was ever published counts as accepted, and one whose
+    stock belongs to a feed that outranks the run's is left to that feed.
+    """
+    linked = _link_stocks(items=items)
+    now = timezone.now()
+    for item in linked:
+        stock = item.stock
+        if item.status == Status.UNDECIDED and stock.variant.product.published_at:
+            item.status = Status.ACCEPTED
+        if _is_outranked(row=stock, feed=run.feed):
+            item.feed = stock.feed
+        item.last_updated_at = now
+    SupplierItem.objects.bulk_update(
+        linked, ["stock", "status", "feed", "last_updated_at"]
+    )
+
+
+def _link_stocks(*, items: list[SupplierItem]) -> list[SupplierItem]:
+    """Point stock-less items at the unlinked stock rows that carry their sku.
+
+    Returns:
+        The items that got a stock, changed in memory only; each stock comes with
+        its feed, variant and product.
+    """
+    unlinked = {
+        (item.supplier_id, item.sku): item for item in items if item.stock_id is None
+    }
+    if not unlinked:
+        return []
+    stocks = SupplierStock.objects.filter(
+        supplier_id__in={supplier_id for supplier_id, _ in unlinked},
+        supplier_sku__in={sku for _, sku in unlinked},
+        item=None,
+    ).select_related("feed", "variant__product")
+    linked = []
+    for stock in stocks:
+        item = unlinked.get((stock.supplier_id, stock.supplier_sku))
+        if item is not None:
+            item.stock = stock
+            linked.append(item)
+    return linked
 
 
 def _update_stocks(
@@ -356,22 +628,20 @@ def _update_stocks(
     """Lock and bulk-update stocks from rows, reactivating them under the run's feed.
 
     Returns:
-        Every locked stock the run's feed may claim, changed or not; stocks left to
-        another feed are counted as skipped. Quantity never drops below
-        quantity_allocated, feed_quantity and feed_price keep the feed's own figures
-        and each quantity change writes an IMPORT movement; variants still at the
-        last feed price are re-priced, prices not above cost add a run warning and
-        image downloads are queued for products without images.
+        Every locked stock the run's feed may claim, changed or not. Quantity never
+        drops below quantity_allocated, feed_quantity and feed_price keep the feed's
+        own figures and each quantity change writes an IMPORT movement; variants
+        still at the last feed price are re-priced, prices not above cost add a run
+        warning and image downloads are queued for products without images.
     """
     feed = run.feed
     locked = list(_lock_stocks(ids=list(rows)))
-    stocks = [stock for stock in locked if not _is_outranked(stock=stock, feed=feed)]
-    run.skipped_count += len(locked) - len(stocks)
+    stocks = [stock for stock in locked if not _is_outranked(row=stock, feed=feed)]
     changed, variants, movements = [], [], []
     for stock in stocks:
         row = rows[stock.pk]
         new_cost = quantize(row.cost_price)
-        feed_price = _retail_price(cost_price=new_cost, feed=feed)
+        feed_price = retail_price(cost_price=new_cost, feed=feed)
         quantity = max(row.quantity, stock.quantity_allocated)
         if variant := _repriced_variant(
             run=run, stock=stock, new_cost=new_cost, feed_price=feed_price
@@ -385,11 +655,13 @@ def _update_stocks(
         if quantity != stock.quantity:
             movements.append(
                 _movement(
-                    run=run, stock=stock, quantity_delta=quantity - stock.quantity
+                    stock=stock,
+                    quantity_delta=quantity - stock.quantity,
+                    reference=f"feed_run:{run.pk}",
                 )
             )
         if not stock.has_images:
-            _queue_images(product=stock.variant.product, urls=row.image_urls)
+            _queue_images(product_id=stock.variant.product_id, urls=row.image_urls)
         if _update_stock(
             stock=stock,
             row=row,
@@ -414,8 +686,6 @@ def _update_stocks(
     )
     ProductVariant.objects.bulk_update(variants, ["price", "last_updated_at"])
     StockMovement.objects.bulk_create(movements)
-    run.updated_count += len(changed)
-    run.unchanged_count += len(stocks) - len(changed)
     return stocks
 
 
@@ -438,13 +708,13 @@ def _lock_stocks(*, ids: Iterable[int]) -> QuerySet[SupplierStock]:
     )
 
 
-def _is_outranked(*, stock: SupplierStock, feed: SupplierFeed) -> bool:
-    """Return whether another feed of equal or better priority owns the active stock."""
-    owner = stock.feed
+def _is_outranked(*, row: SupplierItem | SupplierStock, feed: SupplierFeed) -> bool:
+    """Return whether another feed of equal or better priority owns the active row."""
+    owner = row.feed
     return (
         owner is not None
         and owner.pk != feed.pk
-        and stock.is_active
+        and row.is_active
         and owner.priority <= feed.priority
     )
 
@@ -530,36 +800,80 @@ def _repriced_variant(
     return variant
 
 
-def _retail_price(*, cost_price: Decimal, feed: SupplierFeed) -> Decimal:
-    """Return cost_price times feed.price_multiplier, quantized to 2 places."""
-    return quantize(cost_price * feed.price_multiplier)
+def _create_products(*, items: list[SupplierItem], download_photos: bool) -> None:
+    """Give each item a product, a default variant and a stock, linked in memory.
 
+    An IMPORT movement is written for each non-zero quantity, and the stock is
+    active only while the item is.
 
-def _create_stocks(
-    *, run: SupplierFeedRun, rows: list[FeedProduct]
-) -> list[SupplierStock]:
-    """Bulk-create stocks for new skus, matching or creating variants and products.
-
-    Returns:
-        The created stocks; an IMPORT movement is written for each non-zero quantity.
+    Raises:
+        ItemConflictError: when the item's variant already has a stock of the
+            supplier.
     """
-    feed = run.feed
-    variants = _variants_for_rows(rows=rows, feed=feed)
-    stocks = SupplierStock.objects.bulk_create(
-        [
-            _stock(variant=variant, row=row, feed=feed)
-            for variant, row in zip(variants, rows, strict=True)
-        ]
+    by_feed = defaultdict(list)
+    for item in items:
+        by_feed[item.feed].append(item)
+    for feed, group in by_feed.items():
+        rows = [_row(item=item) for item in group]
+        variants = _variants_for_rows(rows=rows, feed=feed)
+        taken = set(
+            SupplierStock.objects.filter(
+                supplier_id=feed.supplier_id, variant__in=variants
+            ).values_list("variant_id", flat=True)
+        )
+        for item, variant in zip(group, variants, strict=True):
+            if variant.pk in taken:
+                raise ItemConflictError(item=item)
+        stocks = SupplierStock.objects.bulk_create(
+            [
+                _stock(variant=variant, row=row, feed=feed, is_active=item.is_active)
+                for item, variant, row in zip(group, variants, rows, strict=True)
+            ]
+        )
+        StockMovement.objects.bulk_create(
+            [
+                _movement(
+                    stock=stock,
+                    quantity_delta=stock.quantity,
+                    reference=f"supplier_item:{item.pk}",
+                )
+                for item, stock in zip(group, stocks, strict=True)
+                if stock.quantity
+            ]
+        )
+        for item, stock, row in zip(group, stocks, rows, strict=True):
+            item.stock = stock
+            if download_photos:
+                _queue_images(product_id=stock.variant.product_id, urls=row.image_urls)
+
+
+def _delete_product(*, item: SupplierItem) -> None:
+    """Delete the product behind the item's stock and unlink the item in memory.
+
+    Raises:
+        ItemProductInUseError: when a protected row still refers to the product.
+    """
+    try:
+        item.stock.variant.product.delete()
+    except ProtectedError as exc:
+        raise ItemProductInUseError(item=item) from exc
+    item.stock = None
+
+
+def _row(*, item: SupplierItem) -> FeedProduct:
+    """Return the item as the feed row it was imported from."""
+    return FeedProduct(
+        sku=item.sku,
+        name=item.name,
+        cost_price=item.cost_price,
+        quantity=item.quantity,
+        weight_grams=item.weight_grams,
+        height_mm=item.height_mm,
+        width_mm=item.width_mm,
+        depth_mm=item.depth_mm,
+        pieces_per_carton=item.pieces_per_carton,
+        image_urls=tuple(item.image_urls),
     )
-    StockMovement.objects.bulk_create(
-        [
-            _movement(run=run, stock=stock, quantity_delta=stock.quantity)
-            for stock in stocks
-            if stock.quantity
-        ]
-    )
-    run.created_count += len(stocks)
-    return stocks
 
 
 def _variants_for_rows(
@@ -577,17 +891,14 @@ def _variants_for_rows(
 def _create_variants(
     *, rows: list[FeedProduct], feed: SupplierFeed
 ) -> list[ProductVariant]:
-    """Bulk-create a variant per row, bypassing create_variant, and queue images."""
+    """Bulk-create a default variant per row, bypassing create_variant."""
     products = _products_for_rows(rows=rows, feed=feed)
-    variants = ProductVariant.objects.bulk_create(
+    return ProductVariant.objects.bulk_create(
         [
             _variant(product=product, row=row, feed=feed)
             for product, row in zip(products, rows, strict=True)
         ]
     )
-    for product, row in zip(products, rows, strict=True):
-        _queue_images(product=product, urls=row.image_urls)
-    return variants
 
 
 def _products_for_rows(*, rows: list[FeedProduct], feed: SupplierFeed) -> list[Product]:
@@ -623,7 +934,7 @@ def _variant(
         product=product,
         sku=feed.sku_prefix + row.sku,
         is_default=True,
-        price=_retail_price(cost_price=quantize(row.cost_price), feed=feed),
+        price=retail_price(cost_price=quantize(row.cost_price), feed=feed),
         is_freight_only=(
             row.weight_grams is None or row.weight_grams > PARCEL_MAX_WEIGHT_GRAMS
         ),
@@ -635,7 +946,7 @@ def _variant(
 
 
 def _stock(
-    *, variant: ProductVariant, row: FeedProduct, feed: SupplierFeed
+    *, variant: ProductVariant, row: FeedProduct, feed: SupplierFeed, is_active: bool
 ) -> SupplierStock:
     """Build an unsaved SupplierStock for the variant from the feed row."""
     cost_price = quantize(row.cost_price)
@@ -647,44 +958,58 @@ def _stock(
         cost_price=cost_price,
         quantity=row.quantity,
         feed_quantity=row.quantity,
-        feed_price=_retail_price(cost_price=cost_price, feed=feed),
+        feed_price=retail_price(cost_price=cost_price, feed=feed),
         pieces_per_carton=row.pieces_per_carton,
+        is_active=is_active,
     )
 
 
 def _movement(
-    *, run: SupplierFeedRun, stock: SupplierStock, quantity_delta: int
+    *, stock: SupplierStock, quantity_delta: int, reference: str
 ) -> StockMovement:
-    """Build an unsaved IMPORT movement referencing the run."""
+    """Build an unsaved IMPORT movement with the given reference."""
     return StockMovement(
         stock=stock,
         quantity_delta=quantity_delta,
         reason=Reason.IMPORT,
-        reference=f"feed_run:{run.pk}",
+        reference=reference,
     )
 
 
-def _queue_images(*, product: Product, urls: tuple[str, ...]) -> None:
+def _queue_images(*, product_id: int, urls: tuple[str, ...]) -> None:
     """Queue a download_product_image_task per URL on commit; position is the index."""
     for position, url in enumerate(urls):
         enqueue_on_commit(
             download_product_image_task,
-            product_id=product.pk,
+            product_id=product_id,
             url=url,
             position=position,
         )
 
 
-def _deactivate_missing(*, feed: SupplierFeed, seen_ids: set[int], force: bool) -> int:
-    """Deactivate the feed's active stocks absent from seen_ids; return the count.
+def _deactivate_missing(
+    *, run: SupplierFeedRun, item_ids: set[int], stock_ids: set[int], force: bool
+) -> int:
+    """Deactivate the feed's active items and stocks the run did not see.
+
+    A stock made after the run started is left alone.
+
+    Returns:
+        The number of items deactivated.
 
     Raises:
         TooManyDeactivationsError: when force is off and more than
-            MAX_DEACTIVATED_PERCENT of the active stocks are absent.
+            MAX_DEACTIVATED_PERCENT of the active items are absent; nothing is
+            deactivated then.
     """
-    active = SupplierStock.objects.filter(feed=feed, is_active=True)
-    missing = active.exclude(pk__in=seen_ids)
+    feed = run.feed
+    active = SupplierItem.objects.filter(feed=feed, is_active=True)
+    missing = active.exclude(pk__in=item_ids)
     total, count = active.count(), missing.count()
     if not force and count * 100 > total * MAX_DEACTIVATED_PERCENT:
         raise TooManyDeactivationsError(count=count, total=total)
-    return missing.update(is_active=False, last_updated_at=timezone.now())
+    now = timezone.now()
+    SupplierStock.objects.filter(
+        feed=feed, is_active=True, created_at__lt=run.created_at
+    ).exclude(pk__in=stock_ids).update(is_active=False, last_updated_at=now)
+    return missing.update(is_active=False, last_updated_at=now)

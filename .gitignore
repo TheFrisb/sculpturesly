@@ -223,6 +223,7 @@ __marimo__/
 media/
 collectstatic/
 logs/
+feed-uploads/
 node_modules/
 static_build/*
 !static_build/.gitkeep

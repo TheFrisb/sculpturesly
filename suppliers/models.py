@@ -147,6 +147,72 @@ class SupplierStock(TimestampedModel):
         return f"{self.supplier} / {self.variant}"
 
 
+class SupplierItem(TimestampedModel):
+    class Status(models.TextChoices):
+        UNDECIDED = "undecided"
+        ACCEPTED = "accepted"
+        REJECTED = "rejected"
+
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.PROTECT, related_name="items"
+    )
+    feed = models.ForeignKey(
+        SupplierFeed,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="items",
+    )
+    stock = models.OneToOneField(
+        SupplierStock,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="item",
+    )
+    sku = models.CharField(max_length=64)
+    name = models.CharField(max_length=255)
+    cost_price = models.DecimalField(max_digits=12, decimal_places=2)
+    quantity = models.PositiveIntegerField(default=0)
+    weight_grams = models.PositiveIntegerField(null=True, blank=True)
+    height_mm = models.PositiveIntegerField(null=True, blank=True)
+    width_mm = models.PositiveIntegerField(null=True, blank=True)
+    depth_mm = models.PositiveIntegerField(null=True, blank=True)
+    pieces_per_carton = models.PositiveIntegerField(null=True, blank=True)
+    image_urls = models.JSONField(default=list, blank=True)
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.UNDECIDED
+    )
+    is_active = models.BooleanField(default=True)
+    pushed_digest = models.CharField(
+        max_length=64,
+        blank=True,
+        editable=False,
+        help_text="Digest of what a push last carried for the item, to tell later "
+        "edits apart.",
+    )
+
+    class Meta:
+        ordering = ["sku"]
+        indexes = [
+            models.Index(fields=["status", "is_active"]),
+            models.Index(fields=["feed", "is_active"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["supplier", "sku"],
+                name="suppliers_supplieritem_unique_supplier_sku",
+            ),
+            models.CheckConstraint(
+                condition=Q(cost_price__gte=0),
+                name="suppliers_supplieritem_cost_price_gte_0",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.sku} {self.name}"
+
+
 class StockMovement(models.Model):
     class Reason(models.TextChoices):
         IMPORT = "import"

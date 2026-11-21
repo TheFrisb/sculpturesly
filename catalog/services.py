@@ -12,6 +12,7 @@ from django.db import transaction
 from django.db.models import OuterRef, QuerySet, StringAgg, Subquery, Value
 from django.utils import timezone
 from django.utils.text import slugify
+from imagekit.models import ImageSpecField
 from PIL import Image
 
 from catalog.exceptions import (
@@ -348,10 +349,29 @@ def replace_product_image(
     return image
 
 
+def generate_product_image_renditions(*, image: ProductImage) -> ProductImage:
+    """Make every rendition of a product photo that storage does not have yet.
+
+    Args:
+        image: Product photo whose file is in storage.
+
+    Returns:
+        The same image instance.
+
+    Raises:
+        OSError: when the stored file is missing or is not an image.
+    """
+    model = type(image)
+    for name in dir(model):
+        if isinstance(getattr(model, name, None), ImageSpecField):
+            getattr(image, name).generate()
+    return image
+
+
 def replace_product_copy(
     *,
     product: Product,
-    image: ProductImage,
+    image: ProductImage | None,
     copy: ProductCopy,
     writer: str,
     force: bool = False,
@@ -367,7 +387,8 @@ def replace_product_copy(
 
     Args:
         product: Product to write; read again and row-locked inside the call.
-        image: Photo of the product that copy.alt describes.
+        image: Photo of the product that copy.alt describes; None leaves every
+            alt text alone.
         copy: What to write.
         writer: Name of what wrote the copy, kept on the product.
         force: Replace fields that already have a value.
@@ -397,8 +418,10 @@ def replace_product_copy(
         if not product.original_name:
             if is_as_named:
                 product.original_name = product.name
-            elif sku is not None and product.slug == _named_slug(
-                name=image.alt, sku=sku
+            elif (
+                image is not None
+                and sku is not None
+                and product.slug == _named_slug(name=image.alt, sku=sku)
             ):
                 product.original_name = image.alt
         names = {"", product.name, product.original_name}
@@ -432,7 +455,7 @@ def replace_product_copy(
         kept = {value.attribute_id for value in values}
         values += [value for value in written if value.attribute_id not in kept]
         set_product_attribute_values(product=product, values=values)
-        if force or image.alt in names:
+        if image is not None and (force or image.alt in names):
             ProductImage.objects.filter(pk=image.pk, product=product).update(
                 alt=copy.alt, last_updated_at=timezone.now()
             )

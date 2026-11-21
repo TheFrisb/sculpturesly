@@ -38,6 +38,9 @@ upscale-renditions:
 describe:
 	uv run python manage.py describe_products $(ARGS)
 
+push:
+	uv run python manage.py push_supplier_items $(ARGS)
+
 watch:
 	npm run vendor
 	$(MAKE) -j2 watch-css watch-js

@@ -13,9 +13,9 @@ make watch          # build CSS and JS, rebuild on change
 uv run python manage.py runserver
 ```
 
-Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy).
+Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy), `make push` (see Pushing to production).
 
-Once a supplier feed is imported, these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
+Once a supplier feed is imported and the pieces the pages show are accepted (see Supplier items), these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
 ```sh
 uv run python manage.py seed_catalog    # categories, filter attributes, and the pieces the pages show
@@ -56,9 +56,25 @@ The consumer also runs the schedule:
 | `common.tasks.clear_expired_sessions_task` | every night at 04:00 UTC |
 | `newsletter.tasks.delete_unconfirmed_subscribers_task` | every night at 04:15 UTC |
 
-Feed image downloads have a low priority, so an import never holds up emails or payments.
+Photo downloads for accepted supplier items and the renditions of pushed photos have a low priority, so accepting a page of items or receiving a push never holds up emails or payments.
 
 In production, run one `python manage.py run_huey` next to the web server. Start any extra consumer with `--no-periodic`, or the schedule runs twice. Stop it with SIGINT (compose `stop_signal: SIGINT`, systemd `KillSignal=SIGINT`), because SIGTERM interrupts running tasks. Turn on Redis's AOF (`appendonly yes`) so queued tasks survive a Redis crash.
+
+### Supplier items
+
+A feed import writes supplier items, one per SKU, and nothing else. A product exists only for an item that was accepted, so the catalogue holds what the store chose to sell.
+
+```sh
+uv run python manage.py import_supplier_feed dropshipping feed.xml            # items, and the stock and prices of accepted ones
+uv run python manage.py import_supplier_feed dropshipping feed.xml --dry-run  # the same, rolled back
+```
+
+- **Importing**: each row makes or updates a `SupplierItem` with the supplier's name, cost, stock, size and photo address. A SKU in two feeds of one supplier belongs to the feed with the better `priority`. A row that leaves the feed is deactivated, never deleted, and a file that would deactivate more than 20% of a feed's items is refused unless `--force` is given. For an item that has a product, the import also updates its stock row and re-prices its variant while the price is still the one the feed gave.
+- **Reviewing**: the admin lists them under Suppliers > Supplier items with the supplier's photo, cost, shop price and stock. Set Status on the rows and save the page, or tick rows and run an action. Running an action discards dropdown changes that were not saved yet.
+- **Accepting** makes an unpublished product with a default variant and a stock row, and queues the photo download. The product is then ready for `make upscale` and `make describe`, and for Publish in the catalog admin.
+- **Rejecting** marks the item. A product that is still as accepting made it (never published, no description, one variant) is deleted with it; any other product has to be deleted under Products first, so a dropdown never destroys written copy. Photo files are never deleted.
+- **Later imports** never make a product for an undecided or rejected item. An item already has a product when a stock row carried its SKU before the item existed; it then counts as accepted if that product was ever published.
+- **Worker**: with `TASKS_IMMEDIATE` on, every accepted row downloads its photo and makes its renditions inside the admin request. To accept a page at once, set `TASKS_IMMEDIATE=False` and run `make worker`.
 
 ### Image upscaling
 
@@ -78,7 +94,7 @@ The enlarged file replaces the product photo, and the photo it replaces is kept 
 
 ### Product copy
 
-`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "The piece") and the photo's alt text, and picks the category and the attribute values. A feed import leaves products with the supplier's name and nothing else, so this is the step between importing and publishing. It publishes nothing. The long description shows on the product page as "The piece", in a dark band under the gallery; a product that has a story shows the story there instead. The command needs the `anthropic` package and `ANTHROPIC_API_KEY`:
+`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "The piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page as "The piece", in a dark band under the gallery; a product that has a story shows the story there instead. The command needs the `anthropic` package and `ANTHROPIC_API_KEY`:
 
 ```sh
 make describe ARGS="--sku TBB-148 --dry-run"  # print what would be written for one product
@@ -102,6 +118,30 @@ The model sees the photo from before any enlarging, at most 1,024 px, because an
 
 `TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-haiku-5-5`). `ai.providers.placeholder.PlaceholderProvider` writes stock text without calling anything, for trying the flow without a key; it only runs with `DEBUG` on. Another provider is one class with an `answer` method in `ai/providers/`.
 
+### Pushing to production
+
+The review, the GPU and the copy trials are on a development machine, so finished work is pushed to production over HTTPS: the decision on each supplier item, and the copy and photos of the accepted items' products. Nothing is published by a push; that stays a step in production's admin.
+
+Make a token and put it in both `.env` files: as `TRANSFER_TOKEN` on production, which accepts pushes only while it is set, and as `TRANSFER_REMOTE_TOKEN` next to `TRANSFER_REMOTE_URL` (`https://…`) on the machine that pushes.
+
+```sh
+python -c "import secrets; print(secrets.token_urlsafe(48))"                # a token
+uv run python manage.py import_supplier_feed dropshipping feed.xml --push   # import here, then send the same file
+make push ARGS="--dry-run"                                                  # what would be sent
+make push                                                                   # send it
+make push ARGS="--sku TBB-148 --force"                                      # one item, replacing what production has
+```
+
+Production must already have the supplier, its feeds, the product type with its attributes and the categories, with the same code and slugs; a push matches rows by those, never by id. `--push` sends the feed file once the import here succeeded, and production imports it in its worker and reports to its run list and Discord.
+
+- **What is sent**: rejected items, and accepted items whose product has a description (`--unwritten` adds the others, `--sku` picks one whatever it has). A product's name, both descriptions, writer, category, attribute values, and its photos with their alt text and order. Prices, stock, sizes, the publish state and stories are not sent; production takes prices and stock from its own feed import.
+- **Only changes**: both sides keep a digest of what a push last carried in `SupplierItem.pushed_digest`. The sending side skips an item that did not change since production applied it; `--all` sends everything again.
+- **Edits on production stay**: a product whose copy or photos changed on production since the last push is left as it is and listed as kept; `--force` replaces it. Publishing is not such a change. A product that was published keeps its name, as with `describe_products`.
+- **Photos** have the same file name on both sides and are stored as they were sent, so nothing is encoded twice. A file goes up once, when production asks for it, and production's worker makes the renditions. A photo that left the product on the sending side leaves its gallery on production; the file stays.
+- **Gaps**: a category or attribute production lacks is listed as incomplete, the rest is applied, and the item is sent again by the next push.
+- **What the token allows**: marking items, making unpublished products from production's own items, writing copy and photos, and queueing a feed import. It cannot publish, delete a product or a file, or read orders, customers or prices. A photo must be a JPEG, PNG or WebP of at most 20 MB and 2048 px under a `catalog/productimage/` name; a feed file at most 50 MB, kept in `feed-uploads/` until it is imported.
+- **On the server**: serve `transfer/` over HTTPS only (plain HTTP is refused unless `DEBUG` is on), allow request bodies of 50 MB there (nginx: `client_max_body_size`), and give the web process and the worker the same `media/` and `feed-uploads/` folders. `transfer.E001` and `transfer.E002` stop the start for a token under 32 characters or a remote that is not HTTPS. If the token leaks, replace it in `.env` and restart.
+
 ## Formatting
 
 `make format` formats the whole project. Each formatter is a project dependency and reads its settings from the repo, so editors and the command line give the same result.
@@ -116,7 +156,7 @@ Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format`
 
 ## Structure
 
-- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`, `notifications`, `ai`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`, `notifications`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
@@ -133,9 +173,10 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
+| `transfer` | Moving finished work to another installation: the bundle of a supplier item's decision and its product's copy and photos, applying a pushed bundle, and the token-guarded endpoints. |
 | `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and writing a product's copy from its photo through a text provider. |
 | `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
-| `suppliers` | Stock, allocation plans and feed imports. |
+| `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
 | `newsletter` | Newsletter sign-ups: confirming, leaving, and the nightly sweep of unconfirmed addresses. |
 | `mailer` | The outbound email log and its queued delivery. |
@@ -160,10 +201,11 @@ A file that is still empty marks where that logic goes.
 
 A plain listing query stays inline in its view; it needs no selector.
 
-Two files in domain apps touch HTTP:
+Three files in domain apps touch HTTP:
 
 - `cart/session.py` finds the cart for a request: the signed-in user's cart, or the guest cart whose token is in the session. `shop` and `checkout` both need it and may not import each other.
 - `payments/views.py` is the provider webhook endpoint: verify the signature, store the `WebhookEvent`, queue a task, return 200. No HTML.
+- `transfer/views.py` holds the push endpoints: check the token, read the body, call a `transfer` service, answer in JSON. No HTML. `transfer/remote.py` is the client that calls them.
 
 ### Purchase flow
 
