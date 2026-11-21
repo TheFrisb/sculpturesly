@@ -12,6 +12,7 @@ FORMATS = (
     ("jpeg", "JPEG", {"quality": 82}),
 )
 BACKGROUND_TOLERANCE = 16
+PICTURE_CACHE_SIZE = 4096
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,12 +51,16 @@ class Renditions:
     Every format is written at every width when the source is saved; a source smaller
     than a width is never enlarged. The attribute reads as None while the source field
     is empty.
+
+    The URLs depend on the source file's name alone, and imagekit hashes a pickled spec
+    for each one, so up to PICTURE_CACHE_SIZE pictures are kept per process by name.
     """
 
     def __init__(self, *, source: str, widths: tuple[int, ...]) -> None:
         self.source = source
         self.widths = widths
         self.name = ""
+        self.pictures: dict[str, Picture] = {}
 
     def contribute_to_class(self, cls: type[models.Model], name: str) -> None:
         """Register one imagekit spec per format and width on cls."""
@@ -73,14 +78,20 @@ class Renditions:
     def __get__(self, instance: Any, owner: type | None = None) -> Any:
         if instance is None:
             return self
-        if not getattr(instance, self.source):
+        source = getattr(instance, self.source)
+        if not source:
             return None
-        picture = Picture(
-            avif=self._srcset(instance, "avif"),
-            webp=self._srcset(instance, "webp"),
-            jpeg=self._srcset(instance, "jpeg"),
-            src=self._url(instance, "jpeg", self.widths[len(self.widths) // 2]),
-        )
+        picture = self.pictures.get(source.name)
+        if picture is None:
+            picture = Picture(
+                avif=self._srcset(instance, "avif"),
+                webp=self._srcset(instance, "webp"),
+                jpeg=self._srcset(instance, "jpeg"),
+                src=self._url(instance, "jpeg", self.widths[len(self.widths) // 2]),
+            )
+            if len(self.pictures) >= PICTURE_CACHE_SIZE:
+                self.pictures.clear()
+            self.pictures[source.name] = picture
         instance.__dict__[self.name] = picture
         return picture
 
