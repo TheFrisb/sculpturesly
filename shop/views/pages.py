@@ -6,6 +6,7 @@ from django.views.decorators.http import require_http_methods
 from analytics.events import Event, track
 from common.htmx import render_page
 from mailer.services import send_email
+from notifications.services import notify_contact_message
 from shop.forms import CONTACT_SUBJECTS, ContactForm
 
 
@@ -32,6 +33,9 @@ def contact(request: HttpRequest) -> HttpResponse:
                 to=settings.STORE_INBOX_EMAIL,
                 template="shop/emails/contact_message",
                 context={**form.cleaned_data, "subject": subject},
+            )
+            notify_contact_message(
+                subject=subject, order_number=form.cleaned_data["order_number"]
             )
             subject_key = form.cleaned_data["subject"]
             form = ContactForm()

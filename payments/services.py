@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from common.tasks import enqueue_on_commit
+from notifications.services import notify_payment_problem
 from orders.exceptions import OrderCanceledError
 from orders.models import Order, OrderLine
 from orders.services import mark_order_paid
@@ -168,6 +169,7 @@ def refund_payment(*, payment: Payment) -> Payment:
             amount=payment.refunded_amount,
             provider_reference=reference,
         )
+        notify_payment_problem(payment=payment)
     return payment
 
 
@@ -277,6 +279,7 @@ def _apply_state(
                     payment.currency,
                     state.amount,
                     state.currency,
+                    extra={"discord": False},
                 )
         payment.save(
             update_fields=[
@@ -299,6 +302,12 @@ def _apply_state(
                 mark_order_paid(order=payment.order)
             except OrderCanceledError:
                 enqueue_on_commit(tasks.refund_payment_task, payment_id=payment.pk)
+                notify_payment_problem(payment=payment)
+        elif payment.status in (
+            Payment.Status.PARTIALLY_PAID,
+            Payment.Status.FAILED,
+        ):
+            notify_payment_problem(payment=payment)
     return payment
 
 

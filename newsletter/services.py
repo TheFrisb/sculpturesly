@@ -8,6 +8,7 @@ from django.utils import timezone
 from mailer.services import send_email
 from newsletter.exceptions import SubscriptionLinkInvalidError
 from newsletter.models import Subscriber
+from notifications.services import notify_subscriber_confirmed
 
 RESEND_INTERVAL = timedelta(minutes=10)
 
@@ -72,6 +73,7 @@ def confirm_subscription(*, token: str) -> Subscriber:
                 raise SubscriptionLinkInvalidError()
             subscriber.confirmed_at = timezone.now()
             subscriber.save(update_fields=["confirmed_at", "last_updated_at"])
+            notify_subscriber_confirmed(subscriber=subscriber)
     return subscriber
 
 

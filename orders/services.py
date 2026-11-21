@@ -23,6 +23,7 @@ from common.money import ZERO
 from common.tasks import enqueue_on_commit
 from discounts.models import VoucherUse
 from mailer.services import send_email
+from notifications.services import notify_order_paid
 from orders.exceptions import (
     DeliveryUnavailableError,
     EmailRequiredError,
@@ -160,6 +161,7 @@ def mark_order_paid(*, order: Order) -> Order:
                 context={"order": order},
             )
         enqueue_on_commit(capture_purchase_task, order_id=order.pk)
+        notify_order_paid(order=order)
     return order
 
 

@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "content",
     "newsletter",
     "analytics",
+    "notifications",
     "ai",
     "shop",
     "checkout",
@@ -216,6 +217,8 @@ POSTHOG_UI_HOST = config("POSTHOG_UI_HOST", default="https://eu.posthog.com").rs
     "/"
 )
 
+DISCORD_WEBHOOK_URL = config("DISCORD_WEBHOOK_URL", default="")
+
 TASKS = {
     "default": {"BACKEND": "huey.contrib.djhuey.tasks_backend.HueyBackend"},
 }
@@ -286,12 +289,16 @@ LOGGING = {
             "formatter": "verbose",
             "level": "ERROR",
         },
+        "discord": {
+            "class": "notifications.handlers.DiscordHandler",
+            "level": "ERROR",
+        },
         "null": {
             "class": "logging.NullHandler",
         },
     },
     "root": {
-        "handlers": ["console", "file", "errors_file"],
+        "handlers": ["console", "file", "errors_file", "discord"],
         "level": config("DJANGO_APP_LOG_LEVEL", default="INFO", cast=LOG_LEVEL),
     },
     "loggers": {

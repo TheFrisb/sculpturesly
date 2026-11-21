@@ -16,6 +16,7 @@ from catalog.models import Product, ProductImage, ProductVariant
 from catalog.tasks import download_product_image_task
 from common.money import quantize
 from common.tasks import enqueue_on_commit
+from notifications.services import notify_feed_run
 from suppliers.exceptions import InsufficientStockError, TooManyDeactivationsError
 from suppliers.feeds import get_feed_parser
 from suppliers.feeds.base import FeedProduct
@@ -284,6 +285,7 @@ def _finish_run(*, run: SupplierFeedRun) -> SupplierFeedRun:
     """Stamp finished_at, save the run and return it."""
     run.finished_at = timezone.now()
     run.save()
+    notify_feed_run(run=run)
     return run
 
 

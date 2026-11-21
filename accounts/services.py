@@ -26,6 +26,7 @@ from accounts.exceptions import (
 )
 from accounts.models import Address, EmailConfirmation, User
 from mailer.services import send_email
+from notifications.services import notify_account_registered
 
 DEFAULT_FLAGS = ("is_default_shipping", "is_default_billing")
 
@@ -66,6 +67,7 @@ def register_user(
     with transaction.atomic():
         user.save()
         _issue_email_confirmation(user=user, email=user.email)
+        notify_account_registered(user=user)
     return user
 
 

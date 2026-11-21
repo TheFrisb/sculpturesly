@@ -116,7 +116,7 @@ Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format`
 
 ## Structure
 
-- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`, `ai`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`, `notifications`, `ai`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
@@ -235,6 +235,17 @@ Visitor statistics go to PostHog (EU cloud). `POSTHOG_ENABLED` switches all of i
 - **Purchases**: `mark_order_paid` enqueues `capture_purchase_task`, which posts `purchase_completed` to PostHog from the server, so a buyer who never returns from the payment page is still counted. For a visitor who said yes, `core/analytics.js` adds their PostHog ids to every htmx request, and the checkout stores them in `OrderVisitor`, which ties the purchase to the visit. Without them the event is anonymous.
 - **Replay privacy**: PostHog hides everything typed into a field. An element that prints a name, an email or an address carries the class `ph-no-capture`; add it to any new one.
 - **In PostHog**: turn on cookieless server hash mode and session replay in the project settings, and set a billing limit of 0 on each product to stay on the free tier.
+
+### Discord notifications
+
+The `notifications` app posts store events to one Discord channel through a webhook. Create the webhook in Discord (Server Settings > Integrations > Webhooks), pick its channel, and put the URL in `.env` as `DISCORD_WEBHOOK_URL`; it is a secret, and an empty value turns everything off.
+
+- **Events**: a paid order, a payment that needs a person (wrong amount, failed, paid after the order was canceled, refunded), a contact message, a confirmed newsletter sign-up, a new account, a finished or failed feed import, and the unpaid orders the sweep canceled.
+- **Errors**: `notifications.handlers.DiscordHandler` sits on the root logger and sends every record at ERROR or above, each kind at most once per 10 minutes. It names the logger, the exception class and the place, never the log line's arguments or the traceback. Logging with `extra={"discord": False}` skips it.
+- **No personal data**: a message never holds a name, an email, an address or text a customer typed; it links to the admin instead.
+- **Adding one**: write a `notify_*` function in `notifications/services.py` and call it from the service where the event happens. It is queued on commit and sent by `send_discord_message_task`, so Discord being down never affects the shop.
+- **Links**: a headline links to its object in the admin; an order's pieces link to their shop pages, and a payment links to its order and to Stripe's dashboard.
+- **Rate limit**: Discord allows a few messages per webhook every couple of seconds. When the allowance is spent or Discord answers 429, the task holds every message until the reset time Discord gives and queues them again, without losing any. An unreachable Discord is tried again after 1, 2, 3 and 4 minutes; after five attempts, or when Discord rejects the message itself, it is logged as a warning and dropped. The hold lives in the consumer's memory, which fits the single consumer. With `TASKS_IMMEDIATE` on there is no scheduler, so a held message is not sent.
 
 ### Journal
 
