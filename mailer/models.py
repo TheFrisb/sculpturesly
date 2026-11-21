@@ -8,6 +8,8 @@ class OutboundEmail(TimestampedModel):
         QUEUED = "queued"
         SENT = "sent"
         FAILED = "failed"
+        BOUNCED = "bounced"
+        COMPLAINED = "complained"
 
     to = models.EmailField()
     template = models.CharField(max_length=100)
@@ -23,7 +25,10 @@ class OutboundEmail(TimestampedModel):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
-        indexes = [models.Index(fields=["status", "created_at"])]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["provider_message_id"]),
+        ]
 
     def __str__(self) -> str:
         return f"{self.template} -> {self.to}"

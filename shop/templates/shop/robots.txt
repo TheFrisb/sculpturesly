@@ -4,6 +4,7 @@ Disallow: /account/
 Disallow: /cart/
 Disallow: /checkout/
 Disallow: /payments/
+Disallow: /mailer/
 Disallow: /search/
 Disallow: /blog/draft/
 

@@ -6,6 +6,7 @@ from django.urls import reverse
 from accounts.models import User
 from common.money import format_money
 from common.tasks import enqueue_on_commit
+from mailer.models import OutboundEmail
 from newsletter.models import Subscriber
 from notifications.discord import BLUE, GREEN, GREY, ORANGE, RED, build_embed, link
 from notifications.tasks import send_discord_message_task
@@ -177,6 +178,25 @@ def notify_feed_run(*, run: SupplierFeedRun) -> None:
             "File": run.source,
         },
         url=_admin_url("admin:suppliers_supplierfeedrun_change", run.pk),
+    )
+
+
+def notify_email_undelivered(*, email: OutboundEmail) -> None:
+    """Tell the Discord channel that an email bounced or was reported as spam.
+
+    The message names the kind of email and the provider's reason, never the
+    recipient.
+
+    Args:
+        email: A bounced or complained-about email; the headline links to it in
+            the admin.
+    """
+    is_complaint = email.status == OutboundEmail.Status.COMPLAINED
+    _notify(
+        title="Email reported as spam" if is_complaint else "Email bounced",
+        color=RED if is_complaint else ORANGE,
+        fields={"Email": email.template.rpartition("/")[2], "Reason": email.error},
+        url=_admin_url("admin:mailer_outboundemail_change", email.pk),
     )
 
 

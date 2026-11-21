@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from email.utils import make_msgid
 from smtplib import SMTPException
 
@@ -5,7 +6,11 @@ from django.core.mail import EmailMultiAlternatives
 from django.core.mail.utils import DNS_NAME
 
 from mailer.models import OutboundEmail
-from mailer.providers.base import EmailDeliveryError
+from mailer.providers.base import (
+    DeliveryNotice,
+    EmailDeliveryError,
+    EmailWebhookError,
+)
 
 
 class DjangoMailProvider:
@@ -31,3 +36,13 @@ class DjangoMailProvider:
         except (SMTPException, OSError) as exc:
             raise EmailDeliveryError(f"{type(exc).__name__}: {exc}") from exc
         return message_id
+
+    def parse_webhook(
+        self, *, payload: bytes, headers: Mapping[str, str]
+    ) -> DeliveryNotice | None:
+        """Refuse every webhook; a mail server sends none.
+
+        Raises:
+            EmailWebhookError: always.
+        """
+        raise EmailWebhookError("This provider takes no webhooks.")

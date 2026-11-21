@@ -2,6 +2,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from django.conf import settings
+from django.db import transaction
 from django.template import TemplateDoesNotExist
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -10,7 +11,8 @@ from common.tasks import enqueue_on_commit
 from mailer import tasks
 from mailer.models import OutboundEmail
 from mailer.providers import get_email_provider
-from mailer.providers.base import EmailDeliveryError
+from mailer.providers.base import DeliveryNotice, EmailDeliveryError
+from notifications.services import notify_email_undelivered
 
 SUBJECT_LENGTH = 255
 
@@ -49,7 +51,8 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
 def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     """Send a logged email through the configured provider and record the outcome.
 
-    An email already sent is left alone, so running it twice does not send twice.
+    Only a queued or failed email is sent, so running it twice does not send
+    twice and a bounced email is not sent again.
 
     Args:
         email: Queued or failed email to send.
@@ -57,7 +60,7 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     Returns:
         The email, sent with its provider message id, or failed with the error.
     """
-    if email.status == OutboundEmail.Status.SENT:
+    if email.status not in (OutboundEmail.Status.QUEUED, OutboundEmail.Status.FAILED):
         return email
     try:
         email.provider_message_id = get_email_provider().send(email=email)
@@ -77,6 +80,33 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
             "last_updated_at",
         ]
     )
+    return email
+
+
+def record_delivery_notice(*, notice: DeliveryNotice) -> OutboundEmail | None:
+    """Mark the email a provider's notice is about as bounced or complained about.
+
+    The provider's reason is stored as the email's error and the Discord channel
+    is told. A notice received again changes nothing.
+
+    Args:
+        notice: Notice read by the provider's parse_webhook.
+
+    Returns:
+        The email, or None when no logged email has the notice's message id.
+    """
+    with transaction.atomic():
+        email = (
+            OutboundEmail.objects.select_for_update()
+            .filter(provider_message_id=notice.message_id)
+            .first()
+        )
+        if email is None or email.status == notice.status:
+            return email
+        email.status = notice.status
+        email.error = notice.reason
+        email.save(update_fields=["status", "error", "last_updated_at"])
+        notify_email_undelivered(email=email)
     return email
 
 

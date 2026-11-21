@@ -205,7 +205,12 @@ SESSION_COOKIE_SECURE = SITE_IS_HTTPS
 CSRF_COOKIE_SECURE = SITE_IS_HTTPS
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if SITE_IS_HTTPS else None
 
-EMAIL_PROVIDER = "mailer.providers.django_mail.DjangoMailProvider"
+EMAIL_PROVIDER = config(
+    "EMAIL_PROVIDER", default="mailer.providers.django_mail.DjangoMailProvider"
+)
+POSTMARK_SERVER_TOKEN = config("POSTMARK_SERVER_TOKEN", default="")
+POSTMARK_MESSAGE_STREAM = config("POSTMARK_MESSAGE_STREAM", default="outbound")
+POSTMARK_WEBHOOK_SECRET = config("POSTMARK_WEBHOOK_SECRET", default="")
 EMAIL_BACKEND = config(
     "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
 )

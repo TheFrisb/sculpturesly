@@ -44,6 +44,7 @@ urlpatterns = [
     path("", include("checkout.urls")),
     path("", include("accounts.urls")),
     path("", include("payments.urls")),
+    path("", include("mailer.urls")),
     path("", include("transfer.urls")),
     path("", include("blog.urls")),
 ]

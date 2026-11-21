@@ -86,6 +86,15 @@ def unsubscribe(*, token: str) -> None:
     Subscriber.objects.filter(token=token).delete()
 
 
+def remove_subscriber(*, email: str) -> None:
+    """Take an address off the list and delete it, as its unsubscribe link would.
+
+    Args:
+        email: Address to remove; case and surrounding spaces do not matter.
+    """
+    Subscriber.objects.filter(email=email.strip().lower()).delete()
+
+
 def delete_unconfirmed_subscribers() -> int:
     """Delete the sign-ups whose link went unopened for too long.
 

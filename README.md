@@ -39,6 +39,18 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC. Witho
 
 In production, add a webhook endpoint in the Stripe Dashboard at `/payments/webhook/` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`, and use a restricted key (`rk_…`). Keep delayed methods such as SEPA Direct Debit switched off: their money arrives after the unpaid-order sweep. The hourly sweeps under Background tasks must run in production: `payments.tasks.sync_due_payments_task` confirms payments whose webhook never came, then `orders.tasks.cancel_stale_orders_task` cancels the orders still unpaid.
 
+### Email
+
+Every email is rendered, logged as an `OutboundEmail` and handed to the provider named by `EMAIL_PROVIDER`. The default, `mailer.providers.django_mail.DjangoMailProvider`, sends through Django's `EMAIL_BACKEND`, which prints to the console in development.
+
+Production sends through Postmark's API: set `EMAIL_PROVIDER=mailer.providers.postmark.PostmarkProvider` and `POSTMARK_SERVER_TOKEN` (the server's API token; without it the system check `mailer.E001` stops the start). The token `POSTMARK_API_TEST` makes Postmark check each email and deliver none.
+
+- **Domain**: add the sending domain in Postmark and publish the DKIM and Return-Path records it shows, plus a DMARC record. `DEFAULT_FROM_EMAIL` must be an address on that domain and may carry a name, as in `sculpturesly <orders@example.com>`.
+- **Approval**: until Postmark approves the account, it delivers only to addresses on the sending domain.
+- **Stream and tag**: emails go out on `POSTMARK_MESSAGE_STREAM`, the transactional stream `outbound` by default, tagged with the last part of their template name, such as `order_confirmation`, so Postmark's statistics split by kind.
+- **Failures**: a refused email is stored as failed with Postmark's error code and message; the admin's "Send again" action retries it.
+- **Bounces and spam complaints**: Postmark reports them to `/mailer/webhook/`. In the Postmark server's Webhooks settings add `https://<your domain>/mailer/webhook/` for the Bounce and Spam Complaint events, with Basic authentication: any user name and `POSTMARK_WEBHOOK_SECRET` as the password. While the secret is empty every webhook is refused. The email is marked as bounced or complained in the admin with Postmark's reason, and the Discord channel is told, without the recipient. When Postmark has stopped sending to the address (a hard bounce or a complaint), the address also leaves the newsletter list. A delayed delivery or an automatic reply changes nothing.
+
 ### Background tasks
 
 Tasks use Django's `django.tasks` API with huey on Redis as the backend. While `TASKS_IMMEDIATE` is on (the default when `DEBUG` is on), each task runs inline as soon as it is queued, so development needs no worker. To run them the way production does, set `TASKS_IMMEDIATE=False` in `.env` and start the consumer:
@@ -179,7 +191,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
 | `newsletter` | Newsletter sign-ups: confirming, leaving, and the nightly sweep of unconfirmed addresses. |
-| `mailer` | The outbound email log and its queued delivery. |
+| `mailer` | The outbound email log, its queued delivery, and the bounces and spam complaints the provider reports. |
 | `common` | Shared helpers. |
 
 `admin.py` may import models from any app for its inlines. A string foreign key may point upward (`VoucherUse.order`); a Python import may not.
@@ -201,10 +213,11 @@ A file that is still empty marks where that logic goes.
 
 A plain listing query stays inline in its view; it needs no selector.
 
-Three files in domain apps touch HTTP:
+Four files in domain apps touch HTTP:
 
 - `cart/session.py` finds the cart for a request: the signed-in user's cart, or the guest cart whose token is in the session. `shop` and `checkout` both need it and may not import each other.
 - `payments/views.py` is the provider webhook endpoint: verify the signature, store the `WebhookEvent`, queue a task, return 200. No HTML.
+- `mailer/views.py` is the email provider's webhook endpoint: check the secret, mark the bounced or complained-about email, take a lost address off the newsletter list, return 200. It is the one place `mailer` reaches up to `newsletter`. No HTML.
 - `transfer/views.py` holds the push endpoints: check the token, read the body, call a `transfer` service, answer in JSON. No HTML. `transfer/remote.py` is the client that calls them.
 
 ### Purchase flow
@@ -282,7 +295,7 @@ Visitor statistics go to PostHog (EU cloud). `POSTHOG_ENABLED` switches all of i
 
 The `notifications` app posts store events to one Discord channel through a webhook. Create the webhook in Discord (Server Settings > Integrations > Webhooks), pick its channel, and put the URL in `.env` as `DISCORD_WEBHOOK_URL`; it is a secret, and an empty value turns everything off.
 
-- **Events**: a paid order, a payment that needs a person (wrong amount, failed, paid after the order was canceled, refunded), a contact message, a confirmed newsletter sign-up, a new account, a finished or failed feed import, and the unpaid orders the sweep canceled.
+- **Events**: a paid order, a payment that needs a person (wrong amount, failed, paid after the order was canceled, refunded), a contact message, a bounced email or one reported as spam, a confirmed newsletter sign-up, a new account, a finished or failed feed import, and the unpaid orders the sweep canceled.
 - **Errors**: `notifications.handlers.DiscordHandler` sits on the root logger and sends every record at ERROR or above, each kind at most once per 10 minutes. It names the logger, the exception class and the place, never the log line's arguments or the traceback. Logging with `extra={"discord": False}` skips it.
 - **No personal data**: a message never holds a name, an email, an address or text a customer typed; it links to the admin instead.
 - **Adding one**: write a `notify_*` function in `notifications/services.py` and call it from the service where the event happens. It is queued on commit and sent by `send_discord_message_task`, so Discord being down never affects the shop.
