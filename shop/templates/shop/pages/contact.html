@@ -2,50 +2,50 @@
 {% load icons %}
 {% block title %}Write to us · sculpturesly{% endblock %}
 {% block content %}
-    <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+    <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground">
         {% include "common/partials/masthead_photo.html" with slug="greyhound-night" tall=True %}
         <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-20 lg:pr-20 lg:pl-0">
-            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">Write to us</p>
-            <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
+            <p class="eyebrow text-inverse-accent">Write to us</p>
+            <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
                 We're <em class="text-inverse-accent">listening.</em>
             </h1>
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                 A question about a piece, an order or a delivery: tell us and we'll write back.
             </p>
         </div>
-        <ul class="grid grid-cols-2 border-t border-(color:--rule) bg-inverse font-display text-lg leading-none tracking-[0.012em] lg:flex lg:px-20 lg:text-2xl">
-            <li class="border-r border-b border-(color:--rule) lg:border-b-0 lg:border-l">
+        <ul class="grid grid-cols-2 border-t border-inverse-line bg-inverse font-display text-lg leading-none tracking-display lg:flex lg:px-20 lg:text-2xl">
+            <li class="border-r border-b border-inverse-line lg:border-b-0 lg:border-l">
                 <a href="{% url 'shop:delivery' %}"
-                   class="flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:px-8 lg:py-5">
+                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
                     Delivery
                     <span aria-hidden="true">→</span>
                 </a>
             </li>
-            <li class="border-b border-(color:--rule) lg:border-r lg:border-b-0">
+            <li class="border-b border-inverse-line lg:border-r lg:border-b-0">
                 <a href="{% url 'shop:returns' %}"
-                   class="flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:px-8 lg:py-5">
+                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
                     Returns
                     <span aria-hidden="true">→</span>
                 </a>
             </li>
-            <li class="border-r border-(color:--rule)">
+            <li class="border-r border-inverse-line">
                 <a href="{% url 'shop:questions' %}"
-                   class="flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:px-8 lg:py-5">
+                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
                     Questions &amp; answers
                     <span aria-hidden="true">→</span>
                 </a>
             </li>
-            <li class="border-(color:--rule) lg:border-r">
+            <li class="border-inverse-line lg:border-r">
                 <a href="{% url 'accounts:orders' %}"
-                   class="flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:px-8 lg:py-5">
+                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
                     Your orders
                     <span aria-hidden="true">→</span>
                 </a>
             </li>
         </ul>
     </section>
-    <div class="mx-auto max-w-[100rem] px-6 py-10 md:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8 lg:px-20 lg:py-16">
-        <section class="border border-foreground/20 bg-card p-6 lg:p-10">
+    <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8 lg:px-20 lg:py-16">
+        <section class="panel p-6 lg:p-10">
             {% include "common/partials/section_title.html" with lead="Your" tail="message" %}
             <form method="post"
                   action="{% url 'shop:contact' %}"
@@ -58,65 +58,63 @@
                   class="mt-8 max-w-2xl space-y-5">
                 {% partialdef form inline %}
                     {% csrf_token %}
-                    {% with label_class="text-sm font-medium" %}
-                        <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                            {% include "common/partials/field.html" with name="name" label="Your name" autocomplete="name" missing="Enter your name" %}
-                            {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
-                        </div>
-                        <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                            <div data-field>
-                                <label for="subject" class="block text-sm font-medium">What is it about?</label>
-                                <div class="relative mt-2">
-                                    <select id="subject"
-                                            name="subject"
-                                            required
-                                            aria-describedby="subject-error"
-                                            {% if form.subject.errors %}aria-invalid="true"{% endif %}
-                                            data-missing="Choose a subject"
-                                            class="w-full scroll-mt-28 appearance-none rounded-xs border bg-card px-4 py-3.5 pr-12 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">
-                                        <option value="">Choose a subject</option>
-                                        {% for value, label in form.fields.subject.choices %}
-                                            <option value="{{ value }}"
-                                                    {% if form.subject.value == value %}selected{% endif %}>
-                                                {{ label }}
-                                            </option>
-                                        {% endfor %}
-                                    </select>
-                                    {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
-                                </div>
-                                <p data-error
-                                   {% if not form.subject.errors %}hidden{% endif %}
-                                   id="subject-error"
-                                   class="mt-2 text-xs text-destructive">{{ form.subject.errors.0 }}</p>
-                            </div>
-                            {% include "common/partials/field.html" with name="order_number" label="Order number" autocomplete="off" inputmode="numeric" optional=True %}
-                        </div>
+                    <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                        {% include "common/partials/field.html" with name="name" label="Your name" autocomplete="name" missing="Enter your name" %}
+                        {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
+                    </div>
+                    <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                         <div data-field>
-                            <label for="message" class="block text-sm font-medium">Your message</label>
-                            <textarea id="message"
-                                      name="message"
-                                      rows="6"
-                                      required
-                                      aria-describedby="message-error"
-                                      {% if form.message.errors %}aria-invalid="true"{% endif %}
-                                      data-missing="Write your message"
-                                      class="mt-2 block w-full scroll-mt-28 resize-y rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">{{ form.message.value|default:"" }}</textarea>
+                            <label for="subject" class="label">What is it about?</label>
+                            <div class="relative mt-2">
+                                <select id="subject"
+                                        name="subject"
+                                        required
+                                        aria-describedby="subject-error"
+                                        {% if form.subject.errors %}aria-invalid="true"{% endif %}
+                                        data-missing="Choose a subject"
+                                        class="input appearance-none pr-12">
+                                    <option value="">Choose a subject</option>
+                                    {% for value, label in form.fields.subject.choices %}
+                                        <option value="{{ value }}"
+                                                {% if form.subject.value == value %}selected{% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
+                            </div>
                             <p data-error
-                               {% if not form.message.errors %}hidden{% endif %}
-                               id="message-error"
-                               class="mt-2 text-xs text-destructive">{{ form.message.errors.0 }}</p>
+                               {% if not form.subject.errors %}hidden{% endif %}
+                               id="subject-error"
+                               class="field-error">{{ form.subject.errors.0 }}</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
-                            {% include "common/partials/action.html" with label="Send message" width="max-sm:w-full" %}
-                            {% if is_sent %}
-                                <p role="status" class="flex items-center gap-2 text-sm">
-                                    {% icon 'check' class="size-4 text-success" %}
-                                    Message sent. We'll reply by email
-                                </p>
-                            {% endif %}
-                        </div>
-                        <p class="text-xs leading-relaxed text-muted-foreground">We reply by email, to the address above.</p>
-                    {% endwith %}
+                        {% include "common/partials/field.html" with name="order_number" label="Order number" autocomplete="off" inputmode="numeric" optional=True %}
+                    </div>
+                    <div data-field>
+                        <label for="message" class="label">Your message</label>
+                        <textarea id="message"
+                                  name="message"
+                                  rows="6"
+                                  required
+                                  aria-describedby="message-error"
+                                  {% if form.message.errors %}aria-invalid="true"{% endif %}
+                                  data-missing="Write your message"
+                                  class="input mt-2 block resize-y">{{ form.message.value|default:"" }}</textarea>
+                        <p data-error
+                           {% if not form.message.errors %}hidden{% endif %}
+                           id="message-error"
+                           class="field-error">{{ form.message.errors.0 }}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
+                        {% include "common/partials/action.html" with label="Send message" width="max-sm:w-full" %}
+                        {% if is_sent %}
+                            <p role="status" class="flex items-center gap-2 text-sm">
+                                {% icon 'check' class="size-4 text-success" %}
+                                Message sent. We'll reply by email
+                            </p>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs leading-relaxed text-muted-foreground">We reply by email, to the address above.</p>
                 {% endpartialdef %}
             </form>
         </section>
@@ -125,7 +123,7 @@
                 <h2 class="font-display text-3xl leading-none">
                     Quick <em class="text-accent">answers</em>
                 </h2>
-                <dl class="mt-5 divide-y divide-foreground/15 border-t border-foreground/15">
+                <dl class="mt-5 divide-y divide-line-strong border-t border-line-strong">
                     <div class="py-4">
                         <dt class="font-display text-xl leading-tight">Where is my order?</dt>
                         <dd class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
@@ -156,7 +154,7 @@
                 <h2 class="font-display text-3xl leading-none">
                     Bought with <em class="text-inverse-accent">care.</em>
                 </h2>
-                <ul class="mt-5 space-y-2.5 text-sm text-inverse-foreground/80">
+                <ul class="mt-5 space-y-2.5 text-sm text-inverse-muted-foreground">
                     <li class="flex items-center gap-3">
                         {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
                         Returns within 14 days

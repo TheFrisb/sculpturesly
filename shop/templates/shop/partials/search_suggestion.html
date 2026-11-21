@@ -1,7 +1,7 @@
 {% load shop %}
 <li class="shrink-0">
     <a href="{% url 'shop:category' category.slug %}"
-       class="block whitespace-nowrap border border-inverse-accent/40 px-3.5 py-2 text-sm transition-colors hover:text-inverse-accent md:border-0 md:p-0 md:font-display md:text-[1.375rem] md:leading-snug">
+       class="chip chip-inverse block whitespace-nowrap md:border-0 md:p-0 md:font-display md:text-display-sm md:leading-snug">
         {% if category.parent %}{{ category.parent.name }} ›{% endif %}
         {{ category.name|highlight:query }}
     </a>

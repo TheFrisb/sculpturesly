@@ -1,9 +1,8 @@
-<nav aria-label="Account"
-     class="border-t border-(color:--rule) bg-inverse">
-    <div class="mx-auto flex max-w-[100rem] font-display text-lg leading-none tracking-[0.012em] whitespace-nowrap lg:px-20 lg:text-2xl">
+<nav aria-label="Account" class="border-t border-inverse-line bg-inverse">
+    <div class="mx-auto flex max-w-page font-display text-lg leading-none tracking-display whitespace-nowrap lg:px-20 lg:text-2xl">
         <a href="{% url 'accounts:orders' %}"
            {% if section == "orders" %}aria-current="page"{% endif %}
-           class="flex items-center gap-2 border-r border-(color:--rule) px-4 py-4 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-[current=page]:bg-background aria-[current=page]:font-semibold aria-[current=page]:text-foreground lg:border-l lg:px-8 lg:py-5">
+           class="bar-item bar-tab flex items-center gap-2 border-r border-inverse-line px-4 py-4 lg:border-l lg:px-8 lg:py-5">
             Orders
             {% if order_count %}
                 <span class="text-base font-normal lining-nums opacity-60 lg:text-lg">{{ order_count }}</span>
@@ -11,13 +10,13 @@
         </a>
         <a href="{% url 'accounts:details' %}"
            {% if section == "details" %}aria-current="page"{% endif %}
-           class="flex items-center border-r border-(color:--rule) px-4 py-4 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-[current=page]:bg-background aria-[current=page]:font-semibold aria-[current=page]:text-foreground lg:px-8 lg:py-5">Addresses &amp; details</a>
+           class="bar-item bar-tab flex items-center border-r border-inverse-line px-4 py-4 lg:px-8 lg:py-5">Addresses &amp; details</a>
         <form method="post"
               action="{% url 'accounts:sign-out' %}"
               class="ml-auto flex">
             {% csrf_token %}
             <button type="submit"
-                    class="flex items-center border-l border-(color:--rule) px-4 py-4 text-inverse-foreground/70 transition-colors hover:bg-inverse-accent/15 hover:text-inverse-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:border-r lg:px-8 lg:py-5">
+                    class="bar-item flex items-center border-l border-inverse-line px-4 py-4 text-inverse-muted-foreground hover:text-inverse-foreground lg:border-r lg:px-8 lg:py-5">
                 Sign out
             </button>
         </form>

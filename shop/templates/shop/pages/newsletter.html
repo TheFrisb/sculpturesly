@@ -7,8 +7,8 @@
     <section class="relative isolate flex flex-col overflow-hidden bg-inverse text-inverse-foreground lg:min-h-[calc(100svh-4.5rem)]">
         {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
         <div class="flex flex-1 flex-col justify-center px-6 pt-6 pb-10 md:px-12 lg:ml-[40%] lg:py-24 lg:pr-20 lg:pl-0">
-            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">Newsletter</p>
-            <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[6.5rem]">
+            <p class="eyebrow text-inverse-accent">Newsletter</p>
+            <h1 class="mt-4 font-display text-6xl leading-display lg:text-[6.5rem]">
                 {% if state == "sent" %}
                     Check your <em class="text-inverse-accent">inbox.</em>
                 {% elif state == "malformed" %}
@@ -23,7 +23,7 @@
                     This link can't be <em class="text-inverse-accent">used.</em>
                 {% endif %}
             </h1>
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                 {% if state == "sent" %}
                     We sent a link to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>. Open it to confirm, and the news starts.
                 {% elif state == "malformed" %}
@@ -45,7 +45,7 @@
                         {% include "common/partials/action.html" with label="Unsubscribe" width="max-sm:w-full" %}
                     </form>
                     <a href="{% url 'shop:home' %}"
-                       class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Keep me on the list <span aria-hidden="true">→</span></a>
+                       class="link-draw link-draw-inverse font-display text-xl leading-none">Keep me on the list <span aria-hidden="true">→</span></a>
                 {% else %}
                     {% url 'shop:catalog' as catalog_url %}
                     {% include "common/partials/action.html" with label="See the pieces" href=catalog_url width="max-sm:w-full" %}

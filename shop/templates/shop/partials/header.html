@@ -1,6 +1,6 @@
 {% load icons %}
 <header data-header
-        class="group/header top-0 print:hidden z-30 w-full border-b border-(color:--rule) text-inverse-foreground transition-colors duration-300 {% if overlay %}fixed inset-x-0 bg-linear-to-b from-black/40 to-black/15 bg-no-repeat [--rule:color-mix(in_oklab,var(--color-inverse-foreground)_30%,transparent)] solid:bg-inverse solid:bg-none solid:[--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]{% else %}sticky bg-inverse [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]{% endif %}">
+        class="group/header top-0 print:hidden z-30 w-full border-b border-inverse-line text-inverse-foreground transition-colors duration-300 {% if overlay %}fixed inset-x-0 bg-linear-to-b from-black/40 to-black/15 bg-no-repeat not-solid:[--color-inverse-line:color-mix(in_oklab,var(--color-inverse-foreground)_30%,transparent)] solid:bg-inverse solid:bg-none{% else %}sticky bg-inverse{% endif %}">
     <div class="grid h-16 grid-cols-[auto_1fr_auto] lg:h-18 lg:grid-cols-[1fr_auto_1fr]">
         <div class="flex">
             <button type="button"
@@ -9,8 +9,8 @@
                     aria-controls="site-menu"
                     aria-label="Menu"
                     class="bar-cell w-14 justify-center px-0 lg:hidden">
-                {% icon 'menu' class="size-[1.375rem] group-data-menu-open/header:hidden" %}
-                {% icon 'close' class="hidden size-[1.375rem] group-data-menu-open/header:block" %}
+                {% icon 'menu' class="size-5.5 group-data-menu-open/header:hidden" %}
+                {% icon 'close' class="hidden size-5.5 group-data-menu-open/header:block" %}
             </button>
             <button type="button"
                     data-menu-toggle
@@ -21,28 +21,28 @@
             <nav id="site-menu"
                  data-menu
                  aria-label="Shop"
-                 class="absolute inset-x-0 top-full hidden -translate-y-2 overflow-y-auto overscroll-contain border-y border-(color:--rule) bg-inverse opacity-0 shadow-xl transition-[translate,opacity,display] transition-discrete duration-300 ease-out group-data-menu-open/header:block group-data-menu-open/header:translate-y-0 group-data-menu-open/header:opacity-100 starting:group-data-menu-open/header:-translate-y-2 starting:group-data-menu-open/header:opacity-0 max-lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4.5rem)]">
+                 class="absolute inset-x-0 top-full hidden -translate-y-2 overflow-y-auto overscroll-contain border-y border-inverse-line bg-inverse opacity-0 shadow-xl transition-[translate,opacity,display] transition-discrete duration-300 ease-out group-data-menu-open/header:block group-data-menu-open/header:translate-y-0 group-data-menu-open/header:opacity-100 starting:group-data-menu-open/header:-translate-y-2 starting:group-data-menu-open/header:opacity-0 max-lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4.5rem)]">
                 <div class="px-6 pt-6 pb-10 md:px-12 lg:px-20 lg:py-10">
                     <div class="flex items-baseline justify-between gap-6">
-                        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Browse by theme</p>
+                        <p class="eyebrow text-inverse-accent">Browse by theme</p>
                         <a href="{% url 'shop:catalog' %}"
-                           class="link-draw text-xs font-medium uppercase tracking-[0.2em] after:bg-inverse-accent">View all →</a>
+                           class="eyebrow link-draw link-draw-inverse">View all →</a>
                     </div>
                     <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-6">
                         {% for category in categories|slice:":6" %}
                             {% include "shop/partials/search_theme.html" %}
                         {% endfor %}
                     </ul>
-                    <ul class="mt-10 border-t border-(color:--rule) lg:hidden">
-                        <li class="border-b border-(color:--rule)">
+                    <ul class="mt-10 border-t border-inverse-line lg:hidden">
+                        <li class="border-b border-inverse-line">
                             <a href="{% url 'shop:our-story' %}"
                                class="block py-4 font-display text-2xl leading-none">Our story</a>
                         </li>
-                        <li class="border-b border-(color:--rule)">
+                        <li class="border-b border-inverse-line">
                             <a href="{% url 'blog:index' %}"
                                class="block py-4 font-display text-2xl leading-none">Journal</a>
                         </li>
-                        <li class="border-b border-(color:--rule)">
+                        <li class="border-b border-inverse-line">
                             {% if user.is_authenticated %}
                                 <a href="{% url 'accounts:orders' %}"
                                    class="block py-4 font-display text-2xl leading-none">
@@ -59,18 +59,18 @@
             <button type="button"
                     data-search-open
                     aria-label="Search"
-                    class="bar-cell w-14 justify-center px-0 lg:hidden">{% icon 'search' class="size-[1.375rem]" %}</button>
+                    class="bar-cell w-14 justify-center px-0 lg:hidden">{% icon 'search' class="size-5.5" %}</button>
             <a href="{% url 'shop:our-story' %}"
                {% if request.resolver_match.view_name == "shop:our-story" %}aria-current="page"{% endif %}
-               class="bar-cell aria-[current=page]:bg-inverse-accent/15 max-lg:hidden">Our story</a>
+               class="bar-cell max-lg:hidden">Our story</a>
             <a href="{% url 'blog:index' %}"
                {% if request.resolver_match.namespace == "blog" %}aria-current="page"{% endif %}
-               class="bar-cell aria-[current=page]:bg-inverse-accent/15 max-lg:hidden">Journal</a>
+               class="bar-cell max-lg:hidden">Journal</a>
         </div>
         <a href="{% url 'shop:home' %}"
            aria-label="sculpturesly"
-           class="flex items-center justify-center border-(color:--rule) px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:border-x lg:px-8 xl:px-13">
-            {% include "common/partials/wordmark.html" with class="block text-[1.625rem] tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
+           class="flex items-center justify-center border-inverse-line px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:border-x lg:px-8 xl:px-13">
+            {% include "common/partials/wordmark.html" with class="block text-display-md tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
         </a>
         <div class="flex lg:justify-end">
             <button type="button"
@@ -78,7 +78,7 @@
                     class="bar-cell max-lg:hidden xl:border-l">Search</button>
             {% if user.is_authenticated %}
                 <a href="{% url 'accounts:orders' %}"
-                   class="bar-cell bg-inverse-accent/15 max-lg:hidden">
+                   class="bar-cell bg-inverse-wash max-lg:hidden">
                     {% include "shop/partials/account_label.html" with id="header-account-label" %}
                 </a>
             {% else %}

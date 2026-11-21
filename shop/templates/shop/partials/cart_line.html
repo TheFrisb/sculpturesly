@@ -2,12 +2,12 @@
 {% with line=priced.line variant=priced.line.variant product=priced.line.variant.product %}
     {% with name=product.name|without_article image=product.images.all.0 %}
         <li id="cart-line-{{ line.pk }}"
-            class="border-b border-inverse-accent/40 px-6 py-5.5 sm:px-8 sm:py-7">
+            class="border-b border-inverse-line px-6 py-5.5 sm:px-8 sm:py-7">
             <div class="flex gap-4.5 sm:gap-6">
                 <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
                    tabindex="-1"
                    aria-hidden="true"
-                   class="block aspect-[4/5] w-25 shrink-0 self-start overflow-hidden bg-muted sm:w-30">
+                   class="block aspect-4/5 w-25 shrink-0 self-start overflow-hidden bg-muted sm:w-30">
                     {% if image.is_styled %}
                         {% include "common/partials/picture.html" with picture=image.picture sizes="7.5rem" alt="" class="size-full object-cover" %}
                     {% elif image %}
@@ -16,36 +16,36 @@
                 </a>
                 <div class="flex min-w-0 flex-1 flex-col">
                     <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
-                       class="font-display text-[1.4375rem] leading-[1.12] underline-offset-4 hover:underline sm:text-[1.625rem]">{{ name }}</a>
+                       class="font-display text-display-sm leading-[1.12] underline-offset-4 hover:underline sm:text-display-md">{{ name }}</a>
                     {% with detail=variant|variant_specs %}
-                        {% if detail %}<p class="mt-1.5 text-[0.8125rem] text-inverse-foreground/65">{{ detail }}</p>{% endif %}
+                        {% if detail %}<p class="mt-1.5 text-sm text-inverse-muted-foreground">{{ detail }}</p>{% endif %}
                     {% endwith %}
                     <p class="mt-2.5 tabular-nums">{{ priced.total|money }}</p>
                     <div class="mt-auto flex items-center justify-between gap-4 pt-4">
                         {% if priced.available == 0 %}
-                            <p class="text-[0.8125rem] text-inverse-accent">No longer available</p>
+                            <p class="text-sm text-inverse-accent">No longer available</p>
                         {% elif priced.shortage %}
                             <form hx-post="{% url 'shop:cart-line' line.pk %}">
                                 <button type="submit"
                                         name="quantity"
                                         value="{{ priced.available }}"
-                                        class="h-9.5 border border-inverse-accent/40 px-4 text-[0.8125rem] transition-colors hover:bg-inverse-accent/15">
+                                        class="bar-item h-9.5 border border-inverse-line px-4 text-sm">
                                     Set to {{ priced.available }}
                                 </button>
                             </form>
                         {% else %}
                             <form hx-post="{% url 'shop:cart-line' line.pk %}"
-                                  class="flex items-center border border-inverse-accent/40">
+                                  class="flex items-center border border-inverse-line">
                                 <button type="submit"
                                         name="quantity"
                                         value="{{ line.quantity|add:'-1' }}"
                                         aria-label="Decrease quantity of {{ name }}"
                                         {% if line.quantity <= 1 %}disabled{% endif %}
-                                        class="grid size-9.5 place-items-center text-lg leading-none transition-colors hover:bg-inverse-accent/15 disabled:pointer-events-none disabled:opacity-30">
+                                        class="bar-item grid size-9.5 place-items-center text-lg leading-none">
                                     −
                                 </button>
                                 <output aria-label="Quantity"
-                                        class="grid size-9.5 place-items-center border-x border-inverse-accent/40 text-[0.9375rem] tabular-nums">
+                                        class="grid size-9.5 place-items-center border-x border-inverse-line text-sm tabular-nums">
                                     {{ line.quantity }}
                                 </output>
                                 <button type="submit"
@@ -53,7 +53,7 @@
                                         value="{{ line.quantity|add:'1' }}"
                                         aria-label="Increase quantity of {{ name }}"
                                         {% if priced.available is not None and line.quantity >= priced.available %}disabled{% endif %}
-                                        class="grid size-9.5 place-items-center text-lg leading-none transition-colors hover:bg-inverse-accent/15 disabled:pointer-events-none disabled:opacity-30">
+                                        class="bar-item grid size-9.5 place-items-center text-lg leading-none">
                                     +
                                 </button>
                             </form>
@@ -63,13 +63,11 @@
                                     name="quantity"
                                     value="0"
                                     aria-label="Remove {{ name }}"
-                                    class="text-xs text-inverse-foreground/70 underline underline-offset-4 transition-colors hover:text-inverse-accent">
-                                Remove
-                            </button>
+                                    class="link link-inverse text-xs text-inverse-muted-foreground">Remove</button>
                         </form>
                     </div>
                     {% if priced.available and line.quantity >= priced.available %}
-                        <p class="mt-2 text-xs text-inverse-foreground/65">Only {{ priced.available }} available.</p>
+                        <p class="mt-2 text-xs text-inverse-muted-foreground">Only {{ priced.available }} available.</p>
                     {% endif %}
                 </div>
             </div>

@@ -4,8 +4,8 @@
         data-cart-open
         {% if oob %}hx-swap-oob="outerMorph"{% endif %}
         aria-label="Cart, {{ cart_summary.quantity }} item{{ cart_summary.quantity|pluralize }}"
-        class="flex items-center gap-1.5 bg-inverse-accent px-5 text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground lg:pr-20 lg:font-display lg:text-xl lg:font-semibold lg:tracking-[0.012em] xl:pl-7">
-    {% icon 'cart' class="size-[1.375rem] lg:hidden" %}
+        class="bar-item bar-item-action flex items-center gap-1.5 px-5 lg:pr-20 lg:font-display lg:text-xl lg:tracking-display xl:pl-7">
+    {% icon 'cart' class="size-5.5 lg:hidden" %}
     <span class="max-lg:hidden">Cart</span>
     <span {% if not cart_summary.quantity %}hidden{% endif %}
           class="text-sm font-medium tabular-nums lg:text-xl lg:font-semibold lg:lining-nums lg:before:content-['('] lg:after:content-[')']">{{ cart_summary.quantity }}</span>

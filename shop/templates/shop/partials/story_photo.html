@@ -1,5 +1,5 @@
 {% load static %}
-<div class="relative aspect-[4/3] lg:aspect-auto {{ class }}">
+<div class="relative aspect-4/3 lg:aspect-auto {{ class }}">
     <picture>
         <source type="image/avif"
                 srcset="{% static base|add:'-'|add:small|add:'.avif' %} {{ small }}w,

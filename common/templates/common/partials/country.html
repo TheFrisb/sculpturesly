@@ -1,7 +1,7 @@
 {% load forms icons %}
 {% with field=form|bound:name %}
     <div data-field>
-        <label for="{{ name }}" class="block {{ label_class|default:'text-sm' }}">Country</label>
+        <label for="{{ name }}" class="label">Country</label>
         <div class="relative mt-2">
             <select id="{{ name }}"
                     name="{{ name }}"
@@ -11,7 +11,7 @@
                     {% if field.errors %}aria-invalid="true"{% endif %}
                     data-missing="Choose your country"
                     {% if refresh %} hx-get="{{ refresh }}" hx-trigger="change" hx-include="this" hx-target="#checkout-summary" hx-swap="innerMorph" hx-sync="#checkout-summary:replace" {% endif %}
-                    class="w-full scroll-mt-28 appearance-none rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive">
+                    class="input appearance-none">
                 <option value="">Select a country</option>
                 {% for code, label in countries %}
                     <option value="{{ code }}" {% if field.value == code %}selected{% endif %}>{{ label }}</option>
@@ -22,6 +22,6 @@
         <p data-error
            {% if not field.errors %}hidden{% endif %}
            id="{{ name }}-error"
-           class="mt-2 text-xs text-destructive">{{ field.errors.0 }}</p>
+           class="field-error">{{ field.errors.0 }}</p>
     </div>
 {% endwith %}

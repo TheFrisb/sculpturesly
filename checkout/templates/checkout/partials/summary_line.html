@@ -1,8 +1,8 @@
 {% load shop %}
 {% with variant=priced.line.variant product=priced.line.variant.product %}
-    <li class="flex items-center gap-4 border-b border-foreground/15 py-4">
+    <li class="flex items-center gap-4 border-b border-line-strong py-4">
         <div class="relative w-18 shrink-0">
-            <div class="aspect-[4/5] overflow-hidden bg-card">
+            <div class="aspect-4/5 overflow-hidden bg-card">
                 {% with image=product.images.all.0 %}
                     {% if image.is_styled %}
                         {% include "common/partials/picture.html" with picture=image.picture sizes="4.5rem" alt="" class="size-full object-cover" %}
@@ -11,7 +11,7 @@
                     {% endif %}
                 {% endwith %}
             </div>
-            <span class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-[0.625rem] font-medium tabular-nums text-primary-foreground">{{ priced.line.quantity }}</span>
+            <span class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-3xs font-medium tabular-nums text-primary-foreground">{{ priced.line.quantity }}</span>
         </div>
         <div class="min-w-0 flex-1">
             <p class="font-display text-xl leading-snug">{{ product.name|without_article }}</p>

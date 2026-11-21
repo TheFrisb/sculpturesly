@@ -3,7 +3,7 @@
     {% csrf_token %}
     {% if newsletter_sent %}
         <p role="status"
-           class="flex items-center gap-3 border-b border-accent-foreground/60 py-3 text-base">
+           class="flex items-center gap-3 border-b border-current/60 py-3 text-base">
             {% icon 'check' class="size-5 shrink-0" %}
             Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.
         </p>
@@ -23,16 +23,14 @@
                            {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
                            data-missing="Enter your email address"
                            data-invalid="That email address doesn't look right"
-                           class="w-full border-b border-accent-foreground/60 bg-transparent py-3 text-base text-accent-foreground placeholder:text-accent-foreground/75 focus:border-accent-foreground focus:outline-none aria-invalid:border-accent-foreground">
+                           class="input-line border-current/60 py-3 text-base text-accent-foreground placeholder:text-current/75 focus:border-current aria-invalid:border-current">
                 </label>
-                <button class="btn bg-accent-foreground px-6 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-accent-foreground/90">
-                    Sign up
-                </button>
+                <button class="btn btn-light">Sign up</button>
             </div>
             <p data-error
                {% if not newsletter_form.email.errors %}hidden{% endif %}
                id="newsletter-home-email-error"
-               class="mt-2 text-sm font-medium text-accent-foreground">{{ newsletter_form.email.errors.0 }}</p>
+               class="field-error text-accent-foreground">{{ newsletter_form.email.errors.0 }}</p>
         </div>
     {% endif %}
 {% endpartialdef %}
@@ -40,7 +38,7 @@
     {% csrf_token %}
     {% if newsletter_sent %}
         <p role="status"
-           class="flex items-center gap-2.5 border-b border-inverse-foreground/40 py-2.5 text-sm">
+           class="flex items-center gap-2.5 border-b border-current/40 py-2.5 text-sm">
             {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
             Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.
         </p>
@@ -60,16 +58,14 @@
                            {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
                            data-missing="Enter your email address"
                            data-invalid="That email address doesn't look right"
-                           class="w-full border-b border-inverse-foreground/40 bg-transparent py-2.5 text-sm text-inverse-foreground placeholder:text-inverse-foreground/50 focus:border-inverse-accent focus:outline-none aria-invalid:border-inverse-accent">
+                           class="input-line text-sm text-inverse-foreground">
                 </label>
-                <button class="btn bg-inverse-accent px-5 py-3 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-accent/90">
-                    Sign up
-                </button>
+                <button class="btn btn-sm btn-action">Sign up</button>
             </div>
             <p data-error
                {% if not newsletter_form.email.errors %}hidden{% endif %}
                id="newsletter-footer-email-error"
-               class="mt-2 text-xs text-inverse-accent">{{ newsletter_form.email.errors.0 }}</p>
+               class="field-error text-inverse-accent">{{ newsletter_form.email.errors.0 }}</p>
         </div>
     {% endif %}
 {% endpartialdef %}

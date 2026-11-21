@@ -7,11 +7,11 @@
     <section class="bg-inverse text-inverse-foreground">
         <div class="grid gap-x-16 gap-y-8 px-6 py-9 md:px-12 md:py-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:px-20 lg:py-14">
             <div class="min-w-0">
-                <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">Search</p>
-                <h1 class="mt-4 break-words font-display text-6xl leading-[0.9] lg:text-7xl 2xl:text-8xl">
+                <p class="eyebrow text-inverse-accent">Search</p>
+                <h1 class="mt-4 break-words font-display text-6xl leading-display lg:text-7xl 2xl:text-8xl">
                     “<em class="text-inverse-accent">{{ query }}</em>”
                 </h1>
-                <p class="mt-5 max-w-md leading-relaxed text-inverse-foreground/80 md:text-lg">
+                <p class="mt-5 max-w-md leading-relaxed text-inverse-muted-foreground md:text-lg">
                     {% if not matches %}
                         Nothing found. Check the spelling, or start from a theme below.
                     {% elif is_close %}
@@ -27,7 +27,7 @@
                             {% endif %}
                             {% for theme in themes %}
                                 <a href="{% url 'shop:category' theme.slug %}"
-                                   class="link-draw text-inverse-foreground after:bg-inverse-accent">
+                                   class="link-draw link-draw-inverse text-inverse-foreground">
                                     {% if theme.parent %}{{ theme.parent.name }} ›{% endif %}
                                     {{ theme.name }}</a>{% if not forloop.last %},{% endif %}
                             {% endfor %}
@@ -40,7 +40,7 @@
                   action="{% url 'shop:search' %}"
                   class="flex w-full items-end gap-3 lg:max-w-md lg:justify-self-end">
                 <label class="flex-1">
-                    <span class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-foreground/60">Search again</span>
+                    <span class="eyebrow text-inverse-muted-foreground">Search again</span>
                     <input type="text"
                            inputmode="search"
                            name="q"
@@ -50,11 +50,9 @@
                            autocapitalize="off"
                            spellcheck="false"
                            enterkeyhint="search"
-                           class="mt-2 w-full border-b border-inverse-foreground/40 bg-transparent py-2.5 font-display text-2xl leading-none text-inverse-foreground caret-inverse-accent focus:border-inverse-accent focus:outline-none">
+                           class="input-line mt-2 font-display text-2xl leading-none text-inverse-foreground caret-inverse-accent">
                 </label>
-                <button class="btn bg-inverse-accent px-5 py-3 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-accent/90">
-                    Search
-                </button>
+                <button class="btn btn-sm btn-action">Search</button>
             </form>
         </div>
     </section>
@@ -65,19 +63,19 @@
             <div class="grid gap-10 md:grid-cols-[14rem_1fr] md:gap-16">
                 {% if popular_searches %}
                     <div>
-                        <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">Popular searches</h2>
+                        <h2 class="eyebrow text-accent">Popular searches</h2>
                         <ul class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
                             {% for term in popular_searches %}
                                 <li>
                                     <a href="{% url 'shop:search' %}?q={{ term|urlencode }}"
-                                       class="block border px-3.5 py-2 text-sm transition-colors hover:text-accent md:border-0 md:p-0 md:font-display md:text-[1.375rem] md:leading-snug">{{ term }}</a>
+                                       class="chip block md:border-0 md:p-0 md:font-display md:text-display-sm md:leading-snug">{{ term }}</a>
                                 </li>
                             {% endfor %}
                         </ul>
                     </div>
                 {% endif %}
                 <div class="md:col-start-2">
-                    <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">Browse by theme</h2>
+                    <h2 class="eyebrow text-accent">Browse by theme</h2>
                     <ul class="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-5">
                         {% for category in categories|slice:":6" %}
                             <li>{% include "shop/partials/theme_card.html" %}</li>

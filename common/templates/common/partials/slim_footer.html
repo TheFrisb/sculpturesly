@@ -1,28 +1,24 @@
-<footer class="border-t border-inverse-accent/40 bg-inverse text-inverse-foreground">
-    <div class="flex flex-col gap-4 px-6 py-7 text-xs text-inverse-foreground/70 md:flex-row md:items-center md:justify-between md:px-12 lg:px-20">
+<footer class="border-t border-inverse-line bg-inverse text-inverse-foreground">
+    <div class="flex flex-col gap-4 px-6 py-7 text-xs text-inverse-muted-foreground md:flex-row md:items-center md:justify-between md:px-12 lg:px-20">
         <p>© {% now "Y" %} sculpturesly · Sculpture and decorative objects in bronze, glass and brass.</p>
         <ul class="flex gap-6">
             <li>
-                <a href="{% url 'shop:delivery' %}"
-                   class="transition-colors hover:text-inverse-foreground">Delivery</a>
+                <a href="{% url 'shop:delivery' %}" class="link link-quiet link-inverse">Delivery</a>
             </li>
             <li>
-                <a href="{% url 'shop:returns' %}"
-                   class="transition-colors hover:text-inverse-foreground">Returns</a>
+                <a href="{% url 'shop:returns' %}" class="link link-quiet link-inverse">Returns</a>
             </li>
             <li>
-                <a href="{% url 'shop:terms' %}"
-                   class="transition-colors hover:text-inverse-foreground">Terms</a>
+                <a href="{% url 'shop:terms' %}" class="link link-quiet link-inverse">Terms</a>
             </li>
             <li>
-                <a href="{% url 'shop:privacy' %}"
-                   class="transition-colors hover:text-inverse-foreground">Privacy</a>
+                <a href="{% url 'shop:privacy' %}" class="link link-quiet link-inverse">Privacy</a>
             </li>
             {% if posthog %}
                 <li>
                     <button type="button"
                             data-consent-open
-                            class="transition-colors hover:text-inverse-foreground">Cookie settings</button>
+                            class="link link-quiet link-inverse">Cookie settings</button>
                 </li>
             {% endif %}
         </ul>

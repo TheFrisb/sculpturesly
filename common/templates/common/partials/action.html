@@ -1,14 +1,14 @@
 {% if href %}
     <a href="{{ href }}"
-       class="{% if width %}inline-flex {{ width }}{% else %}flex w-full{% endif %} h-14 items-center justify-center gap-2.5 bg-inverse-accent px-6 font-display text-[1.375rem] leading-none font-semibold tracking-[0.012em] whitespace-nowrap text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+       class="btn btn-lg btn-action {{ width|default:'flex w-full' }}">
         {{ label }}
         <span aria-hidden="true">→</span>
     </a>
 {% else %}
     <button type="submit"
-            class="{% if width %}inline-flex {{ width }}{% else %}flex w-full{% endif %} h-14 items-center justify-center gap-2.5 px-6 font-display text-[1.375rem] leading-none font-semibold tracking-[0.012em] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-[.htmx-request]/form:pointer-events-none group-[.htmx-request]/form:opacity-50 {% if tone == 'destructive' %}bg-destructive text-destructive-foreground hover:bg-destructive/90{% else %}bg-inverse-accent text-foreground hover:bg-inverse-accent/90{% endif %}">
-        <span class="group-[.htmx-request]/form:hidden">{{ label }}</span>
-        <span class="hidden group-[.htmx-request]/form:inline">One moment…</span>
+            class="btn btn-lg {% if tone == 'destructive' %}btn-destructive{% else %}btn-action{% endif %} {{ width|default:'flex w-full' }}">
+        <span class="in-[form.htmx-request]:hidden">{{ label }}</span>
+        <span class="hidden in-[form.htmx-request]:inline">One moment…</span>
         <span aria-hidden="true">→</span>
     </button>
 {% endif %}

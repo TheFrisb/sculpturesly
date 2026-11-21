@@ -3,10 +3,10 @@
 {% block title %}{{ title }} · sculpturesly{% endblock %}
 {% block content %}
     {% with root=branches.root %}
-        <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+        <section class="bg-inverse text-inverse-foreground">
             <div class="grid {% if root.picture %}md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]{% endif %}">
                 <div class="flex flex-col justify-center px-6 py-9 md:px-12 md:py-12 lg:px-20 lg:py-14">
-                    <h1 class="font-display text-6xl leading-[0.9] lg:text-7xl 2xl:text-8xl [&_em]:text-inverse-accent">
+                    <h1 class="font-display text-6xl leading-display lg:text-7xl 2xl:text-8xl [&_em]:text-inverse-accent">
                         {% if not root %}
                             The <em>collection.</em>
                         {% elif root.heading %}
@@ -16,11 +16,11 @@
                         {% endif %}
                     </h1>
                     {% if root.description %}
-                        <p class="mt-5 max-w-md leading-relaxed text-inverse-foreground/80 md:text-lg">{{ root.description }}</p>
+                        <p class="mt-5 max-w-md leading-relaxed text-inverse-muted-foreground md:text-lg">{{ root.description }}</p>
                     {% endif %}
                 </div>
                 {% if root.picture %}
-                    <div class="relative h-48 border-(color:--rule) max-md:order-first max-md:border-b md:h-auto md:min-h-80 md:border-l 2xl:min-h-96">
+                    <div class="relative h-48 border-inverse-line max-md:order-first max-md:border-b md:h-auto md:min-h-80 md:border-l 2xl:min-h-96">
                         {% include "common/partials/picture.html" with picture=root.picture sizes="(min-width: 768px) 42vw, 100vw" alt=root.alt eager=True class="absolute inset-0 size-full object-cover object-top" %}
                     </div>
                 {% endif %}
@@ -35,7 +35,7 @@
                     Other ways <em class="text-accent">in.</em>
                 </h2>
                 <a href="{% url 'shop:catalog' %}"
-                   class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">All themes →</a>
+                   class="eyebrow link link-quiet hidden shrink-0 text-muted-foreground sm:inline">All themes →</a>
             </div>
             <div data-reveal
                  class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-5 md:gap-x-6 md:overflow-visible md:px-0">

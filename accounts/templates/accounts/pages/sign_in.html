@@ -8,45 +8,43 @@
     </div>
     <div id="account-flow">
         {% partialdef flow inline %}
-            {% with label_class="text-sm font-medium" %}
-                <div data-account-notice
-                     data-failure="Something went wrong and you're not signed in. Reload the page and try again."
-                     {% if notice %}data-account-focus{% else %}hidden{% endif %}
-                     tabindex="-1"
-                     role="alert"
-                     class="mt-8 scroll-mt-28 border-l-2 border-destructive bg-muted px-5 py-4 text-sm leading-relaxed focus:outline-none">
-                    {% if notice %}
-                        <p class="font-medium">{{ notice }}</p>
-                        {% if unconfirmed %}
-                            <div class="text-muted-foreground">
-                                Nothing arrived?
-                                {% include "accounts/partials/resend.html" with email=unconfirmed label="Send the link again" %}
-                            </div>
-                        {% else %}
-                            <p class="text-muted-foreground">Check both and try again, or reset your password.</p>
-                        {% endif %}
+            <div data-account-notice
+                 data-failure="Something went wrong and you're not signed in. Reload the page and try again."
+                 {% if notice %}data-account-focus{% else %}hidden{% endif %}
+                 tabindex="-1"
+                 role="alert"
+                 class="notice notice-destructive mt-8 scroll-mt-28 focus:outline-none">
+                {% if notice %}
+                    <p class="font-medium">{{ notice }}</p>
+                    {% if unconfirmed %}
+                        <div class="text-muted-foreground">
+                            Nothing arrived?
+                            {% include "accounts/partials/resend.html" with email=unconfirmed label="Send the link again" %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted-foreground">Check both and try again, or reset your password.</p>
                     {% endif %}
+                {% endif %}
+            </div>
+            <form method="post"
+                  action="{% url 'accounts:sign-in' %}"
+                  novalidate
+                  data-validate
+                  hx-post="{% url 'accounts:sign-in' %}"
+                  hx-target="#account-flow"
+                  hx-swap="innerMorph"
+                  hx-sync="this:drop"
+                  class="mt-8 space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next_url }}">
+                {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
+                <div class="relative">
+                    {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
+                    <a href="{% url 'accounts:password-forgot' %}"
+                       class="link absolute top-0.5 right-0 text-xs text-muted-foreground">Forgot your password?</a>
                 </div>
-                <form method="post"
-                      action="{% url 'accounts:sign-in' %}"
-                      novalidate
-                      data-validate
-                      hx-post="{% url 'accounts:sign-in' %}"
-                      hx-target="#account-flow"
-                      hx-swap="innerMorph"
-                      hx-sync="this:drop"
-                      class="group/form mt-8 space-y-5">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ next_url }}">
-                    {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
-                    <div class="relative">
-                        {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
-                        <a href="{% url 'accounts:password-forgot' %}"
-                           class="absolute top-0.5 right-0 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Forgot your password?</a>
-                    </div>
-                    <div class="pt-2">{% include "common/partials/action.html" with label="Sign in" %}</div>
-                </form>
-            {% endwith %}
+                <div class="pt-2">{% include "common/partials/action.html" with label="Sign in" %}</div>
+            </form>
         {% endpartialdef %}
     </div>
 {% endblock %}

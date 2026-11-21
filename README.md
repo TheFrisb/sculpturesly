@@ -277,6 +277,30 @@ The catalog admin goes through the catalog services, so their rules hold there t
 
 Pages are rendered on the server. HTMX swaps parts of them, and JavaScript only adds what the browser lacks, such as opening a drawer or locking the scroll. Prices, counts and lists always come from the server.
 
+### Styles
+
+Tailwind CSS 4, set up in `shop/assets/shop/css/app.css`: the `@theme` block holds the design tokens and `@layer components` the shared classes.
+
+- Use the tokens. Templates hold no hex or `oklch()` colours, and no arbitrary value such as `text-[0.6875rem]` for something a token names. A colour or size that two components share becomes a token, with a one-line comment saying what it is for.
+- Shades are tokens as well: `line-strong`, `inverse-line`, `inverse-muted-foreground`, `inverse-wash` and `scrim`. Do not rebuild them with an opacity modifier such as `border-foreground/20`.
+- A component is its base class plus modifiers, as in `btn btn-lg btn-action`:
+
+| Class | For |
+|---|---|
+| `btn` | Every button and link that looks like one. Tone: `btn-action` (the gold call to action), `btn-primary`, `btn-light`, `btn-outline`, `btn-destructive`. Size: `btn-sm`, `btn-lg` and `btn-xl`; the last two are the serif bars. |
+| `bar-item` | Anything clickable on a dark bar. `bar-cell` adds the header cell layout, `bar-item-action` the gold fill, `bar-tab` the light current tab. |
+| `tab` | A cell of a segmented control on a light page. |
+| `link` | A text link. `link-quiet` underlines on hover only, `link-inverse` is for dark sections, `link-destructive` for removing. `link-draw` is the animated underline, with `link-draw-inverse` on dark sections. |
+| `eyebrow` | Small caps labels. Colour comes from a text utility. |
+| `label`, `input`, `input-line`, `hint`, `field-error`, `check` | Form parts. `input-line` is the underlined field on dark and coloured bands. |
+| `chip` | Small bordered choices, with `chip-sm` and `chip-inverse`. |
+| `panel`, `notice` | A white bordered box; a message with a coloured left edge (`notice-warning`, `notice-destructive`). |
+
+- The class holds its states: hover, disabled (`disabled` or `aria-disabled="true"`), loading (inside a form that HTMX is submitting) and current (`aria-current`). Do not write them again where the class is used.
+- The focus ring is global: bronze on light surfaces, gold inside `bg-inverse`. An element flush with an edge adds `focus-visible:-outline-offset-2` and nothing else.
+- Layout goes beside the class as utilities (`btn btn-primary mt-8 w-full`). A utility always wins over a class from the components layer, also over its hover and focus rules. That is why the `link` family is defined with `@utility` instead: its hover colour has to win over a text colour on the same element.
+- HTML emails cannot use the stylesheet. Their inline hex values are the same tokens; change both together.
+
 ### JavaScript
 
 Sources are in `shop/assets/shop/js/`, bundled by esbuild from `app.js`.

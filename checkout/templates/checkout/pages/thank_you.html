@@ -9,10 +9,10 @@
                  hx-swap="none"
                  hidden></div>
         {% endif %}
-        <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+        <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground">
             {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
             <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-20 lg:pr-20 lg:pl-0">
-                <p class="flex items-center gap-2.5 text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">
+                <p class="eyebrow flex items-center gap-2.5 text-inverse-accent">
                     {% if is_paid %}
                         {% icon 'check' class="size-4" %}
                         Order confirmed
@@ -20,10 +20,10 @@
                         Confirming your payment
                     {% endif %}
                 </p>
-                <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
+                <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
                     Thank you{% if order.shipping_address %}, <em class="text-inverse-accent">{{ order.shipping_address.first_name }}.</em>{% else %}.{% endif %}
                 </h1>
-                <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+                <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                     {% if is_paid %}
                         {% for line in detail.lines %}
                             {% if not forloop.first %}
@@ -45,28 +45,28 @@
                     {% include "common/partials/action.html" with label="Back to the collection" href=home_url width="max-sm:w-full" %}
                     {% if is_own %}
                         <a href="{% url 'accounts:orders' %}"
-                           class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Follow this order <span aria-hidden="true">→</span></a>
+                           class="link-draw link-draw-inverse font-display text-xl leading-none">Follow this order <span aria-hidden="true">→</span></a>
                     {% else %}
                         <a href="#order"
-                           class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Order details <span aria-hidden="true">↓</span></a>
+                           class="link-draw link-draw-inverse font-display text-xl leading-none">Order details <span aria-hidden="true">↓</span></a>
                     {% endif %}
                 </div>
             </div>
-            <dl class="grid grid-cols-2 border-t border-(color:--rule) bg-inverse lg:flex lg:px-20">
-                <div class="border-r border-b border-(color:--rule) px-4 py-4 lg:border-b-0 lg:border-l lg:px-8 lg:py-5">
-                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Order</dt>
+            <dl class="grid grid-cols-2 border-t border-inverse-line bg-inverse lg:flex lg:px-20">
+                <div class="border-r border-b border-inverse-line px-4 py-4 lg:border-b-0 lg:border-l lg:px-8 lg:py-5">
+                    <dt class="eyebrow text-inverse-accent">Order</dt>
                     <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
                         #{{ order.pk }}
                     </dd>
                 </div>
-                <div class="border-b border-(color:--rule) px-4 py-4 lg:border-r lg:border-b-0 lg:px-8 lg:py-5">
-                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Placed</dt>
+                <div class="border-b border-inverse-line px-4 py-4 lg:border-r lg:border-b-0 lg:px-8 lg:py-5">
+                    <dt class="eyebrow text-inverse-accent">Placed</dt>
                     <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
                         {{ order.created_at|date:"j F Y" }}
                     </dd>
                 </div>
-                <div class="border-r border-(color:--rule) px-4 py-4 lg:px-8 lg:py-5">
-                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">
+                <div class="border-r border-inverse-line px-4 py-4 lg:px-8 lg:py-5">
+                    <dt class="eyebrow text-inverse-accent">
                         {% if is_paid %}
                             Paid
                         {% else %}
@@ -77,18 +77,18 @@
                         {{ order.total|money }}
                     </dd>
                 </div>
-                <div class="border-(color:--rule) px-4 py-4 lg:border-r lg:px-8 lg:py-5">
-                    <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Leaves the workshop</dt>
+                <div class="border-inverse-line px-4 py-4 lg:border-r lg:px-8 lg:py-5">
+                    <dt class="eyebrow text-inverse-accent">Leaves the workshop</dt>
                     <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
                         Within 3 to 5 working days
                     </dd>
                 </div>
             </dl>
         </section>
-        <div class="mx-auto max-w-[100rem] px-6 py-10 md:px-12 lg:px-20 lg:py-16">
+        <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:px-20 lg:py-16">
             {% include "common/partials/section_title.html" with lead="What happens" tail="next" %}
             <ol class="mt-8 grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-                <li class="border-t-[3px] pt-4 {% if is_paid %}border-accent{% else %}border-foreground/15{% endif %}">
+                <li class="border-t-3 pt-4 {% if is_paid %}border-accent{% else %}border-line-strong{% endif %}">
                     <p class="font-display text-3xl leading-none">Confirmed</p>
                     <p class="mt-2 text-sm font-medium">
                         {% if is_paid %}
@@ -105,19 +105,19 @@
                         {% endif %}
                     </p>
                 </li>
-                <li class="border-t-[3px] border-foreground/15 pt-4">
+                <li class="border-t-3 border-line-strong pt-4">
                     <p class="font-display text-3xl leading-none">Prepared</p>
                     <p class="mt-2 text-sm font-medium">Within 3 to 5 working days</p>
                     <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">We check and pack each piece by hand.</p>
                 </li>
-                <li class="border-t-[3px] border-foreground/15 pt-4">
+                <li class="border-t-3 border-line-strong pt-4">
                     <p class="font-display text-3xl leading-none">Shipped</p>
                     <p class="mt-2 text-sm font-medium">Tracking by email</p>
                     <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
                         The link arrives the moment the parcel leaves.
                     </p>
                 </li>
-                <li class="border-t-[3px] border-foreground/15 pt-4">
+                <li class="border-t-3 border-line-strong pt-4">
                     <p class="font-display text-3xl leading-none">Delivered</p>
                     <p class="mt-2 text-sm font-medium">
                         {% if detail.max_delivery_days %}
@@ -136,10 +136,10 @@
                 {% include "common/partials/section_title.html" with lead="Your" tail="order" %}
             </div>
             <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_26rem]">
-                <ul class="divide-y divide-foreground/15 border border-foreground/20 bg-card">
+                <ul class="panel divide-y divide-line-strong">
                     {% for line in detail.lines %}
                         <li class="flex items-center gap-5 px-5 py-5 lg:gap-7 lg:px-8">
-                            <div class="aspect-[4/5] w-20 shrink-0 overflow-hidden bg-muted lg:w-28">
+                            <div class="aspect-4/5 w-20 shrink-0 overflow-hidden bg-muted lg:w-28">
                                 {% with image=line.variant.product.images.all.0 %}
                                     {% if image.is_styled %}
                                         {% include "common/partials/picture.html" with picture=image.picture sizes="7rem" alt="" class="size-full object-cover" %}
@@ -188,7 +188,7 @@
                                 {% endif %}
                             </dd>
                         </div>
-                        <div class="flex items-baseline justify-between gap-4 border-t border-foreground/20 pt-4">
+                        <div class="flex items-baseline justify-between gap-4 border-t border-line-strong pt-4">
                             <dt>
                                 <span class="font-display text-2xl leading-none">Total</span>
                                 <span class="ml-1 text-xs text-muted-foreground">VAT included</span>
@@ -200,7 +200,7 @@
                     </dl>
                     {% with address=order.shipping_address %}
                         {% if address %}
-                            <div class="mt-8 border-t border-foreground/20 pt-6">
+                            <div class="mt-8 border-t border-line-strong pt-6">
                                 <h3 class="font-display text-2xl leading-none">Going to</h3>
                                 <p class="mt-4 text-sm leading-relaxed">
                                     {{ address.first_name }} {{ address.last_name }}
@@ -218,7 +218,7 @@
             </div>
             <div class="mt-5 grid gap-5 {% if is_own or not user.is_authenticated %}lg:grid-cols-2{% endif %}">
                 {% if is_own %}
-                    <section class="flex flex-col justify-center border border-foreground/20 bg-card p-6 lg:p-8">
+                    <section class="panel flex flex-col justify-center p-6 lg:p-8">
                         <h3 class="font-display text-3xl leading-none">
                             It's in your <em class="text-accent">account.</em>
                         </h3>
@@ -227,13 +227,13 @@
                         </p>
                         <p class="mt-5 font-display text-xl leading-none">
                             <a href="{% url 'accounts:orders' %}"
-                               class="link-draw after:bg-accent">Go to your orders <span aria-hidden="true">→</span></a>
+                               class="link-draw">Go to your orders <span aria-hidden="true">→</span></a>
                         </p>
                     </section>
                 {% elif not user.is_authenticated %}
                     <section id="order-account"
                              data-account
-                             class="flex flex-col justify-center border border-foreground/20 bg-card p-6 lg:p-8">
+                             class="panel flex flex-col justify-center p-6 lg:p-8">
                         {% partialdef account inline %}
                             {% if not order_account %}
                                 <h3 class="font-display text-3xl leading-none">
@@ -250,11 +250,11 @@
                                       hx-target="#order-account"
                                       hx-swap="innerMorph"
                                       hx-sync="this:drop"
-                                      class="group/form mt-6 max-w-md space-y-5">
+                                      class="mt-6 max-w-md space-y-5">
                                     {% csrf_token %}
                                     {% include "accounts/partials/notice.html" with notice="" %}
                                     {% with form=account_form %}
-                                        {% include "common/partials/field.html" with label_class="text-sm font-medium" name="password" type="password" label="Choose a password" autocomplete="new-password" minlength="8" missing="Choose a password" invalid="Use at least 8 characters" hint="At least 8 characters. We email a link to confirm the account." %}
+                                        {% include "common/partials/field.html" with name="password" type="password" label="Choose a password" autocomplete="new-password" minlength="8" missing="Choose a password" invalid="Use at least 8 characters" hint="At least 8 characters. We email a link to confirm the account." %}
                                     {% endwith %}
                                     {% include "common/partials/action.html" with label="Create account" width="max-sm:w-full" %}
                                 </form>
@@ -280,7 +280,7 @@
                                 </p>
                                 <p class="mt-5 font-display text-xl leading-none">
                                     <a href="{% url 'accounts:sign-in' %}?next={% url 'accounts:orders' %}"
-                                       class="link-draw after:bg-accent">Sign in <span aria-hidden="true">→</span></a>
+                                       class="link-draw">Sign in <span aria-hidden="true">→</span></a>
                                 </p>
                             {% endif %}
                         {% endpartialdef %}
@@ -290,7 +290,7 @@
                     <h3 class="font-display text-3xl leading-none">
                         Bought with <em class="text-inverse-accent">care.</em>
                     </h3>
-                    <ul class="mt-5 space-y-2.5 text-sm text-inverse-foreground/80">
+                    <ul class="mt-5 space-y-2.5 text-sm text-inverse-muted-foreground">
                         <li class="flex items-center gap-3">
                             {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
                             Returns within 14 days
@@ -306,15 +306,15 @@
                     </ul>
                     <p class="mt-6 font-display text-xl leading-none">
                         <a href="{% url 'shop:contact' %}"
-                           class="link-draw text-inverse-accent after:bg-inverse-accent">Write to us about this order <span aria-hidden="true">→</span></a>
+                           class="link-draw link-draw-inverse text-inverse-accent">Write to us about this order <span aria-hidden="true">→</span></a>
                     </p>
                 </section>
             </div>
-            <section class="mt-16 border-t border-foreground/20 pt-12 lg:mt-24 lg:pt-16">
+            <section class="mt-16 border-t border-line-strong pt-12 lg:mt-24 lg:pt-16">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     {% include "common/partials/section_title.html" with lead="Sits well beside" tail="yours." %}
                     <a href="{% url 'shop:home' %}"
-                       class="link-draw font-display text-xl leading-none after:bg-accent">Browse the collection <span aria-hidden="true">→</span></a>
+                       class="link-draw font-display text-xl leading-none">Browse the collection <span aria-hidden="true">→</span></a>
                 </div>
                 <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
                     {% for product in suggestions %}

@@ -38,19 +38,18 @@
                 <div class="w-full px-6 pb-10 md:px-12 md:pt-16 md:pb-0 lg:px-20">
                     <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
                         <h1 class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</h1>
-                        {% if hero.text %}<p class="mt-4 text-base text-inverse-foreground/80 md:text-lg">{{ hero.text }}</p>{% endif %}
-                        <a href="{{ hero.button_url }}"
-                           class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">{{ hero.button_label }}</a>
+                        {% if hero.text %}<p class="mt-4 text-base text-inverse-muted-foreground md:text-lg">{{ hero.text }}</p>{% endif %}
+                        <a href="{{ hero.button_url }}" class="btn btn-light mt-8">{{ hero.button_label }}</a>
                         {% if hero.product %}
                             <a href="{% url 'shop:product' hero.product.slug %}"
-                               class="mt-6 text-xs text-inverse-foreground/70 underline-offset-4 transition-colors hover:text-inverse-foreground hover:underline md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product.min_price|money }} →</a>
+                               class="link link-quiet link-inverse mt-6 text-xs text-inverse-muted-foreground md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product.min_price|money }} →</a>
                         {% endif %}
                     </div>
                 </div>
                 {% if hero.product %}
                     <a href="{% url 'shop:product' hero.product.slug %}"
-                       class="group absolute right-12 bottom-10 hidden flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-foreground/80 transition-colors hover:text-inverse-foreground md:flex lg:right-20 lg:bottom-16">
-                        <span class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-foreground/60">Pictured</span>
+                       class="group absolute right-12 bottom-10 hidden flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-muted-foreground transition-colors hover:text-inverse-foreground md:flex lg:right-20 lg:bottom-16">
+                        <span class="eyebrow text-inverse-muted-foreground">Pictured</span>
                         <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">{{ hero.product.name }}</span>
                         <span class="mt-2">{{ hero.product|specs }}</span>
                         <span class="mt-0.5">
@@ -70,7 +69,7 @@
                 Six ways <em class="text-accent">in.</em>
             </h2>
             <a href="{% url 'shop:catalog' %}"
-               class="shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline">All themes →</a>
+               class="eyebrow link link-quiet shrink-0 text-muted-foreground">All themes →</a>
         </div>
         <div data-reveal
              class="mt-8 grid grid-cols-3 gap-x-3 gap-y-8 md:mt-10 md:grid-cols-6 md:gap-x-4 lg:gap-x-6">
@@ -83,7 +82,7 @@
         {% if spotlight %}
             <section class="bg-muted">
                 <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                    <div class="relative z-10 aspect-[4/5] md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
+                    <div class="relative z-10 aspect-4/5 md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
                         {% include "common/partials/picture.html" with picture=spotlight.picture sizes="(min-width: 1024px) 42vw, (min-width: 768px) 50vw, 100vw" alt=spotlight.alt class="absolute inset-0 size-full object-cover" %}
                         {% if spotlight.detail_picture %}
                             {% include "common/partials/picture.html" with picture=spotlight.detail_picture sizes="11rem" alt=spotlight.detail_alt class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-muted lg:block xl:w-44" %}
@@ -91,17 +90,17 @@
                     </div>
                     <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:pr-20 lg:pl-32 2xl:pl-40">
                         <div data-reveal class="w-full">
-                            <p class="text-xs font-medium uppercase tracking-[0.25em] text-accent">In focus · {{ spotlight.product.name }}</p>
-                            <h2 class="mt-5 font-display text-5xl leading-[0.95] lg:text-6xl xl:text-7xl 2xl:text-8xl [&_em]:text-accent">
+                            <p class="eyebrow text-accent">In focus · {{ spotlight.product.name }}</p>
+                            <h2 class="mt-5 font-display text-5xl leading-display lg:text-6xl xl:text-7xl 2xl:text-8xl [&_em]:text-accent">
                                 {{ spotlight.title|accent }}
                             </h2>
                             {% if spotlight.text %}
                                 <p class="mt-8 max-w-prose leading-relaxed text-muted-foreground">{{ spotlight.text }}</p>
                             {% endif %}
-                            <dl class="mt-10 grid max-w-prose grid-cols-3 divide-x divide-foreground/15 border-y border-foreground/15 py-5">
+                            <dl class="mt-10 grid max-w-prose grid-cols-3 divide-x divide-line-strong border-y border-line-strong py-5">
                                 {% if variant.height_mm %}
                                     <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Height</dt>
+                                        <dt class="eyebrow text-muted-foreground">Height</dt>
                                         <dd class="mt-1.5 font-display text-2xl leading-none">
                                             {{ variant.height_mm|centimetres }} cm
                                         </dd>
@@ -109,7 +108,7 @@
                                 {% endif %}
                                 {% if variant.weight_grams %}
                                     <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Weight</dt>
+                                        <dt class="eyebrow text-muted-foreground">Weight</dt>
                                         <dd class="mt-1.5 font-display text-2xl leading-none">
                                             {{ variant.weight_grams|kilograms }} kg
                                         </dd>
@@ -117,7 +116,7 @@
                                 {% endif %}
                                 {% if spotlight.product.materials %}
                                     <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">Material</dt>
+                                        <dt class="eyebrow text-muted-foreground">Material</dt>
                                         <dd class="mt-1.5 font-display text-2xl leading-none">
                                             {% for material in spotlight.product.materials %}
                                                 {{ material.name }}
@@ -129,7 +128,7 @@
                             </dl>
                             <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
                                 <a href="{% url 'shop:product' spotlight.product.slug %}"
-                                   class="btn bg-accent px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-accent-foreground hover:bg-accent/90">{{ spotlight.button_label }}</a>
+                                   class="btn btn-action">{{ spotlight.button_label }}</a>
                                 <p class="flex items-baseline gap-3">
                                     <span class="text-2xl">{{ spotlight.product.min_price|money }}</span>
                                     <span class="text-xs text-muted-foreground">VAT included</span>
@@ -148,7 +147,7 @@
                     Four we would <em class="text-accent">keep.</em>
                 </h2>
                 <a href="{% url 'shop:catalog' %}"
-                   class="hidden shrink-0 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline sm:inline">View all →</a>
+                   class="eyebrow link link-quiet hidden shrink-0 text-muted-foreground sm:inline">View all →</a>
             </div>
             <div data-reveal
                  class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
@@ -162,7 +161,7 @@
     {% endif %}
     {% if page.rooms %}
         <section id="places" class="scroll-mt-18 bg-muted py-20 md:py-28">
-            <div class="mx-auto max-w-[100rem] md:px-12 lg:px-20">
+            <div class="mx-auto max-w-page md:px-12 lg:px-20">
                 <div data-reveal
                      class="flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-0">
                     <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
@@ -179,7 +178,7 @@
                         {% url 'shop:product' room.product.slug as piece_url %}
                         <div data-room
                              {% if forloop.first %}data-active{% endif %}
-                             class="group relative aspect-[4/5] overflow-hidden bg-inverse text-inverse-foreground [container-type:size] md:aspect-auto md:min-w-0 md:grow md:basis-0 md:cursor-pointer md:transition-[flex-grow] md:duration-700 md:ease-out md:data-active:grow-[5] md:data-active:cursor-default">
+                             class="group relative aspect-4/5 overflow-hidden bg-inverse text-inverse-foreground [container-type:size] md:aspect-auto md:min-w-0 md:grow md:basis-0 md:cursor-pointer md:transition-[flex-grow] md:duration-700 md:ease-out md:data-active:grow-[5] md:data-active:cursor-default">
                             <div class="absolute top-1/2 left-1/2 size-[max(100cqw,100cqh)] -translate-x-1/2 -translate-y-1/2">
                                 {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 768px) 60vw, 100vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
                                 <a href="{{ piece_url }}"
@@ -200,7 +199,7 @@
                                     <span aria-hidden="true"
                                           class="ml-1 inline-block text-2xl transition-transform duration-300 group-hover/piece:translate-x-1">→</span>
                                 </h3>
-                                <p class="mt-2 text-sm text-inverse-foreground/80">
+                                <p class="mt-2 text-sm text-inverse-muted-foreground">
                                     {{ room.product|specs }} · {{ room.product.min_price|money }}
                                 </p>
                             </a>
@@ -210,7 +209,7 @@
                             </p>
                             <a href="{% if room.category %}{% url 'shop:category' room.category.slug %}{% else %}{{ piece_url }}{% endif %}"
                                class="absolute inset-x-4 bottom-4 flex items-baseline gap-4 bg-card px-5 py-4 text-card-foreground shadow-lg transition-opacity duration-500 md:right-auto md:bottom-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
-                                <span class="text-xs font-medium tabular-nums tracking-[0.2em] text-accent">0{{ forloop.counter }}</span>
+                                <span class="text-xs font-medium tabular-nums tracking-caps text-accent">0{{ forloop.counter }}</span>
                                 <span>
                                     <span class="block font-display text-2xl leading-tight">{{ room.title }}</span>
                                     {% if room.text %}<span class="mt-1 block text-xs text-muted-foreground">{{ room.text }}</span>{% endif %}
@@ -222,9 +221,9 @@
             </div>
         </section>
     {% endif %}
-    <section class="bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)]">
+    <section class="bg-inverse text-inverse-foreground">
         <div class="grid md:grid-cols-2">
-            <div class="relative aspect-[4/3] md:aspect-auto md:min-h-[32rem]">
+            <div class="relative aspect-4/3 md:aspect-auto md:min-h-[32rem]">
                 <picture>
                     <source type="image/avif"
                             srcset="{% static 'shop/images/feature/chosen-800.avif' %} 800w,
@@ -246,59 +245,58 @@
             </div>
             <div class="flex items-center px-6 py-16 md:px-12 md:py-24 lg:px-20">
                 <div data-reveal class="w-full">
-                    <p class="text-xs font-medium uppercase tracking-[0.25em] text-inverse-foreground/70">About sculpturesly</p>
+                    <p class="eyebrow text-inverse-muted-foreground">About sculpturesly</p>
                     <h2 class="mt-4 font-display text-5xl leading-none md:text-6xl xl:text-7xl">
                         Chosen, not just <em class="text-inverse-accent">listed.</em>
                     </h2>
-                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
+                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-muted-foreground md:text-lg">
                         We keep one rule: a piece goes on the site only if we would give it room at home. Bronze, glass, brass, and the occasional bulldog in sunglasses.
                     </p>
-                    <a href="{% url 'shop:our-story' %}"
-                       class="btn mt-8 bg-inverse-foreground px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-foreground hover:bg-inverse-foreground/90">Our story</a>
+                    <a href="{% url 'shop:our-story' %}" class="btn btn-light mt-8">Our story</a>
                 </div>
             </div>
         </div>
-        <div class="grid border-t border-(color:--rule) md:grid-cols-2">
+        <div class="grid border-t border-inverse-line md:grid-cols-2">
             <div class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
                 <div data-reveal>
                     <h3 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
                         Cast the old <em class="text-inverse-accent">way.</em>
                     </h3>
-                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-foreground/80 md:text-lg">
+                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-muted-foreground md:text-lg">
                         Lost-wax casting has barely changed in five thousand years. It is slow, and no two casts come out quite alike, which is the point.
                     </p>
                 </div>
-                <ol data-reveal class="mt-12 border-t border-(color:--rule)">
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                <ol data-reveal class="mt-12 border-t border-inverse-line">
+                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-inverse-line py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
                         <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">1</p>
                         <div>
                             <h4 class="font-display text-3xl leading-tight">Wax</h4>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
+                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-muted-foreground">
                                 A wax copy of the figure is coated in a ceramic shell, then fired until the wax runs out and leaves a hollow mould.
                             </p>
                         </div>
                     </li>
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-inverse-line py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
                         <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">2</p>
                         <div>
                             <h4 class="font-display text-3xl leading-tight">Bronze</h4>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
+                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-muted-foreground">
                                 Molten bronze is poured into the shell. Once it cools the shell is broken away and the seams are chased by hand.
                             </p>
                         </div>
                     </li>
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-(color:--rule) py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-inverse-line py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
                         <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">3</p>
                         <div>
                             <h4 class="font-display text-3xl leading-tight">Patina</h4>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-foreground/80">
+                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-muted-foreground">
                                 The surface is coloured with heat and chemicals, then rubbed back on the high points and sealed with wax.
                             </p>
                         </div>
                     </li>
                 </ol>
             </div>
-            <div class="relative aspect-[4/5] md:aspect-auto">
+            <div class="relative aspect-4/5 md:aspect-auto">
                 <picture>
                     <source type="image/avif"
                             srcset="{% static 'shop/images/feature/pour-800.avif' %} 800w,

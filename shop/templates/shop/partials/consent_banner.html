@@ -1,25 +1,23 @@
 <section data-consent
          aria-labelledby="consent-title"
-         class="fixed inset-x-0 bottom-0 z-40 hidden border-t border-inverse-accent/40 bg-inverse text-inverse-foreground shadow-2xl data-open:block sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[26rem] sm:border">
+         class="fixed inset-x-0 bottom-0 z-40 hidden border-t border-inverse-line bg-inverse text-inverse-foreground shadow-2xl data-open:block sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[26rem] sm:border">
     <div class="px-6 pt-6 pb-5 sm:px-7 sm:pt-7">
-        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">Cookies</p>
+        <p class="eyebrow text-inverse-accent">Cookies</p>
         <h2 id="consent-title"
-            class="mt-3 font-display text-[1.75rem] leading-[1.05]">May we see how the shop is used?</h2>
-        <p class="mt-3 text-sm leading-relaxed text-inverse-foreground/75">
+            class="mt-3 font-display text-display-md leading-[1.05]">May we see how the shop is used?</h2>
+        <p class="mt-3 text-sm leading-relaxed text-inverse-muted-foreground">
             With your yes we record visits, pages, clicks and a replay of the session, to make the shop better. Without it we only count visits, and set no cookie for it.
             <a href="{% url 'shop:cookies' %}"
                class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
         </p>
     </div>
-    <div class="grid grid-cols-2 border-t border-inverse-accent/40">
+    <div class="grid grid-cols-2 border-t border-inverse-line">
         <button type="button"
                 data-consent-decline
-                class="h-14 font-display text-xl leading-none font-semibold tracking-[0.012em] transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent">
-            Decline
-        </button>
+                class="bar-item h-14 font-display text-xl leading-none font-semibold tracking-display">Decline</button>
         <button type="button"
                 data-consent-accept
-                class="h-14 bg-inverse-accent font-display text-xl leading-none font-semibold tracking-[0.012em] text-foreground transition-colors hover:bg-inverse-accent/90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+                class="bar-item bar-item-action h-14 font-display text-xl leading-none tracking-display">
             Accept
         </button>
     </div>

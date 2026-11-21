@@ -13,12 +13,11 @@
 {% endblock %}
 {% block content %}
     <section class="px-6 pt-7 md:px-12 lg:px-20 lg:pt-10">
-        <div class="flex items-baseline justify-between gap-6 text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-muted-foreground">
+        <div class="eyebrow flex items-baseline justify-between gap-6 text-muted-foreground">
             <p>
                 Bronze, glass and brass, <span class="text-accent">in words</span>
             </p>
-            <a href="{% url 'blog:feed' %}"
-               class="underline-offset-4 transition-colors hover:text-accent hover:underline max-sm:hidden">RSS feed</a>
+            <a href="{% url 'blog:feed' %}" class="link link-quiet max-sm:hidden">RSS feed</a>
         </div>
         <h1 class="mt-2 [container-type:inline-size] lg:mt-3">
             <a href="{% url 'blog:index' %}"
@@ -34,20 +33,20 @@
                     <li class="flex-1 lg:flex-none">
                         <a href="{% url 'blog:index' %}{{ suffix }}"
                            {% if not topic %}aria-current="page"{% endif %}
-                           class="flex h-full items-center justify-center px-2 py-4 transition-colors hover:text-accent aria-[current=page]:bg-foreground aria-[current=page]:text-background sm:px-4 lg:px-9 lg:py-5">All</a>
+                           class="tab flex h-full items-center justify-center px-2 py-4 sm:px-4 lg:px-9 lg:py-5">All</a>
                     </li>
                     {% for item in topics %}
-                        <li class="flex-1 border-l border-foreground/25 lg:flex-none">
+                        <li class="flex-1 border-l border-line-strong lg:flex-none">
                             <a href="{% url 'blog:topic' item.slug %}{{ suffix }}"
                                {% if item == topic %}aria-current="page"{% endif %}
-                               class="flex h-full items-center justify-center px-2 py-4 transition-colors hover:text-accent aria-[current=page]:bg-foreground aria-[current=page]:text-background sm:px-4 lg:px-9 lg:py-5">{{ item.name }}</a>
+                               class="tab flex h-full items-center justify-center px-2 py-4 sm:px-4 lg:px-9 lg:py-5">{{ item.name }}</a>
                         </li>
                     {% endfor %}
                 </ul>
                 <form role="search"
                       method="get"
                       action="{{ path }}"
-                      class="flex flex-1 items-center gap-3 border-foreground/25 py-3.5 max-lg:border-t lg:border-l lg:py-0 lg:pl-7">
+                      class="flex flex-1 items-center gap-3 border-line-strong py-3.5 max-lg:border-t lg:border-l lg:py-0 lg:pl-7">
                     {% icon 'search' class="size-5 shrink-0 text-accent" %}
                     <input id="journal-search"
                            type="text"
@@ -69,24 +68,23 @@
                            hx-indicator="#journal"
                            class="min-w-0 flex-1 bg-transparent font-display text-2xl leading-none caret-accent outline-none placeholder:text-muted-foreground/70">
                     {% if query %}
-                        <a href="{{ path }}"
-                           class="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Clear</a>
+                        <a href="{{ path }}" class="link text-xs text-muted-foreground">Clear</a>
                     {% else %}
-                        <span class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-muted-foreground max-lg:hidden">{{ total }} stor{{ total|pluralize:"y,ies" }}</span>
+                        <span class="eyebrow text-muted-foreground max-lg:hidden">{{ total }} stor{{ total|pluralize:"y,ies" }}</span>
                     {% endif %}
                 </form>
             </nav>
             {% if query %}
                 <div class="grid gap-x-16 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:pb-24">
                     <div class="pt-9 lg:sticky lg:top-24 lg:self-start lg:pt-12">
-                        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">
+                        <p class="eyebrow text-accent">
                             Search
                             {% if topic %}· {{ topic.name }}{% endif %}
                         </p>
-                        <p class="mt-3 break-words font-display text-7xl leading-[0.9] lg:text-8xl">
+                        <p class="mt-3 break-words font-display text-7xl leading-display lg:text-8xl">
                             “<em class="text-accent">{{ query }}</em>”
                         </p>
-                        <p role="status" class="mt-5 text-lg leading-relaxed text-foreground/80">
+                        <p role="status" class="mt-5 text-lg leading-relaxed text-prose">
                             {% if total %}
                                 {{ total }} stor{{ total|pluralize:"y mentions,ies mention" }} it.
                             {% else %}
@@ -95,23 +93,23 @@
                         </p>
                         <p class="mt-7 font-display text-xl leading-none max-lg:hidden">
                             <a href="{% url 'shop:search' %}?q={{ query|urlencode }}"
-                               class="link-draw after:bg-accent">Search the collection instead <span aria-hidden="true">→</span></a>
+                               class="link-draw">Search the collection instead <span aria-hidden="true">→</span></a>
                         </p>
                     </div>
-                    <div class="border-foreground/20 max-lg:mt-8 max-lg:border-t lg:border-l lg:pl-12">
-                        <ol class="divide-y divide-foreground/20 [&_mark]:bg-inverse-accent/35 [&_mark]:px-1 [&_mark]:text-foreground">
+                    <div class="border-line-strong max-lg:mt-8 max-lg:border-t lg:border-l lg:pl-12">
+                        <ol class="divide-y divide-line-strong [&_mark]:bg-inverse-accent/35 [&_mark]:px-1 [&_mark]:text-foreground">
                             {% for post in results %}
                                 <li>
                                     <a href="{% url 'blog:post' post.slug %}"
                                        class="group grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-x-5 py-8 md:grid-cols-[minmax(0,1fr)_12rem] md:gap-x-10 lg:py-10">
                                         <div>
-                                            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">
+                                            <p class="eyebrow text-accent">
                                                 {{ post.topic.name }} · {{ post.reading_minutes }} min
                                             </p>
                                             <h2 class="mt-2.5 font-display text-4xl leading-none transition-colors group-hover:text-accent lg:text-6xl [&_em]:text-accent">
                                                 {{ post.marked_title|marked }}
                                             </h2>
-                                            <p class="mt-4 max-w-2xl leading-relaxed text-foreground/75">
+                                            <p class="mt-4 max-w-2xl leading-relaxed text-prose">
                                                 {% if post.excerpt|has_match %}
                                                     … {{ post.excerpt|marked }} …
                                                 {% else %}
@@ -122,9 +120,9 @@
                                                 <time datetime="{{ post.published_at|date:'Y-m-d' }}">{{ post.published_at|date:"j F Y" }}</time>
                                             </p>
                                         </div>
-                                        <div class="aspect-[4/5] overflow-hidden bg-muted"
+                                        <div class="aspect-4/5 overflow-hidden bg-muted"
                                              style="view-transition-name: post-{{ post.pk }}">
-                                            {% include "common/partials/picture.html" with picture=post.picture sizes="(min-width: 768px) 12rem, 6.5rem" alt=post.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" %}
+                                            {% include "common/partials/picture.html" with picture=post.picture sizes="(min-width: 768px) 12rem, 6.5rem" alt=post.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
                                         </div>
                                     </a>
                                 </li>
@@ -134,37 +132,37 @@
                     </div>
                 </div>
             {% elif lead %}
-                <div class="grid border-b border-foreground/20 {% if side %}lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]{% endif %}">
-                    <article class="border-foreground/20 py-8 lg:py-10 {% if side %}max-lg:border-b lg:border-r lg:pr-10{% endif %}">
+                <div class="grid border-b border-line-strong {% if side %}lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]{% endif %}">
+                    <article class="border-line-strong py-8 lg:py-10 {% if side %}max-lg:border-b lg:border-r lg:pr-10{% endif %}">
                         <a href="{% url 'blog:post' lead.slug %}" class="group block">
-                            <div class="aspect-[4/3] overflow-hidden bg-muted {% if side %}lg:aspect-[16/10]{% else %}lg:aspect-[21/9]{% endif %}"
+                            <div class="aspect-4/3 overflow-hidden bg-muted {% if side %}lg:aspect-16/10{% else %}lg:aspect-21/9{% endif %}"
                                  style="view-transition-name: post-{{ lead.pk }}">
-                                {% include "common/partials/picture.html" with picture=lead.picture sizes="(min-width: 1024px) 60vw, 100vw" alt=lead.alt eager=True class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" %}
+                                {% include "common/partials/picture.html" with picture=lead.picture sizes="(min-width: 1024px) 60vw, 100vw" alt=lead.alt eager=True class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
                             </div>
-                            <p class="mt-6 text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">
+                            <p class="eyebrow mt-6 text-accent">
                                 Cover story · {{ lead.topic.name }} · {{ lead.reading_minutes }} min
                             </p>
-                            <h2 class="mt-3 font-display text-6xl leading-[0.92] lg:text-[7.5rem] lg:leading-[0.88] [&_em]:text-accent">
+                            <h2 class="mt-3 font-display text-6xl leading-display lg:text-[7.5rem] lg:leading-[0.88] [&_em]:text-accent">
                                 {{ lead.title|marked }}
                             </h2>
-                            <p class="mt-5 max-w-2xl text-lg leading-relaxed text-foreground/80 lg:text-xl">{{ lead.standfirst }}</p>
+                            <p class="mt-5 max-w-2xl text-lg leading-relaxed text-prose lg:text-xl">{{ lead.standfirst }}</p>
                             <p class="mt-6 font-display text-xl leading-none lg:text-2xl">
-                                <span class="link-draw after:bg-accent">Read the story</span> <span aria-hidden="true">→</span>
+                                <span class="link-draw">Read the story</span> <span aria-hidden="true">→</span>
                             </p>
                         </a>
                     </article>
                     {% if side %}
                         <div class="lg:pl-10">
-                            <p class="border-b border-foreground/20 pt-8 pb-3 text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-muted-foreground lg:pt-10">
+                            <p class="eyebrow border-b border-line-strong pt-8 pb-3 text-muted-foreground lg:pt-10">
                                 Also new
                             </p>
-                            <ul class="divide-y divide-foreground/20">
+                            <ul class="divide-y divide-line-strong">
                                 {% for post in side %}
                                     <li>
                                         <a href="{% url 'blog:post' post.slug %}"
                                            class="group grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-x-5 py-7 lg:grid-cols-[minmax(0,1fr)_8rem] lg:py-8">
                                             <div>
-                                                <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">
+                                                <p class="eyebrow text-accent">
                                                     {{ post.topic.name }} · {{ post.reading_minutes }} min
                                                 </p>
                                                 <h3 class="mt-2.5 font-display text-3xl leading-[1.02] transition-colors group-hover:text-accent lg:text-4xl [&_em]:text-accent">
@@ -172,9 +170,9 @@
                                                 </h3>
                                                 <p class="mt-2.5 text-sm leading-relaxed text-muted-foreground">{{ post.standfirst }}</p>
                                             </div>
-                                            <div class="aspect-[4/5] overflow-hidden bg-muted"
+                                            <div class="aspect-4/5 overflow-hidden bg-muted"
                                                  style="view-transition-name: post-{{ post.pk }}">
-                                                {% include "common/partials/picture.html" with picture=post.picture sizes="8rem" alt=post.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" %}
+                                                {% include "common/partials/picture.html" with picture=post.picture sizes="8rem" alt=post.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
                                             </div>
                                         </a>
                                     </li>
@@ -186,13 +184,13 @@
                 {% if more %}
                     <ul class="grid lg:-mx-10 lg:grid-cols-3">
                         {% for post in more %}
-                            <li class="border-foreground/20 py-8 max-lg:border-b lg:px-10 lg:py-10 lg:[&:not(:nth-child(3n+1))]:border-l lg:[&:nth-child(n+4)]:border-t">
+                            <li class="border-line-strong py-8 max-lg:border-b lg:px-10 lg:py-10 lg:[&:not(:nth-child(3n+1))]:border-l lg:[&:nth-child(n+4)]:border-t">
                                 <a href="{% url 'blog:post' post.slug %}" class="group block">
-                                    <div class="aspect-[4/3] overflow-hidden bg-muted"
+                                    <div class="aspect-4/3 overflow-hidden bg-muted"
                                          style="view-transition-name: post-{{ post.pk }}">
-                                        {% include "common/partials/picture.html" with picture=post.picture sizes="(min-width: 1024px) 30vw, 100vw" alt=post.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" %}
+                                        {% include "common/partials/picture.html" with picture=post.picture sizes="(min-width: 1024px) 30vw, 100vw" alt=post.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
                                     </div>
-                                    <p class="mt-5 text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">
+                                    <p class="eyebrow mt-5 text-accent">
                                         {{ post.topic.name }} · {{ post.reading_minutes }} min
                                     </p>
                                     <h3 class="mt-2.5 font-display text-4xl leading-none transition-colors group-hover:text-accent lg:text-5xl [&_em]:text-accent">
@@ -214,28 +212,28 @@
         {% endpartialdef %}
     </div>
     {% if topics %}
-        <section class="mt-16 bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] lg:mt-24">
+        <section class="mt-16 bg-inverse text-inverse-foreground lg:mt-24">
             <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 px-6 py-12 md:px-12 lg:px-20 lg:py-16">
                 <h2 class="font-display text-5xl leading-none lg:text-7xl">
                     Read by <em class="text-inverse-accent">topic.</em>
                 </h2>
-                <p class="max-w-sm leading-relaxed text-inverse-foreground/75">
+                <p class="max-w-sm leading-relaxed text-inverse-muted-foreground">
                     A shelf for each, so a story about care never hides behind one about casting.
                 </p>
             </div>
-            <ul class="grid grid-cols-2 gap-px border-t border-(color:--rule) bg-(--rule) lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+            <ul class="grid grid-cols-2 gap-px border-t border-inverse-line bg-inverse-line lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
                 {% for item in topics %}
                     <li class="bg-inverse max-lg:last:odd:col-span-2 lg:first:*:pl-20">
                         <a href="{% url 'blog:topic' item.slug %}"
-                           class="flex h-full flex-col justify-between gap-8 px-6 py-7 transition-colors hover:bg-inverse-accent/15 md:px-12 lg:gap-14 lg:px-10 lg:py-10">
+                           class="bar-item flex h-full flex-col justify-between gap-8 px-6 py-7 md:px-12 lg:gap-14 lg:px-10 lg:py-10">
                             <span class="flex items-end gap-3">
                                 <span class="font-display text-6xl leading-[0.8] text-inverse-accent italic lining-nums lg:text-8xl">{{ item.stories }}</span>
-                                <span class="pb-0.5 text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-foreground/60">stor{{ item.stories|pluralize:"y,ies" }}</span>
+                                <span class="eyebrow pb-0.5 text-inverse-muted-foreground">stor{{ item.stories|pluralize:"y,ies" }}</span>
                             </span>
                             <span>
                                 <span class="block font-display text-3xl leading-none lg:text-5xl">{{ item.name }}</span>
                                 {% if item.text %}
-                                    <span class="mt-2.5 block text-sm leading-relaxed text-inverse-foreground/70">{{ item.text }}</span>
+                                    <span class="mt-2.5 block text-sm leading-relaxed text-inverse-muted-foreground">{{ item.text }}</span>
                                 {% endif %}
                             </span>
                         </a>
@@ -262,7 +260,7 @@
                    hx-swap="innerMorph"
                    hx-sync="#journal:drop"
                    hx-indicator="#pager"
-                   class="btn btn-primary mt-8 w-full max-w-sm py-5 text-xs uppercase tracking-[0.2em] group-[.htmx-request]/pager:pointer-events-none group-[.htmx-request]/pager:opacity-60">
+                   class="btn btn-primary mt-8 w-full max-w-sm group-[.htmx-request]/pager:pointer-events-none group-[.htmx-request]/pager:opacity-50">
                     Show more stories
                 </a>
             </div>

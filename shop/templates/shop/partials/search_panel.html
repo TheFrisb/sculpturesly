@@ -1,12 +1,12 @@
 {% load icons %}
 <dialog data-search
         aria-label="Search"
-        class="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none -translate-y-3 flex-col border-0 border-(color:--rule) bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] backdrop:bg-foreground/50 backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh] md:border-b">
+        class="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none -translate-y-3 flex-col border-0 border-inverse-line bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh] md:border-b">
     <form role="search"
           method="get"
           action="{% url 'shop:search' %}"
-          class="flex h-[4.0625rem] shrink-0 items-stretch border-b border-(color:--rule) lg:h-[4.5625rem]">
-        <span class="flex items-center pr-3.5 pl-6 text-inverse-foreground/70 md:pl-12 lg:pr-5 lg:pl-20">{% icon 'search' class="size-[1.375rem]" %}</span>
+          class="flex h-[4.0625rem] shrink-0 items-stretch border-b border-inverse-line lg:h-[4.5625rem]">
+        <span class="flex items-center pr-3.5 pl-6 text-inverse-muted-foreground md:pl-12 lg:pr-5 lg:pl-20">{% icon 'search' class="size-5.5" %}</span>
         <input type="text"
                inputmode="search"
                name="q"
@@ -24,7 +24,7 @@
                hx-swap="innerHTML"
                hx-sync="this:replace"
                hx-indicator="#search-results"
-               class="peer min-w-0 flex-1 bg-transparent font-display text-2xl leading-none caret-inverse-accent outline-none placeholder:text-inverse-foreground/45 md:text-[1.875rem]">
+               class="peer min-w-0 flex-1 bg-transparent font-display text-2xl leading-none caret-inverse-accent outline-none placeholder:text-inverse-foreground/45 md:text-3xl">
         <button type="button"
                 data-search-clear
                 class="bar-cell border-r-0 border-l peer-placeholder-shown:hidden max-md:px-4 max-md:text-lg">
@@ -34,7 +34,7 @@
                 data-search-close
                 aria-label="Close search"
                 class="bar-cell gap-2.5 border-r-0 border-l pr-6 md:pr-12 lg:pr-20">
-            <span class="font-body text-[0.9375rem] md:hidden">Cancel</span>
+            <span class="font-body text-sm md:hidden">Cancel</span>
             <span class="max-md:hidden">Close</span>
             {% icon 'close' class="size-5 max-md:hidden" %}
         </button>
@@ -49,7 +49,7 @@
                              class="grid gap-8 md:grid-cols-[14rem_1fr] md:gap-16 [&_mark]:bg-transparent [&_mark]:text-inverse-accent">
                             {% if panel.categories %}
                                 <section>
-                                    <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Suggestions</h2>
+                                    <h2 class="eyebrow text-inverse-accent">Suggestions</h2>
                                     <ul class="-mx-6 mt-4 flex gap-2 overflow-x-auto px-6 md:mx-0 md:block md:space-y-2 md:px-0">
                                         {% for category in panel.categories %}
                                             {% include "shop/partials/search_suggestion.html" with query=panel.query %}
@@ -59,20 +59,20 @@
                             {% endif %}
                             {% if panel.total %}
                                 <section class="md:col-start-2">
-                                    <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">
+                                    <h2 class="eyebrow text-inverse-accent">
                                         {% if panel.is_close %}
                                             Close matches
                                         {% else %}
                                             Pieces
                                         {% endif %}
                                     </h2>
-                                    <ul class="mt-4 border-t border-inverse-accent/40 md:grid md:grid-cols-4 md:gap-6 md:border-0">
+                                    <ul class="mt-4 border-t border-inverse-line md:grid md:grid-cols-4 md:gap-6 md:border-0">
                                         {% for product in panel.products %}
                                             {% include "shop/partials/search_product.html" with query=panel.query %}
                                         {% endfor %}
                                     </ul>
                                     <a href="{% url 'shop:search' %}?q={{ panel.query|urlencode }}"
-                                       class="mt-5 flex items-center justify-between gap-6 border-inverse-accent/40 font-display text-xl transition-colors hover:text-inverse-accent md:mt-10 md:border-t md:pt-4 md:text-[1.3125rem]">
+                                       class="mt-5 flex items-center justify-between gap-6 border-inverse-line font-display text-xl transition-colors hover:text-inverse-accent md:mt-10 md:border-t md:pt-4 md:text-display-sm">
                                         <span>View all <span class="text-inverse-accent">{{ panel.total }} piece{{ panel.total|pluralize }}</span> for “{{ panel.query }}”</span>
                                         <span aria-hidden="true">→</span>
                                     </a>
@@ -82,7 +82,7 @@
                     {% else %}
                         <div role="status" class="mb-10">
                             <p class="font-display text-2xl leading-tight md:text-3xl">Nothing found for “{{ panel.query }}”.</p>
-                            <p class="mt-2 text-sm text-inverse-foreground/65">Check the spelling, or start from a theme below.</p>
+                            <p class="mt-2 text-sm text-inverse-muted-foreground">Check the spelling, or start from a theme below.</p>
                         </div>
                     {% endif %}
                 {% endif %}
@@ -92,12 +92,10 @@
             <div class="space-y-8">
                 <section data-search-recent hidden>
                     <div class="flex items-baseline justify-between gap-4">
-                        <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Recent</h2>
+                        <h2 class="eyebrow text-inverse-accent">Recent</h2>
                         <button type="button"
                                 data-search-recent-clear
-                                class="text-xs text-inverse-foreground/70 underline underline-offset-4 transition-colors hover:text-inverse-accent">
-                            Clear
-                        </button>
+                                class="link link-inverse text-xs text-inverse-muted-foreground">Clear</button>
                     </div>
                     <ul data-search-recent-list
                         class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
@@ -106,14 +104,14 @@
                         <li>
                             <button type="button"
                                     data-search-term
-                                    class="border border-inverse-accent/40 px-3.5 py-2 text-sm transition-colors hover:text-inverse-accent md:border-0 md:p-0 md:font-display md:text-[1.375rem] md:leading-snug">
+                                    class="chip chip-inverse md:border-0 md:p-0 md:font-display md:text-display-sm md:leading-snug">
                             </button>
                         </li>
                     </template>
                 </section>
                 {% if popular_searches %}
                     <section>
-                        <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Popular searches</h2>
+                        <h2 class="eyebrow text-inverse-accent">Popular searches</h2>
                         <ul class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
                             {% for term in popular_searches %}
                                 {% include "shop/partials/search_term.html" %}
@@ -123,7 +121,7 @@
                 {% endif %}
             </div>
             <section>
-                <h2 class="text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-inverse-accent">Browse by theme</h2>
+                <h2 class="eyebrow text-inverse-accent">Browse by theme</h2>
                 <ul class="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-5">
                     {% for category in categories|slice:":6" %}
                         {% include "shop/partials/search_theme.html" %}

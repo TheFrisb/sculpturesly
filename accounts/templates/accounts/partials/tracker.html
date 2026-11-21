@@ -1,15 +1,15 @@
 <ol class="grid grid-cols-4 gap-1.5">
-    <li class="border-t-[3px] border-accent pt-3">
+    <li class="border-t-3 border-accent pt-3">
         <p class="font-display text-lg leading-none sm:text-2xl">Placed</p>
         <p class="mt-1.5 text-xs text-muted-foreground">{{ detail.order.created_at|date:"j M" }}</p>
     </li>
-    <li class="border-t-[3px] pt-3 {% if detail.paid_at %}border-accent{% else %}border-foreground/15 text-muted-foreground/70{% endif %}">
+    <li class="border-t-3 pt-3 {% if detail.paid_at %}border-accent{% else %}border-line-strong text-muted-foreground/70{% endif %}">
         <p class="font-display text-lg leading-none sm:text-2xl">Paid</p>
         <p class="mt-1.5 text-xs {% if detail.paid_at %}text-muted-foreground{% endif %}">
             {{ detail.paid_at|date:"j M"|default:"Not yet" }}
         </p>
     </li>
-    <li class="border-t-[3px] pt-3 {% if detail.shipped_count %}border-accent{% else %}border-foreground/15 text-muted-foreground/70{% endif %}">
+    <li class="border-t-3 pt-3 {% if detail.shipped_count %}border-accent{% else %}border-line-strong text-muted-foreground/70{% endif %}">
         <p class="font-display text-lg leading-none sm:text-2xl">Shipped</p>
         <p class="mt-1.5 text-xs {% if detail.shipped_count %}text-muted-foreground{% endif %}">
             {% if detail.stage == "partly_shipped" %}
@@ -19,7 +19,7 @@
             {% endif %}
         </p>
     </li>
-    <li class="border-t-[3px] pt-3 {% if detail.stage == 'delivered' %}border-accent{% else %}border-foreground/15 text-muted-foreground/70{% endif %}">
+    <li class="border-t-3 pt-3 {% if detail.stage == 'delivered' %}border-accent{% else %}border-line-strong text-muted-foreground/70{% endif %}">
         <p class="font-display text-lg leading-none sm:text-2xl">Delivered</p>
         <p class="mt-1.5 text-xs {% if detail.stage == 'delivered' %}text-muted-foreground{% endif %}">
             {% if detail.stage == "delivered" %}

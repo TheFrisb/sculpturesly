@@ -1,7 +1,7 @@
 <a href="{% url 'shop:category' category.slug %}" class="group block">
-    <div class="aspect-[4/5] overflow-hidden bg-muted">
+    <div class="aspect-4/5 overflow-hidden bg-muted">
         {% if category.picture %}
-            {% include "common/partials/picture.html" with picture=category.picture sizes="(min-width: 768px) 15vw, 42vw" alt=category.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" %}
+            {% include "common/partials/picture.html" with picture=category.picture sizes="(min-width: 768px) 15vw, 42vw" alt=category.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
         {% endif %}
     </div>
     <h3 class="mt-3 font-display text-lg leading-tight transition-colors group-hover:text-accent md:text-base lg:text-xl">{{ category.name }}</h3>

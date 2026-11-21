@@ -1,10 +1,10 @@
 {% load shop %}
-<article class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-5 border border-l-[3px] border-foreground/20 border-l-warning bg-card p-5 lg:grid-cols-[5.5rem_minmax(0,1fr)_auto] lg:gap-x-8 lg:p-6">
+<article class="panel grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-5 border-l-3 border-l-warning p-5 lg:grid-cols-[5.5rem_minmax(0,1fr)_auto] lg:gap-x-8 lg:p-6">
     {% include "common/partials/tile.html" with image=detail.lines.0.variant.product.images.all.0 %}
     <div>
         <h3 class="font-display text-2xl leading-tight lg:text-3xl">
             <a href="{% url 'accounts:order' detail.order.pk %}"
-               class="link-draw after:bg-accent">Order #{{ detail.order.pk }} is waiting for payment</a>
+               class="link-draw">Order #{{ detail.order.pk }} is waiting for payment</a>
         </h3>
         <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
             {% include "accounts/partials/order_summary.html" %}

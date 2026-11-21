@@ -4,16 +4,13 @@
       hx-target="this"
       hx-swap="innerHTML"
       hx-sync="this:drop"
-      class="{% if large %}group/form{% else %}inline{% endif %}">
+      {% if not large %}class="inline"{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="email" value="{{ email }}">
     {% if large %}
         {% include "common/partials/action.html" with label=label %}
     {% else %}
-        <button type="submit"
-                class="text-foreground underline underline-offset-4 transition-colors hover:text-accent">
-            {{ label|default:"Send it again" }}
-        </button>
+        <button type="submit" class="link text-foreground">{{ label|default:"Send it again" }}</button>
     {% endif %}
 </form>
 {% partialdef sent %}

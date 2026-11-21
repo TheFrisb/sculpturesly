@@ -17,13 +17,17 @@
   --color-muted: oklch(0.94 0.01 85);
   /* Subdued text: captions, placeholders, secondary details */
   --color-muted-foreground: oklch(0.5 0.015 60);
+  /* Long reading text: softer than headlines, stronger than captions */
+  --color-prose: color-mix(in oklab, var(--color-foreground) 80%, transparent);
 
   /* Borders and dividers */
   --color-line: oklch(0.9 0.012 80);
+  /* Stronger rule that also shows on muted and white surfaces: panel outlines, list dividers */
+  --color-line-strong: color-mix(in oklab, var(--color-foreground) 20%, transparent);
   /* Focus outline on interactive elements */
   --color-ring: oklch(0.5 0.09 65);
 
-  /* Main call-to-action fill: add to cart, checkout */
+  /* Dark button fill and selected state: show results, load more, the chosen chip or tab */
   --color-primary: oklch(0.27 0.015 60);
   /* Text and icons on the primary fill */
   --color-primary-foreground: oklch(0.985 0.003 85);
@@ -44,6 +48,20 @@
   --color-inverse-foreground: oklch(0.945 0.02 85);
   /* Highlights on dark sections, where the accent is too dark to read */
   --color-inverse-accent: oklch(0.78 0.09 78);
+  /* Subdued text on dark sections: intros, captions, legal links */
+  --color-inverse-muted-foreground: color-mix(in oklab, var(--color-inverse-foreground) 75%, transparent);
+  /* Borders and dividers on dark sections */
+  --color-inverse-line: color-mix(in oklab, var(--color-inverse-accent) 40%, transparent);
+  /* Hover and current-item wash on dark sections: bar cells, drawer rows */
+  --color-inverse-wash: color-mix(in oklab, var(--color-inverse-accent) 15%, transparent);
+
+  /* Main call-to-action fill: add to cart, checkout, sign in, save */
+  --color-action: var(--color-inverse-accent);
+  /* Text and icons on the call-to-action fill */
+  --color-action-foreground: var(--color-foreground);
+
+  /* Veil over the page behind drawers and dialogs */
+  --color-scrim: color-mix(in oklab, var(--color-foreground) 50%, transparent);
 
   /* Errors and destructive actions: form errors, remove, out of stock */
   --color-destructive: oklch(0.5 0.15 30);
@@ -59,6 +77,26 @@
   --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
   /* Sans-serif for everything else: body text, prices, buttons, forms */
   --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Smallest print: badges on product tiles */
+  --text-3xs: 0.625rem;
+  /* Small caps labels: eyebrows, table headings */
+  --text-2xs: 0.6875rem;
+  /* Serif step between xl and 2xl: action buttons, search terms */
+  --text-display-sm: 1.375rem;
+  /* Serif step between 2xl and 3xl: buy buttons, the wordmark, cart lines */
+  --text-display-md: 1.625rem;
+
+  /* Letter-spacing of small caps labels and buttons */
+  --tracking-caps: 0.2em;
+  /* Slight opening of serif text on bars and buttons */
+  --tracking-display: 0.012em;
+
+  /* Tight line height of large serif headlines */
+  --leading-display: 0.95;
+
+  /* Widest the page content grows */
+  --container-page: 100rem;
 
   /* Slow zoom on large photographs: the home hero */
   --animate-drift: drift 24s ease-in-out infinite alternate;
@@ -86,19 +124,52 @@
   body {
     @apply bg-background font-body text-foreground;
   }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  :where(.bg-inverse, .bg-inverse *):focus-visible {
+    @apply outline-inverse-accent;
+  }
 }
 
 @layer components {
+  .eyebrow {
+    @apply text-2xs font-medium tracking-caps uppercase;
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xs px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xs px-7 py-3.5 text-xs font-medium tracking-caps whitespace-nowrap uppercase transition-colors;
+
+    &:is(:disabled, [aria-disabled="true"], .htmx-request, form.htmx-request *) {
+      @apply pointer-events-none opacity-50;
+    }
+  }
+
+  .btn-sm {
+    @apply px-5 py-3;
+  }
+
+  .btn-lg,
+  .btn-xl {
+    @apply h-14 gap-2.5 rounded-none px-6 py-0 font-display text-display-sm leading-none font-semibold tracking-display normal-case;
+  }
+
+  .btn-xl {
+    @apply h-17 gap-4 text-display-md;
+  }
+
+  .btn-action {
+    @apply bg-action text-action-foreground hover:bg-action/90;
   }
 
   .btn-primary {
     @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
 
-  .btn-secondary {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  .btn-light {
+    @apply bg-inverse-foreground text-foreground hover:bg-inverse-foreground/90;
   }
 
   .btn-destructive {
@@ -106,15 +177,96 @@
   }
 
   .btn-outline {
-    @apply border bg-transparent text-foreground hover:bg-muted;
+    @apply border border-line-strong bg-transparent text-foreground hover:bg-foreground/5;
+  }
+
+  .bar-item,
+  .bar-cell {
+    @apply transition-colors hover:bg-inverse-wash focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-expanded:bg-inverse-wash aria-[current=page]:bg-inverse-wash;
+
+    &:is(:disabled, [aria-disabled="true"]) {
+      @apply pointer-events-none text-inverse-foreground/30;
+    }
   }
 
   .bar-cell {
-    @apply flex items-center border-r border-(color:--rule) px-5 font-display text-xl tracking-[0.012em] transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-expanded:bg-inverse-accent/15 xl:px-7;
+    @apply flex items-center border-r border-inverse-line px-5 font-display text-xl tracking-display xl:px-7;
+  }
+
+  .bar-item-action {
+    @apply bg-action font-semibold text-action-foreground hover:bg-action/90 focus-visible:outline-foreground;
+
+    &:is(.htmx-request, form.htmx-request *) {
+      @apply pointer-events-none opacity-50;
+    }
+  }
+
+  .bar-tab {
+    @apply aria-[current=page]:bg-background aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:focus-visible:outline-ring;
+  }
+
+  .tab {
+    @apply transition-colors hover:bg-muted focus-visible:-outline-offset-2 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground;
   }
 
   .link-draw {
-    @apply relative inline-block after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-out hover:after:scale-x-100 focus-visible:after:scale-x-100 aria-expanded:after:scale-x-100 aria-[current=page]:after:scale-x-100;
+    @apply relative inline-block after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-out hover:after:scale-x-100 focus-visible:after:scale-x-100 aria-expanded:after:scale-x-100 aria-[current=page]:after:scale-x-100;
+  }
+
+  .link-draw-inverse {
+    @apply after:bg-inverse-accent;
+  }
+
+  .label {
+    @apply block text-sm font-medium;
+  }
+
+  .input {
+    @apply w-full scroll-mt-28 rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive;
+  }
+
+  .input-line {
+    @apply w-full border-b border-current/40 bg-transparent py-2.5 transition-colors placeholder:text-current/50 focus:border-current focus:outline-none aria-invalid:border-current;
+  }
+
+  .hint {
+    @apply mt-2 text-xs text-muted-foreground;
+  }
+
+  .field-error {
+    @apply mt-2 text-xs text-destructive;
+  }
+
+  .check {
+    @apply size-4 accent-primary;
+  }
+
+  .chip {
+    @apply inline-block border px-3.5 py-2 text-sm transition-colors hover:border-foreground hover:text-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground;
+  }
+
+  .chip-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .chip-inverse {
+    @apply border-inverse-line hover:border-inverse-accent hover:text-inverse-accent;
+  }
+
+  .panel {
+    @apply border border-line-strong bg-card;
+  }
+
+  .notice {
+    @apply border-l-2 border-accent bg-muted px-5 py-4 text-sm leading-relaxed;
+  }
+
+  .notice-warning {
+    @apply border-warning;
+  }
+
+  .notice-destructive {
+    @apply border-destructive;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -131,4 +283,20 @@
       translate: 0 0;
     }
   }
+}
+
+@utility link {
+  @apply underline underline-offset-4 transition-colors hover:text-accent;
+}
+
+@utility link-quiet {
+  @apply no-underline hover:underline;
+}
+
+@utility link-inverse {
+  @apply hover:text-inverse-accent;
+}
+
+@utility link-destructive {
+  @apply hover:text-destructive;
 }

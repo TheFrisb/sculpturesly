@@ -15,9 +15,9 @@
         <link rel="stylesheet" href="{% static 'shop/css/app.css' %}">
     </head>
     <body>
-        <header class="sticky top-0 z-30 flex h-16 items-center justify-center border-b border-inverse-accent/40 bg-inverse text-inverse-foreground lg:h-18">
+        <header class="sticky top-0 z-30 flex h-16 items-center justify-center border-b border-inverse-line bg-inverse text-inverse-foreground lg:h-18">
             <a href="{% url 'shop:home' %}" aria-label="sculpturesly">
-                {% include "common/partials/wordmark.html" with class="block text-[1.625rem] tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
+                {% include "common/partials/wordmark.html" with class="block text-display-md tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
             </a>
         </header>
         <main>

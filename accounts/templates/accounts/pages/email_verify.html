@@ -19,8 +19,7 @@
             {% endif %}
         </div>
         <p class="mt-5 text-center text-sm">
-            <a href="{% url 'shop:home' %}"
-               class="text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">Continue shopping</a>
+            <a href="{% url 'shop:home' %}" class="link text-muted-foreground">Continue shopping</a>
         </p>
     {% elif expired_email %}
         {% include "accounts/partials/back.html" %}

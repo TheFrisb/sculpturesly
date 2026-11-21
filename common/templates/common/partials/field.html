@@ -2,11 +2,10 @@
 {% with field=form|bound:name %}
     {% firstof id name as field_id %}
     <div data-field class="{{ class }}">
-        <label for="{{ field_id }}"
-               class="block {{ label_class|default:'text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground' }}">
+        <label for="{{ field_id }}" class="label">
             {{ label }}
             {% if optional %}
-                <span class="float-right text-xs font-normal normal-case tracking-normal text-muted-foreground">Optional</span>
+                <span class="float-right text-xs font-normal text-muted-foreground">Optional</span>
             {% endif %}
         </label>
         <div class="relative mt-2">
@@ -23,21 +22,19 @@
                    {% if field.errors %}aria-invalid="true"{% endif %}
                    data-missing="{{ missing }}"
                    {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
-                   class="w-full scroll-mt-28 rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none aria-invalid:border-destructive aria-invalid:ring-destructive {% if type == 'password' %}pr-20{% endif %}">
+                   class="input {% if type == 'password' %}pr-20{% endif %}">
             {% if type == "password" %}
                 <button type="button"
                         data-password-toggle
                         aria-controls="{{ field_id }}"
                         aria-pressed="false"
-                        class="absolute inset-y-0 right-0 px-4 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-accent">
-                    Show
-                </button>
+                        class="link absolute inset-y-0 right-0 px-4 text-xs text-muted-foreground">Show</button>
             {% endif %}
         </div>
-        {% if hint %}<p class="mt-2 text-xs text-muted-foreground">{{ hint }}</p>{% endif %}
+        {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
         <p data-error
            {% if not field.errors %}hidden{% endif %}
            id="{{ field_id }}-error"
-           class="mt-2 text-xs text-destructive">{{ field.errors.0 }}</p>
+           class="field-error">{{ field.errors.0 }}</p>
     </div>
 {% endwith %}

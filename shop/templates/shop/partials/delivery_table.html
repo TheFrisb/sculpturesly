@@ -1,12 +1,12 @@
 {% load shop %}
-<table class="w-full table-fixed border-b border-foreground/15 {{ class }}">
+<table class="w-full table-fixed border-b border-line-strong {{ class }}">
     <colgroup>
         <col class="w-[42%]">
         <col class="w-[30%]">
         <col>
     </colgroup>
     <thead>
-        <tr class="text-[0.6875rem] uppercase tracking-[0.25em] text-muted-foreground">
+        <tr class="eyebrow text-muted-foreground">
             <th scope="col" class="pb-3 text-left font-medium">Country</th>
             <th scope="col" class="pb-3 text-left font-medium">Journey</th>
             <th scope="col" class="pb-3 text-right font-medium">From</th>
@@ -14,7 +14,7 @@
     </thead>
     <tbody>
         {% for destination in rows %}
-            <tr class="border-t border-foreground/15">
+            <tr class="border-t border-line-strong">
                 <th scope="row"
                     class="py-3 pr-3 text-left font-display text-xl leading-none font-normal lg:text-2xl">
                     {{ destination.name }}

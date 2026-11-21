@@ -6,10 +6,8 @@
 {% endblock %}
 {% block masthead %}
     <div class="lg:py-6">
-        <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">
-            Your account · with us since {{ user.date_joined|date:"F Y" }}
-        </p>
-        <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
+        <p class="eyebrow text-inverse-accent">Your account · with us since {{ user.date_joined|date:"F Y" }}</p>
+        <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
             {% if user.first_name %}
                 {{ greeting }}, <em class="ph-no-capture text-inverse-accent">{{ user.first_name }}.</em>
             {% else %}
@@ -17,7 +15,7 @@
             {% endif %}
         </h1>
         {% if lead_order %}
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                 {% if lead_order.stage == "partly_shipped" %}
                     {{ lead_order.shipped_count|apnumber|capfirst }} of your {{ lead_order.piece_count|apnumber }} pieces left the workshop on {{ lead_order.shipped_at|date:"j F" }}. The rest follow within 3 to 5 working days.
                 {% elif lead_order.piece_count == 1 %}
@@ -33,18 +31,18 @@
                     {% endif %}
                 {% endwith %}
                 <a href="{% url 'accounts:order' lead_order.order.pk %}"
-                   class="link-draw font-display text-xl leading-none after:bg-inverse-accent">Order #{{ lead_order.order.pk }} <span aria-hidden="true">→</span></a>
+                   class="link-draw link-draw-inverse font-display text-xl leading-none">Order #{{ lead_order.order.pk }} <span aria-hidden="true">→</span></a>
             </div>
         {% elif open_orders %}
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                 Your orders are below. Each parcel shows here the moment it leaves the workshop.
             </p>
         {% elif past_orders %}
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                 Nothing is on its way right now. Every piece you've ordered is listed below.
             </p>
         {% else %}
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75">
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                 You haven't ordered anything yet. When you do, you can follow each parcel from here.
             </p>
             <div class="mt-8">
@@ -71,14 +69,14 @@
         <div class="{% if open_orders %}mt-16 lg:mt-20{% endif %}">
             {% include "common/partials/section_title.html" with lead="Earlier" tail="orders" %}
         </div>
-        <ul class="mt-6 divide-y divide-foreground/15 border-y border-foreground/20">
+        <ul class="mt-6 divide-y divide-line-strong border-y border-line-strong">
             {% for detail in past_orders %}
                 {% include "accounts/partials/order_row.html" %}
             {% endfor %}
         </ul>
     {% endif %}
     {% if suggestions %}
-        <section class="{% if open_orders or past_orders %}mt-16 border-t border-foreground/20 pt-12 lg:mt-24 lg:pt-16{% endif %}">
+        <section class="{% if open_orders or past_orders %}mt-16 border-t border-line-strong pt-12 lg:mt-24 lg:pt-16{% endif %}">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 {% if open_orders or past_orders %}
                     {% include "common/partials/section_title.html" with lead="Sits well beside" tail="yours." %}
@@ -86,7 +84,7 @@
                     {% include "common/partials/section_title.html" with lead="A few to" tail="begin with." %}
                 {% endif %}
                 <a href="{% url 'shop:home' %}"
-                   class="link-draw font-display text-xl leading-none after:bg-accent">Browse the collection <span aria-hidden="true">→</span></a>
+                   class="link-draw font-display text-xl leading-none">Browse the collection <span aria-hidden="true">→</span></a>
             </div>
             <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
                 {% for product in suggestions %}

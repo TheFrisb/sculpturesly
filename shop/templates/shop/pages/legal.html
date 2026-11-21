@@ -2,21 +2,21 @@
 {% load icons %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
 {% block content %}
-    <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground [--rule:color-mix(in_oklab,var(--color-inverse-accent)_40%,transparent)] print:bg-transparent print:text-foreground">
+    <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground print:bg-transparent print:text-foreground">
         <div class="print:hidden">{% include "common/partials/masthead_photo.html" with slug=photo tall=True %}</div>
         <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-16 lg:pr-20 lg:pl-0 print:ml-0 print:px-0">
-            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-inverse-accent">{{ eyebrow }}</p>
-            <h1 class="mt-4 font-display text-6xl leading-[0.95] lg:text-[5.5rem]">
+            <p class="eyebrow text-inverse-accent">{{ eyebrow }}</p>
+            <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
                 {{ lead }} <em class="text-inverse-accent">{{ tail }}</em>
             </h1>
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-foreground/75 print:text-foreground">
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground print:text-foreground">
                 {{ intro }}
                 Last updated <time datetime="{{ updated|date:'Y-m-d' }}">{{ updated|date:"j F Y" }}</time>.
             </p>
         </div>
         <nav aria-label="Legal pages"
-             class="border-t border-(color:--rule) bg-inverse print:hidden">
-            <div class="mx-auto flex max-w-[100rem] font-display text-lg leading-none tracking-[0.012em] whitespace-nowrap lg:px-20 lg:text-2xl">
+             class="border-t border-inverse-line bg-inverse print:hidden">
+            <div class="mx-auto flex max-w-page font-display text-lg leading-none tracking-display whitespace-nowrap lg:px-20 lg:text-2xl">
                 {% url 'shop:terms' as terms_url %}
                 {% include "shop/partials/legal_tab.html" with label="Terms" name="terms" href=terms_url first=True %}
                 {% url 'shop:privacy' as privacy_url %}
@@ -25,23 +25,23 @@
                 {% include "shop/partials/legal_tab.html" with label="Cookies" name="cookies" href=cookies_url %}
                 <button type="button"
                         data-print
-                        class="ml-auto flex cursor-pointer items-center gap-2 border-x border-(color:--rule) px-10 py-5 transition-colors hover:bg-inverse-accent/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent max-lg:hidden">
+                        class="bar-item ml-auto flex cursor-pointer items-center gap-2 border-x border-inverse-line px-10 py-5 max-lg:hidden">
                     Print this page
                     <span aria-hidden="true">→</span>
                 </button>
             </div>
         </nav>
     </section>
-    <div class="mx-auto max-w-[100rem] px-6 py-10 md:px-12 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:px-20 lg:py-16 print:block print:px-0 print:py-6">
-        <details class="group border border-foreground/20 bg-card lg:hidden print:hidden">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:px-20 lg:py-16 print:block print:px-0 print:py-6">
+        <details class="panel group lg:hidden print:hidden">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
                 <span class="font-display text-2xl leading-none">On this page</span>
                 <span class="flex items-center gap-2 text-sm text-muted-foreground">
                     {{ sections|length }} sections
                     {% icon 'chevron-down' class="size-4 transition-transform group-open:rotate-180" %}
                 </span>
             </summary>
-            <ol class="border-t border-foreground/15 px-5 py-3">
+            <ol class="border-t border-line-strong px-5 py-3">
                 {% for section in sections %}
                     <li>
                         <a href="#section-{{ forloop.counter }}"
@@ -56,13 +56,13 @@
         <nav aria-label="On this page"
              data-contents
              class="sticky top-28 max-lg:hidden print:hidden">
-            <p class="text-[0.6875rem] font-medium uppercase tracking-[0.25em] text-accent">On this page</p>
-            <ol class="mt-5 border-l border-foreground/20">
+            <p class="eyebrow text-accent">On this page</p>
+            <ol class="mt-5 border-l border-line-strong">
                 {% for section in sections %}
                     <li>
                         <a href="#section-{{ forloop.counter }}"
                            {% if forloop.first %}aria-current="location"{% endif %}
-                           class="group -ml-px flex gap-3 border-l-2 border-transparent py-2 pl-5 text-sm leading-snug text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=location]:border-accent aria-[current=location]:font-medium aria-[current=location]:text-foreground">
+                           class="group -ml-px flex gap-3 border-l-2 border-transparent py-2 pl-5 text-sm leading-snug text-muted-foreground transition-colors hover:text-foreground aria-[current=location]:border-accent aria-[current=location]:font-medium aria-[current=location]:text-foreground">
                             <span class="tabular-nums group-aria-[current=location]:text-accent">{{ forloop.counter|stringformat:"02d" }}</span>
                             {{ section.title }}
                         </a>
@@ -76,7 +76,7 @@
                     <h2 class="font-display text-3xl leading-none lg:text-4xl">
                         {{ promises.lead }} <em class="text-inverse-accent">{{ promises.tail }}</em>
                     </h2>
-                    <ul class="mt-6 grid gap-x-10 gap-y-3 text-sm text-inverse-foreground/85 sm:grid-cols-2 print:text-foreground">
+                    <ul class="mt-6 grid gap-x-10 gap-y-3 text-sm text-inverse-muted-foreground sm:grid-cols-2 print:text-foreground">
                         {% for line in promises.lines %}
                             <li class="flex items-start gap-3">
                                 {% icon 'check' class="mt-0.5 size-4 shrink-0 text-inverse-accent" %}
@@ -86,7 +86,7 @@
                     </ul>
                 </section>
             {% endif %}
-            <article class="divide-y divide-foreground/15 border border-foreground/20 bg-card px-6 lg:px-12 print:border-0 print:px-0 [&_mark]:bg-inverse-accent/35 [&_mark]:px-1 [&_mark]:text-foreground">
+            <article class="panel divide-y divide-line-strong px-6 lg:px-12 print:border-0 print:px-0 [&_mark]:bg-inverse-accent/35 [&_mark]:px-1 [&_mark]:text-foreground">
                 {% for section in sections %}
                     <section id="section-{{ forloop.counter }}"
                              class="scroll-mt-16 py-8 lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:scroll-mt-18 lg:py-11 print:break-inside-avoid print:py-5">
@@ -95,7 +95,7 @@
                         </p>
                         <div class="max-lg:mt-2">
                             <h2 class="font-display text-4xl leading-none lg:text-5xl">{{ section.title }}</h2>
-                            <div class="mt-5 max-w-[42rem] space-y-4 leading-relaxed">
+                            <div class="mt-5 max-w-2xl space-y-4 leading-relaxed">
                                 {% for paragraph in section.paragraphs %}<p>{{ paragraph|safe }}</p>{% endfor %}
                             </div>
                         </div>

@@ -2,7 +2,7 @@
 {% block help %}
     {% include "shop/partials/help_stages.html" with lead="From our hands" tail="to yours" %}
     <div class="mt-5 lg:mt-8 {% if destinations %}lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8{% endif %}">
-        <section class="border border-foreground/20 bg-card p-6 lg:p-10">
+        <section class="panel p-6 lg:p-10">
             <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
                 {% include "common/partials/section_title.html" with lead="Where we" tail="deliver" %}
                 {% if destinations %}
@@ -27,7 +27,7 @@
                     {% endfor %}
                 </div>
             {% else %}
-                <p class="mt-4 max-w-2xl leading-relaxed text-foreground/85">
+                <p class="mt-4 max-w-2xl leading-relaxed text-prose">
                     We deliver within the European Union. The delivery price and the days it takes show at checkout as soon as you choose a country, before you pay.
                 </p>
             {% endif %}
