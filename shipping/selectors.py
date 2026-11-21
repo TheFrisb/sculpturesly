@@ -107,16 +107,24 @@ class DeliveryDestination:
     price: Decimal
 
 
-def list_delivery_destinations() -> list[DeliveryDestination]:
+def list_delivery_destinations(
+    *, weight_grams: int | None = None
+) -> list[DeliveryDestination]:
     """List the countries that have a rate on an active method, in one query.
+
+    Args:
+        weight_grams: Count only the rates whose weight band carries a parcel
+            this heavy, so each price is what one such parcel costs.
 
     Returns:
         One DeliveryDestination per country, ordered by country name, with the
         fewest and the most delivery days of its rates and their lowest price.
     """
+    rates = ShippingRate.objects.filter(method__is_active=True)
+    if weight_grams is not None:
+        rates = rates.filter(max_weight_grams__gte=weight_grams)
     rows = (
-        ShippingRate.objects.filter(method__is_active=True)
-        .values("country")
+        rates.values("country")
         .annotate(
             min_days=Min("min_delivery_days"),
             max_days=Max("max_delivery_days"),

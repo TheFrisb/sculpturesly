@@ -80,8 +80,8 @@ TERMS = [
                 "price to the payment method you used."
             ),
             (
-                "<mark>Who pays for the return journey, and how quickly the refund is "
-                "made.</mark>"
+                "You pay the cost of sending the piece back. <mark>How quickly the "
+                "refund is made.</mark>"
             ),
         ],
     },

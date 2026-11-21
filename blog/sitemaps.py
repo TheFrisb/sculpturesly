@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Any
 
-from django.db.models import QuerySet
+from django.db.models import Max, QuerySet
 from django.urls import reverse
 from django.utils import timezone
 
@@ -23,14 +24,17 @@ class PostSitemap(SiteSitemap):
 
 
 class TopicSitemap(SiteSitemap):
-    """Every topic that has a published story, for sitemap.xml."""
+    """Every topic that has a published story, dated by its latest change to one."""
 
     def items(self) -> QuerySet[Topic]:
         return (
             Topic.objects.filter(posts__published_at__lte=timezone.now())
-            .distinct()
+            .annotate(changed_at=Max("posts__last_updated_at"))
             .order_by("pk")
         )
 
     def location(self, item: Topic) -> str:
         return reverse("blog:topic", args=[item.slug])
+
+    def lastmod(self, item: Any) -> datetime:
+        return item.changed_at

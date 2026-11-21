@@ -51,6 +51,14 @@ Production sends through Postmark's API: set `EMAIL_PROVIDER=mailer.providers.po
 - **Failures**: a refused email is stored as failed with Postmark's error code and message; the admin's "Send again" action retries it.
 - **Bounces and spam complaints**: Postmark reports them to `/mailer/webhook/`. In the Postmark server's Webhooks settings add `https://<your domain>/mailer/webhook/` for the Bounce and Spam Complaint events, with Basic authentication: any user name and `POSTMARK_WEBHOOK_SECRET` as the password. While the secret is empty every webhook is refused. The email is marked as bounced or complained in the admin with Postmark's reason, and the Discord channel is told, without the recipient. When Postmark has stopped sending to the address (a hard bounce or a complaint), the address also leaves the newsletter list. A delayed delivery or an automatic reply changes nothing.
 
+### Logs
+
+The app writes `logs/app.log` and, for errors only, `logs/errors.log`. It never rotates them itself, because the web workers and the task consumer write to the same files; logrotate does it from outside, and the handlers reopen a file once it has been renamed.
+
+In production, copy `deploy/logrotate.conf` to `/etc/logrotate.d/ecommerce` and set the project path and the user the app runs as. It rotates weekly, or sooner past 50 MB, and keeps eight compressed files. Check it with `logrotate --debug /etc/logrotate.d/ecommerce`.
+
+In development, `make clean-logs` empties both files.
+
 ### Background tasks
 
 Tasks use Django's `django.tasks` API with huey on Redis as the backend. While `TASKS_IMMEDIATE` is on (the default when `DEBUG` is on), each task runs inline as soon as it is queued, so development needs no worker. To run them the way production does, set `TASKS_IMMEDIATE=False` in `.env` and start the consumer:
@@ -257,6 +265,12 @@ Discount codes are `discounts.Voucher` rows, made in the admin: a percentage or 
 - **Close matches**: when no product matches every word, products whose name or index words look like the query are shown as close matches, so "bronse" finds the bronze pieces. The test is pg_trgm word similarity of at least 0.5; the extension is installed by `TrigramExtension()` in the catalog migration. Letters swapped in a short word, as in "heorn", find nothing.
 - **Page**: the search page shares the category grid, `shop/partials/listing.html`: the same filters, a "Best match" sort, and `q` kept in every link. It is marked `noindex`.
 - **Panel**: popular searches are `content.PopularSearch` rows, edited in the admin. Recent searches stay in the visitor's browser.
+
+### Search engines
+
+- **Product data**: a product page carries schema.org `Product` data with the brand, the sizes, one `Offer` per variant, the return policy and, per country, what delivery costs and how long it takes. The delivery rates are the piece's own weight band from the shipping rates, grouped where countries share a price and days; a freight-only piece states none. `shop/markup.py` builds the pieces and holds the facts the pages promise: 14 days to return, at the customer's cost, to the Netherlands, packed in 3 to 5 days. Change them there and in the help and legal copy together.
+- **Store data**: the home page carries the `OnlineStore` with the same return policy, which Google uses as the default for every product.
+- **Sitemap**: `sitemap.xml` lists the fixed pages, active categories, published products, stories and topics, with addresses built from `SITE_URL`. A product's date is the latest change to it, its variants or its photos; a topic's is its latest story. Pages without a reliable date carry none.
 
 ### Stripe customers
 

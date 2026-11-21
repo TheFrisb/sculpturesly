@@ -26,6 +26,9 @@ setup-dev: up
 build:
 	npm run build
 
+clean-logs:
+	for file in logs/*.log; do : > "$$file"; done
+
 worker:
 	uv run python manage.py run_huey
 

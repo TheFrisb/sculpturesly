@@ -29,8 +29,10 @@ from catalog.selectors import (
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.seo import SITE_NAME, absolute_url, structured_data
 from content.selectors import get_home_page, get_product_editorial
+from shipping.selectors import list_delivery_destinations
+from shop import markup
 from shop.scale import get_scale_drawing
-from shop.templatetags.shop import names, without_article
+from shop.templatetags.shop import centimetres, names, without_article
 from suppliers.selectors import annotate_sold_out, get_available_quantities
 
 PAGE_SIZE = 24
@@ -54,8 +56,16 @@ SUGGESTED_PRODUCTS = 4
 def home(request: HttpRequest) -> HttpResponse:
     """Render the home page from its content rows."""
     home_url = absolute_url(reverse("shop:home"))
-    site = {"@type": "WebSite", "name": SITE_NAME, "url": home_url}
-    store = {"@type": "OnlineStore", "name": SITE_NAME, "url": home_url}
+    site = {
+        "@type": "WebSite",
+        "@id": absolute_url("/#website"),
+        "name": SITE_NAME,
+        "url": home_url,
+        "publisher": {"@id": markup.store_id()},
+    }
+    store = markup.store(
+        countries=[place.country for place in list_delivery_destinations()]
+    )
     context = {
         "page": get_home_page(),
         "structured_data": structured_data({"@graph": [site, store]}),
@@ -205,8 +215,12 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         )
     name = without_article(product.name)
     material = names(detail.materials)
+    description = product.description or _summary(
+        name=name, material=material, variant=variant
+    )
     context = {
         "product": product,
+        "description": description,
         "detail": detail,
         "variant": variant,
         "title": (
@@ -224,6 +238,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
                 variant=variant,
                 path=path,
                 quantities=quantities,
+                description=description,
             )
             if variant is not None
             else None
@@ -233,6 +248,19 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "related": related,
     }
     return render(request, "shop/pages/product.html", context)
+
+
+def _summary(*, name: str, material: str, variant: ProductVariant | None) -> str:
+    """Describe a product that has no written description, from its facts."""
+    facts = name
+    if material:
+        facts += f" in {material.lower()}"
+    if variant is not None and variant.height_mm:
+        facts += f", {centimetres(variant.height_mm)} cm tall"
+    return (
+        f"{facts}. Delivered insured across the European Union, with "
+        f"{markup.RETURN_DAYS} days to change your mind."
+    )
 
 
 def _is_in_stock(variant: ProductVariant, quantities: Mapping[int, int | None]) -> bool:
@@ -248,37 +276,43 @@ def _product_data(
     variant: ProductVariant,
     path: Sequence[Category],
     quantities: Mapping[int, int | None],
+    description: str,
 ) -> SafeString:
     """Return the product, its offers and its breadcrumb trail as schema.org JSON.
 
-    variant is the one shown; every variant of the product is listed as an offer.
+    variant is the one shown; every variant of the product is listed as an offer
+    with the return policy and, unless it travels by freight, what its delivery
+    costs and how long it takes in each country.
     """
     name = without_article(product.name)
     url = absolute_url(reverse("shop:product", args=[product.slug]))
+    countries = [place.country for place in list_delivery_destinations()]
     piece = {
         "@type": "Product",
         "name": name,
         "url": url,
         "image": [absolute_url(image.picture.src) for image in detail.gallery],
+        "description": description,
         "sku": variant.sku,
+        "brand": {"@type": "Brand", "name": markup.BRAND},
         "offers": [
-            {
-                "@type": "Offer",
-                "url": url,
-                "sku": offered.sku,
-                "price": str(offered.price),
-                "priceCurrency": settings.STORE_CURRENCY,
-                "availability": "https://schema.org/InStock"
-                if _is_in_stock(offered, quantities)
-                else "https://schema.org/OutOfStock",
-                "itemCondition": "https://schema.org/NewCondition",
-            }
+            _offer_data(
+                product=product,
+                variant=offered,
+                url=url,
+                countries=countries,
+                is_in_stock=_is_in_stock(offered, quantities),
+            )
             for offered in detail.variants
         ],
     }
-    description = product.description or product.long_description
-    if description:
-        piece["description"] = description
+    measures = {
+        "weight": markup.measure(value=variant.weight_grams, unit="GRM"),
+        "height": markup.measure(value=variant.height_mm, unit="MMT"),
+        "width": markup.measure(value=variant.width_mm, unit="MMT"),
+        "depth": markup.measure(value=variant.depth_mm, unit="MMT"),
+    }
+    piece.update({key: value for key, value in measures.items() if value})
     if detail.materials:
         piece["material"] = names(detail.materials)
     if product.category is not None:
@@ -304,6 +338,38 @@ def _product_data(
         ],
     }
     return structured_data({"@graph": [piece, trail]})
+
+
+def _offer_data(
+    *,
+    product: Product,
+    variant: ProductVariant,
+    url: str,
+    countries: Sequence[str],
+    is_in_stock: bool,
+) -> dict[str, Any]:
+    """Return one variant as a schema.org Offer sold by the shop."""
+    offer = {
+        "@type": "Offer",
+        "url": url,
+        "sku": variant.sku,
+        "price": str(variant.price),
+        "priceCurrency": settings.STORE_CURRENCY,
+        "availability": "https://schema.org/InStock"
+        if is_in_stock
+        else "https://schema.org/OutOfStock",
+        "itemCondition": "https://schema.org/NewCondition",
+        "seller": {"@id": markup.store_id()},
+        "hasMerchantReturnPolicy": markup.return_policy(countries=countries),
+    }
+    if not variant.is_freight_only and variant.weight_grams:
+        details = markup.shipping_details(
+            destinations=list_delivery_destinations(weight_grams=variant.weight_grams),
+            is_free=product.has_free_shipping,
+        )
+        if details:
+            offer["shippingDetails"] = details
+    return offer
 
 
 def _listing(

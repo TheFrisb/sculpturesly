@@ -1,6 +1,8 @@
 from datetime import datetime
+from typing import Any
 
-from django.db.models import QuerySet
+from django.db.models import Max, QuerySet
+from django.db.models.functions import Greatest
 from django.urls import reverse
 
 from catalog.models import Category, Product
@@ -42,11 +44,22 @@ class CategorySitemap(SiteSitemap):
 
 
 class ProductSitemap(SiteSitemap):
-    """Every published product, for sitemap.xml."""
+    """Every published product, for sitemap.xml.
+
+    A product's date is the latest change to it, its variants or its photos, so
+    a new price or picture counts.
+    """
 
     def items(self) -> QuerySet[Product]:
         return (
             Product.objects.filter(is_published=True)
+            .annotate(
+                changed_at=Greatest(
+                    "last_updated_at",
+                    Max("variants__last_updated_at"),
+                    Max("images__last_updated_at"),
+                )
+            )
             .only("slug", "last_updated_at")
             .order_by("pk")
         )
@@ -54,5 +67,5 @@ class ProductSitemap(SiteSitemap):
     def location(self, item: Product) -> str:
         return reverse("shop:product", args=[item.slug])
 
-    def lastmod(self, item: Product) -> datetime:
-        return item.last_updated_at
+    def lastmod(self, item: Any) -> datetime:
+        return item.changed_at

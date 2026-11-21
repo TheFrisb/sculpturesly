@@ -191,8 +191,13 @@ RETURN_ANSWERS = [
     },
     {
         "title": "The cost of sending it back",
-        "short": "To be confirmed",
-        "paragraphs": ["<mark>Who pays for the return journey.</mark>"],
+        "short": "Yours to pay",
+        "paragraphs": [
+            (
+                "You pay for the journey back. We refund the full price of the "
+                "piece once it has arrived."
+            ),
+        ],
     },
     {
         "title": "When the refund arrives",

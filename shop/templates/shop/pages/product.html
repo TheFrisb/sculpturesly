@@ -1,7 +1,7 @@
 {% extends "shop/base.html" %}
 {% load icons l10n shop %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
-{% block description %}{% if product.description %}{{ product.description|truncatechars:160 }}{% else %}{{ product.name|without_article }}{% if detail.materials %} in {{ detail.materials|names|lower }}{% endif %}{% if variant.height_mm %}, {{ variant.height_mm|centimetres }} cm tall{% endif %}. Delivered insured across the European Union, with 14 days to change your mind.{% endif %}{% endblock %}
+{% block description %}{{ description|truncatechars:160 }}{% endblock %}
 {% block og_type %}product{% endblock %}
 {% block og_image %}{% if detail.gallery %}{{ site_url }}{{ detail.gallery.0.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block head %}
