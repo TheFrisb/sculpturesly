@@ -30,6 +30,11 @@ ATTRIBUTES = {
         "Stained glass",
         "Cameo glass",
         "Brass and wood",
+        "Tin",
+        "Porcelain",
+        "Wood",
+        "Aluminium",
+        "Brass",
     ],
     "Subject": ["Figures", "Birds", "Animals"],
 }
@@ -87,6 +92,31 @@ CATEGORIES = [
         "slug": "lighting",
         "name": "Lighting",
         "alt": "Stained glass table lamp with a floral shade",
+    },
+    {
+        "slug": "interiors",
+        "name": "Interiors",
+        "description": (
+            "Mirrors, tableware, bookends and figurines: smaller pieces for "
+            "the mantelpiece, the table and the shelf."
+        ),
+        "children": [
+            ("mirrors", "Mirrors", "Wall and overmantle mirrors in ornate frames."),
+            (
+                "tableware",
+                "Tableware",
+                "Bowls, centrepieces, menu stands and other pieces for the table.",
+            ),
+            ("bookends", "Bookends", "Bookends, sold as a pair."),
+            (
+                "figurines",
+                "Figurines",
+                (
+                    "Small figures and animals in cast iron, resin and porcelain. "
+                    "Bronze pieces are under Bronze."
+                ),
+            ),
+        ],
     },
 ]
 LEAD = ("garden", "TBD-52", "garden-lead.webp")
@@ -198,7 +228,7 @@ class Command(BaseCommand):
         return values
 
     def _seed_categories(self) -> tuple[dict[str, Category], int]:
-        """Create the categories with their images; return them by slug."""
+        """Create the categories, with an image where the seed has one, by slug."""
         categories = {}
         created_count = 0
         for order, row in enumerate(CATEGORIES):
@@ -210,17 +240,19 @@ class Command(BaseCommand):
             parent, created = Category.objects.get_or_create(
                 slug=row["slug"], defaults={**fields, "sortable_order": order}
             )
-            if created:
+            if created and (SEED_DIR / f"{row['slug']}.webp").exists():
                 _attach(parent, "image", f"{row['slug']}.webp")
                 parent.save()
             created_count += created
             categories[parent.slug] = parent
-            for position, (slug, name) in enumerate(row.get("children", ())):
+            children = enumerate(row.get("children", ()))
+            for position, (slug, name, *description) in children:
                 categories[slug], created = Category.objects.get_or_create(
                     slug=slug,
                     defaults={
                         "name": name,
                         "parent": parent,
+                        "description": "".join(description),
                         "sortable_order": position,
                     },
                 )
