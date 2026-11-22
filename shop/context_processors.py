@@ -2,6 +2,7 @@ from django.conf import settings
 from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
+from cart.models import Cart
 from cart.selectors import get_cart_summary
 from cart.session import get_request_cart
 from catalog.models import Category
@@ -28,13 +29,22 @@ def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     """Expose the visitor's CartSummary to every template as cart_summary.
 
     The summary is lazy, so a page that never reads it runs no query, and a view
-    that passes its own cart_summary replaces it.
+    that passes its own cart_summary replaces it. A request refused before its
+    user was read, as one for a host the shop does not serve is, gets an empty
+    summary.
     """
     return {
         "cart_summary": SimpleLazyObject(
-            lambda: get_cart_summary(cart=get_request_cart(request))
+            lambda: get_cart_summary(cart=_visitor_cart(request))
         )
     }
+
+
+def _visitor_cart(request: HttpRequest) -> Cart | None:
+    """Return the visitor's cart; None for a request refused before auth ran."""
+    if not hasattr(request, "user"):
+        return None
+    return get_request_cart(request)
 
 
 def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
