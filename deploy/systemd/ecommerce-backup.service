@@ -1,0 +1,19 @@
+# Install as /etc/systemd/system/ecommerce-backup.service.
+
+[Unit]
+Description=ecommerce backup (database dump and files to restic)
+After=network-online.target postgresql.service
+Wants=network-online.target
+OnFailure=ecommerce-alert@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/ecommerce/backup.env
+Environment=RESTIC_CACHE_DIR=/var/cache/restic
+CacheDirectory=restic
+ExecStart=/usr/local/sbin/ecommerce-backup
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes

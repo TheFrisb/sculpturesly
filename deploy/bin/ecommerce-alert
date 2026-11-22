@@ -1,0 +1,12 @@
+#!/bin/sh
+# Install as /usr/local/sbin/ecommerce-alert. Posts "<unit> failed" to the shop's Discord channel.
+set -eu
+
+unit="$1"
+url=$(sed -n 's/^DISCORD_WEBHOOK_URL=//p' /srv/ecommerce/app/.env)
+[ -n "$url" ] || exit 0
+
+curl --fail --silent --show-error --max-time 10 \
+    --header 'Content-Type: application/json' \
+    --data "{\"content\": \"**$(hostname)**: \`$unit\` failed. On the server: \`journalctl -u $unit -n 50\`\"}" \
+    "$url"

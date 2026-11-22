@@ -1,0 +1,35 @@
+#!/bin/bash
+# Install as /usr/local/sbin/ecommerce-deploy. Puts the newest commit of the checked-out branch live.
+# Run as root: sudo ecommerce-deploy
+set -euo pipefail
+
+app=/srv/ecommerce/app
+cd "$app"
+
+as_app() {
+    runuser -u ecommerce -- env HOME=/srv/ecommerce PATH=/usr/local/bin:/usr/bin:/bin "$@"
+}
+
+before=$(as_app git rev-parse --short HEAD)
+as_app git pull --ff-only
+after=$(as_app git rev-parse --short HEAD)
+echo "==> $before -> $after"
+
+as_app uv sync --locked --no-dev --compile-bytecode
+as_app npm ci --no-audit --no-fund
+as_app npm run build
+as_app .venv/bin/python manage.py migrate --noinput
+as_app .venv/bin/python manage.py collectstatic --noinput
+
+systemctl restart ecommerce-worker.service
+systemctl restart ecommerce-web.service
+
+host=$(sed -n 's|^SITE_URL=https\?://||p' .env)
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
+    --unix-socket /run/ecommerce-web.sock \
+    --header "Host: $host" --header 'X-Forwarded-Proto: https' http://localhost/)
+if [ "$status" != 200 ]; then
+    echo "==> The home page answers $status. Look at: journalctl -u ecommerce-web -n 50" >&2
+    exit 1
+fi
+echo "==> Live at $after; the home page answers 200."

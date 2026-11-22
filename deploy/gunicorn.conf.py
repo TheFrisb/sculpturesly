@@ -1,0 +1,14 @@
+bind = "unix:/run/ecommerce-web.sock"
+worker_class = "gthread"
+workers = 3
+threads = 4
+timeout = 60
+graceful_timeout = 30
+keepalive = 75
+max_requests = 10000
+max_requests_jitter = 1000
+worker_tmp_dir = "/dev/shm"
+control_socket_disable = True
+accesslog = None
+errorlog = "-"
+loglevel = "info"

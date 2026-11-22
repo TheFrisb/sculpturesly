@@ -1,0 +1,5 @@
+#!/bin/sh
+# Install as /usr/local/sbin/ecommerce-manage. Runs manage.py as the app's user.
+# Run as root: sudo ecommerce-manage createsuperuser
+cd /srv/ecommerce/app || exit 1
+exec runuser -u ecommerce -- env HOME=/srv/ecommerce PATH=/usr/local/bin:/usr/bin:/bin .venv/bin/python manage.py "$@"

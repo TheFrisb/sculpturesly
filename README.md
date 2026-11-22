@@ -15,7 +15,7 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy), `make push` (see Pushing to production).
 
-Production: `deploy/` has the config files for a Fedora server behind Cloudflare.
+Production: `deploy/` has the config files for an Ubuntu 24.04 server behind Cloudflare.
 
 Once a supplier feed is imported and the pieces the pages show are accepted (see Supplier items), these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
@@ -57,7 +57,7 @@ Production sends through Postmark's API: set `EMAIL_PROVIDER=mailer.providers.po
 
 The app writes `logs/app.log` and, for errors only, `logs/errors.log`. It never rotates them itself, because the web workers and the task consumer write to the same files; logrotate does it from outside, and the handlers reopen a file once it has been renamed.
 
-In production, copy `deploy/logrotate.conf` to `/etc/logrotate.d/ecommerce` and set the project path and the user the app runs as. It rotates weekly, or sooner past 50 MB, and keeps eight compressed files. Check it with `logrotate --debug /etc/logrotate.d/ecommerce`.
+In production, `deploy/logrotate.conf` is installed as `/etc/logrotate.d/ecommerce`; it expects the project in `/srv/ecommerce/app`, run by the user `ecommerce`. It rotates weekly, or sooner past 50 MB, and keeps eight compressed files. Check it with `logrotate --debug /etc/logrotate.d/ecommerce`.
 
 In development, `make clean-logs` empties both files.
 

@@ -1,0 +1,15 @@
+# Install as /etc/systemd/system/ecommerce-web.socket.
+# systemd holds the socket, so requests wait in it while gunicorn restarts instead of failing.
+
+[Unit]
+Description=ecommerce web socket
+
+[Socket]
+ListenStream=/run/ecommerce-web.sock
+SocketUser=www-data
+SocketGroup=www-data
+SocketMode=0660
+Backlog=1024
+
+[Install]
+WantedBy=sockets.target

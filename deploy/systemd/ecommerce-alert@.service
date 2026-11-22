@@ -1,0 +1,11 @@
+# Install as /etc/systemd/system/ecommerce-alert@.service.
+# Started by OnFailure= of the other units; tells the Discord channel which one failed.
+
+[Unit]
+Description=Report the failure of %i to Discord
+
+[Service]
+Type=oneshot
+User=ecommerce
+Group=ecommerce
+ExecStart=/usr/local/sbin/ecommerce-alert %i

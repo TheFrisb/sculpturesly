@@ -1,0 +1,23 @@
+#!/bin/bash
+# Install as /usr/local/sbin/ecommerce-backup. Run by ecommerce-backup.timer, as root.
+# By hand: sudo systemctl start ecommerce-backup
+set -euo pipefail
+
+app=/srv/ecommerce/app
+dumps=/var/backups/ecommerce
+
+install -d -m 700 -o postgres -g postgres "$dumps"
+
+# Not compressed: restic compresses, and finds the unchanged parts of yesterday's dump only in a plain one.
+runuser -u postgres -- pg_dump --format=custom --compress=0 --file="$dumps/ecommerce.dump.new" ecommerce
+mv "$dumps/ecommerce.dump.new" "$dumps/ecommerce.dump"
+
+restic backup --quiet --tag ecommerce \
+    "$dumps/ecommerce.dump" "$app/media" "$app/feed-uploads" "$app/.env"
+
+restic forget --quiet --tag ecommerce --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+
+# Sundays: read a tenth of the stored data back to prove it is intact.
+if [ "$(date +%u)" = 7 ]; then
+    restic check --quiet --read-data-subset=10%
+fi
