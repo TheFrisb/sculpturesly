@@ -10,11 +10,11 @@ OnFailure=ecommerce-alert@%n.service
 [Service]
 Type=notify
 NotifyAccess=main
-User=ecommerce
-Group=ecommerce
-WorkingDirectory=/srv/ecommerce/app
+User=sammy
+Group=sammy
+WorkingDirectory=/home/sammy/ecommerce
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-ExecStart=/srv/ecommerce/app/.venv/bin/gunicorn --config /srv/ecommerce/app/deploy/gunicorn.conf.py config.wsgi:application
+ExecStart=/home/sammy/ecommerce/.venv/bin/gunicorn --config /home/sammy/ecommerce/deploy/gunicorn.conf.py config.wsgi:application
 ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 TimeoutStopSec=40
@@ -26,10 +26,12 @@ MemoryMax=1200M
 MemorySwapMax=0
 LimitNOFILE=4096
 
-# The process sees the whole system read-only, apart from the three folders the shop writes to.
+# The process sees the whole system read-only, apart from the three folders the shop writes to,
+# and cannot open the SSH keys in the home folder it runs from.
 ProtectSystem=strict
-ReadWritePaths=/srv/ecommerce/app/media /srv/ecommerce/app/logs /srv/ecommerce/app/feed-uploads
-ProtectHome=yes
+ReadWritePaths=/home/sammy/ecommerce/media /home/sammy/ecommerce/logs /home/sammy/ecommerce/feed-uploads
+ProtectHome=read-only
+InaccessiblePaths=/home/sammy/.ssh
 PrivateTmp=yes
 PrivateDevices=yes
 NoNewPrivileges=yes

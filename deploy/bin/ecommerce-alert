@@ -3,7 +3,7 @@
 set -eu
 
 unit="$1"
-url=$(sed -n 's/^DISCORD_WEBHOOK_URL=//p' /srv/ecommerce/app/.env)
+url=$(sed -n 's/^DISCORD_WEBHOOK_URL=//p' /home/sammy/ecommerce/.env)
 [ -n "$url" ] || exit 0
 
 curl --fail --silent --show-error --max-time 10 \

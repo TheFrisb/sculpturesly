@@ -9,6 +9,7 @@ dependencies = [
     "django>=6.1.2",
     "django-debug-toolbar>=8.0.0",
     "django-imagekit>=6.1.1",
+    "gunicorn>=27.0.1",
     "huey[redis]>=3.5.4",
     "pillow>=13.0.0",
     "psycopg[binary,pool]>=3.3.6",

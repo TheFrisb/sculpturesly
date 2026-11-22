@@ -15,5 +15,5 @@ ExecStart=/usr/local/sbin/ecommerce-backup
 Nice=10
 IOSchedulingClass=idle
 PrivateTmp=yes
-ProtectHome=yes
+ProtectHome=read-only
 NoNewPrivileges=yes

@@ -3,7 +3,7 @@
 # By hand: sudo systemctl start ecommerce-backup
 set -euo pipefail
 
-app=/srv/ecommerce/app
+app=/home/sammy/ecommerce
 dumps=/var/backups/ecommerce
 
 install -d -m 700 -o postgres -g postgres "$dumps"

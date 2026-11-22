@@ -6,6 +6,6 @@ Description=Report the failure of %i to Discord
 
 [Service]
 Type=oneshot
-User=ecommerce
-Group=ecommerce
+User=sammy
+Group=sammy
 ExecStart=/usr/local/sbin/ecommerce-alert %i

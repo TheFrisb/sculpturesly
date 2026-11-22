@@ -9,11 +9,11 @@ OnFailure=ecommerce-alert@%n.service
 
 [Service]
 Type=simple
-User=ecommerce
-Group=ecommerce
-WorkingDirectory=/srv/ecommerce/app
+User=sammy
+Group=sammy
+WorkingDirectory=/home/sammy/ecommerce
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-ExecStart=/srv/ecommerce/app/.venv/bin/python manage.py run_huey
+ExecStart=/home/sammy/ecommerce/.venv/bin/python manage.py run_huey
 # SIGINT lets running tasks finish; SIGTERM would interrupt them.
 KillSignal=SIGINT
 TimeoutStopSec=90
@@ -29,8 +29,9 @@ MemorySwapMax=0
 LimitNOFILE=4096
 
 ProtectSystem=strict
-ReadWritePaths=/srv/ecommerce/app/media /srv/ecommerce/app/logs /srv/ecommerce/app/feed-uploads
-ProtectHome=yes
+ReadWritePaths=/home/sammy/ecommerce/media /home/sammy/ecommerce/logs /home/sammy/ecommerce/feed-uploads
+ProtectHome=read-only
+InaccessiblePaths=/home/sammy/.ssh
 PrivateTmp=yes
 PrivateDevices=yes
 NoNewPrivileges=yes

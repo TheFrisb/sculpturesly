@@ -3,11 +3,11 @@
 # Run as root: sudo ecommerce-deploy
 set -euo pipefail
 
-app=/srv/ecommerce/app
+app=/home/sammy/ecommerce
 cd "$app"
 
 as_app() {
-    runuser -u ecommerce -- env HOME=/srv/ecommerce PATH=/usr/local/bin:/usr/bin:/bin "$@"
+    runuser -u sammy -- env HOME=/home/sammy PATH=/usr/local/bin:/usr/bin:/bin "$@"
 }
 
 before=$(as_app git rev-parse --short HEAD)

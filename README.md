@@ -57,7 +57,7 @@ Production sends through Postmark's API: set `EMAIL_PROVIDER=mailer.providers.po
 
 The app writes `logs/app.log` and, for errors only, `logs/errors.log`. It never rotates them itself, because the web workers and the task consumer write to the same files; logrotate does it from outside, and the handlers reopen a file once it has been renamed.
 
-In production, `deploy/logrotate.conf` is installed as `/etc/logrotate.d/ecommerce`; it expects the project in `/srv/ecommerce/app`, run by the user `ecommerce`. It rotates weekly, or sooner past 50 MB, and keeps eight compressed files. Check it with `logrotate --debug /etc/logrotate.d/ecommerce`.
+In production, `deploy/logrotate.conf` is installed as `/etc/logrotate.d/ecommerce`; it expects the project in `/home/sammy/ecommerce`, run by the user `sammy`. It rotates weekly, or sooner past 50 MB, and keeps eight compressed files. Check it with `logrotate --debug /etc/logrotate.d/ecommerce`.
 
 In development, `make clean-logs` empties both files.
 
