@@ -10,7 +10,7 @@ from urllib.request import urlopen
 from django.contrib.postgres.search import SearchVector
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import OuterRef, QuerySet, StringAgg, Subquery, Value
+from django.db.models import OuterRef, Q, QuerySet, StringAgg, Subquery, Value
 from django.utils import timezone
 from django.utils.text import slugify
 from imagekit.models import ImageSpecField
@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 
 IMAGE_URL_SCHEMES = ("http", "https")
 IMAGE_MAX_BYTES = 50 * 1024 * 1024
+EMPTY_NAME_SLUG = "product"
 
 Scope = ProductTypeAttribute.Scope
 
@@ -373,6 +374,33 @@ def generate_product_image_renditions(*, image: ProductImage) -> ProductImage:
     return image
 
 
+def get_free_product_slugs(*, names: list[str]) -> list[str]:
+    """Return an unused product slug per name: the name slugified, numbered when taken.
+
+    Args:
+        names: Product names; equal names get different slugs.
+
+    Returns:
+        The slugs, in the order of names.
+    """
+    if not names:
+        return []
+    bases = [_name_slug(name=name) for name in names]
+    starts = Q()
+    for base in set(bases):
+        starts |= Q(slug__startswith=base)
+    taken = set(Product.objects.filter(starts).values_list("slug", flat=True))
+    slugs = []
+    for base in bases:
+        slug, number = base, 1
+        while slug in taken:
+            number += 1
+            slug = f"{base}-{number}"
+        taken.add(slug)
+        slugs.append(slug)
+    return slugs
+
+
 def replace_product_copy(
     *,
     product: Product,
@@ -411,22 +439,12 @@ def replace_product_copy(
     """
     with transaction.atomic():
         product = Product.objects.select_for_update().get(pk=product.pk)
-        sku = (
-            ProductVariant.objects.filter(product=product)
-            .order_by("-is_default", "sortable_order", "pk")
-            .values_list("sku", flat=True)
-            .first()
-        )
-        is_as_named = sku is not None and product.slug == _named_slug(
-            name=product.name, sku=sku
-        )
+        is_as_named = _is_slug_of_name(slug=product.slug, name=product.name)
         if not product.original_name:
             if is_as_named:
                 product.original_name = product.name
-            elif (
-                image is not None
-                and sku is not None
-                and product.slug == _named_slug(name=image.alt, sku=sku)
+            elif image is not None and _is_slug_of_name(
+                slug=product.slug, name=image.alt
             ):
                 product.original_name = image.alt
         names = {"", product.name, product.original_name}
@@ -436,8 +454,8 @@ def replace_product_copy(
         ):
             product.name = copy.name
             fields.append("name")
-            if sku is not None:
-                product.slug = _named_slug(name=copy.name, sku=sku)
+            if not _is_slug_of_name(slug=product.slug, name=copy.name):
+                product.slug = get_free_product_slugs(names=[copy.name])[0]
                 fields.append("slug")
         if force or not product.description:
             product.description = copy.description
@@ -467,9 +485,17 @@ def replace_product_copy(
     return product
 
 
-def _named_slug(*, name: str, sku: str) -> str:
-    """Return the slug the feed import gives a product: its name, then its SKU."""
-    return slugify(f"{name} {sku}")
+def _name_slug(*, name: str) -> str:
+    """Return the slug a product name gives before any numbering."""
+    return slugify(name) or EMPTY_NAME_SLUG
+
+
+def _is_slug_of_name(*, slug: str, name: str) -> bool:
+    """Tell whether the slug is the name's own, numbered or not."""
+    base = _name_slug(name=name)
+    return slug == base or (
+        slug.startswith(f"{base}-") and slug[len(base) + 1 :].isdecimal()
+    )
 
 
 def _fact_values(*, facts: dict[Attribute, str]) -> list[AttributeValue]:

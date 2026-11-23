@@ -11,10 +11,10 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Exists, OuterRef, ProtectedError, QuerySet
 from django.utils import timezone
-from django.utils.text import slugify
 
 from accounts.models import User
 from catalog.models import Product, ProductImage, ProductVariant
+from catalog.services import get_free_product_slugs
 from catalog.tasks import download_product_image_task
 from common.money import quantize
 from common.tasks import enqueue_on_commit
@@ -923,28 +923,14 @@ def _create_variants(
 
 
 def _products_for_rows(*, rows: list[FeedProduct], feed: SupplierFeed) -> list[Product]:
-    """Return one product per row, matched by slug or bulk-created."""
-    slugs = [_slug(row=row, feed=feed) for row in rows]
-    products = Product.objects.in_bulk(slugs, field_name="slug")
-    created = Product.objects.bulk_create(
+    """Bulk-create one product per row, with a slug made from its name."""
+    slugs = get_free_product_slugs(names=[row.name for row in rows])
+    return Product.objects.bulk_create(
         [
-            _product(row=row, slug=slug, feed=feed)
+            Product(product_type_id=feed.product_type_id, name=row.name, slug=slug)
             for row, slug in zip(rows, slugs, strict=True)
-            if slug not in products
         ]
     )
-    products.update({product.slug: product for product in created})
-    return [products[slug] for slug in slugs]
-
-
-def _slug(*, row: FeedProduct, feed: SupplierFeed) -> str:
-    """Slugify the name plus prefixed sku; not truncated to the column's 255 chars."""
-    return slugify(f"{row.name} {feed.sku_prefix}{row.sku}")
-
-
-def _product(*, row: FeedProduct, slug: str, feed: SupplierFeed) -> Product:
-    """Build an unsaved catalog Product for a feed row, not a parsed FeedProduct."""
-    return Product(product_type_id=feed.product_type_id, name=row.name, slug=slug)
 
 
 def _variant(
