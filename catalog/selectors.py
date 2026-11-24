@@ -5,15 +5,18 @@ from functools import reduce
 from operator import or_
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import (
     SearchRank,
     SearchVector,
     TrigramWordSimilarity,
 )
 from django.db.models import (
+    BigIntegerField,
     Count,
     F,
     Func,
+    IntegerField,
     Max,
     Min,
     Prefetch,
@@ -473,7 +476,9 @@ def search_products(*, query: str) -> ProductSearch:
         query: What the visitor typed.
 
     Returns:
-        A ProductSearch over list_products, empty when query has no words.
+        A ProductSearch over list_products, empty when query has no words. Close
+        matches are looked up once, here: products holds only those found and rank
+        is their place, best first.
     """
     products = list_products()
     words = search_words(query)
@@ -496,13 +501,26 @@ def search_products(*, query: str) -> ProductSearch:
         function="array_to_string",
         output_field=TextField(),
     )
-    return ProductSearch(
-        products=products.alias(
+    close_ids = list(
+        Product.objects.filter(is_published=True)
+        .alias(
             rank=Greatest(
                 TrigramWordSimilarity(text, "name"),
                 TrigramWordSimilarity(text, indexed_words),
             )
-        ).filter(rank__gte=CLOSE_MATCH_SIMILARITY),
+        )
+        .filter(rank__gte=CLOSE_MATCH_SIMILARITY)
+        .order_by(*SEARCH_SORTS[SEARCH_DEFAULT_SORT])
+        .values_list("pk", flat=True)
+    )
+    place = Func(
+        Value(close_ids, output_field=ArrayField(BigIntegerField())),
+        F("pk"),
+        function="array_position",
+        output_field=IntegerField(),
+    )
+    return ProductSearch(
+        products=products.filter(pk__in=close_ids).alias(rank=-place),
         is_close=True,
     )
 
