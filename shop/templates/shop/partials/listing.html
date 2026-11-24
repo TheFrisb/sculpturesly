@@ -188,7 +188,9 @@
                 {% endif %}
                 {% partialdef cards inline %}
                     {% for product in products %}
-                        <li id="product-{{ product.pk }}">{% include "shop/partials/product_card.html" %}</li>
+                        <li id="product-{{ product.pk }}">
+                            {% include "shop/partials/product_card.html" with sizes="(min-width: 1024px) 22vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
+                        </li>
                     {% endfor %}
                 {% endpartialdef %}
             </ul>

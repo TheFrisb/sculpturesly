@@ -23,7 +23,7 @@
                 </div>
                 {% if root.picture %}
                     <div class="relative h-48 border-inverse-line max-md:order-first max-md:border-b md:h-auto md:min-h-80 md:border-l 2xl:min-h-96">
-                        {% include "common/partials/picture.html" with picture=root.picture sizes="(min-width: 768px) 42vw, 100vw" alt=root.alt eager=True class="absolute inset-0 size-full object-cover object-top" %}
+                        {% include "common/partials/picture.html" with picture=root.picture sizes="(min-width: 768px) 42vw, (min-resolution: 2.5dppx) 75vw, 100vw" alt=root.alt eager=True class="absolute inset-0 size-full object-cover object-top" %}
                     </div>
                 {% endif %}
             </div>
