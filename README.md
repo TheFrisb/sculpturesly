@@ -15,7 +15,7 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy), `make push` (see Pushing to production).
 
-Production: `deploy/` has the config files for an Ubuntu 24.04 server behind Cloudflare.
+Production: `deploy/` has the config files for an Ubuntu 26.04 server behind Cloudflare.
 
 Once a supplier feed is imported and the pieces the pages show are accepted (see Supplier items), these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
