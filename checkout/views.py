@@ -15,11 +15,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.exceptions import EmailTakenError
 from accounts.models import User
 from accounts.services import register_user
+from analytics.conversions import Conversion, Item
 from analytics.events import Event, track
+from analytics.pixels import page_conversion, read_visitor, track_conversion
 from analytics.services import remember_order_visitor
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
-from cart.selectors import get_cart_summary, get_cart_totals
+from cart.selectors import CartSummary, get_cart_summary, get_cart_totals
 from cart.services import set_checkout_details, set_discount_code
 from cart.session import adopt_guest_cart, get_request_cart
 from catalog.selectors import list_products
@@ -87,7 +89,7 @@ def checkout(request: HttpRequest) -> HttpResponse:
             notice = _reopen(request, order=order)
         except PaymentUnavailableError:
             error = UNCHECKED_ERROR
-    return _render(request, notice=notice, error=error)
+    return _render(request, notice=notice, error=error, is_opening=True)
 
 
 @require_POST
@@ -180,6 +182,7 @@ def _keep_order(request: HttpRequest, *, order: Order) -> HttpResponse:
     email: confirm the address, or sign in.
     """
     form = OrderAccountForm(request.POST)
+    is_created = False
     if form.is_valid() and not request.user.is_authenticated:
         address = order.shipping_address
         try:
@@ -193,7 +196,14 @@ def _keep_order(request: HttpRequest, *, order: Order) -> HttpResponse:
             pass
         except ValidationError as exc:
             form.add_error("password", exc)
-    return _render_thank_you(request, order=order, account_form=form)
+        else:
+            is_created = True
+    response = _render_thank_you(request, order=order, account_form=form)
+    if is_created:
+        track_conversion(
+            request, response, Conversion.COMPLETE_REGISTRATION, email=order.email
+        )
+    return response
 
 
 def _render_thank_you(
@@ -275,6 +285,7 @@ def _place(request: HttpRequest) -> HttpResponse:
         order=order,
         distinct_id=request.headers.get("X-PostHog-Distinct-Id", ""),
         session_id=request.headers.get("X-PostHog-Session-Id", ""),
+        person=read_visitor(request),
     )
     try:
         payment = start_payment(
@@ -361,6 +372,7 @@ def _render(
     error: str = "",
     discount_error: str = "",
     is_changed: bool = False,
+    is_opening: bool = False,
     partial: str = "refresh",
 ) -> HttpResponse:
     """Render the checkout page, or the part of it htmx asked for.
@@ -375,6 +387,8 @@ def _render(
         discount_error: Why the discount code just posted was refused.
         is_changed: Tell the page the cart may differ from what it shows,
             through the cart:change event.
+        is_opening: The visitor is opening the checkout, which is reported to
+            the ad platforms when the cart has pieces.
         partial: Part of the page an htmx request gets: "refresh" for the order
             summary and what depends on it, "form" for the posted checkout form.
     """
@@ -408,12 +422,32 @@ def _render(
         "error": error,
         "discount_error": discount_error,
     }
+    if is_opening and summary.lines:
+        context["conversion"] = page_conversion(
+            request,
+            Conversion.INITIATE_CHECKOUT,
+            items=_cart_items(summary=summary),
+            value=summary.discounted_subtotal,
+        )
     response = render_page(
         request, "checkout/pages/checkout.html", context, partial=partial
     )
     if is_changed and wants_fragment(request):
         add_trigger(response, "cart:change")
     return response
+
+
+def _cart_items(*, summary: CartSummary) -> list[Item]:
+    """Describe a cart's lines for an event of the ad platforms."""
+    return [
+        Item(
+            sku=priced.line.variant.sku,
+            name=priced.line.variant.product.name,
+            quantity=priced.line.quantity,
+            price=priced.unit_price,
+        )
+        for priced in summary.lines
+    ]
 
 
 def _error_text(error: BusinessError) -> str:

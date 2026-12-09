@@ -29,7 +29,9 @@ from accounts.services import (
     resend_email_confirmation,
     reset_password,
 )
+from analytics.conversions import Conversion
 from analytics.events import Event, track
+from analytics.pixels import track_conversion
 from cart.session import merge_guest_cart
 from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page, wants_fragment
@@ -109,6 +111,9 @@ def create_account(request: HttpRequest) -> HttpResponse:
     )
     if sent_to:
         track(response, Event.ACCOUNT_CREATED)
+        track_conversion(
+            request, response, Conversion.COMPLETE_REGISTRATION, email=sent_to
+        )
     return response
 
 

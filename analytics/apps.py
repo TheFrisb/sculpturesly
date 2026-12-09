@@ -6,6 +6,12 @@ class AnalyticsConfig(AppConfig):
     name = "analytics"
 
     def ready(self) -> None:
-        from analytics.checks import check_posthog_token
+        from analytics.checks import (
+            check_meta_pixel,
+            check_posthog_token,
+            check_tiktok_pixel,
+        )
 
         register(check_posthog_token)
+        register(check_meta_pixel)
+        register(check_tiktok_pixel)

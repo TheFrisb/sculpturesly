@@ -47,6 +47,7 @@ urlpatterns = [
     path("", include("mailer.urls")),
     path("", include("transfer.urls")),
     path("", include("blog.urls")),
+    path("", include("analytics.urls")),
 ]
 
 if settings.DEBUG:

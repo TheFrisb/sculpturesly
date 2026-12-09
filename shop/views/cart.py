@@ -6,7 +6,9 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from analytics.conversions import Conversion
 from analytics.events import Event, track
+from analytics.pixels import piece, track_conversion
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart, CartLine
 from cart.selectors import get_cart_summary
@@ -67,6 +69,12 @@ def cart_add(request: HttpRequest) -> HttpResponse:
             Event.CART_ITEM_ADDED,
             quantity=form.cleaned_data["quantity"],
             **_piece_properties(form.cleaned_data["variant"]),
+        )
+        track_conversion(
+            request,
+            response,
+            Conversion.ADD_TO_CART,
+            items=[piece(**form.cleaned_data)],
         )
     return response
 

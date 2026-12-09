@@ -13,7 +13,7 @@
                 loaded: (instance) =>
                     document.dispatchEvent(
                         new CustomEvent("analytics:ready", {
-                            detail: { consent: instance.get_explicit_consent_status() },
+                            detail: { posthog: instance },
                         }),
                     ),
             });

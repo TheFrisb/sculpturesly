@@ -17,6 +17,7 @@ import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
 import { reportEvents } from "./core/analytics.js";
 import { mount, register } from "./core/mount.js";
+import { reportConversions } from "./core/pixels.js";
 
 register("[data-autofocus]", autofocus);
 register("[data-header]", header);
@@ -37,5 +38,6 @@ register("[data-search]", search);
 register("[data-consent]", consent);
 
 reportEvents();
+reportConversions();
 mount();
 window.htmx.onLoad(mount);

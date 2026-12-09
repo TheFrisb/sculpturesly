@@ -232,6 +232,15 @@ POSTHOG_UI_HOST = config("POSTHOG_UI_HOST", default="https://eu.posthog.com").rs
     "/"
 )
 
+META_PIXEL_ENABLED = config("META_PIXEL_ENABLED", default=False, cast=bool)
+META_PIXEL_ID = config("META_PIXEL_ID", default="")
+META_ACCESS_TOKEN = config("META_ACCESS_TOKEN", default="")
+META_TEST_EVENT_CODE = config("META_TEST_EVENT_CODE", default="")
+TIKTOK_PIXEL_ENABLED = config("TIKTOK_PIXEL_ENABLED", default=False, cast=bool)
+TIKTOK_PIXEL_ID = config("TIKTOK_PIXEL_ID", default="")
+TIKTOK_ACCESS_TOKEN = config("TIKTOK_ACCESS_TOKEN", default="")
+TIKTOK_TEST_EVENT_CODE = config("TIKTOK_TEST_EVENT_CODE", default="")
+
 DISCORD_WEBHOOK_URL = config("DISCORD_WEBHOOK_URL", default="")
 
 TASKS = {

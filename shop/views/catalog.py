@@ -10,6 +10,8 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.safestring import SafeString
 
+from analytics.conversions import Conversion
+from analytics.pixels import page_conversion, piece
 from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import (
     DEFAULT_SORT,
@@ -147,6 +149,9 @@ def search(request: HttpRequest) -> HttpResponse:
             found.products.count() if listing["is_filtered"] else listing["total"]
         )
         context["themes"] = search_categories(query=query, limit=SUGGESTED_CATEGORIES)
+        context["conversion"] = page_conversion(
+            request, Conversion.SEARCH, search=query
+        )
     return _render_listing(request, "shop/pages/search.html", context)
 
 
@@ -246,6 +251,11 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "editorial": get_product_editorial(product=product, materials=detail.materials),
         "scale": scale,
         "related": related,
+        "conversion": (
+            page_conversion(request, Conversion.VIEW_CONTENT, items=[piece(variant)])
+            if variant is not None
+            else None
+        ),
     }
     return render(request, "shop/pages/product.html", context)
 

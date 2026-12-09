@@ -1,3 +1,7 @@
+import { readConsent } from "./consent.js";
+
+const PURPOSE = "statistics";
+
 export function capture(name, properties) {
   window.posthog?.capture?.(name, properties);
 }
@@ -15,4 +19,18 @@ export function reportEvents() {
     headers["X-PostHog-Distinct-Id"] = posthog.get_distinct_id();
     headers["X-PostHog-Session-Id"] = posthog.get_session_id();
   });
+  document.addEventListener("analytics:ready", (event) =>
+    applyConsent(event.detail.posthog),
+  );
+  document.addEventListener("consent:change", () =>
+    applyConsent(window.posthog),
+  );
+}
+
+function applyConsent(posthog) {
+  const answer = readConsent()[PURPOSE];
+  if (answer === undefined || !posthog) return;
+  const status = posthog.get_explicit_consent_status?.();
+  if (answer && status !== "granted") posthog.opt_in_capturing();
+  if (!answer && status !== "denied") posthog.opt_out_capturing();
 }

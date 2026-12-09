@@ -10,7 +10,8 @@ from django.utils import timezone
 
 from accounts.models import Address, User
 from accounts.services import copy_address, save_first_address
-from analytics.tasks import capture_purchase_task
+from analytics.services import forget_order_visitor
+from analytics.tasks import capture_purchase_task, report_purchase_task
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
 from cart.selectors import (
@@ -144,7 +145,7 @@ def mark_order_paid(*, order: Order) -> Order:
     """Record the order's payment, email its confirmation and tell the store.
 
     The store's copy goes to NEW_ORDER_EMAIL, and none is sent while that setting is
-    empty. The purchase is reported to analytics by a task.
+    empty. The purchase is reported to analytics and the ad platforms by tasks.
 
     Args:
         order: Order that was paid; re-fetched and row-locked inside the call.
@@ -175,6 +176,7 @@ def mark_order_paid(*, order: Order) -> Order:
                 context={"order": order},
             )
         enqueue_on_commit(capture_purchase_task, order_id=order.pk)
+        enqueue_on_commit(report_purchase_task, order_id=order.pk)
         notify_order_paid(order=order)
         logger.info("Order %s paid, now %s", order.pk, order.status)
     return order
@@ -477,6 +479,7 @@ def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
         status=Fulfillment.Status.CANCELED, last_updated_at=timezone.now()
     )
     VoucherUse.objects.filter(order=order).delete()
+    forget_order_visitor(order=order)
     order.status = Order.Status.CANCELED
     order.save(update_fields=["status", "last_updated_at"])
     OrderEvent.objects.create(

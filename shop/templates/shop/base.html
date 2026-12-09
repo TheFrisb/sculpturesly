@@ -36,6 +36,9 @@
         {% if posthog %}
             {% include "analytics/posthog.html" %}
         {% endif %}
+        {% if pixels %}
+            {% include "analytics/pixels.html" %}
+        {% endif %}
         {% block head %}{% endblock %}
     </head>
     <body hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -49,7 +52,7 @@
             {% include "shop/partials/footer.html" %}
         {% endblock %}
         {% include "shop/partials/cart_drawer.html" %}
-        {% if posthog %}
+        {% if posthog or pixels %}
             {% include "shop/partials/consent_banner.html" %}
         {% endif %}
         {% block scripts %}{% endblock %}

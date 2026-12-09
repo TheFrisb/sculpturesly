@@ -9,8 +9,19 @@ class OrderVisitor(TimestampedModel):
     order = models.OneToOneField(
         "orders.Order", on_delete=models.CASCADE, related_name="visitor"
     )
-    distinct_id = models.CharField(max_length=200)
+    distinct_id = models.CharField(max_length=200, blank=True)
     session_id = models.CharField(max_length=64, blank=True)
+    has_ads_consent = models.BooleanField(
+        default=False,
+        help_text="The visitor allowed ad measurement and the purchase is still to "
+        "be reported to the ad platforms.",
+    )
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=500, blank=True)
+    fbp = models.CharField(max_length=200, blank=True)
+    fbc = models.CharField(max_length=500, blank=True)
+    ttp = models.CharField(max_length=200, blank=True)
+    ttclid = models.CharField(max_length=500, blank=True)
 
     def __str__(self) -> str:
         return f"{self.order_id} {self.distinct_id}"

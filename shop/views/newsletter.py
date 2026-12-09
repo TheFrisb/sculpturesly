@@ -3,7 +3,9 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from analytics.conversions import Conversion
 from analytics.events import Event, track
+from analytics.pixels import track_conversion
 from common.htmx import fragment_target
 from newsletter.exceptions import SubscriptionLinkInvalidError
 from newsletter.models import Subscriber
@@ -37,6 +39,9 @@ def newsletter(request: HttpRequest) -> HttpResponse:
     response = render(request, f"shop/partials/newsletter.html#{partial}", context)
     if is_sent:
         track(response, Event.NEWSLETTER_SUBSCRIBED, placement=partial)
+        track_conversion(
+            request, response, Conversion.LEAD, email=form.cleaned_data["email"]
+        )
     return response
 
 

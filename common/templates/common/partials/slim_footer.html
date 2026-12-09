@@ -14,7 +14,7 @@
             <li>
                 <a href="{% url 'shop:privacy' %}" class="link link-quiet link-inverse">Privacy</a>
             </li>
-            {% if posthog %}
+            {% if posthog or pixels %}
                 <li>
                     <button type="button"
                             data-consent-open

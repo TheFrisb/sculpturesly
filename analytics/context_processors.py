@@ -3,14 +3,16 @@ from typing import Any
 from django.conf import settings
 from django.http import HttpRequest
 
+from analytics.pixels import get_pixel_settings
+
 
 def analytics(request: HttpRequest) -> dict[str, Any]:
-    """Expose is_private_page and the browser's PostHog settings as posthog.
+    """Expose is_private_page, PostHog's browser settings and the ad pixels'.
 
     A page is private when its address carries a secret token, as order,
-    confirmation and reset links do. posthog is None, so nothing is loaded, on a
-    private page, for staff, for a request refused before its user was read, and
-    while POSTHOG_ENABLED is off.
+    confirmation and reset links do. posthog and pixels are None, so nothing is
+    loaded, on a private page, for staff, for a request refused before its user
+    was read, and while POSTHOG_ENABLED or both pixels are off.
     """
     match = request.resolver_match
     is_private_page = match is not None and "token" in match.kwargs
@@ -23,4 +25,8 @@ def analytics(request: HttpRequest) -> dict[str, Any]:
             "api_host": settings.POSTHOG_HOST,
             "ui_host": settings.POSTHOG_UI_HOST,
         }
-    return {"is_private_page": is_private_page, "posthog": posthog}
+    return {
+        "is_private_page": is_private_page,
+        "posthog": posthog,
+        "pixels": None if is_private_page else get_pixel_settings(request),
+    }
