@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "mailer",
     "content",
     "newsletter",
+    "reviews",
     "analytics",
     "notifications",
     "ai",

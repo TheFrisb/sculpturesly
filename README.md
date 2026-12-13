@@ -69,7 +69,7 @@ In development, `make clean-logs` empties both files.
 
 What a line means:
 
-- **INFO** is a store event that went as intended: an order placed, paid, canceled, shipped or delivered; a payment started, each change of its status and each refund; every Stripe webhook; an email sent; an account registered, signed in, confirmed, deleted, its password changed or reset, and a failed sign-in; a newsletter sign-up, confirmation and removal; a stock alert requested, confirmed and sent; a welcome code issued; a feed run with its counts; supplier items decided or pushed; a product published or unpublished; an order the checkout refused, with the rule's code.
+- **INFO** is a store event that went as intended: an order placed, paid, canceled, shipped or delivered; a payment started, each change of its status and each refund; every Stripe webhook; an email sent; an account registered, signed in, confirmed, deleted, its password changed or reset, and a failed sign-in; a newsletter sign-up, confirmation and removal; a stock alert requested, confirmed and sent; a welcome code issued; a review invite sent, a review submitted, published or rejected, and an address that opted out of invites; a feed run with its counts; supplier items decided or pushed; a product published or unpublished; an order the checkout refused, with the rule's code.
 - **WARNING** is something refused or failed that the app copes with or tries again: a webhook with a wrong signature or secret, a webhook for a payment the store does not have, a payment provider that could not be reached, a payment for a canceled order, a bounced email, a failed feed run.
 - **ERROR** needs a person, and also goes to Discord: an email the provider would not take, a payment of the wrong amount, a failed task, an unhandled exception.
 - **Ids, not people**: a line names the order number, the user id, the email's id or the payment's token, never a name, an email address or a postal address. A provider's error text is logged as it came.
@@ -99,6 +99,7 @@ The consumer also runs the schedule:
 | `mailer.tasks.erase_old_email_bodies_task` | every night at 05:00 UTC |
 | `mailer.tasks.redeliver_due_emails_task` | every 10 minutes |
 | `analytics.tasks.report_due_purchases_task` | every hour at :40 |
+| `reviews.tasks.send_due_review_invites_task` | every morning at 09:30 UTC |
 
 - **Retention**: a guest cart untouched for `GUEST_CART_RETENTION_DAYS` (30) is deleted with the addresses typed into it; it has outlived the session that could reach it. A payment webhook's payload, which holds the customer's name, email and address, is blanked after `WEBHOOK_PAYLOAD_RETENTION_DAYS` (30).
 - **Retries**: an email that failed for a passing reason (Postmark down, a timeout, a rate limit) is sent again after 1, 2, 4… minutes, up to 8 attempts in about two hours; one Postmark refused is not. `redeliver_due_emails_task` also sends an email still queued after 10 minutes, as when Redis was down as it was queued. The PostHog purchase and refund events and each ad platform's Purchase event are retried the same way, each on its own, so a platform that is down holds up no other.
@@ -204,7 +205,7 @@ Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format`
 
 ## Structure
 
-- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `newsletter`, `mailer`, `notifications`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
@@ -217,6 +218,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | Apps | Owns |
 |---|---|
 | `shop`, `checkout`, `blog`, `accounts` views | Pages: storefront and cart drawer, checkout, journal, sign-in and account. |
+| `reviews` | Review invites after an order ships, buyers' reviews and their moderation, a product's published reviews. |
 | `payments` | Starting a payment and handling provider webhooks. |
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
@@ -301,6 +303,7 @@ Discount codes are `discounts.Voucher` rows, made in the admin: a percentage or 
 ### Search engines
 
 - **Product data**: a product page carries schema.org `Product` data with the brand, the sizes, one `Offer` per variant, the return policy and, per country, what delivery costs and how long it takes. The delivery rates are the piece's own weight band from the shipping rates, grouped where countries share a price and days; a freight-only piece states none. `shop/markup.py` builds the pieces and holds the facts the pages promise: 14 days to return, at the customer's cost, to the Netherlands, packed in 3 to 5 days. Change them there and in the help and legal copy together.
+- **Ratings**: a product with published reviews adds `aggregateRating` and the reviews the page shows (`shop.markup.ratings`), so search results can show its stars; one without reviews claims no rating.
 - **Store data**: the home page carries the `OnlineStore` with the same return policy, which Google uses as the default for every product.
 - **Titles**: a product's title is its name, its material and the noun of the nearest category that has one (`Category.noun`, such as "statue"), each left out when the name already says it: "Diana the Huntress · Bronze statue". `catalog.selectors.get_product_title` builds it for the page and the ad platforms' feed alike. A category's title is `Category.seo_title` when set.
 - **Categories**: a subcategory page has its own heading and description under a link to its parent, the nearest photo up its path, and a `BreadcrumbList`. A subcategory chosen from the bar swaps the heading along with the listing.
@@ -332,6 +335,15 @@ The sign-up forms on the home page and in the footer post to `newsletter/`, and 
 
 **Back-in-stock alerts**: a sold-out piece's page has a "Tell me when it's back" form for the chosen variant, posting to `stock-alert/`. `newsletter.services.request_stock_alert` stores a `StockAlert` and emails a confirmation link to `stock-alert/confirm/<token>/` (asked on GET, confirmed on POST), with the same ten-minute resend limit and `EMAIL_CONFIRMATION_TTL_HOURS` expiry; a confirmed subscriber's address, or the signed-in customer's own verified one, is confirmed at once. `suppliers.services.send_due_stock_alerts` runs every 15 minutes and emails each confirmed alert whose variant is published and has units for sale again, whatever brought them back, then deletes it. The nightly sweep deletes unconfirmed alerts and any older than a year. The admin lists the alerts, which shows the demand for sold-out pieces.
 
+### Reviews
+
+Only buyers review, so every review is a verified purchase:
+
+- **Invites**: `reviews.services.send_due_review_invites` runs every morning and emails the buyer of each order that is paid in full, has all its pieces shipped, and whose last parcel left between 7 and 30 days ago, so orders from before reviews existed are never asked. Orders with a returned parcel, an address that opted out, or an invite already are skipped. The email links to `review/<token>/`, valid for 90 days, and to `review/<token>/stop/`, which asks first and then records a `ReviewOptOut`. The checkout's email hint and the privacy page tell buyers about this one request.
+- **Writing**: the review page shows one card per product of the order, each with stars, an optional headline and text, and the name to show, suggested as "Ann S." from the delivery address. htmx swaps the posted card for a thank-you. `submit_review` allows one review per product per order while the order is still paid in full, stores it pending and tells Discord.
+- **Moderating**: the admin's Reviews list has Publish and Reject actions, which go through `publish_review` and `reject_review`; the customer's words cannot be edited.
+- **Showing**: a product's page shows its rating under the price, linking to a "What owners say" section with the average and the latest six published reviews (`reviews.selectors.get_product_reviews`, over all its variants), and the same in its schema.org data.
+
 ### Analytics
 
 Visitor statistics go to PostHog (EU cloud). `POSTHOG_ENABLED` switches all of it: while it is off, no script is loaded, no banner is shown and no event is sent. Turning it on needs `POSTHOG_PROJECT_TOKEN`, or the system check `analytics.E001` stops the start.
@@ -360,7 +372,7 @@ Meta, TikTok and Pinterest each have a browser pixel (`core/pixels.js`) and a se
 
 The `notifications` app posts store events to one Discord channel through a webhook. Create the webhook in Discord (Server Settings > Integrations > Webhooks), pick its channel, and put the URL in `.env` as `DISCORD_WEBHOOK_URL`; it is a secret, and an empty value turns everything off.
 
-- **Events**: a paid order, a payment that needs a person (wrong amount, failed, paid after the order was canceled, refunded), a contact message, a bounced email or one reported as spam, a confirmed newsletter sign-up, a new account, a finished or failed feed import, and the unpaid orders the sweep canceled.
+- **Events**: a paid order, a payment that needs a person (wrong amount, failed, paid after the order was canceled, refunded), a contact message, a bounced email or one reported as spam, a confirmed newsletter sign-up, a review to moderate (orange at 1 or 2 stars), a new account, a finished or failed feed import, and the unpaid orders the sweep canceled.
 - **Errors**: `notifications.handlers.DiscordHandler` sits on the root logger and sends every record at ERROR or above, each kind at most once per 10 minutes. It names the logger, the exception class and the place, never the log line's arguments or the traceback. Logging with `extra={"discord": False}` skips it.
 - **No personal data**: a message never holds a name, an email, an address or text a customer typed; it links to the admin instead.
 - **Adding one**: write a `notify_*` function in `notifications/services.py` and call it from the service where the event happens. It is queued on commit and sent by `send_discord_message_task`, so Discord being down never affects the shop.

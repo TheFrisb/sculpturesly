@@ -248,6 +248,13 @@ PRIVACY = [
                 "when a sold-out piece is back."
             ),
             (
+                "To ask for your review: a week after your order ships we email "
+                "you once to ask how you like the pieces. Every such email has a "
+                "link to never be asked again. A review you write is shown on the "
+                "piece's page with the rating, the text and the name you choose, "
+                "after we have read it."
+            ),
+            (
                 "That is all. We don’t ask for your date of birth, we don’t build "
                 "a profile of you, and we don’t buy data about you from anyone."
             ),
@@ -255,7 +262,8 @@ PRIVACY = [
                 "The legal grounds are simple: we need this data to fulfil our "
                 "contract with you, the law requires us to keep invoices, and news, "
                 "visitor statistics and ad measurement happen only with your "
-                "consent."
+                "consent. The one review request rests on our legitimate interest "
+                "in hearing from buyers, and you can refuse it at any time."
             ),
         ],
     },

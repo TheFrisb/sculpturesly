@@ -47,6 +47,22 @@ class StockAlertForm(forms.Form):
     variant = forms.IntegerField(min_value=1)
 
 
+class ReviewForm(forms.Form):
+    """One piece's review posted from the review page."""
+
+    line = forms.IntegerField(min_value=1)
+    rating = forms.TypedChoiceField(
+        choices=[(value, value) for value in range(1, 6)],
+        coerce=int,
+        error_messages={"required": "Choose a rating from 1 to 5 stars."},
+    )
+    title = forms.CharField(max_length=120, required=False)
+    body = forms.CharField(max_length=2000, required=False)
+    author_name = forms.CharField(
+        max_length=60, error_messages={"required": "Enter the name to show."}
+    )
+
+
 class ContactForm(forms.Form):
     """Message posted from the contact page."""
 

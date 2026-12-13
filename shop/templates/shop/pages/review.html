@@ -1,0 +1,170 @@
+{% extends "shop/base.html" %}
+{% load icons shop %}
+{% block title %}Your review · sculpturesly{% endblock %}
+{% block indexing %}
+    <meta name="robots" content="noindex">
+{% endblock %}
+{% block content %}
+    <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
+        <div class="mx-auto max-w-3xl">
+            {% if state == "form" %}
+                <p class="eyebrow text-accent">Order {{ detail.order }}</p>
+                <h1 class="mt-4 font-display text-6xl leading-display">
+                    How are your <em class="text-accent">pieces?</em>
+                </h1>
+                <p class="mt-5 max-w-xl leading-relaxed text-muted-foreground">
+                    Tell other buyers how they look and feel at home. We read every review before it appears on the piece's page, with the name you choose.
+                </p>
+                <ul class="mt-12 space-y-6">
+                    {% for entry in entries %}
+                        <li>{% partial line %}</li>
+                    {% endfor %}
+                </ul>
+                <p class="mt-12 text-sm text-muted-foreground">
+                    <a href="{% url 'shop:review-stop' detail.invite.token %}" class="link">Never ask me for reviews</a>
+                </p>
+            {% else %}
+                <p class="eyebrow text-accent">Reviews</p>
+                <h1 class="mt-4 font-display text-6xl leading-display">
+                    {% if state == "stop" %}
+                        Stop <em class="text-accent">asking?</em>
+                    {% elif state == "stopped" %}
+                        We won't ask <em class="text-accent">again.</em>
+                    {% else %}
+                        This link can't be <em class="text-accent">used.</em>
+                    {% endif %}
+                </h1>
+                <p class="mt-5 max-w-xl leading-relaxed text-muted-foreground">
+                    {% if state == "stop" %}
+                        We won't email this address to ask for a review of an order again.
+                    {% elif state == "stopped" %}
+                        This address won't be asked to review an order again. Reviews you already wrote stay.
+                    {% else %}
+                        It has expired. Thank you all the same.
+                    {% endif %}
+                </p>
+                <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
+                    {% if state == "stop" %}
+                        <form method="post" class="max-sm:w-full">
+                            {% csrf_token %}
+                            {% include "common/partials/action.html" with label="Never ask me" width="max-sm:w-full" %}
+                        </form>
+                        <a href="{% url 'shop:review' detail.invite.token %}"
+                           class="link font-display text-xl leading-none">Write a review instead</a>
+                    {% else %}
+                        {% url 'shop:catalog' as catalog_url %}
+                        {% include "common/partials/action.html" with label="See the pieces" href=catalog_url width="max-sm:w-full" %}
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
+{% partialdef line %}
+    {% if entry %}
+        {% with item=entry.item form=entry.form %}
+            <article id="review-{{ item.line.pk }}"
+                     class="panel flex flex-col gap-6 p-5 sm:flex-row md:p-8">
+                <a href="{% url 'shop:product' item.product.slug %}"
+                   class="block w-24 shrink-0 self-start bg-muted p-2">
+                    {% with image=item.product.images.all.0 %}
+                        {% if image %}
+                            {% include "common/partials/picture.html" with picture=image.picture sizes="96px" alt=image.alt|default:item.product.name class="aspect-4/5 w-full object-contain mix-blend-multiply" %}
+                        {% endif %}
+                    {% endwith %}
+                </a>
+                <div class="min-w-0 flex-1">
+                    <h2 class="font-display text-3xl leading-tight">{{ item.line.product_name|without_article }}</h2>
+                    {% if item.line.variant_name %}<p class="mt-1 text-sm text-muted-foreground">{{ item.line.variant_name }}</p>{% endif %}
+                    {% if item.review %}
+                        <div role="status" class="mt-5">
+                            {% include "shop/partials/stars.html" with rating=item.review.rating size="size-5" %}
+                            <p class="mt-3 font-display text-2xl leading-tight">Thank you.</p>
+                            <p class="mt-1 text-sm text-muted-foreground">
+                                {% if item.review.status == "published" %}
+                                    Your review is on the piece's page.
+                                {% else %}
+                                    It appears on the piece's page once we've read it.
+                                {% endif %}
+                            </p>
+                        </div>
+                    {% else %}
+                        <form method="post"
+                              action="{% url 'shop:review' detail.invite.token %}"
+                              hx-post="{% url 'shop:review' detail.invite.token %}"
+                              hx-target="#review-{{ item.line.pk }}"
+                              hx-swap="outerMorph"
+                              class="ph-no-capture mt-6 space-y-5">
+                            {% csrf_token %}
+                            <input type="hidden" name="line" value="{{ item.line.pk }}">
+                            {% if form.non_field_errors %}
+                                <p role="alert" class="field-error">{{ form.non_field_errors.0 }}</p>
+                            {% endif %}
+                            <fieldset aria-describedby="rating-{{ item.line.pk }}-error">
+                                <legend class="label">Your rating</legend>
+                                <div class="mt-2 flex w-fit flex-row-reverse gap-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+                                    {% for value in ratings %}
+                                        <input type="radio"
+                                               id="rating-{{ item.line.pk }}-{{ value }}"
+                                               name="rating"
+                                               value="{{ value }}"
+                                               {% if form.rating.value|stringformat:"s" == value|stringformat:"s" %}checked{% endif %}
+                                               class="peer sr-only">
+                                        <label for="rating-{{ item.line.pk }}-{{ value }}"
+                                               class="peer cursor-pointer text-line-strong transition-colors hover:text-accent peer-checked:text-accent peer-hover:text-accent">
+                                            {% icon "star" class="size-8" %}
+                                            <span class="sr-only">{{ value }} star{{ value|pluralize }}</span>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                <p id="rating-{{ item.line.pk }}-error"
+                                   {% if not form.rating.errors %}hidden{% endif %}
+                                   class="field-error">{{ form.rating.errors.0 }}</p>
+                            </fieldset>
+                            <div>
+                                <label for="title-{{ item.line.pk }}" class="label">
+                                    Headline
+                                    <span class="float-right text-xs font-normal text-muted-foreground">Optional</span>
+                                </label>
+                                <input id="title-{{ item.line.pk }}"
+                                       name="title"
+                                       maxlength="120"
+                                       value="{{ form.title.value|default:'' }}"
+                                       class="input mt-2">
+                            </div>
+                            <div>
+                                <label for="body-{{ item.line.pk }}" class="label">
+                                    Your review
+                                    <span class="float-right text-xs font-normal text-muted-foreground">Optional</span>
+                                </label>
+                                <textarea id="body-{{ item.line.pk }}"
+                                          name="body"
+                                          rows="4"
+                                          maxlength="2000"
+                                          class="input mt-2 block resize-y">{{ form.body.value|default:"" }}</textarea>
+                                <p class="hint">How does it look in your home? How was the delivery?</p>
+                            </div>
+                            <div>
+                                <label for="author-{{ item.line.pk }}" class="label">Name shown</label>
+                                <input id="author-{{ item.line.pk }}"
+                                       name="author_name"
+                                       maxlength="60"
+                                       required
+                                       autocomplete="off"
+                                       value="{% if form %}{{ form.author_name.value|default:'' }}{% else %}{{ detail.author_name }}{% endif %}"
+                                       aria-describedby="author-{{ item.line.pk }}-error"
+                                       {% if form.author_name.errors %}aria-invalid="true"{% endif %}
+                                       class="input mt-2">
+                                <p class="hint">Shown with your review, marked as a verified buyer.</p>
+                                <p id="author-{{ item.line.pk }}-error"
+                                   {% if not form.author_name.errors %}hidden{% endif %}
+                                   class="field-error">{{ form.author_name.errors.0 }}</p>
+                            </div>
+                            {% include "common/partials/action.html" with label="Post review" width="flex max-sm:w-full sm:w-auto" %}
+                        </form>
+                    {% endif %}
+                </div>
+            </article>
+        {% endwith %}
+    {% endif %}
+{% endpartialdef %}

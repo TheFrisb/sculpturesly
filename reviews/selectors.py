@@ -1,0 +1,145 @@
+from dataclasses import dataclass
+from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.db.models import Avg, Count
+from django.utils import timezone
+
+from catalog.models import Product
+from orders.models import Order, OrderLine
+from reviews.exceptions import ReviewLinkInvalidError
+from reviews.models import Review, ReviewInvite
+
+REVIEWS_SHOWN = 6
+INVITE_TTL = timedelta(days=90)
+AUTHOR_NAME_LENGTH = 60
+
+
+@dataclass(frozen=True, slots=True)
+class ProductReviews:
+    """A product's published reviews: how many, their mean and the latest few.
+
+    stars is the mean rounded to whole stars, for drawing them.
+    """
+
+    count: int
+    average: Decimal | None
+    stars: int
+    reviews: tuple[Review, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class InviteLine:
+    """A piece of an invited order, with the review written for it, if any."""
+
+    line: OrderLine
+    product: Product
+    review: Review | None
+
+
+@dataclass(frozen=True, slots=True)
+class InviteDetail:
+    """An invite with its order's pieces and the name to sign reviews with."""
+
+    invite: ReviewInvite
+    order: Order
+    lines: tuple[InviteLine, ...]
+    author_name: str
+
+
+def get_product_reviews(
+    *, product: Product, limit: int = REVIEWS_SHOWN
+) -> ProductReviews:
+    """Return the product's published reviews, newest first.
+
+    Args:
+        product: The product, over all its variants.
+        limit: How many reviews to return; count and average cover them all.
+    """
+    published = Review.objects.filter(product=product, status=Review.Status.PUBLISHED)
+    summary = published.aggregate(count=Count("pk"), average=Avg("rating"))
+    if not summary["count"]:
+        return ProductReviews(count=0, average=None, stars=0, reviews=())
+    average = Decimal(str(summary["average"])).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
+    return ProductReviews(
+        count=summary["count"],
+        average=average,
+        stars=int(average.quantize(Decimal(1), rounding=ROUND_HALF_UP)),
+        reviews=tuple(
+            published.select_related("order_line").order_by("-published_at", "-pk")[
+                :limit
+            ]
+        ),
+    )
+
+
+def get_invite_detail(*, token: str) -> InviteDetail:
+    """Return the invite a review link points to, with the pieces to review.
+
+    A piece is listed once per order, at its first line, while its product is
+    published; a line whose variant was deleted is left out.
+
+    Args:
+        token: Token from the link.
+
+    Raises:
+        ReviewLinkInvalidError: when no invite has the token, or it was sent more
+            than INVITE_TTL ago.
+    """
+    invite = (
+        ReviewInvite.objects.select_related("order__shipping_address")
+        .filter(token=token)
+        .first()
+    )
+    if invite is None or invite.created_at < timezone.now() - INVITE_TTL:
+        raise ReviewLinkInvalidError()
+    order = invite.order
+    lines = list_reviewable_lines(order=order)
+    reviews = {
+        review.order_line_id: review
+        for review in Review.objects.filter(order_line__in=lines)
+    }
+    address = order.shipping_address
+    author_name = ""
+    if address is not None:
+        initial = f" {address.last_name[:1]}." if address.last_name else ""
+        author_name = f"{address.first_name}{initial}"[:AUTHOR_NAME_LENGTH]
+    return InviteDetail(
+        invite=invite,
+        order=order,
+        lines=tuple(
+            InviteLine(
+                line=line, product=line.variant.product, review=reviews.get(line.pk)
+            )
+            for line in lines
+            if line.variant is not None
+        ),
+        author_name=author_name,
+    )
+
+
+def list_reviewable_lines(*, order: Order) -> list[OrderLine]:
+    """Return the order's lines that can be reviewed, one per published product.
+
+    Args:
+        order: The order.
+    """
+    lines = (
+        OrderLine.objects.filter(
+            order=order,
+            variant__isnull=False,
+            variant__product__is_published=True,
+        )
+        .select_related("variant__product")
+        .prefetch_related("variant__product__images")
+        .order_by("pk")
+    )
+    seen = set()
+    reviewable = []
+    for line in lines:
+        if line.variant is not None and line.variant.product_id not in seen:
+            seen.add(line.variant.product_id)
+            reviewable.append(line)
+    return reviewable

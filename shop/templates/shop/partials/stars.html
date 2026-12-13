@@ -1,0 +1,14 @@
+{% load icons %}
+{% with on=size|default:"size-4"|add:" text-accent" off=size|default:"size-4"|add:" text-line-strong" %}
+    <span role="img"
+          aria-label="{{ rating }} out of 5 stars"
+          class="inline-flex shrink-0 items-center gap-0.5">
+        {% for star in "12345" %}
+            {% if forloop.counter <= rating %}
+                {% icon "star" class=on %}
+            {% else %}
+                {% icon "star" class=off %}
+            {% endif %}
+        {% endfor %}
+    </span>
+{% endwith %}

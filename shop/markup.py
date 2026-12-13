@@ -8,6 +8,8 @@ from django.templatetags.static import static
 from django.urls import reverse
 
 from common.seo import SITE_NAME, absolute_url
+from reviews.models import MAX_RATING
+from reviews.selectors import ProductReviews
 from shipping.selectors import HANDLING_DAYS, DeliveryDestination
 
 BRAND = SITE_NAME
@@ -97,6 +99,47 @@ def shipping_details(
         }
         for (price, min_days, max_days), countries in sorted(groups.items())
     ]
+
+
+def ratings(*, reviews: ProductReviews) -> dict[str, Any]:
+    """Return a product's published reviews as schema.org aggregateRating and review.
+
+    Empty when there are none, so a product without reviews claims no rating.
+
+    Args:
+        reviews: The product's reviews, as the page shows them.
+    """
+    if not reviews.count:
+        return {}
+    return {
+        "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": str(reviews.average),
+            "reviewCount": reviews.count,
+            "bestRating": MAX_RATING,
+            "worstRating": 1,
+        },
+        "review": [
+            {
+                "@type": "Review",
+                "reviewRating": {
+                    "@type": "Rating",
+                    "ratingValue": review.rating,
+                    "bestRating": MAX_RATING,
+                    "worstRating": 1,
+                },
+                "author": {"@type": "Person", "name": review.author_name},
+                **(
+                    {"datePublished": review.published_at.date().isoformat()}
+                    if review.published_at
+                    else {}
+                ),
+                **({"name": review.title} if review.title else {}),
+                **({"reviewBody": review.body} if review.body else {}),
+            }
+            for review in reviews.reviews
+        ],
+    }
 
 
 def breadcrumbs(*, crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:

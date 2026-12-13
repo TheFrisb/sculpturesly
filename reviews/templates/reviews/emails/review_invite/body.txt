@@ -1,0 +1,10 @@
+{% load shop %}{% autoescape off %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
+
+{% if lines|length == 1 %}Your piece from order {{ order }} should have found its place by now. Would you tell other buyers how it looks and feels at home?{% else %}Your pieces from order {{ order }} should have found their place by now. Would you tell other buyers how they look and feel at home?{% endif %} It takes a minute, and every review is read before it appears.
+
+{% for line in lines %}{{ line.product_name|without_article }}{% if line.variant_name %}, {{ line.variant_name }}{% endif %}
+{% endfor %}
+Write a review: {{ site_url }}{% url 'shop:review' invite.token %}
+
+This is the only time we ask about this order. Never want to be asked: {{ site_url }}{% url 'shop:review-stop' invite.token %}
+{% endautoescape %}

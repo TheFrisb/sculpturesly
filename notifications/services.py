@@ -12,6 +12,7 @@ from notifications.discord import BLUE, GREEN, GREY, ORANGE, RED, build_embed, l
 from notifications.tasks import send_discord_message_task
 from orders.models import Order, OrderLine
 from payments.models import Payment
+from reviews.models import MAX_RATING, Review
 from suppliers.models import SupplierFeedRun
 
 PAYMENT_TITLES = {
@@ -174,6 +175,22 @@ def notify_subscriber_confirmed(*, subscriber: Subscriber) -> None:
         title="New newsletter subscriber",
         color=BLUE,
         url=_admin_url("admin:newsletter_subscriber_change", subscriber.pk),
+    )
+
+
+def notify_review_submitted(*, review: Review) -> None:
+    """Tell the Discord channel that a buyer wrote a review that awaits moderation.
+
+    A low rating is coloured orange, so an unhappy buyer is noticed.
+
+    Args:
+        review: The new review; the headline links to it in the admin.
+    """
+    _notify(
+        title=f"New {review.rating}/{MAX_RATING} review to moderate",
+        color=ORANGE if review.rating <= 2 else BLUE,
+        fields={"Product": review.product.name},
+        url=_admin_url("admin:reviews_review_change", review.pk),
     )
 
 

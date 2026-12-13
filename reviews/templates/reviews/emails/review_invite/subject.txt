@@ -1,0 +1,1 @@
+How {{ lines|length|pluralize:'is,are' }} your piece{{ lines|length|pluralize }} from order {{ order }}?

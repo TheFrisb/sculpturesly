@@ -39,6 +39,7 @@ from catalog.selectors import (
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.seo import SITE_NAME, absolute_url, structured_data
 from content.selectors import get_home_page, get_product_editorial
+from reviews.selectors import ProductReviews, get_product_reviews
 from shipping.selectors import (
     DeliveryEstimate,
     estimate_shipping,
@@ -261,6 +262,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         )
     name = without_article(product.name)
     material = names(detail.materials)
+    reviews = get_product_reviews(product=product)
     description = product.description or _summary(
         name=name, material=material, variant=variant
     )
@@ -280,6 +282,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         },
         "currency": settings.STORE_CURRENCY,
         "path": path,
+        "reviews": reviews,
         "structured_data": (
             _product_data(
                 product=product,
@@ -288,6 +291,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
                 path=path,
                 quantities=quantities,
                 description=description,
+                reviews=reviews,
             )
             if variant is not None
             else None
@@ -405,12 +409,14 @@ def _product_data(
     path: Sequence[Category],
     quantities: Mapping[int, int | None],
     description: str,
+    reviews: ProductReviews,
 ) -> SafeString:
     """Return the product, its offers and its breadcrumb trail as schema.org JSON.
 
     variant is the one shown; every variant of the product is listed as an offer
     with the return policy and, unless it travels by freight, what its delivery
-    costs and how long it takes in each country.
+    costs and how long it takes in each country. The published reviews the page
+    shows come with their average rating.
     """
     name = without_article(product.name)
     url = absolute_url(reverse("shop:product", args=[product.slug]))
@@ -441,6 +447,7 @@ def _product_data(
         "depth": markup.measure(value=variant.depth_mm, unit="MMT"),
     }
     piece.update({key: value for key, value in measures.items() if value})
+    piece.update(markup.ratings(reviews=reviews))
     if detail.materials:
         piece["material"] = names(detail.materials)
     if product.category is not None:
