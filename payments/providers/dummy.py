@@ -80,3 +80,7 @@ class DummyProvider:
     def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
         """Return None; there are no webhook payloads to read."""
         return None
+
+    def offered_payment_methods(self) -> frozenset[str]:
+        """Return no methods; the dummy page takes no payment at all."""
+        return frozenset()

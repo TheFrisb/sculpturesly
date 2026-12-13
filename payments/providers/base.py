@@ -195,3 +195,11 @@ class PaymentProvider(Protocol):
     def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
         """Read a stored webhook payload about a refund or a dispute; else None."""
         ...
+
+    def offered_payment_methods(self) -> frozenset[str]:
+        """Return the payment methods the hosted page offers, by Stripe's type names.
+
+        Names are such as card, apple_pay or sepa_debit; a method is offered when
+        the account may take it and it is switched on.
+        """
+        ...

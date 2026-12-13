@@ -32,6 +32,7 @@ PAYMENT_FAILED_EVENT = "checkout.session.async_payment_failed"
 CHARGE_REFUNDED_EVENT = "charge.refunded"
 DISPUTE_EVENTS = ("charge.dispute.created", "charge.dispute.closed")
 COUPON_NAME_LENGTH = 40
+CONFIGURATION_PAGE_SIZE = 100
 
 
 class StripeProvider:
@@ -221,6 +222,20 @@ class StripeProvider:
             )
         return None
 
+    def offered_payment_methods(self) -> frozenset[str]:
+        """Read the methods available in the account's default configuration.
+
+        Checkout Sessions name no configuration, so Stripe uses the default one.
+        Hosted Checkout shows Apple Pay and Google Pay with no domain setup.
+        """
+        with _provider_errors():
+            configurations = self._client.v1.payment_method_configurations.list(
+                {"limit": CONFIGURATION_PAGE_SIZE}
+            )
+        return _available_methods(
+            configurations=[item.to_dict() for item in configurations.data]
+        )
+
 
 @contextmanager
 def _provider_errors() -> Generator[None]:
@@ -255,4 +270,22 @@ def _state(*, session: Mapping[str, Any]) -> CheckoutState:
         amount=from_minor_units(amount),
         currency=currency.upper(),
         payment_reference=session.get("payment_intent") or "",
+    )
+
+
+def _available_methods(*, configurations: list[Mapping[str, Any]]) -> frozenset[str]:
+    """Return the available methods of the default configuration among configurations.
+
+    Raises:
+        PaymentProviderError: when none of them is the default.
+    """
+    default = next((item for item in configurations if item.get("is_default")), None)
+    if default is None:
+        raise PaymentProviderError(
+            "The account has no default payment method configuration."
+        )
+    return frozenset(
+        name
+        for name, value in default.items()
+        if isinstance(value, Mapping) and value.get("available") is True
     )
