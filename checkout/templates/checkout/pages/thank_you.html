@@ -3,7 +3,7 @@
 {% block title %}Thank you · sculpturesly{% endblock %}
 {% block content %}
     <div data-order-confirmed>
-        {% if not is_paid and not is_refunded %}
+        {% if is_confirming %}
             <div hx-get="{% url 'checkout:thank-you' order.token %}"
                  hx-trigger="every 5s"
                  hx-swap="none"
@@ -18,6 +18,8 @@
                         Order confirmed
                     {% elif is_refunded %}
                         Order refunded
+                    {% elif is_mismatch %}
+                        Payment being checked
                     {% else %}
                         Confirming your payment
                     {% endif %}
@@ -40,6 +42,8 @@
                         {{ detail.piece_count|pluralize:"is,are" }} yours. We've sent the confirmation to {{ order.email }}.
                     {% elif is_refunded %}
                         This order was refunded in full to the way you paid. Banks take a few working days to show it.
+                    {% elif is_mismatch %}
+                        Your payment didn't match the order, so we're looking into it and will refund what was charged. You don't need to do anything.
                     {% else %}
                         We're confirming your payment with your bank. The confirmation goes to {{ order.email }} as soon as it's through.
                     {% endif %}
@@ -75,6 +79,8 @@
                             Paid
                         {% elif is_refunded %}
                             Refunded
+                        {% elif is_mismatch %}
+                            Being checked
                         {% else %}
                             Payment being confirmed
                         {% endif %}
@@ -83,7 +89,7 @@
                         {{ order.total|money }}
                     </dd>
                 </div>
-                {% if not is_refunded %}
+                {% if is_paid or is_confirming %}
                     <div class="border-inverse-line px-4 py-4 lg:border-r lg:px-8 lg:py-5">
                         <dt class="eyebrow text-inverse-accent">Leaves the workshop</dt>
                         <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
@@ -94,7 +100,7 @@
             </dl>
         </section>
         <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:px-20 lg:py-16">
-            {% if not is_refunded %}
+            {% if is_paid or is_confirming %}
                 {% include "common/partials/section_title.html" with lead="What happens" tail="next" %}
                 <ol class="mt-8 grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
                     <li class="border-t-3 pt-4 {% if is_paid %}border-accent{% else %}border-line-strong{% endif %}">

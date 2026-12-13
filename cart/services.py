@@ -78,16 +78,19 @@ def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
         return _set_line(cart_id=line.cart_id, variant=line.variant, quantity=quantity)
 
 
-def merge_carts(*, source: Cart, target: Cart) -> Cart:
+def merge_carts(*, source: Cart, target: Cart, keep_addresses: bool = False) -> Cart:
     """Fold the source cart's lines into the target and delete the source.
 
-    The target takes the source's addresses when it has none; an ownerless address
-    left with no cart and no order goes.
+    An ownerless address the source held goes, unless the target keeps it or an
+    order uses it.
 
     Args:
         source: Cart to empty and delete; its customer note, the one typed last,
             wins when set.
         target: Cart that keeps the lines; its email and discount code win when set.
+        keep_addresses: The target takes the source's addresses when it has none,
+            as when the source is the visitor's own reopened order; never on
+            sign-in, where the source may be another person's guest cart.
 
     Returns:
         The target, with quantities of shared variants summed, each capped at the
@@ -124,7 +127,9 @@ def merge_carts(*, source: Cart, target: Cart) -> Cart:
         target.email = target.email or source.email
         target.discount_code = target.discount_code or source.discount_code
         target.customer_note = source.customer_note or target.customer_note
-        if target.shipping_address_id is None and target.billing_address_id is None:
+        if keep_addresses and not (
+            target.shipping_address_id or target.billing_address_id
+        ):
             target.shipping_address_id = source.shipping_address_id
             target.billing_address_id = source.billing_address_id
         target.save(

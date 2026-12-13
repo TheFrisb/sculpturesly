@@ -170,9 +170,7 @@ def request_stock_alert(
             alert.save(update_fields=["confirmed_at", "last_updated_at"])
             logger.info("Stock alert %s confirmed on request", alert.pk)
             return alert
-        if created:
-            logger.info("Stock alert %s awaits confirmation", alert.pk)
-        elif alert.last_updated_at > timezone.now() - RESEND_INTERVAL:
+        if not created and alert.last_updated_at > timezone.now() - RESEND_INTERVAL:
             return alert
         if (
             count_sent_recently(
@@ -181,7 +179,9 @@ def request_stock_alert(
             >= STOCK_ALERT_LINKS_PER_HOUR
         ):
             raise StockAlertLimitError()
-        if not created:
+        if created:
+            logger.info("Stock alert %s awaits confirmation", alert.pk)
+        else:
             alert.save(update_fields=["last_updated_at"])
         send_email(
             to=email,

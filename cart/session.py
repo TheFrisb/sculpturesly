@@ -52,7 +52,7 @@ def adopt_guest_cart(request: HttpRequest, *, cart: Cart) -> None:
     """Make an ownerless cart the visitor's cart and keep its token in the session.
 
     A signed-in visitor's cart is their account's, so the ownerless cart is folded
-    into that one instead.
+    into that one instead, with its addresses when that one has none.
 
     Args:
         request: Request with session and auth middleware applied.
@@ -60,7 +60,7 @@ def adopt_guest_cart(request: HttpRequest, *, cart: Cart) -> None:
     """
     if request.user.is_authenticated:
         target, _ = Cart.objects.get_or_create(user=request.user)
-        merge_carts(source=cart, target=target)
+        merge_carts(source=cart, target=target, keep_addresses=True)
         return
     previous = _guest_cart(token=request.session.get(SESSION_KEY))
     if previous is not None:

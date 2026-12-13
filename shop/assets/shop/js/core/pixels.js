@@ -80,10 +80,15 @@ export function reportConversions() {
   };
 
   document.addEventListener("ads:track", (event) => {
+    sync();
     if (!allowed || !loaded) return;
     for (const tracked of event.detail.events ?? []) send(tracked);
   });
   document.addEventListener("consent:change", sync);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") sync();
+  });
+  window.addEventListener("pageshow", sync);
   sync();
 }
 

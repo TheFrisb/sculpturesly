@@ -52,6 +52,7 @@ RESTORED_ORDER_MESSAGE = "Customer returned to checkout; cart given back."
 PAYMENT_PENDING = "pending"
 PAYMENT_PROCESSING = "processing"
 PAYMENT_RECEIVED = (PAYMENT_PROCESSING, "partially_paid", "paid")
+PAYMENT_TAKEN = ("partially_paid", "paid", "partially_refunded", "refunded")
 REFUNDABLE_PAYMENT_STATUSES = SHIPPABLE_PAYMENT_STATUSES
 LEFT_STATUSES = (
     Fulfillment.Status.SHIPPED,
@@ -196,7 +197,9 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
     """Cancel an unpaid order, release its stock and voucher use, email the customer.
 
     An order the unpaid-order sweep cancels gets an email with a link back to
-    checkout, which gives the customer their cart back once.
+    checkout, which gives the customer their cart back once. No email goes when a
+    payment of the order took money, as one a person refunded after it did not
+    match the total: the email would say nothing was charged.
 
     Args:
         order: Order to cancel; re-fetched and row-locked inside the call.
@@ -218,11 +221,15 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
         if order.payment_status != Order.PaymentStatus.UNPAID:
             raise OrderPaidError(order=order)
         _cancel_order(order=order, user=user, message=message)
-        _send_order_email(
-            order=order,
-            template="order_canceled",
-            is_abandoned=message == STALE_ORDER_MESSAGE,
-        )
+        took_money = Order.objects.filter(
+            pk=order.pk, payments__status__in=PAYMENT_TAKEN
+        ).exists()
+        if not took_money:
+            _send_order_email(
+                order=order,
+                template="order_canceled",
+                is_abandoned=message == STALE_ORDER_MESSAGE,
+            )
     return order
 
 
