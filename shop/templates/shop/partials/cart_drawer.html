@@ -50,7 +50,10 @@
                         Added to your cart
                     {% elif removed %}
                         <span class="min-w-0 flex-1">{{ removed.variant.product.name|without_article }} removed.</span>
-                        <form hx-post="{% url 'shop:cart-add' %}">
+                        <form method="post"
+                              action="{% url 'shop:cart-add' %}"
+                              hx-post="{% url 'shop:cart-add' %}">
+                            {% csrf_token %}
                             <input type="hidden" name="variant" value="{{ removed.variant.pk }}">
                             <input type="hidden" name="quantity" value="{{ removed.quantity }}">
                             <button type="submit"

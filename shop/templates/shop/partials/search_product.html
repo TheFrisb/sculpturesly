@@ -21,7 +21,7 @@
             {% if product.is_sold_out %}
                 <span class="text-inverse-muted-foreground">Sold out</span>
             {% else %}
-                {{ product.min_price|money }}
+                {{ product|price }}
             {% endif %}
         </p>
     </a>

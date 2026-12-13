@@ -257,7 +257,7 @@ Four files in domain apps touch HTTP:
 
 ### Purchase flow
 
-1. **Cart**: a `shop` view validates the POST with a form, finds the cart, calls a cart service and renders the drawer from `get_cart_summary`. Routes: `cart/` (drawer), `cart/add/`, `cart/line/<pk>/` (quantity, 0 removes). Every template can read the lazy `cart_summary`.
+1. **Cart**: a `shop` view validates the POST with a form, finds the cart, calls a cart service and renders the drawer from `get_cart_summary`. Routes: `cart/` (drawer), `cart/add/`, `cart/line/<pk>/` (quantity, 0 removes). Every template can read the lazy `cart_summary`. The cart forms and the header's cart link also work before the scripts load: a plain request gets the cart page (`shop/pages/cart.html`, the drawer's region on a page of its own), and a plain add is sent on to it.
 2. **Order**: the `checkout` view validates the form, stores the email, addresses and the customer's optional note on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart. The session remembers the order.
 3. **Payment**: the view then calls `start_payment` outside that transaction, which finds or creates the Stripe customer and opens a Checkout Session, and redirects to it. Each piece is one of its lines, delivery is its shipping charge, and a discount is a one-off coupon of the exact amount.
 4. **Confirmation**: Stripe sends the customer to `checkout/thank-you/<order token>/`, which checks the payment once so the page is right before the webhook lands. The webhook task marks the order paid, emails the confirmation and sends the store a new-order email at `NEW_ORDER_EMAIL` (set it in `.env`; it defaults to `STORE_INBOX_EMAIL`, and an empty value turns it off), with the pieces and SKUs, the address and phone, the note and a link to the order in the admin. A customer who comes back to `checkout/` without paying, by Stripe's back link or the browser's Back button, gets the session expired and their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by the sweep once its payment page has closed: `PAYMENT_CHECKOUT_TTL_MINUTES` plus `ORDER_ABANDONED_GRACE_MINUTES` after it was placed, with no page still open (and after `ORDER_UNPAID_TTL_HOURS` in any case, unless a payment is being processed). A customer who comes back after that gets their cart back once.
@@ -387,7 +387,9 @@ The catalog admin goes through the catalog services, so their rules hold there t
 
 ## Front end
 
-Pages are rendered on the server. HTMX swaps parts of them, and JavaScript only adds what the browser lacks, such as opening a drawer or locking the scroll. Prices, counts and lists always come from the server.
+Pages are rendered on the server. HTMX swaps parts of them, and JavaScript only adds what the browser lacks, such as opening a drawer or locking the scroll. Prices, counts and lists always come from the server. Buying works without JavaScript: every form that changes the cart carries `method`, `action` and the CSRF token besides its `hx-post`.
+
+`base.html` asks the browser to prefetch product and category pages on hover. A prefetched page sends no server copy of its ad event, since the visitor may never open it; the browser copy still fires once it is shown.
 
 ### Styles
 

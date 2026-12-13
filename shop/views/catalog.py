@@ -38,6 +38,7 @@ from shop.scale import get_scale_drawing
 from shop.templatetags.shop import centimetres, names, without_article
 from suppliers.selectors import annotate_sold_out, get_available_quantities
 
+LOW_STOCK_UNITS = 3
 PAGE_SIZE = 24
 RELATED_LIMIT = 4
 MAX_RESTORED_PAGES = 10
@@ -233,6 +234,12 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             else name
         ),
         "is_available": variant is not None and _is_in_stock(variant, quantities),
+        "units_left": _units_left(variant, quantities),
+        "sold_out_ids": {
+            option.pk
+            for option in detail.variants
+            if not _is_in_stock(option, quantities)
+        },
         "currency": settings.STORE_CURRENCY,
         "path": path,
         "structured_data": (
@@ -275,6 +282,18 @@ def _summary(*, name: str, material: str, variant: ProductVariant | None) -> str
         f"{facts}. Delivered insured across the European Union, with "
         f"{markup.RETURN_DAYS} days to change your mind."
     )
+
+
+def _units_left(
+    variant: ProductVariant | None, quantities: Mapping[int, int | None]
+) -> int | None:
+    """Return how many units of variant are left when LOW_STOCK_UNITS or fewer."""
+    if variant is None:
+        return None
+    quantity = quantities[variant.pk]
+    if quantity is None or not 0 < quantity <= LOW_STOCK_UNITS:
+        return None
+    return quantity
 
 
 def _is_in_stock(variant: ProductVariant, quantities: Mapping[int, int | None]) -> bool:

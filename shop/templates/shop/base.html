@@ -39,6 +39,9 @@
         {% if pixels %}
             {% include "analytics/pixels.html" %}
         {% endif %}
+        <script type="speculationrules">
+            {"prefetch": [{"where": {"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}]}, "eagerness": "moderate"}]}
+        </script>
         {% block head %}{% endblock %}
     </head>
     <body hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -51,7 +54,9 @@
         {% block footer %}
             {% include "shop/partials/footer.html" %}
         {% endblock %}
-        {% include "shop/partials/cart_drawer.html" %}
+        {% block cart %}
+            {% include "shop/partials/cart_drawer.html" %}
+        {% endblock %}
         {% if posthog or pixels %}
             {% include "shop/partials/consent_banner.html" %}
         {% endif %}

@@ -14,6 +14,7 @@ ADDRESS_FIELDS = {
     "city": "city",
     "country": "country",
 }
+OPTIONAL_ADDRESS_FIELDS = {"address_2": "street_address_2"}
 COUNTRY_CHOICES = list(COUNTRIES.items())
 
 
@@ -28,6 +29,7 @@ class CheckoutForm(forms.Form):
     shipping_first_name = forms.CharField(max_length=255)
     shipping_last_name = forms.CharField(max_length=255)
     shipping_address = forms.CharField(max_length=255)
+    shipping_address_2 = forms.CharField(max_length=255, required=False)
     shipping_postcode = forms.CharField(max_length=20)
     shipping_city = forms.CharField(max_length=255)
     phone = forms.CharField(max_length=32)
@@ -36,6 +38,7 @@ class CheckoutForm(forms.Form):
     billing_first_name = forms.CharField(max_length=255, required=False)
     billing_last_name = forms.CharField(max_length=255, required=False)
     billing_address = forms.CharField(max_length=255, required=False)
+    billing_address_2 = forms.CharField(max_length=255, required=False)
     billing_postcode = forms.CharField(max_length=20, required=False)
     billing_city = forms.CharField(max_length=255, required=False)
     customer_note = forms.CharField(max_length=500, required=False)
@@ -66,7 +69,9 @@ class CheckoutForm(forms.Form):
             phone=self.cleaned_data["phone"],
             **{
                 attribute: self.cleaned_data[f"{section}_{name}"]
-                for name, attribute in ADDRESS_FIELDS.items()
+                for name, attribute in (
+                    ADDRESS_FIELDS | OPTIONAL_ADDRESS_FIELDS
+                ).items()
             },
         )
 
@@ -113,7 +118,9 @@ def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
             initial.update(
                 {
                     f"{section}_{name}": getattr(address, attribute)
-                    for name, attribute in ADDRESS_FIELDS.items()
+                    for name, attribute in (
+                        ADDRESS_FIELDS | OPTIONAL_ADDRESS_FIELDS
+                    ).items()
                 }
             )
     if shipping is not None:

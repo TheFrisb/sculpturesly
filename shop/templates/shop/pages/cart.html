@@ -1,0 +1,25 @@
+{% extends "shop/base.html" %}
+{% block title %}Your cart · sculpturesly{% endblock %}
+{% block indexing %}
+    <meta name="robots" content="noindex">
+{% endblock %}
+{% block content %}
+    <section class="px-6 py-12 md:px-12 md:py-16">
+        <div class="mx-auto max-w-[30rem] border border-inverse-line bg-inverse text-inverse-foreground">
+            <div class="flex items-stretch border-b border-inverse-line">
+                <h1 class="flex flex-1 items-center px-6 py-5 font-display text-display-md leading-none sm:px-8 sm:text-3xl">
+                    Your cart
+                </h1>
+                {% include "shop/partials/cart_drawer.html#count" %}
+            </div>
+            <div id="cart"
+                 data-cart-region
+                 hx-target:inherited="#cart"
+                 hx-swap:inherited="innerMorph"
+                 hx-sync:inherited="#cart:drop"
+                 hx-indicator:inherited="#cart"
+                 class="group/region flex flex-col">{% include "shop/partials/cart_drawer.html#region" %}</div>
+        </div>
+    </section>
+{% endblock %}
+{% block cart %}{% endblock %}

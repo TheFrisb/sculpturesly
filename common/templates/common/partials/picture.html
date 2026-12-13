@@ -5,6 +5,6 @@
          srcset="{{ picture.jpeg }}"
          sizes="{{ sizes }}"
          alt="{{ alt }}"
-         {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+         {% if eager %}fetchpriority="high"{% elif not upfront %}loading="lazy"{% endif %}
          class="{{ class }}">
 </picture>

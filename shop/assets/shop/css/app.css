@@ -133,6 +133,8 @@
   --color-line: oklch(0.9 0.012 80);
   /* Stronger rule that also shows on muted and white surfaces: panel outlines, list dividers */
   --color-line-strong: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+  /* Form field outlines: at least 3:1 against cards and the page */
+  --color-input: oklch(0.64 0.012 80);
   /* Focus outline on interactive elements */
   --color-ring: oklch(0.5 0.09 65);
 
@@ -331,7 +333,7 @@
   }
 
   .input {
-    @apply w-full scroll-mt-28 rounded-xs border bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive;
+    @apply w-full scroll-mt-28 rounded-xs border border-input bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive;
   }
 
   .input-line {

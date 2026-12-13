@@ -73,8 +73,30 @@ def kilograms(grams: int | None) -> str:
 
 @register.filter
 def specs(product: Product, separator: str = " · ") -> str:
-    """Describe a list_products row by materials and size, such as "Bronze · 93 cm"."""
-    return _specs(product.materials, product.size_mm, separator)
+    """Describe a list_products row by materials and size, such as "Bronze · 93 cm".
+
+    A product whose sizes differ shows the range, such as "Bronze · 30–93 cm".
+    """
+    smallest = getattr(product, "min_size_mm", None)
+    size = (
+        f"{centimetres(smallest)}–{centimetres(product.size_mm)} cm"
+        if smallest is not None
+        and product.size_mm is not None
+        and centimetres(smallest) != centimetres(product.size_mm)
+        else product.size_mm
+    )
+    return _specs(product.materials, size, separator)
+
+
+@register.filter
+def price(product: Product) -> str:
+    """Format a list_products row's price, as "From 120.00 EUR" when sizes differ."""
+    lowest = getattr(product, "min_price", None)
+    if lowest is None:
+        return ""
+    highest = getattr(product, "max_price", None)
+    amount = format_money(lowest)
+    return f"From {amount}" if highest not in (None, lowest) else amount
 
 
 @register.filter
@@ -116,10 +138,17 @@ def names(values: list[AttributeValue]) -> str:
     )
 
 
-def _specs(materials: list[AttributeValue], size_mm: int | None, separator: str) -> str:
-    """Join the material names and the size in centimetres, leaving out what lacks."""
+def _specs(
+    materials: list[AttributeValue], size_mm: int | str | None, separator: str
+) -> str:
+    """Join the material names and the size, leaving out what lacks.
+
+    size_mm in millimetres is written in centimetres; a ready range is kept.
+    """
     parts = [" and ".join(material.name for material in materials)]
-    if size_mm is not None:
+    if isinstance(size_mm, str):
+        parts.append(size_mm)
+    elif size_mm is not None:
         parts.append(f"{centimetres(size_mm)} cm")
     return separator.join(part for part in parts if part)
 

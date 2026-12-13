@@ -53,6 +53,10 @@
                                 <br>
                                 {{ address.street_address_1 }}
                                 <br>
+                                {% if address.street_address_2 %}
+                                    {{ address.street_address_2 }}
+                                    <br>
+                                {% endif %}
                                 {{ address.postal_code }} {{ address.city }}
                                 <br>
                                 {{ address.country|country_name }}

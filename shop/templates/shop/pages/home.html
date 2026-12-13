@@ -45,7 +45,7 @@
                         <a href="{{ hero.button_url }}" class="btn btn-light mt-8">{{ hero.button_label }}</a>
                         {% if hero.product %}
                             <a href="{% url 'shop:product' hero.product.slug %}"
-                               class="link link-quiet link-inverse mt-6 text-xs text-inverse-muted-foreground md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product.min_price|money }} →</a>
+                               class="link link-quiet link-inverse mt-6 text-xs text-inverse-muted-foreground md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product|price }} →</a>
                         {% endif %}
                     </div>
                 </div>
@@ -56,7 +56,7 @@
                         <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">{{ hero.product.name }}</span>
                         <span class="mt-2">{{ hero.product|specs }}</span>
                         <span class="mt-0.5">
-                            {{ hero.product.min_price|money }}
+                            {{ hero.product|price }}
                             <span aria-hidden="true"
                                   class="ml-1 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
                         </span>
@@ -133,7 +133,7 @@
                                 <a href="{% url 'shop:product' spotlight.product.slug %}"
                                    class="btn btn-action">{{ spotlight.button_label }}</a>
                                 <p class="flex items-baseline gap-3">
-                                    <span class="text-2xl">{{ spotlight.product.min_price|money }}</span>
+                                    <span class="text-2xl">{{ spotlight.product|price }}</span>
                                     <span class="text-xs text-muted-foreground">VAT included</span>
                                 </p>
                             </div>
@@ -185,7 +185,7 @@
                             <div class="absolute top-1/2 left-1/2 size-[max(100cqw,100cqh)] -translate-x-1/2 -translate-y-1/2">
                                 {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 1024px) 55rem, (min-width: 768px) 40rem, 125vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
                                 <a href="{{ piece_url }}"
-                                   aria-label="{{ room.product.name }}, {{ room.product.min_price|money }}"
+                                   aria-label="{{ room.product.name }}, {{ room.product|price }}"
                                    class="absolute grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center transition-opacity duration-500 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300"
                                    style="left: {{ room.pin_left }}%;
                                           top: {{ room.pin_top }}%">
@@ -203,7 +203,7 @@
                                           class="ml-1 inline-block text-2xl transition-transform duration-300 group-hover/piece:translate-x-1">→</span>
                                 </h3>
                                 <p class="mt-2 text-sm text-inverse-muted-foreground">
-                                    {{ room.product|specs }} · {{ room.product.min_price|money }}
+                                    {{ room.product|specs }} · {{ room.product|price }}
                                 </p>
                             </a>
                             <p aria-hidden="true"

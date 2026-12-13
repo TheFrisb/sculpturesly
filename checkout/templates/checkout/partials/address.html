@@ -2,6 +2,7 @@
     {% include "common/partials/field.html" with name=section|add:"_first_name" label="First name" autocomplete=section|add:" given-name" missing="Enter your first name" %}
     {% include "common/partials/field.html" with name=section|add:"_last_name" label="Last name" autocomplete=section|add:" family-name" missing="Enter your last name" %}
     {% include "common/partials/field.html" with class="col-span-2" name=section|add:"_address" label="Street and house number" autocomplete=section|add:" address-line1" missing="Enter your street and house number" %}
+    {% include "common/partials/field.html" with class="col-span-2" name=section|add:"_address_2" label="Apartment, floor or building" autocomplete=section|add:" address-line2" optional=True %}
     {% include "common/partials/field.html" with name=section|add:"_postcode" label="Postcode" autocomplete=section|add:" postal-code" missing="Enter your postcode" %}
     {% include "common/partials/field.html" with name=section|add:"_city" label="City" autocomplete=section|add:" address-level2" missing="Enter your city" %}
 </div>

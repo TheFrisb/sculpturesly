@@ -21,13 +21,12 @@ from shop.templatetags.shop import without_article
 @require_GET
 @never_cache
 def cart_drawer(request: HttpRequest) -> HttpResponse:
-    """Render the cart region again for a page that may show an old cart.
+    """Render the cart region, or for a plain request the cart page.
 
-    The drawer asks for it when the browser restores a page from its back/forward
-    cache. The cart has no page of its own, so any other visitor is sent home.
+    The drawer asks for the region when the browser restores a page from its
+    back/forward cache. The page is where the header's cart link and the cart
+    forms lead while the page's scripts are not running.
     """
-    if not wants_fragment(request):
-        return redirect("shop:home")
     return _render_cart(request, cart=get_request_cart(request))
 
 
@@ -38,7 +37,8 @@ def cart_add(request: HttpRequest) -> HttpResponse:
 
     The cart is created on the first add. The response asks the page to open the
     drawer, where a broken business rule shows its message in place of the
-    "added" notice.
+    "added" notice. A plain post is sent on to the cart page once added, or shown
+    the cart page with the message.
 
     Returns:
         The cart region, or 400 when the posted variant or quantity is malformed.
@@ -52,13 +52,17 @@ def cart_add(request: HttpRequest) -> HttpResponse:
         add_to_cart(cart=cart, **form.cleaned_data)
     except BusinessError as exc:
         error = _error_text(exc, product=form.cleaned_data["variant"].product)
-    response = _render_cart(
-        request,
-        cart=cart,
-        error=error,
-        is_added=not error,
-        is_changed=not error,
-        opens=True,
+    response = (
+        redirect("shop:cart")
+        if not error and not wants_fragment(request)
+        else _render_cart(
+            request,
+            cart=cart,
+            error=error,
+            is_added=not error,
+            is_changed=not error,
+            opens=True,
+        )
     )
     if not error:
         track(
@@ -131,6 +135,8 @@ def _render_cart(
 ) -> HttpResponse:
     """Render the cart region with the header's cart button and the piece count.
 
+    A plain request gets the whole cart page instead.
+
     Args:
         request: The current request.
         cart: Cart to show; None shows the empty state.
@@ -146,6 +152,8 @@ def _render_cart(
         "is_added": is_added,
         "removed": removed,
     }
+    if not wants_fragment(request):
+        return render(request, "shop/pages/cart.html", context)
     response = render(request, "shop/partials/cart_drawer.html#response", context)
     if is_changed:
         add_trigger(response, "cart:change")

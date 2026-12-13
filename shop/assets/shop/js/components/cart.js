@@ -57,8 +57,11 @@ export function cart(root, { signal }) {
   document.addEventListener(
     "click",
     (event) => {
-      if (event.target.closest("[data-cart-open]")) setOpen(true);
-      else if (event.target.closest("[data-cart-close]")) setOpen(false);
+      if (event.target.closest("[data-cart-open]")) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        setOpen(true);
+      } else if (event.target.closest("[data-cart-close]")) setOpen(false);
     },
     { signal },
   );

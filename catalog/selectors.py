@@ -196,9 +196,10 @@ def list_products(
         sort: A key of SORTS.
 
     Returns:
-        Products annotated with min_price, their lowest variant price, and size_mm,
-        their largest dimension, with images prefetched and the material values
-        prefetched as materials.
+        Products annotated with min_price and max_price, their lowest and highest
+        variant prices, size_mm, their largest dimension, and min_size_mm, the
+        longest side of their smallest variant, with images prefetched and the
+        material values prefetched as materials.
 
     Raises:
         KeyError: when sort is not a key of SORTS.
@@ -211,10 +212,18 @@ def list_products(
     return (
         products.annotate(
             min_price=Min("variants__price"),
+            max_price=Max("variants__price"),
             size_mm=Greatest(
                 Max("variants__height_mm"),
                 Max("variants__width_mm"),
                 Max("variants__depth_mm"),
+            ),
+            min_size_mm=Min(
+                Greatest(
+                    "variants__height_mm",
+                    "variants__width_mm",
+                    "variants__depth_mm",
+                )
             ),
         )
         .prefetch_related(

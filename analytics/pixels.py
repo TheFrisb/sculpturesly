@@ -134,7 +134,9 @@ def page_conversion(
     The server's copy goes to each ad platform by a task, only for a visitor who
     allowed ad measurement. The browser's copy is returned for the page's
     context, where base.html prints it and the pixels report it under the same
-    id once the visitor allows them, so each platform counts the event once.
+    id once the visitor allows them, so each platform counts the event once. A
+    page the browser only prefetches sends no server copy, since the visitor
+    may never open it.
 
     Args:
         request: Request for a whole page.
@@ -156,6 +158,7 @@ def page_conversion(
         value=value,
         email=email,
         event_id=event_id,
+        is_sent=not _is_prefetch(request),
     )
 
 
@@ -194,6 +197,11 @@ def track_conversion(
     add_trigger(response, TRACK_TRIGGER, {"events": [*events, event]})
 
 
+def _is_prefetch(request: HttpRequest) -> bool:
+    """Tell whether the browser fetches the page ahead of a possible visit."""
+    return request.headers.get("Sec-Purpose", "").startswith("prefetch")
+
+
 def _report(
     request: HttpRequest,
     conversion: Conversion,
@@ -202,8 +210,9 @@ def _report(
     value: Decimal | None,
     email: str,
     event_id: str,
+    is_sent: bool = True,
 ) -> dict[str, Any] | None:
-    """Enqueue the server's copy of an event and return the browser's copy."""
+    """Enqueue the server's copy of an event when is_sent; return the browser's."""
     enabled = platforms()
     user = getattr(request, "user", None)
     if not enabled or user is None or user.is_staff:
@@ -223,7 +232,7 @@ def _report(
         value=value,
         currency=settings.STORE_CURRENCY,
     )
-    if has_ads_consent(request):
+    if is_sent and has_ads_consent(request):
         for platform in enabled:
             enqueue_on_commit(
                 send_conversion_task, platform=platform, event=event.to_payload()

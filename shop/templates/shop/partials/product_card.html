@@ -9,7 +9,7 @@
                 {% endif %}
             {% endwith %}
             {% if hover %}
-                {% include "common/partials/picture.html" with picture=hover.picture sizes="(min-width: 768px) 22vw, 50vw" alt="" picture_class="pointer-coarse:hidden" class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100" %}
+                {% include "common/partials/picture.html" with picture=hover.picture sizes="(min-width: 768px) 22vw, 50vw" alt="" upfront=False picture_class="pointer-coarse:hidden" class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100" %}
             {% endif %}
             {% if product.is_sold_out %}
                 <span class="absolute top-3 left-3 bg-background px-2 py-1 text-3xs font-medium uppercase tracking-caps text-muted-foreground">Sold out</span>
@@ -19,6 +19,6 @@
         {% with detail=product|specs %}
             {% if detail %}<p class="mt-1 text-xs text-muted-foreground">{{ detail }}</p>{% endif %}
         {% endwith %}
-        <p class="mt-1.5 text-sm">{{ product.min_price|money }}</p>
+        <p class="mt-1.5 text-sm">{{ product|price }}</p>
     </a>
 </article>

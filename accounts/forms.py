@@ -76,6 +76,7 @@ class AddressForm(forms.ModelForm):
             "first_name",
             "last_name",
             "street_address_1",
+            "street_address_2",
             "postal_code",
             "city",
             "phone",

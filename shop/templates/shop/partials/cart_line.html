@@ -25,7 +25,10 @@
                         {% if priced.available == 0 %}
                             <p class="text-sm text-inverse-accent">No longer available</p>
                         {% elif priced.shortage %}
-                            <form hx-post="{% url 'shop:cart-line' line.pk %}">
+                            <form method="post"
+                                  action="{% url 'shop:cart-line' line.pk %}"
+                                  hx-post="{% url 'shop:cart-line' line.pk %}">
+                                {% csrf_token %}
                                 <button type="submit"
                                         name="quantity"
                                         value="{{ priced.available }}"
@@ -34,8 +37,11 @@
                                 </button>
                             </form>
                         {% else %}
-                            <form hx-post="{% url 'shop:cart-line' line.pk %}"
+                            <form method="post"
+                                  action="{% url 'shop:cart-line' line.pk %}"
+                                  hx-post="{% url 'shop:cart-line' line.pk %}"
                                   class="flex items-center border border-inverse-line">
+                                {% csrf_token %}
                                 <button type="submit"
                                         name="quantity"
                                         value="{{ line.quantity|add:'-1' }}"
@@ -58,7 +64,10 @@
                                 </button>
                             </form>
                         {% endif %}
-                        <form hx-post="{% url 'shop:cart-line' line.pk %}">
+                        <form method="post"
+                              action="{% url 'shop:cart-line' line.pk %}"
+                              hx-post="{% url 'shop:cart-line' line.pk %}">
+                            {% csrf_token %}
                             <button type="submit"
                                     name="quantity"
                                     value="0"
