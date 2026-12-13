@@ -22,6 +22,13 @@ class VoucherUsedUpError(BusinessError):
     message = "That code has already been used."
 
 
+class VoucherNotYoursError(BusinessError):
+    """The voucher was made for another email address than the order's."""
+
+    code = "voucher_not_yours"
+    message = "That code belongs to another email address."
+
+
 class VoucherMinimumError(BusinessError):
     """The pieces cost less than the voucher's minimum; params carry minimum."""
 

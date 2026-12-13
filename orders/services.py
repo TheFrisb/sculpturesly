@@ -194,6 +194,9 @@ def mark_order_paid(*, order: Order) -> Order:
 def cancel_order(*, order: Order, user: User | None = None, message: str = "") -> Order:
     """Cancel an unpaid order, release its stock and voucher use, email the customer.
 
+    An order the unpaid-order sweep cancels gets an email with a link back to
+    checkout, which gives the customer their cart back once.
+
     Args:
         order: Order to cancel; re-fetched and row-locked inside the call.
         user: Who canceled it, stored on the event; None for the sweep.
@@ -214,7 +217,11 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
         if order.payment_status != Order.PaymentStatus.UNPAID:
             raise OrderPaidError(order=order)
         _cancel_order(order=order, user=user, message=message)
-        _send_order_email(order=order, template="order_canceled")
+        _send_order_email(
+            order=order,
+            template="order_canceled",
+            is_abandoned=message == STALE_ORDER_MESSAGE,
+        )
     return order
 
 

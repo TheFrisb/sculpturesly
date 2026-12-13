@@ -4,9 +4,10 @@ from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from django.conf import settings
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -35,10 +36,12 @@ from checkout.forms import (
 from common.countries import COUNTRIES
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, redirect_page, render_page, wants_fragment
+from newsletter.services import subscribe
 from orders.exceptions import DeliveryUnavailableError, OrderCanceledError
 from orders.models import Order
 from orders.selectors import get_order_detail
 from orders.services import place_order, reopen_checkout
+from orders.templatetags.orders import order_path
 from payments.exceptions import PaymentUnavailableError
 from payments.models import Payment
 from payments.services import cancel_payment, start_payment, sync_payment
@@ -166,17 +169,25 @@ def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
 
 
 @never_cache
-@require_POST
+@require_http_methods(["GET", "POST"])
 def resume(request: HttpRequest, token: UUID) -> HttpResponse:
     """Take a customer back to checkout to pay an order they left unpaid.
 
     The checkout page then closes the order's payment page and reopens the order,
     as it does for a customer who comes back from the payment page. An order of an
-    account can only be resumed by that account.
+    account can only be resumed by that account. A GET, the link in the email
+    the unpaid-order sweep sends, asks first, because mail scanners open links
+    and the cart comes back only once; a signed-out owner is sent to sign in.
     """
     order = get_object_or_404(Order, token=token)
     if order.user_id is not None and order.user_id != request.user.pk:
+        if request.method == "GET" and not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path(), "accounts:sign-in")
         raise Http404
+    if request.method == "GET":
+        if order.payment_status != Order.PaymentStatus.UNPAID:
+            return redirect(order_path(order))
+        return render(request, "checkout/pages/resume.html", {"order": order})
     request.session[ORDER_SESSION_KEY] = str(order.token)
     return redirect("checkout:checkout")
 
@@ -258,7 +269,8 @@ def _place(request: HttpRequest) -> HttpResponse:
 
     A second post for a cart that was already ordered goes to the payment page
     the first one opened. When the provider cannot open one, the order is
-    reopened so the customer keeps their cart.
+    reopened so the customer keeps their cart. A ticked wants_news signs the
+    order's address up for the newsletter, pending its confirmation.
     """
     cart = get_request_cart(request)
     form = CheckoutForm(request.POST)
@@ -293,6 +305,8 @@ def _place(request: HttpRequest) -> HttpResponse:
         track(response, Event.CHECKOUT_FAILED, reason=exc.code)
         return response
     request.session[ORDER_SESSION_KEY] = str(order.token)
+    if form.cleaned_data["wants_news"]:
+        subscribe(email=order.email)
     remember_order_visitor(
         order=order,
         distinct_id=request.headers.get("X-PostHog-Distinct-Id", ""),

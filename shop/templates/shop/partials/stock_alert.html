@@ -1,0 +1,43 @@
+<form id="stock-alert"
+      method="post"
+      action="{% url 'shop:stock-alert' %}"
+      hx-post="{% url 'shop:stock-alert' %}"
+      hx-target="#stock-alert"
+      hx-swap="outerMorph"
+      class="panel mt-3 p-5">
+    {% csrf_token %}
+    <input type="hidden" name="variant" value="{{ variant.pk }}">
+    <div role="status">
+        {% if alert_state == "alert_sent" %}
+            <p class="font-display text-2xl leading-tight">Check your inbox.</p>
+            <p class="mt-2 text-sm text-muted-foreground">Open the link we just emailed you, and we write once when this piece is back.</p>
+        {% elif alert_state == "alert_confirmed" %}
+            <p class="font-display text-2xl leading-tight">We'll tell you.</p>
+            <p class="mt-2 text-sm text-muted-foreground">One email when this piece is back, then we delete your address.</p>
+        {% endif %}
+    </div>
+    {% if alert_state != "alert_sent" and alert_state != "alert_confirmed" %}
+        <label for="stock-alert-email" class="label">Tell me when it's back</label>
+        <div class="mt-2 flex gap-2">
+            <input type="email"
+                   id="stock-alert-email"
+                   name="email"
+                   required
+                   autocomplete="email"
+                   placeholder="Email address"
+                   {% if user.is_authenticated %}value="{{ user.email }}"{% endif %}
+                   aria-describedby="stock-alert-note"
+                   {% if alert_state == "malformed" %}aria-invalid="true"{% endif %}
+                   class="ph-no-capture input min-w-0 flex-1">
+            <button type="submit" class="btn btn-primary shrink-0">Notify me</button>
+        </div>
+        <p id="stock-alert-note"
+           class="mt-2 text-xs {% if alert_state == "malformed" %}text-destructive{% else %}text-muted-foreground{% endif %}">
+            {% if alert_state == "malformed" %}
+                That email address doesn't look right.
+            {% else %}
+                One email when it's back, then we delete your address.
+            {% endif %}
+        </p>
+    {% endif %}
+</form>

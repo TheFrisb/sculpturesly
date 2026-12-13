@@ -1,0 +1,8 @@
+{% autoescape off %}Hello,
+
+Open this link to confirm that you want one email when {{ product.name }} can be ordered again.
+
+{{ site_url }}{% url 'shop:stock-alert-confirm' alert.token %}
+
+The link works until {{ expires_at|date:"j F Y, H:i" }} UTC. If you did not ask for this, ignore this email and we delete your address.
+{% endautoescape %}

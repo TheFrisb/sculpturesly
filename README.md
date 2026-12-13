@@ -69,7 +69,7 @@ In development, `make clean-logs` empties both files.
 
 What a line means:
 
-- **INFO** is a store event that went as intended: an order placed, paid, canceled, shipped or delivered; a payment started, each change of its status and each refund; every Stripe webhook; an email sent; an account registered, signed in, confirmed, deleted, its password changed or reset, and a failed sign-in; a newsletter sign-up, confirmation and removal; a feed run with its counts; supplier items decided or pushed; a product published or unpublished; an order the checkout refused, with the rule's code.
+- **INFO** is a store event that went as intended: an order placed, paid, canceled, shipped or delivered; a payment started, each change of its status and each refund; every Stripe webhook; an email sent; an account registered, signed in, confirmed, deleted, its password changed or reset, and a failed sign-in; a newsletter sign-up, confirmation and removal; a stock alert requested, confirmed and sent; a welcome code issued; a feed run with its counts; supplier items decided or pushed; a product published or unpublished; an order the checkout refused, with the rule's code.
 - **WARNING** is something refused or failed that the app copes with or tries again: a webhook with a wrong signature or secret, a webhook for a payment the store does not have, a payment provider that could not be reached, a payment for a canceled order, a bounced email, a failed feed run.
 - **ERROR** needs a person, and also goes to Discord: an email the provider would not take, a payment of the wrong amount, a failed task, an unhandled exception.
 - **Ids, not people**: a line names the order number, the user id, the email's id or the payment's token, never a name, an email address or a postal address. A provider's error text is logged as it came.
@@ -91,8 +91,9 @@ The consumer also runs the schedule:
 |---|---|
 | `payments.tasks.sync_due_payments_task` | every 15 minutes, on the quarter hour |
 | `orders.tasks.cancel_stale_orders_task` | every 15 minutes, 5 minutes after the sync |
+| `suppliers.tasks.send_due_stock_alerts_task` | every 15 minutes, on the quarter hour |
 | `common.tasks.clear_expired_sessions_task` | every night at 04:00 UTC |
-| `newsletter.tasks.delete_unconfirmed_subscribers_task` | every night at 04:15 UTC |
+| `newsletter.tasks.delete_unconfirmed_subscribers_task` | every night at 04:15 UTC, with stale stock alerts |
 | `cart.tasks.delete_stale_guest_carts_task` | every night at 04:30 UTC |
 | `payments.tasks.strip_old_webhook_payloads_task` | every night at 04:45 UTC |
 | `mailer.tasks.erase_old_email_bodies_task` | every night at 05:00 UTC |
@@ -219,13 +220,13 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `payments` | Starting a payment and handling provider webhooks. |
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
-| `shipping`, `discounts` | Delivery quotes per supplier; voucher checks and the discount amount. |
+| `shipping`, `discounts` | Delivery quotes per supplier; voucher checks, the discount amount and the newsletter's welcome code. |
 | `transfer` | Moving finished work to another installation: the bundle of a supplier item's decision and its product's copy and photos, applying a pushed bundle, and the token-guarded endpoints. |
 | `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and writing a product's copy from its photo through a text provider. |
 | `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
 | `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
-| `newsletter` | Newsletter sign-ups: confirming, leaving, and the nightly sweep of unconfirmed addresses. |
+| `newsletter` | Newsletter sign-ups and back-in-stock alerts: confirming, leaving, sending an alert, and the nightly sweep of unconfirmed addresses. |
 | `mailer` | The outbound email log, its queued delivery, and the bounces and spam complaints the provider reports. |
 | `common` | Shared helpers. |
 
@@ -260,7 +261,7 @@ Four files in domain apps touch HTTP:
 1. **Cart**: a `shop` view validates the POST with a form, finds the cart, calls a cart service and renders the drawer from `get_cart_summary`. Routes: `cart/` (drawer), `cart/add/`, `cart/line/<pk>/` (quantity, 0 removes). Every template can read the lazy `cart_summary`, `cart_delivery` (its delivery estimate, below) and `cart_suggestions` (up to three pieces in stock from the top-level category of the piece added last, from `cart.selectors.list_cart_suggestions`, shown under the lines). The cart forms and the header's cart link also work before the scripts load: a plain request gets the cart page (`shop/pages/cart.html`, the drawer's region on a page of its own), and a plain add is sent on to it.
 2. **Order**: the `checkout` view validates the form, stores the email, addresses and the customer's optional note on the cart with `set_checkout_details` and calls `place_order`, which in one transaction prices the cart again with its stock rows locked, reserves the stock, writes the order with its lines and fulfillments, records the voucher use and deletes the cart. The session remembers the order.
 3. **Payment**: the view then calls `start_payment` outside that transaction, which finds or creates the Stripe customer and opens a Checkout Session, and redirects to it. Each piece is one of its lines, delivery is its shipping charge, and a discount is a one-off coupon of the exact amount.
-4. **Confirmation**: Stripe sends the customer to `checkout/thank-you/<order token>/`, which checks the payment once so the page is right before the webhook lands. The webhook task marks the order paid, emails the confirmation and sends the store a new-order email at `NEW_ORDER_EMAIL` (set it in `.env`; it defaults to `STORE_INBOX_EMAIL`, and an empty value turns it off), with the pieces and SKUs, the address and phone, the note and a link to the order in the admin. A customer who comes back to `checkout/` without paying, by Stripe's back link or the browser's Back button, gets the session expired and their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by the sweep once its payment page has closed: `PAYMENT_CHECKOUT_TTL_MINUTES` plus `ORDER_ABANDONED_GRACE_MINUTES` after it was placed, with no page still open (and after `ORDER_UNPAID_TTL_HOURS` in any case, unless a payment is being processed). A customer who comes back after that gets their cart back once.
+4. **Confirmation**: Stripe sends the customer to `checkout/thank-you/<order token>/`, which checks the payment once so the page is right before the webhook lands. The webhook task marks the order paid, emails the confirmation and sends the store a new-order email at `NEW_ORDER_EMAIL` (set it in `.env`; it defaults to `STORE_INBOX_EMAIL`, and an empty value turns it off), with the pieces and SKUs, the address and phone, the note and a link to the order in the admin. A customer who comes back to `checkout/` without paying, by Stripe's back link or the browser's Back button, gets the session expired and their cart back from `reopen_checkout`, which cancels the order and releases its stock. An order left unpaid is canceled by the sweep once its payment page has closed: `PAYMENT_CHECKOUT_TTL_MINUTES` plus `ORDER_ABANDONED_GRACE_MINUTES` after it was placed, with no page still open (and after `ORDER_UNPAID_TTL_HOURS` in any case, unless a payment is being processed). A customer who comes back after that gets their cart back once: the sweep's cancellation email links to `checkout/resume/<order token>/`, which asks first (mail scanners open links, and the cart comes back only once) and sends an account's order to sign in.
 
 `payments.services._apply_state` is the one place a payment changes status. Each status is applied once, so a repeated or late webhook changes nothing, and payments never cancel an order. Money that arrives for an order canceled in the meantime is refunded.
 
@@ -284,6 +285,8 @@ Discount codes are `discounts.Voucher` rows, made in the admin: a percentage or 
 - **Applying**: the checkout's "Add a discount code" box posts to `checkout/discount/`, and `cart.services.set_discount_code` keeps the code on the cart only when it holds. `get_cart_summary` checks the cart's code each time it prices the cart, so a code that expires, runs out or loses its minimum shows why beside a Remove link and takes nothing off.
 - **Uses**: `place_order` checks the code once more with the voucher row locked, so two orders cannot both take the last use, and records a `VoucherUse` for the order. A use counts for the account that placed the order and for its email, so guests are limited too. Canceling an unpaid order deletes its use; `reopen_checkout` puts the code back on the cart.
 - **Stripe**: the payment page gets a one-off coupon of the order's exact discount, named after the code, so Stripe shows the discount and charges the order's total to the cent. One coupon is made per discounted payment page.
+- **Personal codes**: a voucher with an `email` holds only for orders placed with that address; the check runs once the cart has an email, so the code can be typed before it.
+- **Welcome code**: confirming the newsletter calls `discounts.services.issue_welcome_voucher`, which emails a one-use personal `WELCOME-…` code for `WELCOME_DISCOUNT_PERCENT` off the pieces (default 10; 0 turns it off), valid for `WELCOME_DISCOUNT_DAYS` (default 60). An address gets one welcome code ever, so leaving and joining again gives none. The home sign-up and the checkout opt-in name the offer while it is on.
 
 ### Search
 
@@ -320,12 +323,14 @@ A guest has one Stripe customer per email; a signed-in account has one of its ow
 
 ### Newsletter
 
-The sign-up forms on the home page and in the footer post to `newsletter/`, and htmx swaps the answer into the form that sent it, picked by `fragment_target`. Without JavaScript the same post gets a page of its own. Signing up is double opt-in:
+The sign-up forms on the home page and in the footer post to `newsletter/`, and htmx swaps the answer into the form that sent it, picked by `fragment_target`. Without JavaScript the same post gets a page of its own. The checkout has an unticked "Email me new pieces" box; ticked, it signs the order's address up the same way once the order is placed. Signing up is double opt-in:
 
 - **Signing up**: `newsletter.services.subscribe` stores the address as a pending `Subscriber` and emails a confirmation link. An address already confirmed, or sent a link in the last ten minutes, gets nothing more, so the form cannot flood an inbox.
 - **Confirming**: `newsletter/confirm/<token>/` sets `confirmed_at`, the record of consent. A link left unopened for `EMAIL_CONFIRMATION_TTL_HOURS` stops working, and the nightly sweep deletes the address.
 - **Leaving**: `newsletter/unsubscribe/<token>/` asks first and deletes the address on the POST, because mail scanners open the links in an email. Every newsletter email should carry this link.
 - **Sending**: the list stays in the database. The admin lists the subscribers and exports the confirmed ones as CSV.
+
+**Back-in-stock alerts**: a sold-out piece's page has a "Tell me when it's back" form for the chosen variant, posting to `stock-alert/`. `newsletter.services.request_stock_alert` stores a `StockAlert` and emails a confirmation link to `stock-alert/confirm/<token>/` (asked on GET, confirmed on POST), with the same ten-minute resend limit and `EMAIL_CONFIRMATION_TTL_HOURS` expiry; a confirmed subscriber's address, or the signed-in customer's own verified one, is confirmed at once. `suppliers.services.send_due_stock_alerts` runs every 15 minutes and emails each confirmed alert whose variant is published and has units for sale again, whatever brought them back, then deletes it. The nightly sweep deletes unconfirmed alerts and any older than a year. The admin lists the alerts, which shows the demand for sold-out pieces.
 
 ### Analytics
 

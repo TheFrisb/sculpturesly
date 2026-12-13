@@ -1,0 +1,31 @@
+{% extends "mailer/base.html" %}
+{% block preheader %}{{ voucher.value|floatformat:0 }}% off the pieces of your next order, until {{ voucher.ends_at|date:"j F Y" }}.{% endblock %}
+{% block eyebrow %}Newsletter{% endblock %}
+{% block heading %}Welcome, and <em style="font-style:italic;color:#865725;">{{ voucher.value|floatformat:0 }}% off.</em>{% endblock %}
+{% block lead %}Thank you for joining the list. Type this code at checkout to take {{ voucher.value|floatformat:0 }}% off the pieces of your next order.{% endblock %}
+{% block action %}
+    {% url 'shop:catalog' as catalog_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:catalog_path label="See the pieces" %}
+{% endblock %}
+{% block content %}
+    <div style="height:34px;line-height:34px;font-size:34px;">&zwnj;</div>
+    <table role="presentation"
+           width="100%"
+           cellpadding="0"
+           cellspacing="0"
+           border="0"
+           style="border-top:1px solid #e2ddd5;
+                  border-bottom:1px solid #e2ddd5">
+        <tr>
+            {% include "mailer/partials/fact.html" with label="Your code" value=voucher.code first=True %}
+            {% include "mailer/partials/fact.html" with label="Until" value=voucher.ends_at|date:"j F Y" %}
+        </tr>
+    </table>
+    <p style="margin:26px auto 0;
+              max-width:420px;
+              text-align:center;
+              font-size:13px;
+              line-height:21px;
+              color:#6a615b">It works once, for an order placed with this email address. Delivery is not discounted.</p>
+{% endblock %}
+{% block reason %}You receive this email because {{ subscriber.email }} joined the sculpturesly newsletter.{% endblock %}

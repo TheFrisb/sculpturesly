@@ -330,6 +330,7 @@
                 </h2>
                 <p class="mt-5 max-w-prose leading-relaxed text-accent-foreground/85">
                     New arrivals and the occasional offer, a few times a month. Nothing else.
+                    {% if welcome_percent %}Join and get {{ welcome_percent }}% off your next order.{% endif %}
                 </p>
             </div>
             <form id="newsletter-home"

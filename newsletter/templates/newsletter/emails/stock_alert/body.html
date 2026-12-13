@@ -1,0 +1,22 @@
+{% extends "mailer/base.html" %}
+{% block preheader %}It can be ordered again, in small numbers.{% endblock %}
+{% block eyebrow %}Back in stock{% endblock %}
+{% block heading %}{{ product.name }} <em style="font-style:italic;color:#865725;">is back.</em>{% endblock %}
+{% block lead %}It can be ordered again, as you asked us to tell you. Pieces like this one often come in small numbers, so it may not stay long.{% endblock %}
+{% block action %}
+    {% url 'shop:product' product.slug as product_path %}
+    {% with variant_id=variant.pk|stringformat:"s" %}
+        {% with product_url=site_url|add:product_path|add:"?variant="|add:variant_id %}
+            {% include "mailer/partials/button.html" with url=product_url label="See the piece" %}
+        {% endwith %}
+    {% endwith %}
+{% endblock %}
+{% block content %}
+    <p style="margin:26px auto 0;
+              max-width:420px;
+              text-align:center;
+              font-size:13px;
+              line-height:21px;
+              color:#6a615b">This was the one email you asked for; we have deleted the alert.</p>
+{% endblock %}
+{% block reason %}You receive this email because you asked to hear when this piece is back at sculpturesly.{% endblock %}

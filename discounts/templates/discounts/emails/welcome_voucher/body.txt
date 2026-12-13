@@ -1,0 +1,10 @@
+{% autoescape off %}Hello,
+
+Thank you for joining the list. Here is {{ voucher.value|floatformat:0 }}% off the pieces of your next order:
+
+{{ voucher.code }}
+
+Type it at checkout. It works once, for an order placed with this email address, until {{ voucher.ends_at|date:"j F Y" }}.
+
+{{ site_url }}{% url 'shop:catalog' %}
+{% endautoescape %}

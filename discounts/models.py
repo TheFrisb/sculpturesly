@@ -20,6 +20,10 @@ class Voucher(TimestampedModel):
     ends_at = models.DateTimeField(null=True, blank=True)
     usage_limit = models.PositiveIntegerField(null=True, blank=True)
     usage_limit_per_user = models.PositiveSmallIntegerField(null=True, blank=True)
+    email = models.EmailField(
+        blank=True,
+        help_text="Only orders placed with this address may use it; empty for anyone.",
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:

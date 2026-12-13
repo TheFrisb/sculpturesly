@@ -1,11 +1,16 @@
 {% extends "mailer/base.html" %}
-{% block preheader %}Order {{ order }} was canceled before it was paid, so nothing was charged.{% endblock %}
+{% block preheader %}{% if is_abandoned %}Your pieces are saved: pick up where you left off.{% else %}Order {{ order }} was canceled before it was paid, so nothing was charged.{% endif %}{% endblock %}
 {% block eyebrow %}Order canceled{% endblock %}
-{% block heading %}Your order was <em style="font-style:italic;color:#865725;">canceled.</em>{% endblock %}
-{% block lead %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %}, order {{ order }} was canceled before it was paid, so nothing was charged. The pieces we were holding for you are available to others again.{% endblock %}
+{% block heading %}{% if is_abandoned %}Still thinking it <em style="font-style:italic;color:#865725;">over?</em>{% else %}Your order was <em style="font-style:italic;color:#865725;">canceled.</em>{% endif %}{% endblock %}
+{% block lead %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %}, order {{ order }} was canceled before it was paid, so nothing was charged. {% if is_abandoned %}Your pieces and details are saved: one click puts them back in your cart, while the pieces are still available.{% else %}The pieces we were holding for you are available to others again.{% endif %}{% endblock %}
 {% block action %}
-    {% url 'shop:catalog' as catalog_path %}
-    {% include "mailer/partials/button.html" with url=site_url|add:catalog_path label="Back to the collection" %}
+    {% if is_abandoned %}
+        {% url 'checkout:resume' order.token as resume_path %}
+        {% include "mailer/partials/button.html" with url=site_url|add:resume_path label="Pick up where you left off" %}
+    {% else %}
+        {% url 'shop:catalog' as catalog_path %}
+        {% include "mailer/partials/button.html" with url=site_url|add:catalog_path label="Back to the collection" %}
+    {% endif %}
 {% endblock %}
 {% block content %}
     <p style="margin:26px auto 0;
@@ -13,6 +18,6 @@
               text-align:center;
               font-size:13px;
               line-height:21px;
-              color:#6a615b">If you still want them, you can place a new order at any time.</p>
+              color:#6a615b">{% if is_abandoned %}The pieces are not held for you until you pay, so others can buy them meanwhile.{% else %}If you still want them, you can place a new order at any time.{% endif %}</p>
 {% endblock %}
 {% block reason %}You receive this email because you placed order {{ order }} at sculpturesly.{% endblock %}

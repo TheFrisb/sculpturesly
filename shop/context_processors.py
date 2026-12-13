@@ -73,13 +73,16 @@ def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     }
 
 
-def site(request: HttpRequest) -> dict[str, str]:
-    """Expose the site's address as site_url and the page's own as canonical.
+def site(request: HttpRequest) -> dict[str, str | int]:
+    """Expose the site's address, the page's own and the welcome discount.
 
-    canonical leaves out the query string, so a filtered, sorted or paged grid
-    names its plain page; a view that passes its own canonical replaces it.
+    site_url is the site's address; canonical, the page's, leaves out the query
+    string, so a filtered, sorted or paged grid names its plain page, and a view
+    that passes its own canonical replaces it. welcome_percent is what the
+    newsletter's welcome code takes off, 0 when there is none.
     """
     return {
         "site_url": settings.SITE_URL,
         "canonical": absolute_url(request.path),
+        "welcome_percent": settings.WELCOME_DISCOUNT_PERCENT,
     }

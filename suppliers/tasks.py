@@ -1,9 +1,11 @@
 from pathlib import Path
 
 from django.tasks import task
+from huey import crontab
+from huey.contrib.djhuey import db_periodic_task
 
 from suppliers.models import SupplierFeed
-from suppliers.services import import_feed
+from suppliers.services import import_feed, send_due_stock_alerts
 
 
 @task
@@ -26,3 +28,9 @@ def import_supplier_feed_task(feed_id: int, path: str, force: bool = False) -> N
         raise
     finally:
         file.unlink(missing_ok=True)
+
+
+@db_periodic_task(crontab(minute="*/15"))
+def send_due_stock_alerts_task() -> None:
+    """Call send_due_stock_alerts every 15 minutes."""
+    send_due_stock_alerts()

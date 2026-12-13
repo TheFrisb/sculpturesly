@@ -4,16 +4,21 @@ from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from mailer.services import send_email
-from newsletter.exceptions import SubscriptionLinkInvalidError
-from newsletter.models import Subscriber
+from newsletter.exceptions import (
+    StockAlertLinkInvalidError,
+    SubscriptionLinkInvalidError,
+)
+from newsletter.models import StockAlert, Subscriber
 from notifications.services import notify_subscriber_confirmed
 
 logger = logging.getLogger(__name__)
 
 RESEND_INTERVAL = timedelta(minutes=10)
+STOCK_ALERT_TTL = timedelta(days=365)
 
 
 def subscribe(*, email: str) -> Subscriber:
@@ -116,6 +121,129 @@ def delete_unconfirmed_subscribers() -> int:
     ).delete()
     if deleted:
         logger.info("Deleted %s unconfirmed newsletter sign-up(s)", deleted)
+    return deleted
+
+
+def request_stock_alert(
+    *, email: str, variant_id: int, is_owner: bool = False
+) -> StockAlert:
+    """Ask for one email when a sold-out variant can be bought again.
+
+    The alert waits until its owner confirms it through an emailed link, as a
+    newsletter sign-up does, unless the address is already proven: a confirmed
+    subscriber's, or the signed-in customer's own. A link is sent again at most
+    once every RESEND_INTERVAL.
+
+    Args:
+        email: Address typed into the form; case and surrounding spaces do not
+            matter.
+        variant_id: The sold-out variant.
+        is_owner: The address is the signed-in customer's own.
+
+    Returns:
+        The alert, confirmed or pending.
+    """
+    email = email.strip().lower()
+    is_proven = (
+        is_owner
+        or Subscriber.objects.filter(email=email, confirmed_at__isnull=False).exists()
+    )
+    with transaction.atomic():
+        alert, created = StockAlert.objects.select_for_update().get_or_create(
+            email=email,
+            variant_id=variant_id,
+            defaults={"token": secrets.token_urlsafe(32)},
+        )
+        if alert.confirmed_at is not None:
+            return alert
+        if is_proven:
+            alert.confirmed_at = timezone.now()
+            alert.save(update_fields=["confirmed_at", "last_updated_at"])
+            logger.info("Stock alert %s confirmed on request", alert.pk)
+            return alert
+        if not created:
+            if alert.last_updated_at > timezone.now() - RESEND_INTERVAL:
+                return alert
+            alert.save(update_fields=["last_updated_at"])
+        else:
+            logger.info("Stock alert %s awaits confirmation", alert.pk)
+        send_email(
+            to=email,
+            template="newsletter/emails/confirm_stock_alert",
+            context={
+                "alert": alert,
+                "product": alert.variant.product,
+                "expires_at": alert.last_updated_at
+                + timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS),
+            },
+        )
+    return alert
+
+
+def confirm_stock_alert(*, token: str) -> StockAlert:
+    """Confirm the alert a confirmation link points to.
+
+    Args:
+        token: Token from the link.
+
+    Returns:
+        The alert, confirmed.
+
+    Raises:
+        StockAlertLinkInvalidError: when no alert has the token, or an
+            unconfirmed one was last sent its link more than
+            EMAIL_CONFIRMATION_TTL_HOURS ago.
+    """
+    with transaction.atomic():
+        alert = StockAlert.objects.select_for_update().filter(token=token).first()
+        if alert is None:
+            raise StockAlertLinkInvalidError()
+        if alert.confirmed_at is None:
+            if alert.last_updated_at < _expiry_cutoff():
+                raise StockAlertLinkInvalidError()
+            alert.confirmed_at = timezone.now()
+            alert.save(update_fields=["confirmed_at", "last_updated_at"])
+            logger.info("Stock alert %s confirmed", alert.pk)
+    return alert
+
+
+def send_stock_alert(*, alert: StockAlert) -> bool:
+    """Email that the alert's variant is back, then delete the alert.
+
+    Args:
+        alert: A confirmed alert whose variant can be bought again; its variant
+            and product loaded.
+
+    Returns:
+        Whether the email was sent; False when another run already sent it.
+    """
+    with transaction.atomic():
+        deleted, _ = StockAlert.objects.filter(
+            pk=alert.pk, confirmed_at__isnull=False
+        ).delete()
+        if not deleted:
+            return False
+        send_email(
+            to=alert.email,
+            template="newsletter/emails/stock_alert",
+            context={"variant": alert.variant, "product": alert.variant.product},
+        )
+    logger.info("Stock alert %s sent for variant %s", alert.pk, alert.variant_id)
+    return True
+
+
+def delete_stale_stock_alerts() -> int:
+    """Delete alerts whose link went unopened too long, or that waited a year.
+
+    Returns:
+        The number of alerts deleted.
+    """
+    deleted, _ = StockAlert.objects.filter(
+        Q(confirmed_at=None, last_updated_at__lt=_expiry_cutoff())
+        | Q(created_at__lt=timezone.now() - STOCK_ALERT_TTL)
+    ).delete()
+    if deleted:
+        logger.info("Deleted %s stale stock alert(s)", deleted)
     return deleted
 
 

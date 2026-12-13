@@ -23,6 +23,7 @@ class Event(StrEnum):
     CHECKOUT_FAILED = "checkout_failed"
     ORDER_PLACED = "order_placed"
     NEWSLETTER_SUBSCRIBED = "newsletter_subscribed"
+    STOCK_ALERT_REQUESTED = "stock_alert_requested"
     CONTACT_MESSAGE_SENT = "contact_message_sent"
     ACCOUNT_CREATED = "account_created"
     PURCHASE_COMPLETED = "purchase_completed"

@@ -10,6 +10,7 @@ from discounts.exceptions import (
     VoucherExpiredError,
     VoucherMinimumError,
     VoucherNotFoundError,
+    VoucherNotYoursError,
     VoucherUsedUpError,
 )
 from discounts.models import Voucher, VoucherUse
@@ -51,6 +52,8 @@ def get_voucher_discount(
         VoucherNotFoundError: when no active voucher has the code, or it has not
             started yet.
         VoucherExpiredError: when the voucher's end has passed.
+        VoucherNotYoursError: when the voucher was made for another address
+            than email; checked once email is known.
         VoucherMinimumError: when the subtotal is below the voucher's minimum;
             params carry minimum.
         VoucherUsedUpError: when the voucher reached its usage limit, overall or
@@ -65,6 +68,8 @@ def get_voucher_discount(
         raise VoucherNotFoundError()
     if voucher.ends_at and voucher.ends_at <= now:
         raise VoucherExpiredError()
+    if voucher.email and email and email.strip().lower() != voucher.email.lower():
+        raise VoucherNotYoursError()
     if subtotal < voucher.min_subtotal:
         raise VoucherMinimumError(minimum=format_money(voucher.min_subtotal))
     if _is_used_up(voucher=voucher, user=user, email=email):

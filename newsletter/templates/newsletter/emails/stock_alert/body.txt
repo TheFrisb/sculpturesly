@@ -1,0 +1,8 @@
+{% autoescape off %}Hello,
+
+{{ product.name }} can be ordered again, as you asked us to tell you. Pieces like this one often come in small numbers, so it may not stay long.
+
+{{ site_url }}{% url 'shop:product' product.slug %}?variant={{ variant.pk }}
+
+This was the one email you asked for; we have deleted the alert.
+{% endautoescape %}

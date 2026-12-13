@@ -42,6 +42,7 @@ class CheckoutForm(forms.Form):
     billing_postcode = forms.CharField(max_length=20, required=False)
     billing_city = forms.CharField(max_length=255, required=False)
     customer_note = forms.CharField(max_length=500, required=False)
+    wants_news = forms.BooleanField(required=False)
 
     def clean(self) -> dict[str, Any]:
         """Require every billing field when billing differs from delivery."""

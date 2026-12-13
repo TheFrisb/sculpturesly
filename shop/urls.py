@@ -26,6 +26,12 @@ urlpatterns = [
         newsletter.newsletter_confirm,
         name="newsletter-confirm",
     ),
+    path("stock-alert/", newsletter.stock_alert, name="stock-alert"),
+    path(
+        "stock-alert/confirm/<str:token>/",
+        newsletter.stock_alert_confirm,
+        name="stock-alert-confirm",
+    ),
     path(
         "newsletter/unsubscribe/<str:token>/",
         newsletter.newsletter_unsubscribe,

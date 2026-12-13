@@ -1,0 +1,27 @@
+{% extends "shop/base.html" %}
+{% block title %}Pick up where you left off · sculpturesly{% endblock %}
+{% block indexing %}
+    <meta name="robots" content="noindex">
+{% endblock %}
+{% block content %}
+    <section class="relative isolate flex flex-col overflow-hidden bg-inverse text-inverse-foreground lg:min-h-[calc(100svh-4.5rem)]">
+        {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
+        <div class="flex flex-1 flex-col justify-center px-6 pt-6 pb-10 md:px-12 lg:ml-[40%] lg:py-24 lg:pr-20 lg:pl-0">
+            <p class="eyebrow text-inverse-accent">Order {{ order }}</p>
+            <h1 class="mt-4 font-display text-6xl leading-display lg:text-[6.5rem]">
+                Pick up where you <em class="text-inverse-accent">left off.</em>
+            </h1>
+            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
+                Your pieces and details go back in your cart, so you can check out again. A piece that sold meanwhile is left out.
+            </p>
+            <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
+                <form method="post" class="max-sm:w-full">
+                    {% csrf_token %}
+                    {% include "common/partials/action.html" with label="Back to checkout" width="max-sm:w-full" %}
+                </form>
+                <a href="{% url 'shop:catalog' %}"
+                   class="link-draw link-draw-inverse font-display text-xl leading-none">See the pieces <span aria-hidden="true">→</span></a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

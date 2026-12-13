@@ -242,8 +242,10 @@ PRIVACY = [
                 "we store only in scrambled form and cannot read."
             ),
             (
-                "To keep you informed: the emails we send about your order, and "
-                "your email address if you sign up for news."
+                "To keep you informed: the emails we send about your order, your "
+                "email address if you sign up for news, and your email address "
+                "with the piece you are waiting for if you ask us to tell you "
+                "when a sold-out piece is back."
             ),
             (
                 "That is all. We don’t ask for your date of birth, we don’t build "
@@ -346,6 +348,12 @@ PRIVACY = [
                 "If you allowed ads, what we keep of your visit for Meta, TikTok and "
                 "Pinterest is erased once they have your purchase, and after 7 days "
                 "at the latest."
+            ),
+            (
+                "A sign-up for news or for a sold-out piece that is not confirmed "
+                "within 48 hours is deleted. A request to hear about a sold-out "
+                "piece is deleted once we have told you it is back, and after a "
+                "year at the latest."
             ),
             (
                 "<mark>How long orders and invoices are kept, and when accounts are "

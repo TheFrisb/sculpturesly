@@ -40,6 +40,13 @@ class NewsletterForm(forms.Form):
     email = forms.EmailField(max_length=254)
 
 
+class StockAlertForm(forms.Form):
+    """Address and sold-out variant posted from a product page's alert form."""
+
+    email = forms.EmailField(max_length=254)
+    variant = forms.IntegerField(min_value=1)
+
+
 class ContactForm(forms.Form):
     """Message posted from the contact page."""
 

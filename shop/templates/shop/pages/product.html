@@ -147,6 +147,9 @@
                                     class="btn btn-xl mt-8 flex w-full justify-start bg-muted text-muted-foreground disabled:opacity-100">
                                 Sold out
                             </button>
+                            {% if variant %}
+                                {% include "shop/partials/stock_alert.html" %}
+                            {% endif %}
                         {% endif %}
                         <button type="button"
                                 data-save="{{ product.pk }}"

@@ -18,6 +18,8 @@ from catalog.services import get_free_product_slugs
 from catalog.tasks import download_product_image_task
 from common.money import quantize
 from common.tasks import enqueue_on_commit
+from newsletter.models import StockAlert
+from newsletter.services import send_stock_alert
 from notifications.services import notify_feed_run
 from suppliers.exceptions import (
     InsufficientStockError,
@@ -37,6 +39,7 @@ from suppliers.models import (
     SupplierItem,
     SupplierStock,
 )
+from suppliers.selectors import get_available_quantities
 
 logger = logging.getLogger(__name__)
 
@@ -232,6 +235,34 @@ def fulfill_stock(
         reason=Reason.FULFILL,
         reference=reference,
     )
+
+
+def send_due_stock_alerts() -> int:
+    """Email everyone waiting for a variant that can be bought again.
+
+    Each confirmed alert whose variant is published and has units for sale gets
+    one email and is deleted, whatever brought the units back: a feed import, a
+    change in the admin or a canceled order.
+
+    Returns:
+        The number of alerts sent.
+    """
+    alerts = list(
+        StockAlert.objects.filter(
+            confirmed_at__isnull=False, variant__product__is_published=True
+        ).select_related("variant__product__product_type")
+    )
+    if not alerts:
+        return 0
+    available = get_available_quantities(
+        variants={alert.variant_id: alert.variant for alert in alerts}.values()
+    )
+    sent = 0
+    for alert in alerts:
+        units = available.get(alert.variant_id)
+        if (units is None or units > 0) and send_stock_alert(alert=alert):
+            sent += 1
+    return sent
 
 
 def retail_price(*, cost_price: Decimal, feed: SupplierFeed) -> Decimal:

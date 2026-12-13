@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 
-from newsletter.models import Subscriber
+from newsletter.models import StockAlert, Subscriber
 
 
 @admin.register(Subscriber)
@@ -40,3 +40,21 @@ class SubscriberAdmin(admin.ModelAdmin):
         ):
             writer.writerow([email, confirmed_at.isoformat()])
         return response
+
+
+@admin.register(StockAlert)
+class StockAlertAdmin(admin.ModelAdmin):
+    list_display = ["email", "variant", "confirmed_at", "created_at"]
+    list_filter = [("confirmed_at", admin.EmptyFieldListFilter)]
+    list_select_related = ["variant__product"]
+    search_fields = ["email", "variant__sku", "variant__product__name"]
+    date_hierarchy = "created_at"
+    readonly_fields = ["email", "variant", "confirmed_at", "created_at"]
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: StockAlert | None = None
+    ) -> bool:
+        return False

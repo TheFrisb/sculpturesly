@@ -34,5 +34,5 @@ class VoucherAdmin(admin.ModelAdmin):
         "is_active",
     ]
     list_filter = ["kind", "is_active"]
-    search_fields = ["code"]
+    search_fields = ["code", "email"]
     inlines = [VoucherUseInline]

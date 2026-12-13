@@ -1,6 +1,10 @@
 {% autoescape off %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
 
-Order {{ order }} was canceled before it was paid, so nothing was charged. The pieces we were holding for you are available to others again.
+Order {{ order }} was canceled before it was paid, so nothing was charged.{% if is_abandoned %} Your pieces and details are saved: this link puts them back in your cart, while the pieces are still available.
 
-If you still want them, you can place a new order at any time.
+{{ site_url }}{% url 'checkout:resume' order.token %}
+
+The pieces are not held for you until you pay, so others can buy them meanwhile.{% else %} The pieces we were holding for you are available to others again.
+
+If you still want them, you can place a new order at any time.{% endif %}
 {% endautoescape %}

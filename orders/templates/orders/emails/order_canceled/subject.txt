@@ -1,1 +1,1 @@
-Your order {{ order }} was canceled
+{% if is_abandoned %}Order {{ order }} wasn't paid: your pieces are saved{% else %}Your order {{ order }} was canceled{% endif %}
