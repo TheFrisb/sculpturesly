@@ -166,7 +166,7 @@ def mark_order_paid(*, order: Order) -> Order:
 
     Raises:
         OrderCanceledError: when the order was canceled before the payment came
-            in, so the payment has to be refunded; params carry order.
+            in, so a person has to refund the payment; params carry order.
     """
     with transaction.atomic():
         order = _lock_order(order_id=order.pk)

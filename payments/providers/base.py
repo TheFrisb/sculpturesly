@@ -115,7 +115,9 @@ class PaymentProvider(Protocol):
     """Payment provider contract; get_payment_provider builds it with no arguments.
 
     Every method that talks to the provider raises PaymentProviderError when the
-    provider refuses or cannot be reached, so call them outside transactions.
+    provider refuses or cannot be reached, so call them outside transactions. The
+    contract has no way to give money back: refunds are made by hand at the
+    provider, and its webhooks report them.
     """
 
     name: str
@@ -163,13 +165,6 @@ class PaymentProvider(Protocol):
         Returns:
             The state after closing; a page the customer already completed keeps
             its paid or processing state instead of raising.
-        """
-        ...
-
-    def refund(self, *, payment: Payment) -> str:
-        """Give a paid payment's full amount back; return the provider's refund id.
-
-        Repeating the call for one payment refunds once.
         """
         ...
 

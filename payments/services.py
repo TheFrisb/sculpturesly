@@ -168,36 +168,6 @@ def cancel_payment(*, payment: Payment) -> Payment:
     return _apply_state(payment=payment, state=state)
 
 
-def refund_payment(*, payment: Payment) -> Payment:
-    """Give a paid payment's full amount back to the customer.
-
-    Args:
-        payment: Paid payment to refund.
-
-    Returns:
-        The locked, re-fetched payment, refunded.
-
-    Raises:
-        PaymentUnavailableError: when the provider cannot be reached.
-    """
-    if payment.status != Payment.Status.PAID:
-        return payment
-    try:
-        reference = get_payment_provider().refund(payment=payment)
-    except PaymentProviderError as exc:
-        logger.warning("Could not refund payment %s: %s", payment.token, exc)
-        raise PaymentUnavailableError() from exc
-    return _apply_state(
-        payment=payment,
-        state=CheckoutState(
-            status=Payment.Status.REFUNDED,
-            amount=payment.paid_amount,
-            currency=payment.currency,
-            payment_reference=reference,
-        ),
-    )
-
-
 def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
     """Store a verified webhook and queue its processing.
 
@@ -269,26 +239,20 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
 
 
 def sync_due_payments() -> int:
-    """Re-check payments left open past their expiry and refund stranded money.
-
-    A paid payment on a canceled order is refunded.
+    """Re-check payments left open past their expiry.
 
     Returns:
-        The number of payments checked or refunded; one the provider could not
-        answer for is left for the next run.
+        The number of payments checked; one the provider could not answer for is
+        left for the next run.
     """
     overdue = Payment.objects.filter(
         status__in=OPEN_STATUSES, expires_at__lt=timezone.now()
     )
-    stranded = Payment.objects.filter(
-        status=Payment.Status.PAID, order__status=Order.Status.CANCELED
-    )
     handled = 0
-    for payments, handle in ((overdue, sync_payment), (stranded, refund_payment)):
-        for payment in payments:
-            with suppress(PaymentUnavailableError):
-                handle(payment=payment)
-                handled += 1
+    for payment in overdue:
+        with suppress(PaymentUnavailableError):
+            sync_payment(payment=payment)
+            handled += 1
     return handled
 
 
@@ -418,10 +382,12 @@ def _apply_state(
     """Move a payment to the state its provider reports, once per state.
 
     A state the payment cannot advance to, such as a repeat or a late event,
-    changes nothing. A payment of the full amount marks its order paid, and is
-    refunded when that order was canceled meanwhile; any other amount is kept as
-    partially paid for a person to settle. A refund carries the total given back
-    so far, and is applied only when that total grew.
+    changes nothing. A payment of the full amount marks its order paid; when that
+    order was canceled meanwhile, it stays paid and the Discord channel is told,
+    for a person to refund it at the provider. Any other amount is kept as
+    partially paid for a person to settle. A refund, which only a person makes at
+    the provider, carries the total given back so far, and is applied only when
+    that total grew.
     """
     with transaction.atomic():
         payment = _lock_payment(payment_id=payment.pk)
@@ -478,11 +444,10 @@ def _apply_state(
                 mark_order_paid(order=payment.order)
             except OrderCanceledError:
                 logger.warning(
-                    "Payment %s arrived for canceled order %s; refund queued",
+                    "Payment %s arrived for canceled order %s; refund it by hand",
                     payment.token,
                     payment.order_id,
                 )
-                enqueue_on_commit(tasks.refund_payment_task, payment_id=payment.pk)
                 notify_payment_problem(payment=payment)
         elif payment.status in (
             Payment.Status.PARTIALLY_PAID,

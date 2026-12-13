@@ -18,7 +18,7 @@ from suppliers.models import SupplierFeedRun
 PAYMENT_TITLES = {
     Payment.Status.PARTIALLY_PAID: "Payment of the wrong amount",
     Payment.Status.FAILED: "Payment failed",
-    Payment.Status.PAID: "Paid after the order was canceled, refund queued",
+    Payment.Status.PAID: "Paid after the order was canceled, refund it in Stripe",
     Payment.Status.REFUNDED: "Payment refunded",
     Payment.Status.PARTIALLY_REFUNDED: "Payment partly refunded",
 }

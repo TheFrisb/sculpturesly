@@ -1,7 +1,26 @@
 from django.contrib import admin
+from django.db.models import QuerySet
 from django.http import HttpRequest
 
+from orders.models import Order
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
+
+
+class NeedsRefundFilter(admin.SimpleListFilter):
+    title = "needs a refund"
+    parameter_name = "needs_refund"
+
+    def lookups(self, request: HttpRequest, model_admin: admin.ModelAdmin) -> list:
+        return [("yes", "Paid for a canceled order")]
+
+    def queryset(
+        self, request: HttpRequest, queryset: QuerySet[Payment]
+    ) -> QuerySet[Payment]:
+        if self.value() == "yes":
+            return queryset.filter(
+                status=Payment.Status.PAID, order__status=Order.Status.CANCELED
+            )
+        return queryset
 
 
 class PaymentEventInline(admin.TabularInline):
@@ -30,7 +49,7 @@ class PaymentAdmin(admin.ModelAdmin):
         "currency",
         "created_at",
     ]
-    list_filter = ["status", "provider"]
+    list_filter = [NeedsRefundFilter, "status", "provider"]
     list_select_related = ["order"]
     search_fields = ["token", "provider_reference", "order__email", "order__token"]
     date_hierarchy = "created_at"

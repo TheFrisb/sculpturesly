@@ -63,10 +63,6 @@ class DummyProvider:
         """Report the payment as paid; there is no page to close."""
         return self.get_checkout(payment=payment)
 
-    def refund(self, *, payment: Payment) -> str:
-        """Return a made-up refund id."""
-        return f"dummy-refund-{payment.token}"
-
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> WebhookNotice:

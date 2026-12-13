@@ -159,15 +159,6 @@ class StripeProvider:
             raise PaymentProviderError(str(exc)) from exc
         return _state(session=session.to_dict())
 
-    def refund(self, *, payment: Payment) -> str:
-        """Refund the payment's PaymentIntent in full; return the refund id."""
-        with _provider_errors():
-            refund = self._client.v1.refunds.create(
-                {"payment_intent": payment.provider_data["payment_intent"]},
-                {"idempotency_key": f"refund-{payment.token}"},
-            )
-        return refund.id
-
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> WebhookNotice:

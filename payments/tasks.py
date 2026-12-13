@@ -3,7 +3,7 @@ from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
 
 from payments import services
-from payments.models import Payment, WebhookEvent
+from payments.models import WebhookEvent
 
 
 @task
@@ -19,20 +19,6 @@ def process_webhook_event_task(webhook_event_id: int) -> None:
         )
     except Exception as exc:
         exc.add_note(f"webhook_event_id={webhook_event_id}")
-        raise
-
-
-@task
-def refund_payment_task(payment_id: int) -> None:
-    """Load the Payment and call refund_payment.
-
-    Enqueue through enqueue_on_commit. A refund the provider could not take is
-    tried again by sync_due_payments.
-    """
-    try:
-        services.refund_payment(payment=Payment.objects.get(pk=payment_id))
-    except Exception as exc:
-        exc.add_note(f"payment_id={payment_id}")
         raise
 
 
