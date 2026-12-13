@@ -55,6 +55,7 @@ ORDER_SESSION_KEY = "checkout_order"
 SUGGESTION_LIMIT = 4
 NAME_LENGTH = 150
 UNPAID_NOTICE = "unpaid"
+LATE_PAYMENT_NOTICE = "late_payment"
 UNAVAILABLE_ERROR = (
     "Some pieces in your cart are no longer available in that number. "
     "Adjust your cart to continue."
@@ -90,9 +91,13 @@ def checkout(request: HttpRequest) -> HttpResponse:
     order = _waiting_order(request)
     if order is not None:
         try:
-            if _is_settled(order=order):
+            if not _is_settled(order=order):
+                notice = _reopen(request, order=order)
+            elif order.status == Order.Status.CANCELED:
+                request.session.pop(ORDER_SESSION_KEY, None)
+                notice = LATE_PAYMENT_NOTICE
+            else:
                 return redirect("checkout:thank-you", token=order.token)
-            notice = _reopen(request, order=order)
         except PaymentUnavailableError:
             error = UNCHECKED_ERROR
     return _render(request, notice=notice, error=error, is_opening=True)
@@ -161,7 +166,10 @@ def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
                 sync_payment(payment=payment)
                 order.refresh_from_db(fields=["status", "payment_status"])
                 is_paid = order.payment_status == Order.PaymentStatus.PAID
-    if order.status == Order.Status.CANCELED:
+    if (
+        order.status == Order.Status.CANCELED
+        and order.payment_status == Order.PaymentStatus.UNPAID
+    ):
         return redirect("checkout:checkout")
     if is_paid and request.session.get(ORDER_SESSION_KEY) == str(order.token):
         del request.session[ORDER_SESSION_KEY]
@@ -314,7 +322,6 @@ def _place(request: HttpRequest) -> HttpResponse:
         person=read_visitor(request),
         campaign=get_campaign(request),
     )
-    queue_order_placed(order=order)
     try:
         payment = start_payment(
             order=order,
@@ -332,6 +339,7 @@ def _place(request: HttpRequest) -> HttpResponse:
         )
         track(response, Event.CHECKOUT_FAILED, reason=exc.code)
         return response
+    queue_order_placed(order=order)
     return redirect_page(request, payment.checkout_url)
 
 

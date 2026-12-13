@@ -1,4 +1,4 @@
-<section data-consent="{% if posthog %}statistics{% endif %} {% if pixels %}ads{% endif %}"
+<section data-consent="{% if posthog %}statistics{% endif %} {% if pixels %}{{ pixels.purpose }}{% endif %}"
          data-consent-landing="{% url 'analytics:landing' %}"
          aria-labelledby="consent-title"
          class="fixed inset-x-0 bottom-0 z-40 hidden border-t border-inverse-line bg-inverse text-inverse-foreground shadow-2xl data-open:block sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[26rem] sm:border">
@@ -27,7 +27,7 @@
             {% if pixels %}
                 <label class="flex cursor-pointer gap-3">
                     <input type="checkbox"
-                           value="ads"
+                           value="{{ pixels.purpose }}"
                            data-consent-purpose
                            class="check mt-0.5 shrink-0 accent-inverse-accent">
                     <span>

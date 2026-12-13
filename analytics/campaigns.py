@@ -3,14 +3,14 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.http import HttpRequest
 
-from analytics.pixels import has_consent
+from analytics.pixels import has_ads_consent, has_consent
 
 SESSION_KEY = "analytics_campaign"
 TAGS = ("utm_source", "utm_medium", "utm_campaign")
 TAG_LENGTH = 100
 REFERRER_LENGTH = 255
 IGNORED_REFERRERS = ("stripe.com",)
-CONSENTED_PURPOSES = ("statistics", "ads")
+STATISTICS_PURPOSE = "statistics"
 UNSAFE = re.compile(r"[^\w.\- ]")
 
 
@@ -25,7 +25,7 @@ def remember_campaign(request: HttpRequest, *, url: str, referrer: str) -> None:
         url: Address of the page the visitor landed on.
         referrer: Address of the page that sent them; empty when unknown.
     """
-    if not any(has_consent(request, purpose) for purpose in CONSENTED_PURPOSES):
+    if not (has_consent(request, STATISTICS_PURPOSE) or has_ads_consent(request)):
         return
     campaign = read_campaign(url=url, referrer=referrer, host=request.get_host())
     if campaign:

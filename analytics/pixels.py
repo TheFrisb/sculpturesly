@@ -39,9 +39,18 @@ USER_AGENT_LENGTH = 500
 SEARCH_PARAMETER = "q"
 
 
+def ads_purpose() -> str:
+    """Return the banner's name for the ads choice: ads, then the platforms on.
+
+    Such as ads-meta-pinterest. An answer holds for the platforms it named, so
+    switching another platform on asks every visitor again.
+    """
+    return "-".join([ADS_PURPOSE, *sorted(platforms())])
+
+
 def has_ads_consent(request: HttpRequest) -> bool:
-    """Tell whether the visitor allowed ad measurement in the cookie banner."""
-    return has_consent(request, ADS_PURPOSE)
+    """Tell whether the visitor allowed ad measurement by the platforms now on."""
+    return has_consent(request, ads_purpose())
 
 
 def has_consent(request: HttpRequest, purpose: str) -> bool:
@@ -54,9 +63,10 @@ def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
 
     Returns:
         The id of each pixel or tag that is on, under meta, tiktok and pinterest,
-        and for a signed-in customer match, the hashes of their email and of their
-        id. None for staff, for a request refused before its user was read, and
-        while every pixel is off.
+        the banner's name for the ads choice under purpose, and for a signed-in
+        customer match, the hashes of their email and of their id. None for
+        staff, for a request refused before its user was read, and while every
+        pixel is off.
     """
     enabled = platforms()
     user = getattr(request, "user", None)
@@ -69,6 +79,7 @@ def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
         pixels[TIKTOK] = settings.TIKTOK_PIXEL_ID
     if PINTEREST in enabled:
         pixels[PINTEREST] = settings.PINTEREST_TAG_ID
+    pixels["purpose"] = ads_purpose()
     if user.is_authenticated:
         pixels["match"] = {
             "email": hash_details(email=user.email)["email"],

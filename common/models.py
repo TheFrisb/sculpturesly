@@ -29,18 +29,24 @@ def image_upload_to(instance: models.Model, filename: str) -> str:
     return f"{meta.app_label}/{meta.model_name}/{uuid.uuid4().hex}{suffix}"
 
 
-def image_field(*, size: int = 2048, blank: bool = False) -> ProcessedImageField:
+def image_field(
+    *, size: int = 2048, blank: bool = False, db_default: str | None = None
+) -> ProcessedImageField:
     """Return an image field that shrinks an upload to fit size pixels.
 
     Args:
         size: Longest side kept, in pixels; smaller uploads are left as they are.
         blank: Whether the image is optional.
+        db_default: The column's default in the database, for a field added to a
+            table that older code still writes to; None for none.
     """
+    extra = {} if db_default is None else {"db_default": db_default}
     return ProcessedImageField(
         upload_to=image_upload_to,
         processors=[ResizeToFit(size, size, upscale=False)],
         options={"quality": 90},
         blank=blank,
+        **extra,
     )
 
 

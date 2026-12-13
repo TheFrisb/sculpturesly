@@ -30,6 +30,8 @@ from payments.providers.base import (
 logger = logging.getLogger(__name__)
 
 DELIVERY_ITEM = "Delivery"
+LOST_WEBHOOK_AFTER = timedelta(minutes=5)
+LOST_WEBHOOK_WINDOW = timedelta(days=3)
 DISPUTE_LOST = "lost"
 OPEN_STATUSES = (Payment.Status.PENDING, Payment.Status.PROCESSING)
 REFUND_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
@@ -254,6 +256,38 @@ def sync_due_payments() -> int:
             sync_payment(payment=payment)
             handled += 1
     return handled
+
+
+def requeue_lost_webhooks() -> int:
+    """Queue again the stored webhooks whose processing task never ran.
+
+    A webhook is stored before its task is queued, and Stripe is answered either
+    way, so an event whose task was lost, as when Redis was down, would otherwise
+    never apply. One received more than LOST_WEBHOOK_AFTER ago and at most
+    LOST_WEBHOOK_WINDOW ago, unprocessed and without an error, is queued again;
+    processing twice changes nothing. One whose processing failed waits for a
+    person.
+
+    Returns:
+        The number of events queued.
+    """
+    now = timezone.now()
+    lost = WebhookEvent.objects.filter(
+        processed_at=None,
+        error="",
+        received_at__lt=now - LOST_WEBHOOK_AFTER,
+        received_at__gte=now - LOST_WEBHOOK_WINDOW,
+    ).values_list("pk", flat=True)
+    queued = 0
+    with transaction.atomic():
+        for event_id in lost:
+            enqueue_on_commit(
+                tasks.process_webhook_event_task, webhook_event_id=event_id
+            )
+            queued += 1
+    if queued:
+        logger.warning("Queued %s lost webhook event(s) again", queued)
+    return queued
 
 
 def strip_old_webhook_payloads() -> int:

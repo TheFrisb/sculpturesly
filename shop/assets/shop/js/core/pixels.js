@@ -1,6 +1,5 @@
 import { allows } from "./consent.js";
 
-const PURPOSE = "ads";
 const META_SCRIPT = "https://connect.facebook.net/en_US/fbevents.js";
 const TIKTOK_SCRIPT = "https://analytics.tiktok.com/i18n/pixel/events.js";
 const PINTEREST_SCRIPT = "https://s.pinimg.com/ct/core.js";
@@ -70,7 +69,7 @@ export function reportConversions() {
   };
 
   const sync = () => {
-    if (allows(PURPOSE) === allowed) return;
+    if (allows(config.purpose) === allowed) return;
     allowed = !allowed;
     if (allowed) whenIdle(start);
     else stop();

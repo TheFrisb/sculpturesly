@@ -2,6 +2,7 @@ import json
 import secrets
 from base64 import b64decode
 from collections.abc import Mapping
+from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -66,7 +67,7 @@ class PostmarkProvider:
                 _refusal(exc),
                 is_transient=exc.code == TOO_MANY_REQUESTS or exc.code >= SERVER_ERROR,
             ) from exc
-        except OSError as exc:
+        except (OSError, HTTPException) as exc:
             raise EmailDeliveryError(
                 f"{type(exc).__name__}: {exc}", is_transient=True
             ) from exc

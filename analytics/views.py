@@ -1,19 +1,23 @@
 import csv
 
 from django.http import Http404, HttpRequest, HttpResponse
+from django.views.decorators.cache import cache_page
 from django.views.decorators.http import require_GET, require_POST
 
 from analytics.campaigns import remember_campaign
 from analytics.feeds import ID_FIELDS, build_feed
 
+FEED_CACHE_SECONDS = 15 * 60
+
 
 @require_GET
+@cache_page(FEED_CACHE_SECONDS)
 def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
     """Serve the catalog as the CSV data feed a platform fetches on a schedule.
 
     The rows are the same for every platform; the id column's name and a few
     columns differ, as build_feed describes. Search engines are told not to index
-    the file.
+    the file, and each process keeps a built feed for FEED_CACHE_SECONDS.
 
     Raises:
         Http404: when platform is not a key of ID_FIELDS.

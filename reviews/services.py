@@ -103,7 +103,8 @@ def submit_review(
 
     Raises:
         ReviewNotAllowedError: when the line is not one of the invite's order's
-            reviewable lines, or the order is no longer paid in full.
+            reviewable lines, the order is no longer paid in full, or a parcel of
+            it came back.
         ReviewExistsError: when the order already has a review of that product.
     """
     with transaction.atomic():
@@ -120,6 +121,9 @@ def submit_review(
             line is None
             or line.variant is None
             or order.payment_status != Order.PaymentStatus.PAID
+            or Fulfillment.objects.filter(
+                order=order, status=Fulfillment.Status.RETURNED
+            ).exists()
         ):
             raise ReviewNotAllowedError()
         if Review.objects.filter(

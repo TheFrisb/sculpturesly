@@ -23,6 +23,7 @@ from newsletter.services import (
     unsubscribe,
 )
 from shop.forms import NewsletterForm, StockAlertForm
+from suppliers.selectors import get_available_quantities
 
 PAGE_TEMPLATE = "shop/pages/newsletter.html"
 FORM_PARTIALS = {
@@ -82,30 +83,26 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
 
     htmx gets the product page's alert form again, saying what happens next, in
     a 200 even when the address is malformed; a plain post gets the newsletter
-    page. The signed-in customer's own verified address needs no confirmation.
+    page. Only a published variant that is sold out takes an alert. The signed-in
+    customer's own verified address needs no confirmation; any other address is
+    answered alike, so the reply tells nothing about it.
     """
     form = StockAlertForm(request.POST)
-    variant = None
-    if form.is_valid():
-        variant = (
-            ProductVariant.objects.filter(
-                pk=form.cleaned_data["variant"], product__is_published=True
-            )
-            .select_related("product")
-            .first()
-        )
+    is_valid = form.is_valid()
+    variant = _sold_out_variant(variant_id=form.cleaned_data.get("variant"))
     state = "malformed"
-    if variant is not None:
+    if is_valid and variant is not None:
         email = form.cleaned_data["email"]
         user = request.user
-        alert = request_stock_alert(
-            email=email,
-            variant_id=variant.pk,
-            is_owner=isinstance(user, User)
+        is_owner = (
+            isinstance(user, User)
             and user.email_verified_at is not None
-            and user.email.lower() == email.strip().lower(),
+            and user.email.lower() == email.strip().lower()
         )
-        state = "alert_confirmed" if alert.confirmed_at else "alert_sent"
+        alert = request_stock_alert(
+            email=email, variant_id=variant.pk, is_owner=is_owner
+        )
+        state = "alert_confirmed" if is_owner and alert.confirmed_at else "alert_sent"
     if not wants_fragment(request):
         return render(request, PAGE_TEMPLATE, {"state": state})
     response = render(
@@ -113,9 +110,23 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
         "shop/partials/stock_alert.html",
         {"variant": variant, "alert_state": state, "alert_form": form},
     )
-    if variant is not None:
+    if is_valid and variant is not None:
         track(response, Event.STOCK_ALERT_REQUESTED, sku=variant.sku)
     return response
+
+
+def _sold_out_variant(*, variant_id: int | None) -> ProductVariant | None:
+    """Return the published variant with that id if it is sold out, else None."""
+    if variant_id is None:
+        return None
+    variant = (
+        ProductVariant.objects.filter(pk=variant_id, product__is_published=True)
+        .select_related("product__product_type")
+        .first()
+    )
+    if variant is None or get_available_quantities(variants=[variant])[variant.pk] != 0:
+        return None
+    return variant
 
 
 @require_http_methods(["GET", "POST"])

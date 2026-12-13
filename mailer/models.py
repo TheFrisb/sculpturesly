@@ -24,9 +24,10 @@ class OutboundEmail(TimestampedModel):
     sent_at = models.DateTimeField(null=True, blank=True)
     is_sensitive = models.BooleanField(
         default=False,
+        db_default=False,
         help_text="Holds a one-time link; its body is erased once it is sent.",
     )
-    attempts = models.PositiveSmallIntegerField(default=0)
+    attempts = models.PositiveSmallIntegerField(default=0, db_default=0)
     retry_at = models.DateTimeField(
         null=True,
         blank=True,

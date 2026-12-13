@@ -28,6 +28,12 @@ def sync_due_payments_task() -> None:
     services.sync_due_payments()
 
 
+@db_periodic_task(crontab(minute="10,25,40,55"))
+def requeue_lost_webhooks_task() -> None:
+    """Call requeue_lost_webhooks every 15 minutes."""
+    services.requeue_lost_webhooks()
+
+
 @db_periodic_task(crontab(hour="4", minute="45"))
 def strip_old_webhook_payloads_task() -> None:
     """Call strip_old_webhook_payloads every night at 04:45 UTC."""

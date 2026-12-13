@@ -1,5 +1,5 @@
+import logging
 from datetime import datetime, timedelta
-from functools import partial
 from typing import Any
 
 from django.core.management import call_command
@@ -9,20 +9,30 @@ from django.utils import timezone
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
 
+logger = logging.getLogger(__name__)
+
 RETRY_BASE_SECONDS = 60
 
 
 def enqueue_on_commit(task: Task, /, **kwargs: Any) -> None:
     """Enqueue task with kwargs once the current transaction commits.
 
-    The callback is robust: an enqueue that fails, such as while Redis is down, is
-    logged and the other callbacks of the transaction still run.
+    An enqueue that fails, such as while Redis is down, is logged with the task's
+    name alone, never its arguments, and the other callbacks of the transaction
+    still run. The work it carried is left to the sweep that covers it.
 
     Args:
         task: A django.tasks Task.
         **kwargs: Passed to task.enqueue; must be JSON-serializable, so pass ids.
     """
-    transaction.on_commit(partial(task.enqueue, **kwargs), robust=True)
+
+    def enqueue() -> None:
+        try:
+            task.enqueue(**kwargs)
+        except Exception:
+            logger.exception("Could not queue %s", task.name)
+
+    transaction.on_commit(enqueue)
 
 
 def retry_at(*, attempt: int) -> datetime:

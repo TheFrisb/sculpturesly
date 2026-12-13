@@ -22,6 +22,7 @@ class Voucher(TimestampedModel):
     usage_limit_per_user = models.PositiveSmallIntegerField(null=True, blank=True)
     email = models.EmailField(
         blank=True,
+        db_default="",
         help_text="Only orders placed with this address may use it; empty for anyone.",
     )
     is_active = models.BooleanField(default=True)

@@ -9,7 +9,11 @@ from django.urls import reverse
 from catalog.models import AttributeValue, Category, ProductImage, ProductVariant
 from catalog.selectors import MATERIAL_SLUG, get_category_path, get_product_title
 from common.seo import SITE_NAME, absolute_url
-from shipping.selectors import DeliveryDestination, list_delivery_destinations
+from shipping.selectors import (
+    DeliveryDestination,
+    list_delivery_destinations,
+    list_rate_weight_limits,
+)
 from suppliers.selectors import get_available_quantities
 
 FEED_FIELDS = (
@@ -32,6 +36,8 @@ EXTRA_FIELDS = {
     "pinterest": ("adult",),
 }
 GOOGLE = "google"
+PINTEREST = "pinterest"
+ADULT_VALUES = {GOOGLE: ("yes", "no"), PINTEREST: ("true", "false")}
 SHIPPING_FIELD = "shipping(country:price:min_transit_time:max_transit_time)"
 PHOTO_RENDITION = "picture_jpeg_1200"
 DESCRIPTION_LENGTH = 5000
@@ -49,7 +55,8 @@ def list_feed_rows() -> list[dict[str, Any]]:
     Returns:
         Rows with the keys of FEED_FIELDS and of every EXTRA_FIELDS, default
         variants first within a product, and under shipping the delivery of one
-        such parcel by country, as Google's shipping column takes it.
+        such parcel by country, as Google's shipping column takes it, and under
+        adult whether the piece is marked adult.
         item_group_id is empty for a product with one listed variant. The title
         names the piece as the product page's title does, with the size after it
         when the product has several.
@@ -70,7 +77,8 @@ def list_feed_rows() -> list[dict[str, Any]]:
     quantities = get_available_quantities(variants=variants)
     siblings = Counter(variant.product_id for variant in variants)
     paths: dict[int, list[Category]] = {}
-    destinations: dict[int, list[DeliveryDestination]] = {}
+    limits = list_rate_weight_limits()
+    destinations: dict[int | None, list[DeliveryDestination]] = {}
     rows = []
     for variant in variants:
         product = variant.product
@@ -94,8 +102,9 @@ def list_feed_rows() -> list[dict[str, Any]]:
         )
         text = product.long_description or product.description or product.name
         weight = variant.weight_grams or 0
-        if weight not in destinations:
-            destinations[weight] = list_delivery_destinations(weight_grams=weight)
+        band = next((limit for limit in limits if limit >= weight), None)
+        if band not in destinations:
+            destinations[band] = list_delivery_destinations(weight_grams=weight)
         rows.append(
             {
                 "id": variant.sku,
@@ -117,13 +126,13 @@ def list_feed_rows() -> list[dict[str, Any]]:
                 "item_group_id": product.slug if is_grouped else "",
                 "product_type": " > ".join(step.name for step in path),
                 "identifier_exists": "no",
-                "adult": "yes" if product.is_adult else "no",
+                "adult": product.is_adult,
                 "shipping_weight": f"{weight / 1000:g} kg",
                 "shipping": {
                     place.country: _shipping(
                         place=place, is_free=product.has_free_shipping
                     )
-                    for place in destinations[weight]
+                    for place in destinations[band]
                 },
             }
         )
@@ -158,6 +167,9 @@ def build_feed(*, platform: str) -> tuple[list[str], list[list[str]]]:
         cells = {**row}
         if platform == GOOGLE:
             cells["availability"] = row["availability"].replace(" ", "_")
+        if platform in ADULT_VALUES:
+            yes, no = ADULT_VALUES[platform]
+            cells["adult"] = yes if row["adult"] else no
         table.append(
             [
                 *(cells[field] for field in (*FEED_FIELDS, *extra)),

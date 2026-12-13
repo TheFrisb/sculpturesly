@@ -3,7 +3,6 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from analytics.events import Event, track
 from common.exceptions import BusinessError
 from common.htmx import render_page
 from reviews.exceptions import ReviewLinkInvalidError
@@ -45,14 +44,7 @@ def review(request: HttpRequest, token: str) -> HttpResponse:
             form.add_error(None, exc)
         else:
             detail = get_invite_detail(token=token)
-            response = _render(request, detail=detail, line_id=submitted.order_line_id)
-            track(
-                response,
-                Event.REVIEW_SUBMITTED,
-                rating=submitted.rating,
-                sku=submitted.order_line.sku,
-            )
-            return response
+            return _render(request, detail=detail, line_id=submitted.order_line_id)
     return _render(request, detail=detail, line_id=line_id, form=form)
 
 

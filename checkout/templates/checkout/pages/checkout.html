@@ -201,6 +201,9 @@
                     {% elif notice == "unpaid" %}
                         <p class="font-medium">Payment wasn't completed.</p>
                         <p class="text-muted-foreground">Nothing has been charged. Your details are still here whenever you're ready.</p>
+                    {% elif notice == "late_payment" %}
+                        <p class="font-medium">Your payment came in after the order had closed.</p>
+                        <p class="text-muted-foreground">We'll refund it in full and email you once it's done. You don't need to do anything.</p>
                     {% endif %}
                 </div>
                 <nav aria-label="Checkout steps" class="text-sm text-muted-foreground">

@@ -7,7 +7,7 @@ const VIEWED_LIMIT = 12;
 const CHANGE = "saved:change";
 
 const readIds = (key) => {
-  const ids = readStorage(localStorage, key, []);
+  const ids = readStorage("localStorage", key, []);
   return Array.isArray(ids) ? ids.filter(Number.isInteger) : [];
 };
 
@@ -41,7 +41,7 @@ export function saveButton(button, { signal }) {
     () => {
       const ids = readIds(SAVED_KEY).filter((saved) => saved !== id());
       if (button.getAttribute("aria-pressed") !== "true") ids.unshift(id());
-      writeStorage(localStorage, SAVED_KEY, ids.slice(0, SAVED_LIMIT));
+      writeStorage("localStorage", SAVED_KEY, ids.slice(0, SAVED_LIMIT));
       announce();
     },
     { signal },
@@ -70,26 +70,44 @@ export function savedLink(link, { signal }) {
 export function viewedPiece(element) {
   const id = Number(element.dataset.viewed);
   const ids = readIds(VIEWED_KEY).filter((viewed) => viewed !== id);
-  writeStorage(localStorage, VIEWED_KEY, [id, ...ids].slice(0, VIEWED_LIMIT));
+  writeStorage("localStorage", VIEWED_KEY, [id, ...ids].slice(0, VIEWED_LIMIT));
 }
 
 export function savedLists(root, { signal }) {
+  const prune = () => {
+    const missing = root.querySelector("[data-saved-missing]")?.dataset
+      .savedMissing;
+    if (!missing) return;
+    const gone = new Set(missing.split(",").map(Number));
+    const ids = readIds(SAVED_KEY);
+    if (!ids.some((id) => gone.has(id))) return;
+    writeStorage(
+      "localStorage",
+      SAVED_KEY,
+      ids.filter((id) => !gone.has(id)),
+    );
+    announce();
+  };
+
   const load = () => {
     const params = new URLSearchParams({
       saved: readIds(SAVED_KEY).join(","),
       viewed: readIds(VIEWED_KEY).join(","),
     });
-    window.htmx.ajax("GET", `${root.dataset.url}?${params}`, {
-      target: root,
-      swap: "innerMorph",
-    });
+    window.htmx
+      .ajax("GET", `${root.dataset.url}?${params}`, {
+        target: root,
+        swap: "innerMorph",
+      })
+      .then(prune)
+      .catch(() => {});
   };
 
   root.addEventListener(
     "click",
     (event) => {
       if (!event.target.closest("[data-viewed-clear]")) return;
-      writeStorage(localStorage, VIEWED_KEY, []);
+      writeStorage("localStorage", VIEWED_KEY, []);
       announce();
     },
     { signal },

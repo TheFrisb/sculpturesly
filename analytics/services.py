@@ -40,6 +40,7 @@ SENDERS = {
 CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "referrer")
 REPORT_WINDOW = timedelta(days=7)
 REPORT_RETRY_AFTER = timedelta(hours=3)
+REPORT_SWEEP_INTERVAL = timedelta(hours=1)
 
 
 def remember_order_visitor(
@@ -122,7 +123,9 @@ def report_due_purchases() -> int:
     The ad platforms take events up to seven days old, so what was kept for one
     older than that goes. A paid order's purchase that a platform still lacks after
     REPORT_RETRY_AFTER, as when its task was lost or ran out of attempts, is queued
-    for that platform again.
+    for that platform again, once: only orders that crossed REPORT_RETRY_AFTER
+    within the last REPORT_SWEEP_INTERVAL are looked at, so one a platform refuses
+    is not sent every hour.
 
     Returns:
         The number of reports queued.
@@ -138,6 +141,7 @@ def report_due_purchases() -> int:
         Exists(paid),
         has_ads_consent=True,
         created_at__lt=now - REPORT_RETRY_AFTER,
+        created_at__gte=now - REPORT_RETRY_AFTER - REPORT_SWEEP_INTERVAL,
     ).values_list("order_id", "reported_platforms")
     queued = 0
     with transaction.atomic():

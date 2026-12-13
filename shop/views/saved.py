@@ -29,6 +29,7 @@ def saved(request: HttpRequest) -> HttpResponse:
             products=list_products().filter(pk__in=[*saved_ids, *viewed_ids])
         ).in_bulk()
         context["saved"] = _in_order(products, ids=saved_ids)
+        context["saved_missing"] = [pk for pk in saved_ids if pk not in products]
         context["viewed"] = _in_order(products, ids=viewed_ids)
     return render_page(request, "shop/pages/saved.html", context, partial="lists")
 
@@ -37,7 +38,8 @@ def _ids(value: str, *, limit: int) -> list[int]:
     """Read up to limit distinct product ids from a comma-separated list."""
     ids: list[int] = []
     for part in value.split(","):
-        if part.strip().isdigit() and int(part) not in ids:
+        part = part.strip()
+        if part.isdecimal() and int(part) not in ids:
             ids.append(int(part))
     return ids[:limit]
 

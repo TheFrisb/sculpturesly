@@ -24,7 +24,6 @@ class Event(StrEnum):
     ORDER_PLACED = "order_placed"
     NEWSLETTER_SUBSCRIBED = "newsletter_subscribed"
     STOCK_ALERT_REQUESTED = "stock_alert_requested"
-    REVIEW_SUBMITTED = "review_submitted"
     CONTACT_MESSAGE_SENT = "contact_message_sent"
     ACCOUNT_CREATED = "account_created"
     PURCHASE_COMPLETED = "purchase_completed"

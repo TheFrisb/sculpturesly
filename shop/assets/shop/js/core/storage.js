@@ -1,14 +1,14 @@
-export function readStorage(storage, key, fallback) {
+export function readStorage(name, key, fallback) {
   try {
-    return JSON.parse(storage.getItem(key)) ?? fallback;
+    return JSON.parse(window[name].getItem(key)) ?? fallback;
   } catch {
     return fallback;
   }
 }
 
-export function writeStorage(storage, key, value) {
+export function writeStorage(name, key, value) {
   try {
-    storage.setItem(key, JSON.stringify(value));
+    window[name].setItem(key, JSON.stringify(value));
   } catch {
     return;
   }

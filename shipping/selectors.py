@@ -126,6 +126,21 @@ class DeliveryDestination:
     price: Decimal
 
 
+def list_rate_weight_limits() -> list[int]:
+    """Return the distinct weight limits of the rates on active methods, smallest first.
+
+    The rates that carry a parcel change only at these limits, so parcels whose
+    weights fall under the same smallest limit share their destinations.
+    """
+    return sorted(
+        set(
+            ShippingRate.objects.filter(method__is_active=True).values_list(
+                "max_weight_grams", flat=True
+            )
+        )
+    )
+
+
 def list_delivery_destinations(
     *, weight_grams: int | None = None
 ) -> list[DeliveryDestination]:

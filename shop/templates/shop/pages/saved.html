@@ -20,7 +20,9 @@
          class="min-h-96 px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
         {% partialdef lists inline %}
             {% if is_loaded %}
-                <section aria-labelledby="saved-title" class="pt-10 md:pt-14">
+                <section aria-labelledby="saved-title"
+                         data-saved-missing="{{ saved_missing|join:',' }}"
+                         class="pt-10 md:pt-14">
                     <h2 id="saved-title"
                         class="font-display text-3xl leading-none md:text-4xl">
                         Saved

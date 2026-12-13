@@ -39,7 +39,7 @@
                 {% if state == "sent" %}
                     We sent a link to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>. Open it to confirm, and the news starts.
                 {% elif state == "alert_sent" %}
-                    Open the link we just emailed you, and we write once when the piece is back.
+                    Open the link we emailed you, if you haven't yet, and we write once when the piece is back.
                 {% elif state == "alert_confirm" %}
                     One more step: confirm that you want one email when the piece can be ordered again.
                 {% elif state == "alert_confirmed" %}

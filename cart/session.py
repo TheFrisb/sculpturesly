@@ -51,10 +51,17 @@ def merge_guest_cart(request: HttpRequest) -> None:
 def adopt_guest_cart(request: HttpRequest, *, cart: Cart) -> None:
     """Make an ownerless cart the visitor's cart and keep its token in the session.
 
+    A signed-in visitor's cart is their account's, so the ownerless cart is folded
+    into that one instead.
+
     Args:
-        request: Request with session middleware applied.
+        request: Request with session and auth middleware applied.
         cart: Ownerless cart to adopt.
     """
+    if request.user.is_authenticated:
+        target, _ = Cart.objects.get_or_create(user=request.user)
+        merge_carts(source=cart, target=target)
+        return
     previous = _guest_cart(token=request.session.get(SESSION_KEY))
     if previous is not None:
         merge_carts(source=previous, target=cart)

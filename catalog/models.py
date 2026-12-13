@@ -38,12 +38,14 @@ class Category(TimestampedModel, SortableModel):
     seo_title = models.CharField(
         max_length=70,
         blank=True,
+        db_default="",
         help_text="Title of the page in the browser tab and in search results, "
         'such as "Bronze garden fountains". Empty uses the name.',
     )
     noun = models.CharField(
         max_length=50,
         blank=True,
+        db_default="",
         help_text='What one of its pieces is, singular, such as "statue" or '
         '"fountain". Product titles add it after the material; subcategories '
         "without one use their parent's.",
@@ -207,9 +209,10 @@ class Product(TimestampedModel):
     has_free_shipping = models.BooleanField(default=False)
     is_adult = models.BooleanField(
         default=False,
-        help_text="Sexually suggestive, such as an erotic nude. Google Shopping and "
-        "Pinterest then show it only to adults; a piece they find suggestive and "
-        "unmarked is taken down.",
+        db_default=False,
+        help_text="Sexually suggestive, such as an erotic nude. Google Shopping then "
+        "shows it only to adults, and Pinterest does not show it; a piece they find "
+        "suggestive and unmarked is taken down.",
     )
     attribute_values = models.ManyToManyField(
         AttributeValue,
@@ -220,6 +223,7 @@ class Product(TimestampedModel):
     search_vector = SearchVectorField(null=True, editable=False)
     search_words = models.TextField(
         blank=True,
+        db_default="",
         editable=False,
         help_text="The words of search_vector as text, for typo-tolerant matching.",
     )
@@ -337,21 +341,24 @@ class Collection(TimestampedModel):
     heading = models.CharField(
         max_length=255,
         blank=True,
+        db_default="",
         help_text="Headline of the collection page; wrap the accented words in "
         "*asterisks*. Empty uses the name.",
     )
     description = models.TextField(
         blank=True,
+        db_default="",
         help_text="A few sentences under the headline, also used in search results.",
     )
     seo_title = models.CharField(
         max_length=70,
         blank=True,
+        db_default="",
         help_text="Title of the page in the browser tab and in search results, "
         'such as "Bronze animals for the garden". Empty uses the name.',
     )
-    image = image_field(blank=True)
-    alt = models.CharField(max_length=255, blank=True)
+    image = image_field(blank=True, db_default="")
+    alt = models.CharField(max_length=255, blank=True, db_default="")
     picture = Renditions(source="image", widths=(320, 600, 1000, 1400))
     products = models.ManyToManyField(
         Product, through="CollectionProduct", related_name="collections", blank=True

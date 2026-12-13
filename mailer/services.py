@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 SUBJECT_LENGTH = 255
 MAX_DELIVERY_ATTEMPTS = 8
 STALE_QUEUED_MINUTES = 10
+STALE_QUEUED_MAX_AGE = timedelta(hours=24)
 REDELIVERY_BATCH = 100
 SENDABLE_STATUSES = (OutboundEmail.Status.QUEUED, OutboundEmail.Status.FAILED)
 ERASED_BODY = "Erased."
@@ -76,7 +77,8 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     when the email is tried again, until MAX_DELIVERY_ATTEMPTS attempts are spent;
     it is logged as a warning. Any other failure, or the last attempt, is logged
     as an error and waits for someone to send it again. A sensitive email's body is
-    erased once it is sent, and an email whose body was erased is not sent.
+    erased once it is sent, and an email whose body was erased is not sent. An
+    error the provider did not expect counts as one that will not pass.
 
     Args:
         email: Queued or failed email to send.
@@ -95,7 +97,12 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     email.retry_at = None
     try:
         email.provider_message_id = get_email_provider().send(email=email)
-    except EmailDeliveryError as exc:
+    except Exception as exc:
+        if not isinstance(exc, EmailDeliveryError):
+            logger.exception(
+                "Email %s (%s) failed unexpectedly", email.pk, email.template
+            )
+            exc = EmailDeliveryError(type(exc).__name__)
         email.status = OutboundEmail.Status.FAILED
         email.error = str(exc)
         if exc.is_transient and email.attempts < MAX_DELIVERY_ATTEMPTS:
@@ -151,11 +158,22 @@ def was_sent_recently(*, to: str, template: str, minutes: int) -> bool:
         template: Template directory the email was rendered from.
         minutes: How far back to look.
     """
+    return count_sent_recently(to=to, template=template, minutes=minutes) > 0
+
+
+def count_sent_recently(*, to: str, template: str, minutes: int) -> int:
+    """Count the emails from template that went to the address in the last minutes.
+
+    Args:
+        to: Recipient address, compared without case.
+        template: Template directory the email was rendered from.
+        minutes: How far back to look.
+    """
     return OutboundEmail.objects.filter(
         to__iexact=to,
         template=template,
         created_at__gte=timezone.now() - timedelta(minutes=minutes),
-    ).exists()
+    ).count()
 
 
 def erase_old_email_bodies() -> int:
@@ -195,9 +213,10 @@ def redeliver_due_emails() -> int:
     """Send the emails whose delivery task was lost or whose retry is due.
 
     A queued email untouched for STALE_QUEUED_MINUTES never reached a worker, such
-    as when Redis was down as it was queued, or its worker stopped mid-send; a
-    failed one past its retry_at missed its retry. At most REDELIVERY_BATCH go per
-    call, oldest first.
+    as when Redis was down as it was queued, or its worker stopped mid-send; one
+    made more than STALE_QUEUED_MAX_AGE ago is too old to send and waits for a
+    person. A failed one past its retry_at missed its retry. At most
+    REDELIVERY_BATCH go per call, oldest first.
 
     Returns:
         The number of emails sent.
@@ -207,6 +226,7 @@ def redeliver_due_emails() -> int:
         Q(
             status=OutboundEmail.Status.QUEUED,
             last_updated_at__lt=now - timedelta(minutes=STALE_QUEUED_MINUTES),
+            created_at__gte=now - STALE_QUEUED_MAX_AGE,
         )
         | Q(status=OutboundEmail.Status.FAILED, retry_at__lte=now)
     ).order_by("pk")[:REDELIVERY_BATCH]

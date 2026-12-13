@@ -13,7 +13,7 @@ export function search(dialog, { signal }) {
   const termTemplate = dialog.querySelector("[data-search-term-template]");
 
   const loadRecent = () => {
-    const saved = readStorage(localStorage, STORAGE_KEY, []);
+    const saved = readStorage("localStorage", STORAGE_KEY, []);
     return Array.isArray(saved)
       ? saved.filter((term) => typeof term === "string")
       : [];
@@ -24,7 +24,7 @@ export function search(dialog, { signal }) {
     if (query.length < MIN_LENGTH) return;
 
     writeStorage(
-      localStorage,
+      "localStorage",
       STORAGE_KEY,
       [
         query,
@@ -100,7 +100,7 @@ export function search(dialog, { signal }) {
       } else if (event.target.closest("[data-search-clear]")) {
         setQuery("");
       } else if (event.target.closest("[data-search-recent-clear]")) {
-        writeStorage(localStorage, STORAGE_KEY, []);
+        writeStorage("localStorage", STORAGE_KEY, []);
         renderRecent();
       } else if (term) {
         setQuery(term.textContent.trim());

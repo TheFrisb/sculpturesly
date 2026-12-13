@@ -51,6 +51,7 @@ REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
 RESTORED_ORDER_MESSAGE = "Customer returned to checkout; cart given back."
 PAYMENT_PENDING = "pending"
 PAYMENT_PROCESSING = "processing"
+PAYMENT_RECEIVED = (PAYMENT_PROCESSING, "partially_paid", "paid")
 REFUNDABLE_PAYMENT_STATUSES = SHIPPABLE_PAYMENT_STATUSES
 LEFT_STATUSES = (
     Fulfillment.Status.SHIPPED,
@@ -329,11 +330,13 @@ def mark_order_refunded(
         fields = ["payment_status", "last_updated_at"]
         if is_full:
             _release_pending_fulfillments(order=order)
-            if not Fulfillment.objects.filter(
+            if Fulfillment.objects.filter(
                 order=order, status__in=LEFT_STATUSES
             ).exists():
+                order.status = _fulfillment_status(order=order)
+            else:
                 order.status = Order.Status.CANCELED
-                fields.append("status")
+            fields.append("status")
         order.save(update_fields=fields)
         OrderEvent.objects.create(
             order=order, kind=OrderEvent.Kind.REFUNDED, message=format_money(amount)
@@ -405,8 +408,9 @@ def cancel_stale_orders() -> int:
     ago than abandoned_after() and has no payment page still open. Past
     ORDER_UNPAID_TTL_HOURS it goes even while a page was never seen to close,
     such as when the provider could not be asked. An order whose payment is being
-    processed is always left alone: its money may yet arrive. One that cannot be
-    canceled is logged and skipped.
+    processed, or brought money in, is always left alone: its money may yet
+    arrive, or a person has to settle it. One that cannot be canceled is logged
+    and skipped.
 
     Returns:
         The number of orders canceled.
@@ -418,7 +422,7 @@ def cancel_stale_orders() -> int:
             payment_status=Order.PaymentStatus.UNPAID,
             created_at__lt=now - abandoned_after(),
         )
-        .exclude(payments__status=PAYMENT_PROCESSING)
+        .exclude(payments__status__in=PAYMENT_RECEIVED)
         .exclude(
             created_at__gte=now - timedelta(hours=settings.ORDER_UNPAID_TTL_HOURS),
             payments__status=PAYMENT_PENDING,

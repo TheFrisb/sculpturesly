@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from mailer.services import send_email
+from mailer.services import count_sent_recently, send_email
 from newsletter.exceptions import (
     StockAlertLinkInvalidError,
     SubscriptionLinkInvalidError,
@@ -18,6 +18,8 @@ from notifications.services import notify_subscriber_confirmed
 logger = logging.getLogger(__name__)
 
 RESEND_INTERVAL = timedelta(minutes=10)
+CONFIRM_STOCK_ALERT_TEMPLATE = "newsletter/emails/confirm_stock_alert"
+STOCK_ALERT_LINKS_PER_HOUR = 3
 STOCK_ALERT_TTL = timedelta(days=365)
 
 
@@ -130,9 +132,10 @@ def request_stock_alert(
     """Ask for one email when a sold-out variant can be bought again.
 
     The alert waits until its owner confirms it through an emailed link, as a
-    newsletter sign-up does, unless the address is already proven: a confirmed
-    subscriber's, or the signed-in customer's own. A link is sent again at most
-    once every RESEND_INTERVAL.
+    newsletter sign-up does, unless the address is the signed-in customer's own.
+    A link is sent again at most once every RESEND_INTERVAL, and an address gets
+    at most STOCK_ALERT_LINKS_PER_HOUR links an hour, whatever the pieces, so the
+    form cannot be used to flood someone's inbox.
 
     Args:
         email: Address typed into the form; case and surrounding spaces do not
@@ -144,10 +147,6 @@ def request_stock_alert(
         The alert, confirmed or pending.
     """
     email = email.strip().lower()
-    is_proven = (
-        is_owner
-        or Subscriber.objects.filter(email=email, confirmed_at__isnull=False).exists()
-    )
     with transaction.atomic():
         alert, created = StockAlert.objects.select_for_update().get_or_create(
             email=email,
@@ -156,20 +155,27 @@ def request_stock_alert(
         )
         if alert.confirmed_at is not None:
             return alert
-        if is_proven:
+        if is_owner:
             alert.confirmed_at = timezone.now()
             alert.save(update_fields=["confirmed_at", "last_updated_at"])
             logger.info("Stock alert %s confirmed on request", alert.pk)
             return alert
-        if not created:
-            if alert.last_updated_at > timezone.now() - RESEND_INTERVAL:
-                return alert
-            alert.save(update_fields=["last_updated_at"])
-        else:
+        if created:
             logger.info("Stock alert %s awaits confirmation", alert.pk)
+        elif alert.last_updated_at > timezone.now() - RESEND_INTERVAL:
+            return alert
+        if (
+            count_sent_recently(
+                to=email, template=CONFIRM_STOCK_ALERT_TEMPLATE, minutes=60
+            )
+            >= STOCK_ALERT_LINKS_PER_HOUR
+        ):
+            return alert
+        if not created:
+            alert.save(update_fields=["last_updated_at"])
         send_email(
             to=email,
-            template="newsletter/emails/confirm_stock_alert",
+            template=CONFIRM_STOCK_ALERT_TEMPLATE,
             context={
                 "alert": alert,
                 "product": alert.variant.product,

@@ -24,17 +24,18 @@ class OrderVisitor(TimestampedModel):
     ttp = models.CharField(max_length=200, blank=True)
     ttclid = models.CharField(max_length=500, blank=True)
     epik = models.CharField(
-        max_length=500, blank=True, help_text="Pinterest's click id."
+        max_length=500, blank=True, db_default="", help_text="Pinterest's click id."
     )
-    utm_source = models.CharField(max_length=100, blank=True)
-    utm_medium = models.CharField(max_length=100, blank=True)
-    utm_campaign = models.CharField(max_length=100, blank=True)
+    utm_source = models.CharField(max_length=100, blank=True, db_default="")
+    utm_medium = models.CharField(max_length=100, blank=True, db_default="")
+    utm_campaign = models.CharField(max_length=100, blank=True, db_default="")
     referrer = models.CharField(
-        max_length=255, blank=True, help_text="Site the visit came from."
+        max_length=255, blank=True, db_default="", help_text="Site the visit came from."
     )
     reported_platforms = ArrayField(
         models.CharField(max_length=20),
         default=list,
+        db_default=[],
         blank=True,
         help_text="Ad platforms that have the purchase.",
     )

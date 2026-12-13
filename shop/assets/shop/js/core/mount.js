@@ -17,7 +17,11 @@ export function mount(root = document.body) {
       const controller = new AbortController();
       component.elements.add(element);
       instances.add({ element, controller });
-      component.setup(element, { signal: controller.signal });
+      try {
+        component.setup(element, { signal: controller.signal });
+      } catch (error) {
+        reportError(error);
+      }
     }
   }
 }
