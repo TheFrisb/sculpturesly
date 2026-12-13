@@ -6,7 +6,7 @@ from django.db.models import Avg, Count
 from django.utils import timezone
 
 from catalog.models import Product
-from orders.models import Order, OrderLine
+from orders.models import Fulfillment, Order, OrderLine
 from reviews.exceptions import ReviewLinkInvalidError
 from reviews.models import Review, ReviewInvite
 
@@ -39,12 +39,16 @@ class InviteLine:
 
 @dataclass(frozen=True, slots=True)
 class InviteDetail:
-    """An invite with its order's pieces and the name to sign reviews with."""
+    """An invite with its order's pieces and the name to sign reviews with.
+
+    is_open tells whether the order still takes reviews.
+    """
 
     invite: ReviewInvite
     order: Order
     lines: tuple[InviteLine, ...]
     author_name: str
+    is_open: bool
 
 
 def get_product_reviews(
@@ -107,6 +111,7 @@ def get_invite_detail(*, token: str) -> InviteDetail:
         initial = f" {address.last_name[:1]}." if address.last_name else ""
         author_name = f"{address.first_name}{initial}"[:AUTHOR_NAME_LENGTH]
     return InviteDetail(
+        is_open=order_takes_reviews(order=order),
         invite=invite,
         order=order,
         lines=tuple(
@@ -117,6 +122,20 @@ def get_invite_detail(*, token: str) -> InviteDetail:
             if line.variant is not None
         ),
         author_name=author_name,
+    )
+
+
+def order_takes_reviews(*, order: Order) -> bool:
+    """Tell whether the order can be reviewed: paid in full, and no parcel came back.
+
+    Args:
+        order: The order.
+    """
+    return (
+        order.payment_status == Order.PaymentStatus.PAID
+        and not Fulfillment.objects.filter(
+            order=order, status=Fulfillment.Status.RETURNED
+        ).exists()
     )
 
 

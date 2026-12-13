@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.http import HttpRequest
 
 from orders.models import Order
@@ -11,14 +11,15 @@ class NeedsRefundFilter(admin.SimpleListFilter):
     parameter_name = "needs_refund"
 
     def lookups(self, request: HttpRequest, model_admin: admin.ModelAdmin) -> list:
-        return [("yes", "Paid for a canceled order")]
+        return [("yes", "Paid for a canceled order, or not the order's total")]
 
     def queryset(
         self, request: HttpRequest, queryset: QuerySet[Payment]
     ) -> QuerySet[Payment]:
         if self.value() == "yes":
             return queryset.filter(
-                status=Payment.Status.PAID, order__status=Order.Status.CANCELED
+                Q(status=Payment.Status.PAID, order__status=Order.Status.CANCELED)
+                | Q(status=Payment.Status.PARTIALLY_PAID)
             )
         return queryset
 

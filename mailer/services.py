@@ -23,6 +23,9 @@ SUBJECT_LENGTH = 255
 MAX_DELIVERY_ATTEMPTS = 8
 STALE_QUEUED_MINUTES = 10
 STALE_QUEUED_MAX_AGE = timedelta(hours=24)
+TOO_OLD_ERROR = (
+    "Not sent within a day of being made; send it again if it still matters."
+)
 REDELIVERY_BATCH = 100
 SENDABLE_STATUSES = (OutboundEmail.Status.QUEUED, OutboundEmail.Status.FAILED)
 ERASED_BODY = "Erased."
@@ -214,14 +217,27 @@ def redeliver_due_emails() -> int:
 
     A queued email untouched for STALE_QUEUED_MINUTES never reached a worker, such
     as when Redis was down as it was queued, or its worker stopped mid-send; one
-    made more than STALE_QUEUED_MAX_AGE ago is too old to send and waits for a
-    person. A failed one past its retry_at missed its retry. At most
-    REDELIVERY_BATCH go per call, oldest first.
+    made more than STALE_QUEUED_MAX_AGE ago is too old to send, and is marked
+    failed with no retry so a person can send it again from the admin. A failed
+    one past its retry_at missed its retry. At most REDELIVERY_BATCH go per call,
+    oldest first.
 
     Returns:
         The number of emails sent.
     """
     now = timezone.now()
+    expired = OutboundEmail.objects.filter(
+        status=OutboundEmail.Status.QUEUED,
+        last_updated_at__lt=now - timedelta(minutes=STALE_QUEUED_MINUTES),
+        created_at__lt=now - STALE_QUEUED_MAX_AGE,
+    ).update(
+        status=OutboundEmail.Status.FAILED,
+        error=TOO_OLD_ERROR,
+        retry_at=None,
+        last_updated_at=now,
+    )
+    if expired:
+        logger.warning("Marked %s email(s) failed as too old to send", expired)
     due = OutboundEmail.objects.filter(
         Q(
             status=OutboundEmail.Status.QUEUED,

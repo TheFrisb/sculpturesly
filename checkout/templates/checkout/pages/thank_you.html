@@ -3,7 +3,7 @@
 {% block title %}Thank you · sculpturesly{% endblock %}
 {% block content %}
     <div data-order-confirmed>
-        {% if not is_paid %}
+        {% if not is_paid and not is_refunded %}
             <div hx-get="{% url 'checkout:thank-you' order.token %}"
                  hx-trigger="every 5s"
                  hx-swap="none"
@@ -16,6 +16,8 @@
                     {% if is_paid %}
                         {% icon 'check' class="size-4" %}
                         Order confirmed
+                    {% elif is_refunded %}
+                        Order refunded
                     {% else %}
                         Confirming your payment
                     {% endif %}
@@ -36,6 +38,8 @@
                             {{ line.product_name|without_article }}
                         {% endfor %}
                         {{ detail.piece_count|pluralize:"is,are" }} yours. We've sent the confirmation to {{ order.email }}.
+                    {% elif is_refunded %}
+                        This order was refunded in full to the way you paid. Banks take a few working days to show it.
                     {% else %}
                         We're confirming your payment with your bank. The confirmation goes to {{ order.email }} as soon as it's through.
                     {% endif %}
@@ -69,6 +73,8 @@
                     <dt class="eyebrow text-inverse-accent">
                         {% if is_paid %}
                             Paid
+                        {% elif is_refunded %}
+                            Refunded
                         {% else %}
                             Payment being confirmed
                         {% endif %}
@@ -77,61 +83,65 @@
                         {{ order.total|money }}
                     </dd>
                 </div>
-                <div class="border-inverse-line px-4 py-4 lg:border-r lg:px-8 lg:py-5">
-                    <dt class="eyebrow text-inverse-accent">Leaves the workshop</dt>
-                    <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
-                        Within 3 to 5 working days
-                    </dd>
-                </div>
+                {% if not is_refunded %}
+                    <div class="border-inverse-line px-4 py-4 lg:border-r lg:px-8 lg:py-5">
+                        <dt class="eyebrow text-inverse-accent">Leaves the workshop</dt>
+                        <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                            Within 3 to 5 working days
+                        </dd>
+                    </div>
+                {% endif %}
             </dl>
         </section>
         <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:px-20 lg:py-16">
-            {% include "common/partials/section_title.html" with lead="What happens" tail="next" %}
-            <ol class="mt-8 grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-                <li class="border-t-3 pt-4 {% if is_paid %}border-accent{% else %}border-line-strong{% endif %}">
-                    <p class="font-display text-3xl leading-none">Confirmed</p>
-                    <p class="mt-2 text-sm font-medium">
-                        {% if is_paid %}
-                            {{ order.created_at|date:"j F" }}
-                        {% else %}
-                            Once your payment is through
-                        {% endif %}
-                    </p>
-                    <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                        {% if is_paid %}
-                            Your confirmation is in your inbox.
-                        {% else %}
-                            Your confirmation follows by email.
-                        {% endif %}
-                    </p>
-                </li>
-                <li class="border-t-3 border-line-strong pt-4">
-                    <p class="font-display text-3xl leading-none">Prepared</p>
-                    <p class="mt-2 text-sm font-medium">Within 3 to 5 working days</p>
-                    <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">We check and pack each piece by hand.</p>
-                </li>
-                <li class="border-t-3 border-line-strong pt-4">
-                    <p class="font-display text-3xl leading-none">Shipped</p>
-                    <p class="mt-2 text-sm font-medium">Tracking by email</p>
-                    <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                        The link arrives the moment the parcel leaves.
-                    </p>
-                </li>
-                <li class="border-t-3 border-line-strong pt-4">
-                    <p class="font-display text-3xl leading-none">Delivered</p>
-                    <p class="mt-2 text-sm font-medium">
-                        {% if detail.max_delivery_days %}
-                            {% include "checkout/partials/working_days.html" with min_days=detail.min_delivery_days max_days=detail.max_delivery_days %}
-                            later
-                        {% else %}
-                            A few working days later
-                        {% endif %}
-                    </p>
-                    <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                        The carrier calls before bringing large pieces.
-                    </p>
-                </li>
-            </ol>
+            {% if not is_refunded %}
+                {% include "common/partials/section_title.html" with lead="What happens" tail="next" %}
+                <ol class="mt-8 grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+                    <li class="border-t-3 pt-4 {% if is_paid %}border-accent{% else %}border-line-strong{% endif %}">
+                        <p class="font-display text-3xl leading-none">Confirmed</p>
+                        <p class="mt-2 text-sm font-medium">
+                            {% if is_paid %}
+                                {{ order.created_at|date:"j F" }}
+                            {% else %}
+                                Once your payment is through
+                            {% endif %}
+                        </p>
+                        <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                            {% if is_paid %}
+                                Your confirmation is in your inbox.
+                            {% else %}
+                                Your confirmation follows by email.
+                            {% endif %}
+                        </p>
+                    </li>
+                    <li class="border-t-3 border-line-strong pt-4">
+                        <p class="font-display text-3xl leading-none">Prepared</p>
+                        <p class="mt-2 text-sm font-medium">Within 3 to 5 working days</p>
+                        <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">We check and pack each piece by hand.</p>
+                    </li>
+                    <li class="border-t-3 border-line-strong pt-4">
+                        <p class="font-display text-3xl leading-none">Shipped</p>
+                        <p class="mt-2 text-sm font-medium">Tracking by email</p>
+                        <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                            The link arrives the moment the parcel leaves.
+                        </p>
+                    </li>
+                    <li class="border-t-3 border-line-strong pt-4">
+                        <p class="font-display text-3xl leading-none">Delivered</p>
+                        <p class="mt-2 text-sm font-medium">
+                            {% if detail.max_delivery_days %}
+                                {% include "checkout/partials/working_days.html" with min_days=detail.min_delivery_days max_days=detail.max_delivery_days %}
+                                later
+                            {% else %}
+                                A few working days later
+                            {% endif %}
+                        </p>
+                        <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                            The carrier calls before bringing large pieces.
+                        </p>
+                    </li>
+                </ol>
+            {% endif %}
             <div id="order" class="mt-14 scroll-mt-28 lg:mt-20">
                 {% include "common/partials/section_title.html" with lead="Your" tail="order" %}
             </div>

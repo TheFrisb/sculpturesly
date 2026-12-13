@@ -9,7 +9,8 @@ export function readStorage(name, key, fallback) {
 export function writeStorage(name, key, value) {
   try {
     window[name].setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    return;
+    return false;
   }
 }

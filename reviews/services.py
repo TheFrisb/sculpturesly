@@ -12,7 +12,7 @@ from notifications.services import notify_review_submitted
 from orders.models import Fulfillment, Order
 from reviews.exceptions import ReviewExistsError, ReviewNotAllowedError
 from reviews.models import Review, ReviewInvite, ReviewOptOut
-from reviews.selectors import list_reviewable_lines
+from reviews.selectors import list_reviewable_lines, order_takes_reviews
 
 logger = logging.getLogger(__name__)
 
@@ -117,14 +117,7 @@ def submit_review(
             ),
             None,
         )
-        if (
-            line is None
-            or line.variant is None
-            or order.payment_status != Order.PaymentStatus.PAID
-            or Fulfillment.objects.filter(
-                order=order, status=Fulfillment.Status.RETURNED
-            ).exists()
-        ):
+        if line is None or line.variant is None or not order_takes_reviews(order=order):
             raise ReviewNotAllowedError()
         if Review.objects.filter(
             order_line__order=order, product_id=line.variant.product_id

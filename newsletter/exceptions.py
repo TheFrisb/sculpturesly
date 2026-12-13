@@ -13,3 +13,13 @@ class StockAlertLinkInvalidError(BusinessError):
 
     code = "stock_alert_link_invalid"
     message = "This link is not valid anymore."
+
+
+class StockAlertLimitError(BusinessError):
+    """The address was sent as many alert links in the last hour as it may get."""
+
+    code = "stock_alert_limit"
+    message = (
+        "We've emailed this address several links in the last hour. Open one of "
+        "those, or try again later."
+    )

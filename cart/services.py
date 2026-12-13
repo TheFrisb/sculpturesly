@@ -81,6 +81,9 @@ def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
 def merge_carts(*, source: Cart, target: Cart) -> Cart:
     """Fold the source cart's lines into the target and delete the source.
 
+    The target takes the source's addresses when it has none; an ownerless address
+    left with no cart and no order goes.
+
     Args:
         source: Cart to empty and delete; its customer note, the one typed last,
             wins when set.
@@ -121,14 +124,24 @@ def merge_carts(*, source: Cart, target: Cart) -> Cart:
         target.email = target.email or source.email
         target.discount_code = target.discount_code or source.discount_code
         target.customer_note = source.customer_note or target.customer_note
+        if target.shipping_address_id is None and target.billing_address_id is None:
+            target.shipping_address_id = source.shipping_address_id
+            target.billing_address_id = source.billing_address_id
         target.save(
             update_fields=[
                 "email",
                 "discount_code",
                 "customer_note",
+                "shipping_address",
+                "billing_address",
                 "last_updated_at",
             ]
         )
+        kept = {target.shipping_address_id, target.billing_address_id}
+        left = {source.shipping_address_id, source.billing_address_id} - kept
+        for address in Address.objects.filter(pk__in=left - {None}, user=None):
+            with suppress(ProtectedError):
+                address.delete()
     return target
 
 

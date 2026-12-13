@@ -56,6 +56,7 @@ SUGGESTION_LIMIT = 4
 NAME_LENGTH = 150
 UNPAID_NOTICE = "unpaid"
 LATE_PAYMENT_NOTICE = "late_payment"
+MISMATCH_NOTICE = "payment_mismatch"
 UNAVAILABLE_ERROR = (
     "Some pieces in your cart are no longer available in that number. "
     "Adjust your cart to continue."
@@ -63,6 +64,10 @@ UNAVAILABLE_ERROR = (
 UNDELIVERABLE_ERROR = "Your cart can't be delivered to this address as it is."
 UNCHECKED_ERROR = (
     "We couldn't check your payment just now. Reload the page in a moment."
+)
+CONFIRMED_STATUSES = (
+    Order.PaymentStatus.PAID,
+    Order.PaymentStatus.PARTIALLY_REFUNDED,
 )
 SETTLED_STATUSES = (
     Payment.Status.PROCESSING,
@@ -80,8 +85,10 @@ def checkout(request: HttpRequest) -> HttpResponse:
     link, the browser's Back button or a new visit, gets the order reopened: the
     cart, email and addresses return with a notice. That also holds once, for an
     order the unpaid-order sweep canceled meanwhile. A posted form that breaks a
-    business rule is rendered again with the reason, in a 200. htmx asks the
-    same address for the order summary when the cart or the country changes.
+    business rule is rendered again with the reason, in a 200. Money that came
+    for a canceled order, or not matching its total, waits for a person: the
+    visitor is told, and the session forgets the order. htmx asks the same address
+    for the order summary when the cart or the country changes.
     """
     if request.method == "POST":
         return _place(request)
@@ -91,11 +98,15 @@ def checkout(request: HttpRequest) -> HttpResponse:
     order = _waiting_order(request)
     if order is not None:
         try:
-            if not _is_settled(order=order):
+            status = _settled_status(order=order)
+            if status is None:
                 notice = _reopen(request, order=order)
             elif order.status == Order.Status.CANCELED:
                 request.session.pop(ORDER_SESSION_KEY, None)
                 notice = LATE_PAYMENT_NOTICE
+            elif status == Payment.Status.PARTIALLY_PAID:
+                request.session.pop(ORDER_SESSION_KEY, None)
+                notice = MISMATCH_NOTICE
             else:
                 return redirect("checkout:thank-you", token=order.token)
         except PaymentUnavailableError:
@@ -140,32 +151,31 @@ def discount(request: HttpRequest) -> HttpResponse:
 def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
     """Render the page a customer lands on after paying, for the order's token.
 
-    The payment is checked with the provider once, so the page is right before
-    the webhook arrives. While the payment is still being confirmed the page
-    asks again every few seconds and reloads when it is through. An order that
-    was canceled sends the visitor back to checkout. A guest can keep the order
-    in an account: the password they post creates one under the order's email,
-    and confirming that email brings the order into it.
+    The payment is checked with the provider once, so the page is right before the
+    webhook arrives. While the payment is still being confirmed the page asks again
+    every few seconds and reloads when that changes. A canceled unpaid order sends
+    the visitor back to checkout; a refunded one says so. A guest can keep the order
+    in an account: the password they post creates one under the order's email, and
+    confirming that email brings the order into it.
     """
     order = get_object_or_404(
         Order.objects.select_related("shipping_address"), token=token
     )
     if request.method == "POST":
         return _keep_order(request, order=order)
-    is_paid = order.payment_status == Order.PaymentStatus.PAID
     if wants_fragment(request):
         response = HttpResponse(status=204)
-        if is_paid or order.status == Order.Status.CANCELED:
+        if not _is_confirming(order=order):
             response = HttpResponse()
             response["HX-Refresh"] = "true"
         return response
-    if not is_paid:
+    if order.payment_status == Order.PaymentStatus.UNPAID:
         payment = Payment.objects.filter(order=order).order_by("-pk").first()
         with suppress(PaymentUnavailableError):
             if payment is not None:
                 sync_payment(payment=payment)
                 order.refresh_from_db(fields=["status", "payment_status"])
-                is_paid = order.payment_status == Order.PaymentStatus.PAID
+    is_paid = order.payment_status in CONFIRMED_STATUSES
     if (
         order.status == Order.Status.CANCELED
         and order.payment_status == Order.PaymentStatus.UNPAID
@@ -261,7 +271,8 @@ def _render_thank_you(
         ordered = [line.variant.product_id for line in detail.lines if line.variant]
         context |= {
             "detail": detail,
-            "is_paid": order.payment_status == Order.PaymentStatus.PAID,
+            "is_paid": order.payment_status in CONFIRMED_STATUSES,
+            "is_refunded": order.payment_status == Order.PaymentStatus.REFUNDED,
             "country_name": COUNTRIES.get(address.country, "") if address else "",
             "suggestions": annotate_sold_out(
                 products=list_products().exclude(pk__in=ordered)
@@ -378,8 +389,11 @@ def _waiting_order(request: HttpRequest) -> Order | None:
     return order
 
 
-def _is_settled(*, order: Order) -> bool:
-    """Close the order's payment page and tell whether the customer had paid on it.
+def _settled_status(*, order: Order) -> str | None:
+    """Close the order's payment page; return its status if the customer paid on it.
+
+    Returns:
+        The payment's status when it is one of SETTLED_STATUSES, else None.
 
     Raises:
         PaymentUnavailableError: when the provider cannot be reached, so the
@@ -387,8 +401,17 @@ def _is_settled(*, order: Order) -> bool:
     """
     payment = Payment.objects.filter(order=order).order_by("-pk").first()
     if payment is None:
-        return False
-    return cancel_payment(payment=payment).status in SETTLED_STATUSES
+        return None
+    status = cancel_payment(payment=payment).status
+    return status if status in SETTLED_STATUSES else None
+
+
+def _is_confirming(*, order: Order) -> bool:
+    """Tell whether the thank-you page still waits for the order's payment."""
+    return (
+        order.payment_status == Order.PaymentStatus.UNPAID
+        and order.status != Order.Status.CANCELED
+    )
 
 
 def _reopen(request: HttpRequest, *, order: Order) -> str:

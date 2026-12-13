@@ -40,7 +40,6 @@ SENDERS = {
 CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "referrer")
 REPORT_WINDOW = timedelta(days=7)
 REPORT_RETRY_AFTER = timedelta(hours=3)
-REPORT_SWEEP_INTERVAL = timedelta(hours=1)
 
 
 def remember_order_visitor(
@@ -55,7 +54,8 @@ def remember_order_visitor(
 
     The PostHog ids are kept when there is a distinct id, which is the case once
     the visitor accepts statistics, and only while POSTHOG_ENABLED is on. The
-    browser's address, name and pixel cookies are kept when person is given, and
+    browser's address, name and pixel cookies are kept when person is given, with
+    the ad platforms on now, which are the ones the visitor's answer named; and
     the visit's UTM tags and referring site when campaign holds them. Nothing is
     stored when none applies.
 
@@ -73,6 +73,7 @@ def remember_order_visitor(
     if person is not None:
         kept |= {
             "has_ads_consent": True,
+            "ads_platforms": sorted(platforms()),
             "ip_address": person.ip or None,
             "user_agent": person.user_agent[:500],
             "fbp": person.fbp[:200],
@@ -105,13 +106,15 @@ def forget_order_visitor(*, order: Order) -> None:
 def queue_purchase_reports(*, order: Order) -> None:
     """Queue the paid order's purchase for PostHog and each ad platform on commit.
 
-    Each goes in its own task, so a platform that is down holds up no other.
+    Each goes in its own task, so a platform that is down holds up no other. Only
+    the platforms the visitor allowed, and that are still on, get the purchase.
 
     Args:
         order: An order just marked paid.
     """
     enqueue_on_commit(tasks.capture_purchase_task, order_id=order.pk)
-    for platform in platforms():
+    visitor = OrderVisitor.objects.filter(order=order, has_ads_consent=True).first()
+    for platform in _report_platforms(visitor=visitor):
         enqueue_on_commit(
             tasks.report_purchase_task, order_id=order.pk, platform=platform
         )
@@ -123,9 +126,9 @@ def report_due_purchases() -> int:
     The ad platforms take events up to seven days old, so what was kept for one
     older than that goes. A paid order's purchase that a platform still lacks after
     REPORT_RETRY_AFTER, as when its task was lost or ran out of attempts, is queued
-    for that platform again, once: only orders that crossed REPORT_RETRY_AFTER
-    within the last REPORT_SWEEP_INTERVAL are looked at, so one a platform refuses
-    is not sent every hour.
+    for that platform again, once: the visitor's report_retried_at records it, so
+    one a platform refuses is not sent every hour, and a sweep that did not run
+    on time is made up by the next.
 
     Returns:
         The number of reports queued.
@@ -137,20 +140,27 @@ def report_due_purchases() -> int:
         )
     )
     paid = OrderEvent.objects.filter(order=OuterRef("order"), kind=OrderEvent.Kind.PAID)
-    due = OrderVisitor.objects.filter(
-        Exists(paid),
-        has_ads_consent=True,
-        created_at__lt=now - REPORT_RETRY_AFTER,
-        created_at__gte=now - REPORT_RETRY_AFTER - REPORT_SWEEP_INTERVAL,
-    ).values_list("order_id", "reported_platforms")
+    due = list(
+        OrderVisitor.objects.filter(
+            Exists(paid),
+            has_ads_consent=True,
+            report_retried_at=None,
+            created_at__lt=now - REPORT_RETRY_AFTER,
+        )
+    )
     queued = 0
     with transaction.atomic():
-        for order_id, reported in due:
-            for platform in set(platforms()) - set(reported):
+        for visitor in due:
+            for platform in _report_platforms(visitor=visitor):
                 enqueue_on_commit(
-                    tasks.report_purchase_task, order_id=order_id, platform=platform
+                    tasks.report_purchase_task,
+                    order_id=visitor.order_id,
+                    platform=platform,
                 )
                 queued += 1
+        OrderVisitor.objects.filter(pk__in=[visitor.pk for visitor in due]).update(
+            report_retried_at=now
+        )
     if forgotten or queued:
         logger.info(
             "Visitors forgotten: %s; purchase reports queued again: %s",
@@ -316,11 +326,11 @@ def report_purchase(*, order: Order, platform: str) -> None:
     """Report a paid order to one ad platform as a Purchase event.
 
     Only the order of a visitor who allowed ad measurement is reported, to a
-    platform whose pixel is on and that does not have it yet. The event carries the
-    total paid, the pieces by SKU, and the customer's email, phone, name, city,
-    postcode and country as hashes, with the browser's address, name and pixel
-    cookies kept at checkout. Those are erased once every platform has the event.
-    The page named is the checkout, never the order's own address.
+    platform their answer named, whose pixel is on and that does not have it yet.
+    The event carries the total paid, the pieces by SKU, and the customer's email,
+    phone, name, city, postcode and country as hashes, with the browser's address,
+    name and pixel cookies kept at checkout. Those are erased once every platform
+    has the event. The page named is the checkout, never the order's own address.
 
     Args:
         order: A paid order.
@@ -331,11 +341,7 @@ def report_purchase(*, order: Order, platform: str) -> None:
             was kept stays, and the platform counts a repeated event once.
     """
     visitor = OrderVisitor.objects.filter(order=order, has_ads_consent=True).first()
-    if (
-        visitor is None
-        or platform not in platforms()
-        or platform in visitor.reported_platforms
-    ):
+    if visitor is None or platform not in _report_platforms(visitor=visitor):
         return
     paid = OrderEvent.objects.filter(order=order, kind=OrderEvent.Kind.PAID).earliest(
         "created_at"
@@ -384,7 +390,7 @@ def report_purchase(*, order: Order, platform: str) -> None:
         visitor = OrderVisitor.objects.select_for_update().get(pk=visitor.pk)
         visitor.reported_platforms = sorted({*visitor.reported_platforms, platform})
         visitor.save(update_fields=["reported_platforms", "last_updated_at"])
-        if set(platforms()) <= set(visitor.reported_platforms):
+        if not _report_platforms(visitor=visitor):
             forget_order_visitor(order=order)
     logger.info("Purchase of order %s reported to %s", order.pk, platform)
 
@@ -408,6 +414,18 @@ def _order_visitor(*, order: Order) -> tuple[str, dict[str, Any]]:
     if visitor.session_id:
         properties["$session_id"] = visitor.session_id
     return visitor.distinct_id, properties
+
+
+def _report_platforms(*, visitor: OrderVisitor | None) -> set[str]:
+    """Return the platforms still to get the visitor's purchase: allowed, on, lacking.
+
+    Args:
+        visitor: The order's visitor with leave to report; None gives none.
+    """
+    if visitor is None:
+        return set()
+    allowed = set(visitor.ads_platforms) & set(platforms())
+    return allowed - set(visitor.reported_platforms)
 
 
 def _forget(visitors: QuerySet[OrderVisitor]) -> int:

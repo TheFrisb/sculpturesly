@@ -20,13 +20,17 @@ def review(request: HttpRequest, token: str) -> HttpResponse:
     """Show the pieces of an invited order with a review form each, and take one.
 
     A posted review answers htmx with that piece's card, saying thank you or
-    showing what to fix, in a 200; a plain post gets the whole page.
+    showing what to fix, in a 200; a plain post gets the whole page. An order
+    refunded, or with a parcel that came back, gets a page saying it takes no
+    reviews.
     """
     try:
         detail = get_invite_detail(token=token)
     except ReviewLinkInvalidError:
         return render(request, PAGE_TEMPLATE, {"state": "invalid"})
     if request.method == "GET":
+        if not detail.is_open:
+            return render(request, PAGE_TEMPLATE, {"state": "closed"})
         return _render(request, detail=detail)
     form = ReviewForm(request.POST)
     line_id = form.data.get("line", "")

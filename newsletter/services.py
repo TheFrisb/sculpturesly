@@ -3,12 +3,13 @@ import secrets
 from datetime import datetime, timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from mailer.services import count_sent_recently, send_email
 from newsletter.exceptions import (
+    StockAlertLimitError,
     StockAlertLinkInvalidError,
     SubscriptionLinkInvalidError,
 )
@@ -135,7 +136,8 @@ def request_stock_alert(
     newsletter sign-up does, unless the address is the signed-in customer's own.
     A link is sent again at most once every RESEND_INTERVAL, and an address gets
     at most STOCK_ALERT_LINKS_PER_HOUR links an hour, whatever the pieces, so the
-    form cannot be used to flood someone's inbox.
+    form cannot be used to flood someone's inbox; requests for one address take
+    turns, so that holds for requests sent at once.
 
     Args:
         email: Address typed into the form; case and surrounding spaces do not
@@ -145,9 +147,17 @@ def request_stock_alert(
 
     Returns:
         The alert, confirmed or pending.
+
+    Raises:
+        StockAlertLimitError: when the address had its links for the hour; a new
+            alert is not kept.
     """
     email = email.strip().lower()
     with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", [f"stock-alert:{email}"]
+            )
         alert, created = StockAlert.objects.select_for_update().get_or_create(
             email=email,
             variant_id=variant_id,
@@ -170,7 +180,7 @@ def request_stock_alert(
             )
             >= STOCK_ALERT_LINKS_PER_HOUR
         ):
-            return alert
+            raise StockAlertLimitError()
         if not created:
             alert.save(update_fields=["last_updated_at"])
         send_email(

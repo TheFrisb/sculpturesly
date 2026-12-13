@@ -21,8 +21,14 @@ export function allows(purpose) {
   return readConsent()[purpose] === true;
 }
 
+const family = (purpose) => purpose.split("-")[0];
+
 export function writeConsent(answers) {
-  const merged = { ...readConsent(), ...answers };
+  const answered = new Set(Object.keys(answers).map(family));
+  const kept = Object.entries(readConsent()).filter(
+    ([purpose]) => !answered.has(family(purpose)),
+  );
+  const merged = { ...Object.fromEntries(kept), ...answers };
   const value = Object.entries(merged)
     .map(([purpose, allowed]) => (allowed ? purpose : `${REFUSED}${purpose}`))
     .join(".");

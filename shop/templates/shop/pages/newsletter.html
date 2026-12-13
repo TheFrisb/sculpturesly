@@ -15,8 +15,10 @@
                 {% endif %}
             </p>
             <h1 class="mt-4 font-display text-6xl leading-display lg:text-[6.5rem]">
-                {% if state == "sent" or state == "alert_sent" %}
+                {% if state == "sent" or state == "alert_sent" or state == "alert_limited" %}
                     Check your <em class="text-inverse-accent">inbox.</em>
+                {% elif state == "alert_closed" %}
+                    It's not sold out <em class="text-inverse-accent">any more.</em>
                 {% elif state == "alert_confirm" %}
                     Tell you when it's <em class="text-inverse-accent">back?</em>
                 {% elif state == "alert_confirmed" %}
@@ -44,6 +46,10 @@
                     One more step: confirm that you want one email when the piece can be ordered again.
                 {% elif state == "alert_confirmed" %}
                     One email when {% if product %}{{ product.name }}{% else %}the piece{% endif %} can be ordered again, then we delete your address.
+                {% elif state == "alert_limited" %}
+                    We've emailed this address several links in the last hour. Open one of those, or try again later.
+                {% elif state == "alert_closed" %}
+                    Go back to the piece's page to see whether you can order it.
                 {% elif state == "alert_invalid" %}
                     It has expired, or the alert was already sent. Ask again from the piece's page.
                 {% elif state == "malformed" %}

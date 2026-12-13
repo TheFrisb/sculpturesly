@@ -6,7 +6,9 @@
       hx-swap="outerMorph"
       class="panel mt-3 p-5">
     {% csrf_token %}
-    <input type="hidden" name="variant" value="{{ variant.pk }}">
+    <input type="hidden"
+           name="variant"
+           value="{% firstof variant_id variant.pk %}">
     <div role="status">
         {% if alert_state == "alert_sent" %}
             <p class="font-display text-2xl leading-tight">Check your inbox.</p>
@@ -14,9 +16,15 @@
         {% elif alert_state == "alert_confirmed" %}
             <p class="font-display text-2xl leading-tight">We'll tell you.</p>
             <p class="mt-2 text-sm text-muted-foreground">One email when this piece is back, then we delete your address.</p>
+        {% elif alert_state == "alert_closed" %}
+            <p class="font-display text-2xl leading-tight">This piece isn't sold out any more.</p>
+            <p class="mt-2 text-sm text-muted-foreground">Reload the page to see whether you can order it.</p>
+        {% elif alert_state == "alert_limited" %}
+            <p class="font-display text-2xl leading-tight">Check your inbox.</p>
+            <p class="mt-2 text-sm text-muted-foreground">We've emailed this address several links in the last hour. Open one of those, or try again later.</p>
         {% endif %}
     </div>
-    {% if alert_state != "alert_sent" and alert_state != "alert_confirmed" %}
+    {% if not alert_state or alert_state == "malformed" %}
         <label for="stock-alert-email" class="label">Tell me when it's back</label>
         <div class="mt-2 flex gap-2">
             <input type="email"

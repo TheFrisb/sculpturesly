@@ -203,7 +203,10 @@
                         <p class="text-muted-foreground">Nothing has been charged. Your details are still here whenever you're ready.</p>
                     {% elif notice == "late_payment" %}
                         <p class="font-medium">Your payment came in after the order had closed.</p>
-                        <p class="text-muted-foreground">We'll refund it in full and email you once it's done. You don't need to do anything.</p>
+                        <p class="text-muted-foreground">It will be refunded in full to the way you paid. You don't need to do anything.</p>
+                    {% elif notice == "payment_mismatch" %}
+                        <p class="font-medium">Your payment didn't match the order.</p>
+                        <p class="text-muted-foreground">We're looking into it and will refund what was charged. You don't need to do anything.</p>
                     {% endif %}
                 </div>
                 <nav aria-label="Checkout steps" class="text-sm text-muted-foreground">

@@ -39,6 +39,18 @@ class OrderVisitor(TimestampedModel):
         blank=True,
         help_text="Ad platforms that have the purchase.",
     )
+    ads_platforms = ArrayField(
+        models.CharField(max_length=20),
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text="Ad platforms the visitor allowed to measure the purchase.",
+    )
+    report_retried_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When the purchase was queued again for the platforms lacking it.",
+    )
 
     def __str__(self) -> str:
         return f"{self.order_id} {self.distinct_id}"

@@ -69,10 +69,14 @@ export function reportConversions() {
   };
 
   const sync = () => {
-    if (allows(config.purpose) === allowed) return;
-    allowed = !allowed;
-    if (allowed) whenIdle(start);
-    else stop();
+    const now = allows(config.purpose);
+    if (now !== allowed) {
+      allowed = now;
+      if (allowed) whenIdle(start);
+      else stop();
+    } else if (!allowed) {
+      forgetCookies();
+    }
   };
 
   document.addEventListener("ads:track", (event) => {

@@ -11,6 +11,7 @@ from catalog.models import ProductVariant
 from common.htmx import fragment_target, wants_fragment
 from discounts.services import issue_welcome_voucher
 from newsletter.exceptions import (
+    StockAlertLimitError,
     StockAlertLinkInvalidError,
     SubscriptionLinkInvalidError,
 )
@@ -83,15 +84,19 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
 
     htmx gets the product page's alert form again, saying what happens next, in
     a 200 even when the address is malformed; a plain post gets the newsletter
-    page. Only a published variant that is sold out takes an alert. The signed-in
-    customer's own verified address needs no confirmation; any other address is
-    answered alike, so the reply tells nothing about it.
+    page. Only a published variant that is sold out takes an alert; one that came
+    back meanwhile is answered as such. The signed-in customer's own verified
+    address needs no confirmation; any other address is answered alike, so the
+    reply tells nothing about it, unless it had its links for the hour.
     """
     form = StockAlertForm(request.POST)
     is_valid = form.is_valid()
-    variant = _sold_out_variant(variant_id=form.cleaned_data.get("variant"))
+    variant_id = form.cleaned_data.get("variant")
+    variant = _sold_out_variant(variant_id=variant_id)
     state = "malformed"
-    if is_valid and variant is not None:
+    if is_valid and variant is None:
+        state = "alert_closed"
+    elif is_valid and variant is not None:
         email = form.cleaned_data["email"]
         user = request.user
         is_owner = (
@@ -99,18 +104,28 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
             and user.email_verified_at is not None
             and user.email.lower() == email.strip().lower()
         )
-        alert = request_stock_alert(
-            email=email, variant_id=variant.pk, is_owner=is_owner
-        )
-        state = "alert_confirmed" if is_owner and alert.confirmed_at else "alert_sent"
+        try:
+            alert = request_stock_alert(
+                email=email, variant_id=variant.pk, is_owner=is_owner
+            )
+        except StockAlertLimitError:
+            state = "alert_limited"
+        else:
+            confirmed = is_owner and alert.confirmed_at
+            state = "alert_confirmed" if confirmed else "alert_sent"
     if not wants_fragment(request):
         return render(request, PAGE_TEMPLATE, {"state": state})
     response = render(
         request,
         "shop/partials/stock_alert.html",
-        {"variant": variant, "alert_state": state, "alert_form": form},
+        {
+            "variant": variant,
+            "variant_id": variant_id,
+            "alert_state": state,
+            "alert_form": form,
+        },
     )
-    if is_valid and variant is not None:
+    if state in ("alert_sent", "alert_confirmed") and variant is not None:
         track(response, Event.STOCK_ALERT_REQUESTED, sku=variant.sku)
     return response
 

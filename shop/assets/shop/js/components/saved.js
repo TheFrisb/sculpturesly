@@ -81,12 +81,8 @@ export function savedLists(root, { signal }) {
     const gone = new Set(missing.split(",").map(Number));
     const ids = readIds(SAVED_KEY);
     if (!ids.some((id) => gone.has(id))) return;
-    writeStorage(
-      "localStorage",
-      SAVED_KEY,
-      ids.filter((id) => !gone.has(id)),
-    );
-    announce();
+    const kept = ids.filter((id) => !gone.has(id));
+    if (writeStorage("localStorage", SAVED_KEY, kept)) announce();
   };
 
   const load = () => {

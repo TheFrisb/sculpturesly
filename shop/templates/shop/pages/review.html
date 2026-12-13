@@ -30,6 +30,8 @@
                         Stop <em class="text-accent">asking?</em>
                     {% elif state == "stopped" %}
                         We won't ask <em class="text-accent">again.</em>
+                    {% elif state == "closed" %}
+                        This order takes no <em class="text-accent">reviews.</em>
                     {% else %}
                         This link can't be <em class="text-accent">used.</em>
                     {% endif %}
@@ -39,6 +41,8 @@
                         We won't email this address to ask for a review of an order again.
                     {% elif state == "stopped" %}
                         This address won't be asked to review an order again. Reviews you already wrote stay.
+                    {% elif state == "closed" %}
+                        Reviews come from pieces that stayed with their buyer, and this order was refunded or sent back. Thank you all the same.
                     {% else %}
                         It has expired. Thank you all the same.
                     {% endif %}
