@@ -3,7 +3,7 @@ from functools import partial
 from typing import Any
 
 from django.conf import settings
-from django.db.models import Q, QuerySet
+from django.db.models import OuterRef, Q, QuerySet, Subquery
 from django.http import (
     Http404,
     HttpRequest,
@@ -19,7 +19,14 @@ from django.utils.safestring import SafeString
 from analytics.conversions import Conversion
 from analytics.events import Event, page_events, piece_properties
 from analytics.pixels import page_conversion, piece
-from catalog.models import Category, Product, ProductVariant, SlugRedirect
+from catalog.models import (
+    Category,
+    Collection,
+    CollectionProduct,
+    Product,
+    ProductVariant,
+    SlugRedirect,
+)
 from catalog.selectors import (
     DEFAULT_SORT,
     SEARCH_DEFAULT_SORT,
@@ -38,7 +45,7 @@ from catalog.selectors import (
 )
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.seo import SITE_NAME, absolute_url, structured_data
-from content.selectors import get_home_page, get_product_editorial
+from content.selectors import get_home_page, get_product_editorial, list_posts
 from reviews.selectors import ProductReviews, get_product_reviews
 from shipping.selectors import (
     DeliveryEstimate,
@@ -69,6 +76,10 @@ SORT_LABELS = {
     "-price": "Price, high to low",
 }
 SEARCH_SORT_LABELS = {SEARCH_DEFAULT_SORT: "Best match", **SORT_LABELS}
+COLLECTION_DEFAULT_SORT = "selection"
+COLLECTION_SORTS = {COLLECTION_DEFAULT_SORT: ("position", "-pk"), **SORTS}
+COLLECTION_SORT_LABELS = {COLLECTION_DEFAULT_SORT: "Our selection", **SORT_LABELS}
+JOURNAL_LIMIT = 3
 MIN_QUERY_LENGTH = 2
 MAX_QUERY_LENGTH = 100
 SUGGESTED_CATEGORIES = 4
@@ -157,6 +168,40 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     return _render_listing(request, "shop/pages/category.html", context)
 
 
+def collection(request: HttpRequest, slug: str) -> HttpResponse:
+    """Render a published collection's product grid, in the order editors gave it.
+
+    The grid has a category's filters, sorts and paging, with the editors' order
+    as the default sort. A collection that is not published is not found.
+    """
+    collection = Collection.objects.filter(slug=slug, is_published=True).first()
+    if collection is None:
+        raise Http404
+    position = CollectionProduct.objects.filter(
+        collection=collection, product=OuterRef("pk")
+    ).values("sortable_order")[:1]
+    listing = _listing(
+        request,
+        products=list_products()
+        .filter(collections=collection)
+        .annotate(position=Subquery(position)),
+        sorts=COLLECTION_SORTS,
+        labels=COLLECTION_SORT_LABELS,
+        default_sort=COLLECTION_DEFAULT_SORT,
+    )
+    path = reverse("shop:collection", args=[collection.slug])
+    context = {
+        **listing,
+        "title": collection.seo_title or collection.name,
+        "collection": collection,
+        "banner": collection if collection.image else None,
+        "structured_data": structured_data(
+            markup.breadcrumbs(crumbs=[(collection.name, path)])
+        ),
+    }
+    return _render_listing(request, "shop/pages/collection.html", context)
+
+
 def search(request: HttpRequest) -> HttpResponse:
     """Render the products matching ?q= with the filters and sort of a category grid.
 
@@ -222,8 +267,9 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
 
     The page shows the variant's photos, facts and stock, what delivery to the
     visitor's country costs and when it would arrive, the written parts the
-    product and its material have, a drawing of its size and four related pieces
-    from its top-level category, those of its own category first. A slug the
+    product and its material have, a drawing of its size, its published reviews,
+    the newest journal stories that feature it, and four related pieces from its
+    top-level category, those of its own category first. A slug the
     product had before leads permanently to its current one, and a product taken
     off sale leads to its category.
     """
@@ -297,6 +343,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             else None
         ),
         "editorial": get_product_editorial(product=product, materials=detail.materials),
+        "posts": list_posts().filter(products=product)[:JOURNAL_LIMIT],
         "scale": scale,
         "related": related,
         "conversion": (

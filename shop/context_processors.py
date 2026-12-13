@@ -5,7 +5,7 @@ from django.utils.functional import SimpleLazyObject
 from cart.models import Cart
 from cart.selectors import get_cart_delivery, get_cart_summary, list_cart_suggestions
 from cart.session import get_request_cart
-from catalog.models import Category
+from catalog.models import Category, Collection
 from common.seo import absolute_url
 from content.models import PopularSearch
 from shipping.session import get_visitor_country
@@ -22,6 +22,20 @@ def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     return {
         "categories": SimpleLazyObject(
             lambda: list(Category.objects.filter(parent=None, is_active=True))
+        )
+    }
+
+
+def collections(request: HttpRequest) -> dict[str, SimpleLazyObject]:
+    """Expose the published collections to every template as collections.
+
+    Lazy like categories, for the header menu and the footer.
+    """
+    return {
+        "collections": SimpleLazyObject(
+            lambda: list(
+                Collection.objects.filter(is_published=True).only("name", "slug")
+            )
         )
     }
 

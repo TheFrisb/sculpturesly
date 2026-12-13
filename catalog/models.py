@@ -334,6 +334,25 @@ class Collection(TimestampedModel):
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
     is_published = models.BooleanField(default=False)
+    heading = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Headline of the collection page; wrap the accented words in "
+        "*asterisks*. Empty uses the name.",
+    )
+    description = models.TextField(
+        blank=True,
+        help_text="A few sentences under the headline, also used in search results.",
+    )
+    seo_title = models.CharField(
+        max_length=70,
+        blank=True,
+        help_text="Title of the page in the browser tab and in search results, "
+        'such as "Bronze animals for the garden". Empty uses the name.',
+    )
+    image = image_field(blank=True)
+    alt = models.CharField(max_length=255, blank=True)
+    picture = Renditions(source="image", widths=(320, 600, 1000, 1400))
     products = models.ManyToManyField(
         Product, through="CollectionProduct", related_name="collections", blank=True
     )

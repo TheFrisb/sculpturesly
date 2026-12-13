@@ -22,11 +22,17 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 
 from blog.sitemaps import PostSitemap, TopicSitemap
-from shop.sitemaps import CategorySitemap, PageSitemap, ProductSitemap
+from shop.sitemaps import (
+    CategorySitemap,
+    CollectionSitemap,
+    PageSitemap,
+    ProductSitemap,
+)
 
 SITEMAPS = {
     "pages": PageSitemap,
     "categories": CategorySitemap,
+    "collections": CollectionSitemap,
     "products": ProductSitemap,
     "journal": PostSitemap,
     "topics": TopicSitemap,

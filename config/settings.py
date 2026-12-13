@@ -98,6 +98,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "shop.context_processors.categories",
+                "shop.context_processors.collections",
                 "shop.context_processors.cart_summary",
                 "shop.context_processors.popular_searches",
                 "shop.context_processors.site",

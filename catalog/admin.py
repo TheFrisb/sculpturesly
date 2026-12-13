@@ -397,6 +397,25 @@ class CollectionAdmin(admin.ModelAdmin):
     search_fields = ["name", "slug"]
     prepopulated_fields = {"slug": ["name"]}
     inlines = [CollectionProductInline]
+    fieldsets = [
+        (None, {"fields": ["name", "slug", "is_published"]}),
+        (
+            "Page",
+            {
+                "description": "The header of the collection's page at "
+                "/collection/<slug>/. Its pieces come in the order below unless the "
+                "visitor sorts them.",
+                "fields": ["heading", "description", "image", "alt"],
+            },
+        ),
+        (
+            "Search",
+            {
+                "description": "How search results name the collection.",
+                "fields": ["seo_title"],
+            },
+        ),
+    ]
 
 
 @admin.register(SlugRedirect)

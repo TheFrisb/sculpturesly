@@ -33,6 +33,17 @@
                             {% include "shop/partials/search_theme.html" %}
                         {% endfor %}
                     </ul>
+                    {% if collections %}
+                        <p class="eyebrow mt-10 text-inverse-accent">Collections</p>
+                        <ul class="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+                            {% for collection in collections %}
+                                <li>
+                                    <a href="{% url 'shop:collection' collection.slug %}"
+                                       class="link-draw link-draw-inverse font-display text-2xl leading-none">{{ collection.name }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
                     <ul class="mt-10 border-t border-inverse-line lg:hidden">
                         <li class="border-b border-inverse-line">
                             <a href="{% url 'shop:our-story' %}"

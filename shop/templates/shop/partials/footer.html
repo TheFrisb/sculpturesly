@@ -10,6 +10,12 @@
                            class="link-draw link-draw-inverse">{{ category.name }}</a>
                     </li>
                 {% endfor %}
+                {% for collection in collections|slice:":4" %}
+                    <li>
+                        <a href="{% url 'shop:collection' collection.slug %}"
+                           class="link-draw link-draw-inverse">{{ collection.name }}</a>
+                    </li>
+                {% endfor %}
             </ul>
         </nav>
         <nav aria-label="Help"

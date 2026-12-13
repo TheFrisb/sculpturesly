@@ -219,9 +219,10 @@ class Post(TimestampedModel):
     products = models.ManyToManyField(
         "catalog.Product",
         blank=True,
-        related_name="+",
+        related_name="posts",
         verbose_name="pieces",
-        help_text="Shown as product cards at the end of the story.",
+        help_text="Shown as product cards at the end of the story, and the story "
+        "on their pages.",
     )
     body_text = models.TextField(blank=True, editable=False)
     reading_minutes = models.PositiveSmallIntegerField(default=1, editable=False)

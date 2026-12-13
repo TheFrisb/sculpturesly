@@ -1,0 +1,11 @@
+{% extends "shop/base.html" %}
+{% block title %}{{ title }} · sculpturesly{% endblock %}
+{% block description %}{% if collection.description %}{{ collection.description }}{% else %}{{ collection.name }}: sculpture and decorative objects, chosen one by one and delivered insured across the European Union.{% endif %}{% endblock %}
+{% block og_image %}{% if banner %}{{ site_url }}{{ banner.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block head %}
+    <script type="application/ld+json">{{ structured_data }}</script>
+{% endblock %}
+{% block content %}
+    {% include "shop/partials/category_hero.html" with category=collection eyebrow="Collection" ancestors=None %}
+    {% include "shop/partials/listing.html" %}
+{% endblock %}

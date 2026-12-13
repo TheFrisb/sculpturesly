@@ -5,7 +5,7 @@ from django.db.models import Max, QuerySet
 from django.db.models.functions import Greatest
 from django.urls import reverse
 
-from catalog.models import Category, Product
+from catalog.models import Category, Collection, Product
 from common.seo import SiteSitemap
 
 PAGES = [
@@ -41,6 +41,19 @@ class CategorySitemap(SiteSitemap):
 
     def location(self, item: Category) -> str:
         return reverse("shop:category", args=[item.slug])
+
+
+class CollectionSitemap(SiteSitemap):
+    """Every published collection, for sitemap.xml."""
+
+    def items(self) -> QuerySet[Collection]:
+        return Collection.objects.filter(is_published=True).order_by("pk")
+
+    def location(self, item: Collection) -> str:
+        return reverse("shop:collection", args=[item.slug])
+
+    def lastmod(self, item: Collection) -> datetime:
+        return item.last_updated_at
 
 
 class ProductSitemap(SiteSitemap):
