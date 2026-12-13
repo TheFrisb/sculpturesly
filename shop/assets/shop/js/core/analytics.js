@@ -7,6 +7,9 @@ export function capture(name, properties) {
 }
 
 export function reportEvents() {
+  for (const { name, properties } of readJson("analytics-events") ?? []) {
+    capture(name, properties);
+  }
   document.addEventListener("analytics:capture", (event) => {
     for (const { name, properties } of event.detail.events ?? []) {
       capture(name, properties);
@@ -19,12 +22,33 @@ export function reportEvents() {
     headers["X-PostHog-Distinct-Id"] = posthog.get_distinct_id();
     headers["X-PostHog-Session-Id"] = posthog.get_session_id();
   });
-  document.addEventListener("analytics:ready", (event) =>
-    applyConsent(event.detail.posthog),
-  );
-  document.addEventListener("consent:change", () =>
-    applyConsent(window.posthog),
-  );
+  document.addEventListener("analytics:ready", (event) => {
+    applyConsent(event.detail.posthog);
+    syncUser(event.detail.posthog);
+  });
+  document.addEventListener("consent:change", () => {
+    applyConsent(window.posthog);
+    syncUser(window.posthog);
+  });
+}
+
+function syncUser(posthog) {
+  if (posthog?.get_explicit_consent_status?.() !== "granted") return;
+  const user = readJson("posthog-config")?.user ?? "";
+  const current = posthog.get_distinct_id();
+  if (
+    posthog.get_property("$user_state") === "identified" &&
+    current !== user
+  ) {
+    posthog.reset();
+    applyConsent(posthog);
+  }
+  if (user && current !== user) posthog.identify(user);
+}
+
+function readJson(id) {
+  const element = document.getElementById(id);
+  return element ? JSON.parse(element.textContent) : null;
 }
 
 function applyConsent(posthog) {

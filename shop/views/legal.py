@@ -148,16 +148,16 @@ PRIVACY_QUESTIONS = [
         "question": "Do you sell my data?",
         "answer": "No",
         "text": (
-            "We never sell it, rent it or pass it on for advertising. It goes to "
-            "those who complete your order, and no further."
+            "We never sell it or rent it. It goes to those who complete your "
+            "order, and to Meta and TikTok only if you allow ads."
         ),
     },
     {
         "question": "Do you track me without asking?",
         "answer": "No",
         "text": (
-            "There are no advertising trackers here. We ask before we record how "
-            "you use the shop, and without your yes we only count visits."
+            "We ask before we record how you use the shop or tell an ad platform "
+            "which ad brought you. Without your yes we only count visits."
         ),
     },
     {
@@ -251,8 +251,9 @@ PRIVACY = [
             ),
             (
                 "The legal grounds are simple: we need this data to fulfil our "
-                "contract with you, the law requires us to keep invoices, and news "
-                "is sent only with your consent."
+                "contract with you, the law requires us to keep invoices, and news, "
+                "visitor statistics and ad measurement happen only with your "
+                "consent."
             ),
         ],
     },
@@ -283,9 +284,16 @@ PRIVACY = [
                 "address from us."
             ),
             (
-                "We never sell or rent your data, and we never pass it on for "
-                "advertising."
+                "Meta (Facebook, Instagram) and TikTok, only if you allow ads in the "
+                "cookie banner. They learn which of their ads brought you here and "
+                "which pieces you looked at, added to your cart and bought. When "
+                "you buy, they also receive your email address, phone number, "
+                "name, city, postcode and country, scrambled so they cannot be read "
+                "back, with your IP address and browser, so they can match the "
+                "purchase to the ad. <mark>Name the Meta and TikTok companies that "
+                "receive the data, and the transfer safeguards they rely on.</mark>"
             ),
+            "We never sell or rent your data.",
             (
                 "<mark>The site’s fonts load from Google Fonts, which receives your "
                 "IP address when a page opens. Host the fonts ourselves and delete "
@@ -302,13 +310,19 @@ PRIVACY = [
                 "send."
             ),
             (
-                "A third, for visitor statistics, is set only if you say yes when "
-                "we ask. With it we record the pages you open, what you click and "
-                "a replay of your visit, in which everything you type is hidden. "
-                "Without it we only count visits, and nothing is stored in your "
-                "browser but your answer."
+                "Cookies for visitor statistics are set only if you say yes when "
+                "we ask. With them we record the pages you open, what you click "
+                "and a replay of your visit, in which everything you type is "
+                "hidden. Without them we only count visits."
             ),
-            "We set no advertising cookies.",
+            (
+                "Cookies for ads, from Meta and TikTok, are set only if you allow "
+                "ads. Without your yes their scripts are never loaded."
+            ),
+            (
+                "Nothing is stored in your browser for either without your yes, "
+                "but your answer."
+            ),
             (
                 "The list of your recent searches is stored in your own browser, "
                 "not on our servers."
@@ -323,8 +337,18 @@ PRIVACY = [
                 "we delete it."
             ),
             (
-                "<mark>How long orders and invoices are kept, and when accounts and "
-                "unfinished carts are deleted.</mark>"
+                "A cart left unfinished without an account is deleted after 30 days "
+                "without a change. The text of the emails we send you is erased "
+                "after 30 days; we keep only which email went where, and when."
+            ),
+            (
+                "If you allowed ads, what we keep of your visit for Meta and TikTok "
+                "is erased once they have your purchase, and after 7 days at the "
+                "latest."
+            ),
+            (
+                "<mark>How long orders and invoices are kept, and when accounts are "
+                "deleted.</mark>"
             ),
         ],
     },
@@ -359,12 +383,12 @@ PRIVACY = [
 
 COOKIE_PROMISES = {
     "lead": "What we",
-    "tail": "don’t set.",
+    "tail": "promise.",
     "lines": [
-        "No advertising cookies",
-        "No cookies from social networks",
         "No statistics cookie without your yes",
-        "Nothing that follows you to another site",
+        "No ad cookie without your yes",
+        "Your answer can change at any time",
+        "We never sell your data",
     ],
 }
 
@@ -395,7 +419,7 @@ COOKIES = [
         ],
     },
     {
-        "title": "The one we ask for",
+        "title": "Statistics, if you agree",
         "paragraphs": [
             (
                 "To see how the shop is used we work with PostHog, which stores "
@@ -421,11 +445,29 @@ COOKIES = [
         ],
     },
     {
-        "title": "What we don’t set",
+        "title": "Ads, if you agree",
         "paragraphs": [
             (
-                "No advertising cookies and no cookies from social networks. "
-                "Nothing here follows you to another site."
+                "We advertise on Meta (Facebook, Instagram) and TikTok. If you "
+                "allow ads, their pixels load and tell them which of their ads "
+                "brought you here, and which pieces you looked at, added to your "
+                "cart and bought, so they can count what an ad achieved and show "
+                "our pieces to people like you. Meta and TikTok can connect this "
+                "with what they know of you on their own sites."
+            ),
+            (
+                "Meta sets <strong>_fbp</strong>, and <strong>_fbc</strong> when you "
+                "arrive from one of its ads; TikTok sets <strong>_ttp</strong>, "
+                "<strong>ttcsid</strong> and, when you arrive from one of its ads, "
+                "<strong>ttclid</strong>. <mark>How long each lasts.</mark>"
+            ),
+            (
+                "If you say no, their scripts are never loaded. If you take your "
+                "yes back, we stop them and delete the cookies they set."
+            ),
+            (
+                "Pages you reach through a personal link, such as an order "
+                "confirmation or a password reset, are never reported."
             ),
         ],
     },
@@ -514,13 +556,14 @@ def privacy(request: HttpRequest) -> HttpResponse:
     """Render the privacy policy page.
 
     Used while the wording is a draft: the marked blanks wait for the company
-    details, the providers we use and how long data is kept.
+    details, the providers we use, the ad platforms' companies and how long data
+    is kept.
     """
     return render(
         request,
         "shop/pages/privacy.html",
         {
-            "updated": date(2026, 11, 20),
+            "updated": date(2026, 12, 13),
             "questions": PRIVACY_QUESTIONS,
             "habits": PRIVACY_HABITS,
             "sections": PRIVACY,
@@ -536,8 +579,8 @@ def privacy(request: HttpRequest) -> HttpResponse:
 def cookies(request: HttpRequest) -> HttpResponse:
     """Render the cookie policy page.
 
-    Used while the wording is a draft: the marked sentence waits for the fonts to
-    be hosted on our own server.
+    Used while the wording is a draft: the marked sentences wait for the fonts to
+    be hosted on our own server and for the ad cookies' lifetimes.
     """
     return render(
         request,
@@ -548,13 +591,13 @@ def cookies(request: HttpRequest) -> HttpResponse:
             "photo": "heron-night",
             "eyebrow": "Cookie policy",
             "lead": "Two we need.",
-            "tail": "One we ask for.",
+            "tail": "The rest we ask for.",
             "intro": (
-                "We set the two cookies the shop cannot run without, and a third "
-                "for visitor statistics only if you agree. None of them follows "
-                "you anywhere."
+                "We set the two cookies the shop cannot run without. Those for "
+                "visitor statistics and for ads come only if you agree, and you "
+                "can choose one without the other."
             ),
-            "updated": date(2026, 11, 20),
+            "updated": date(2026, 12, 13),
             "promises": COOKIE_PROMISES,
             "sections": COOKIES,
             "help": {

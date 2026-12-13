@@ -1,6 +1,8 @@
 import logging
+from collections.abc import Mapping
 from datetime import timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from django.conf import settings
@@ -30,6 +32,7 @@ from orders.models import Order, OrderEvent, OrderLine
 logger = logging.getLogger(__name__)
 
 SENDERS = {META: meta.send_event, TIKTOK: tiktok.send_event}
+CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "referrer")
 REPORT_WINDOW = timedelta(days=7)
 REPORT_RETRY_AFTER = timedelta(hours=3)
 
@@ -40,13 +43,15 @@ def remember_order_visitor(
     distinct_id: str = "",
     session_id: str = "",
     person: Person | None = None,
+    campaign: Mapping[str, str] | None = None,
 ) -> None:
     """Keep what ties order to the browser that placed it, for its purchase events.
 
     The PostHog ids are kept when there is a distinct id, which is the case once
     the visitor accepts statistics, and only while POSTHOG_ENABLED is on. The
-    browser's address, name and pixel cookies are kept when person is given.
-    Nothing is stored when neither applies.
+    browser's address, name and pixel cookies are kept when person is given, and
+    the visit's UTM tags and referring site when campaign holds them. Nothing is
+    stored when none applies.
 
     Args:
         order: The order just placed.
@@ -54,6 +59,7 @@ def remember_order_visitor(
         session_id: The browser's PostHog session id; empty when unknown.
         person: The visitor as the ad platforms match them; None unless they
             allowed ad measurement.
+        campaign: What analytics.campaigns.get_campaign returned for the visit.
     """
     kept: dict[str, object] = {}
     if settings.POSTHOG_ENABLED and distinct_id:
@@ -68,6 +74,11 @@ def remember_order_visitor(
             "ttp": person.ttp[:200],
             "ttclid": person.ttclid[:500],
         }
+    kept |= {
+        field: (campaign or {})[field]
+        for field in CAMPAIGN_FIELDS
+        if (campaign or {}).get(field)
+    }
     if kept:
         OrderVisitor.objects.update_or_create(order=order, defaults=kept)
 
@@ -139,6 +150,53 @@ def report_due_purchases() -> int:
     return queued
 
 
+def queue_order_placed(*, order: Order) -> None:
+    """Queue the order_placed event for PostHog on commit.
+
+    Call it once the visitor's PostHog ids are remembered, so the event joins
+    their visit.
+
+    Args:
+        order: An order just placed.
+    """
+    enqueue_on_commit(tasks.capture_order_placed_task, order_id=order.pk)
+
+
+def capture_order_placed(*, order: Order) -> None:
+    """Report a placed order to PostHog as an order_placed event.
+
+    It is sent from the server, as the browser leaves for the payment page at
+    once, under the same visitor as the order's purchase. It carries amounts and
+    counts only. Reporting it again does not count it twice. Nothing is sent
+    while POSTHOG_ENABLED is off.
+
+    Args:
+        order: A placed order.
+
+    Raises:
+        OSError: when PostHog cannot be reached or refuses the event.
+    """
+    if not settings.POSTHOG_ENABLED:
+        return
+    distinct_id, properties = _order_visitor(order=order)
+    lines = OrderLine.objects.filter(order=order)
+    send_event(
+        event=Event.ORDER_PLACED,
+        distinct_id=distinct_id,
+        properties={
+            **properties,
+            "order_number": order.pk,
+            "value": float(order.total),
+            "currency": order.currency,
+            "pieces": sum(line.quantity for line in lines),
+            "has_discount": bool(order.discount_code),
+        },
+        timestamp=order.created_at,
+        uuid=uuid5(NAMESPACE_URL, f"placed:{order.token}"),
+    )
+    logger.info("Placing of order %s reported to PostHog", order.pk)
+
+
 def capture_purchase(*, order: Order) -> None:
     """Report a paid order to PostHog as a purchase_completed event.
 
@@ -159,8 +217,8 @@ def capture_purchase(*, order: Order) -> None:
     paid = OrderEvent.objects.filter(order=order, kind=OrderEvent.Kind.PAID).earliest(
         "created_at"
     )
-    visitor = OrderVisitor.objects.filter(order=order).exclude(distinct_id="").first()
-    properties = {
+    distinct_id, properties = _order_visitor(order=order)
+    properties |= {
         "order_number": order.pk,
         "revenue": float(order.total),
         "currency": order.currency,
@@ -178,15 +236,9 @@ def capture_purchase(*, order: Order) -> None:
             for line in OrderLine.objects.filter(order=order)
         ],
     }
-    if visitor is None:
-        properties["$process_person_profile"] = False
-    elif visitor.session_id:
-        properties["$session_id"] = visitor.session_id
     send_event(
         event=Event.PURCHASE_COMPLETED,
-        distinct_id=visitor.distinct_id
-        if visitor
-        else str(uuid5(NAMESPACE_URL, f"visitor:{order.token}")),
+        distinct_id=distinct_id,
         properties=properties,
         timestamp=paid.created_at,
         uuid=uuid5(NAMESPACE_URL, f"purchase:{order.token}"),
@@ -218,21 +270,17 @@ def capture_refund(*, order: Order, amount: Decimal, total_refunded: Decimal) ->
         .order_by("-created_at")
         .first()
     )
-    visitor = OrderVisitor.objects.filter(order=order).exclude(distinct_id="").first()
-    properties: dict[str, object] = {
+    distinct_id, properties = _order_visitor(order=order)
+    properties |= {
         "order_number": order.pk,
         "revenue": -float(amount),
         "currency": order.currency,
         "refunded_total": float(total_refunded),
         "is_full_refund": total_refunded >= order.total,
     }
-    if visitor is None:
-        properties["$process_person_profile"] = False
     send_event(
         event=Event.ORDER_REFUNDED,
-        distinct_id=visitor.distinct_id
-        if visitor
-        else str(uuid5(NAMESPACE_URL, f"visitor:{order.token}")),
+        distinct_id=distinct_id,
         properties=properties,
         timestamp=refunded.created_at if refunded else timezone.now(),
         uuid=uuid5(NAMESPACE_URL, f"refund:{order.token}:{total_refunded}"),
@@ -328,6 +376,27 @@ def report_purchase(*, order: Order, platform: str) -> None:
         if set(platforms()) <= set(visitor.reported_platforms):
             forget_order_visitor(order=order)
     logger.info("Purchase of order %s reported to %s", order.pk, platform)
+
+
+def _order_visitor(*, order: Order) -> tuple[str, dict[str, Any]]:
+    """Return the PostHog distinct id an order's events go under, and properties.
+
+    That is the visitor who placed it when their PostHog ids were kept, with their
+    session; otherwise an anonymous id derived from the order, without a person
+    profile. The properties also carry the visit's UTM tags and referring site.
+    """
+    visitor = OrderVisitor.objects.filter(order=order).first()
+    properties: dict[str, Any] = {
+        field: value
+        for field in CAMPAIGN_FIELDS
+        if (value := getattr(visitor, field, ""))
+    }
+    if visitor is None or not visitor.distinct_id:
+        properties["$process_person_profile"] = False
+        return str(uuid5(NAMESPACE_URL, f"visitor:{order.token}")), properties
+    if visitor.session_id:
+        properties["$session_id"] = visitor.session_id
+    return visitor.distinct_id, properties
 
 
 def _forget(visitors: QuerySet[OrderVisitor]) -> int:

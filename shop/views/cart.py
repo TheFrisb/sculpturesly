@@ -1,20 +1,17 @@
-from typing import Any
-
-from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from analytics.conversions import Conversion
-from analytics.events import Event, track
+from analytics.events import Event, piece_properties, track
 from analytics.pixels import piece, track_conversion
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart, CartLine
 from cart.selectors import get_cart_summary
 from cart.services import add_to_cart, set_cart_line_quantity
 from cart.session import get_or_create_request_cart, get_request_cart
-from catalog.models import Product, ProductVariant
+from catalog.models import Product
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, wants_fragment
 from shop.forms import AddToCartForm, CartLineQuantityForm
@@ -68,7 +65,7 @@ def cart_add(request: HttpRequest) -> HttpResponse:
             response,
             Event.CART_ITEM_ADDED,
             quantity=form.cleaned_data["quantity"],
-            **_piece_properties(form.cleaned_data["variant"]),
+            **piece_properties(form.cleaned_data["variant"]),
         )
         track_conversion(
             request,
@@ -118,7 +115,7 @@ def cart_line_update(request: HttpRequest, pk: int) -> HttpResponse:
         request, cart=cart, error=error, removed=removed, is_changed=is_changed
     )
     if line and is_changed and kept is None:
-        track(response, Event.CART_ITEM_REMOVED, **_piece_properties(line.variant))
+        track(response, Event.CART_ITEM_REMOVED, **piece_properties(line.variant))
     return response
 
 
@@ -155,16 +152,6 @@ def _render_cart(
     if opens:
         add_trigger(response, "cart:open")
     return response
-
-
-def _piece_properties(variant: ProductVariant) -> dict[str, Any]:
-    """Describe a variant for an analytics event: its SKU, name, price and currency."""
-    return {
-        "sku": variant.sku,
-        "name": variant.product.name,
-        "price": float(variant.price),
-        "currency": settings.STORE_CURRENCY,
-    }
 
 
 def _error_text(error: BusinessError, *, product: Product) -> str:

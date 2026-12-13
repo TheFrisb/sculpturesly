@@ -406,8 +406,10 @@ QUESTIONS = [
                 "question": "What do you do with my data?",
                 "paragraphs": [
                     (
-                        "We collect only what an order needs and we keep it to "
-                        "ourselves. No advertising trackers, no analytics."
+                        "We collect what an order needs and share it only with "
+                        "those who complete it. Visitor statistics and ad "
+                        "measurement run only if you allow them in the cookie "
+                        "banner."
                     ),
                 ],
                 "link": {"label": "Read the privacy policy", "name": "shop:privacy"},

@@ -5,6 +5,7 @@ from enum import StrEnum
 from hashlib import sha256
 from typing import Any, Self
 
+import phonenumbers
 from django.conf import settings
 
 META = "meta"
@@ -139,9 +140,9 @@ def hash_details(
     """Hash a customer's details the way the ad platforms hash their own.
 
     Each detail is first written the way the platforms expect it: lowercase,
-    names and cities as letters only, the postcode without spaces or dashes. A
-    phone number is used only when it starts with + or 00, because one without a
-    country code cannot be matched.
+    names and cities as letters only, the postcode without spaces or dashes, the
+    phone number in international form. A phone number written without its
+    country code takes the country's; one that is not a valid number is left out.
 
     Args:
         email: Email address.
@@ -156,7 +157,7 @@ def hash_details(
     Returns:
         The personal fields of a Person; a detail that was empty stays empty.
     """
-    digits = _international_digits(phone)
+    digits = _international_digits(phone=phone, country=country)
     return {
         "email": hash_value(email.strip().lower()),
         "phone": hash_value(digits),
@@ -177,12 +178,19 @@ def _letters(text: str) -> str:
     return "".join(char for char in text.lower() if char.isalpha())
 
 
-def _international_digits(phone: str) -> str:
-    """Return the digits of a phone number written with its country code, else ""."""
+def _international_digits(*, phone: str, country: str) -> str:
+    """Return the digits of phone in international form without +, or "".
+
+    A number without its country code is read as one of country, a two-letter
+    code; one that cannot be read or is not a valid number gives "".
+    """
     phone = phone.strip()
-    digits = "".join(char for char in phone if char.isdigit())
-    if phone.startswith("+"):
-        return digits
     if phone.startswith("00"):
-        return digits[2:]
-    return ""
+        phone = f"+{phone[2:]}"
+    try:
+        number = phonenumbers.parse(phone, country.strip().upper() or None)
+    except phonenumbers.NumberParseException:
+        return ""
+    if not phonenumbers.is_valid_number(number):
+        return ""
+    return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)[1:]

@@ -39,7 +39,12 @@ SEARCH_PARAMETER = "q"
 
 def has_ads_consent(request: HttpRequest) -> bool:
     """Tell whether the visitor allowed ad measurement in the cookie banner."""
-    return ADS_PURPOSE in request.COOKIES.get(CONSENT_COOKIE, "").split(".")
+    return has_consent(request, ADS_PURPOSE)
+
+
+def has_consent(request: HttpRequest, purpose: str) -> bool:
+    """Tell whether the visitor allowed purpose, such as "ads", in the banner."""
+    return purpose in request.COOKIES.get(CONSENT_COOKIE, "").split(".")
 
 
 def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
@@ -122,6 +127,7 @@ def page_conversion(
     items: Iterable[Item] = (),
     value: Decimal | None = None,
     email: str = "",
+    event_id: str = "",
 ) -> dict[str, Any] | None:
     """Report an event that happens as a page opens, such as a product viewed.
 
@@ -136,12 +142,21 @@ def page_conversion(
         items: Pieces the event is about.
         value: Amount the event is worth; the items' total when None.
         email: Address the visitor just gave; never put in the page.
+        event_id: Id for the event, so the platforms count a repeat of it once;
+            a new random one when empty.
 
     Returns:
         The event for the template context as conversion. None for staff, on a
         page whose address carries a secret token, and while both pixels are off.
     """
-    return _report(request, conversion, items=items, value=value, email=email)
+    return _report(
+        request,
+        conversion,
+        items=items,
+        value=value,
+        email=email,
+        event_id=event_id,
+    )
 
 
 def track_conversion(
@@ -169,7 +184,9 @@ def track_conversion(
         value: Amount the event is worth; the items' total when None.
         email: Address the visitor just gave; never put on the response.
     """
-    event = _report(request, conversion, items=items, value=value, email=email)
+    event = _report(
+        request, conversion, items=items, value=value, email=email, event_id=""
+    )
     if event is None:
         return
     triggers = json.loads(response.get("HX-Trigger", "{}"))
@@ -184,6 +201,7 @@ def _report(
     items: Iterable[Item],
     value: Decimal | None,
     email: str,
+    event_id: str,
 ) -> dict[str, Any] | None:
     """Enqueue the server's copy of an event and return the browser's copy."""
     enabled = platforms()
@@ -197,7 +215,7 @@ def _report(
     is_private = _is_private(path)
     event = ConversionEvent(
         name=conversion,
-        id=uuid4().hex,
+        id=event_id or uuid4().hex,
         time=int(time.time()),
         url=absolute_url(reverse("shop:home") if is_private else path),
         person=read_visitor(request, email=email) or Person(),

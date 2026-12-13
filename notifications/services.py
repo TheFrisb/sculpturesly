@@ -29,8 +29,9 @@ def notify_order_paid(*, order: Order) -> None:
     """Tell the Discord channel that an order was paid.
 
     The message carries the pieces, each linked to its page in the shop, the
-    amounts, the delivery country and the voucher code, and no name, email or
-    address. Its headline links to the order in the admin.
+    amounts, the delivery country, the voucher code and where the visit came
+    from, and no name, email or address. Its headline links to the order in the
+    admin.
 
     Args:
         order: A paid order.
@@ -50,6 +51,7 @@ def notify_order_paid(*, order: Order) -> None:
             "Delivery": format_money(order.shipping_price),
             "Country": address.country if address else "",
             "Voucher": order.discount_code,
+            "Source": _source(order=order),
             "Customer note": "Yes" if order.customer_note else "",
         },
         url=_admin_url("admin:orders_order_change", order.pk),
@@ -239,6 +241,15 @@ def _notify(**embed: Any) -> None:
     enqueue_on_commit(
         send_discord_message_task, payload={"embeds": [build_embed(**embed)]}
     )
+
+
+def _source(*, order: Order) -> str:
+    """Return the UTM tags of the order's visit, else its referring site, or ""."""
+    visitor = getattr(order, "visitor", None)
+    if visitor is None:
+        return ""
+    tags = [visitor.utm_source, visitor.utm_medium, visitor.utm_campaign]
+    return " / ".join(tag for tag in tags if tag) or visitor.referrer
 
 
 def _piece(*, line: OrderLine) -> str:

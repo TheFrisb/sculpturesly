@@ -37,6 +37,23 @@ def capture_purchase_task(order_id: int, attempt: int = 1) -> None:
 
 
 @task
+def capture_order_placed_task(order_id: int, attempt: int = 1) -> None:
+    """Load the Order and call capture_order_placed, trying again if PostHog fails.
+
+    Enqueue through enqueue_on_commit. An unreachable PostHog is tried again with
+    a growing wait, up to MAX_ATTEMPTS. Any other failure is stored on the
+    TaskResult and logged by huey with a note naming the order id.
+    """
+    try:
+        services.capture_order_placed(order=Order.objects.get(pk=order_id))
+    except OSError as exc:
+        _retry(capture_order_placed_task, exc=exc, attempt=attempt, order_id=order_id)
+    except Exception as exc:
+        exc.add_note(f"order_id={order_id}")
+        raise
+
+
+@task
 def report_purchase_task(order_id: int, platform: str, attempt: int = 1) -> None:
     """Load the Order and call report_purchase for one platform, trying again.
 

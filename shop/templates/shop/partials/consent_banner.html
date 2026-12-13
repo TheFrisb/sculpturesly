@@ -1,24 +1,56 @@
 <section data-consent="{% if posthog %}statistics{% endif %} {% if pixels %}ads{% endif %}"
+         data-consent-landing="{% url 'analytics:landing' %}"
          aria-labelledby="consent-title"
          class="fixed inset-x-0 bottom-0 z-40 hidden border-t border-inverse-line bg-inverse text-inverse-foreground shadow-2xl data-open:block sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[26rem] sm:border">
     <div class="px-6 pt-6 pb-5 sm:px-7 sm:pt-7">
         <p class="eyebrow text-inverse-accent">Cookies</p>
         <h2 id="consent-title"
-            class="mt-3 font-display text-display-md leading-[1.05]">May we see how the shop is used?</h2>
+            class="mt-3 font-display text-display-md leading-[1.05]">May we use cookies?</h2>
         <p class="mt-3 text-sm leading-relaxed text-inverse-muted-foreground">
-            With your yes we record visits, pages, clicks and a replay of the session, to make the shop better. Without it we only count visits, and set no cookie for it.
+            Choose what you allow. You can change it at any time with Cookie settings at the foot of the page.
             <a href="{% url 'shop:cookies' %}"
                class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
         </p>
+        <div class="mt-5 space-y-4 text-sm leading-relaxed">
+            {% if posthog %}
+                <label class="flex cursor-pointer gap-3">
+                    <input type="checkbox"
+                           value="statistics"
+                           data-consent-purpose
+                           class="check mt-0.5 shrink-0 accent-inverse-accent">
+                    <span>
+                        <span class="font-semibold">Statistics.</span>
+                        <span class="text-inverse-muted-foreground">PostHog records the pages you open, what you click and a replay of your visit, with everything you type hidden. Without it we only count visits.</span>
+                    </span>
+                </label>
+            {% endif %}
+            {% if pixels %}
+                <label class="flex cursor-pointer gap-3">
+                    <input type="checkbox"
+                           value="ads"
+                           data-consent-purpose
+                           class="check mt-0.5 shrink-0 accent-inverse-accent">
+                    <span>
+                        <span class="font-semibold">Ads.</span>
+                        <span class="text-inverse-muted-foreground">Meta (Facebook, Instagram) and TikTok learn which of their ads brought you here and what you bought, so they can show our pieces to people like you.</span>
+                    </span>
+                </label>
+            {% endif %}
+        </div>
     </div>
-    <div class="grid grid-cols-2 border-t border-inverse-line">
+    <div class="grid grid-cols-3 border-t border-inverse-line">
         <button type="button"
                 data-consent-decline
-                class="bar-item h-14 font-display text-xl leading-none font-semibold tracking-display">Decline</button>
+                class="bar-item h-14 font-display text-lg leading-none font-semibold tracking-display">Decline</button>
+        <button type="button"
+                data-consent-save
+                class="bar-item h-14 border-x border-inverse-line font-display text-lg leading-none font-semibold tracking-display">
+            Save choices
+        </button>
         <button type="button"
                 data-consent-accept
-                class="bar-item bar-item-action h-14 font-display text-xl leading-none tracking-display">
-            Accept
+                class="bar-item bar-item-action h-14 font-display text-lg leading-none tracking-display">
+            Accept all
         </button>
     </div>
 </section>

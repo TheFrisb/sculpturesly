@@ -1,7 +1,7 @@
 import logging
 from contextlib import suppress
 from typing import Any
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -15,10 +15,11 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.exceptions import EmailTakenError
 from accounts.models import User
 from accounts.services import register_user
+from analytics.campaigns import get_campaign
 from analytics.conversions import Conversion, Item
-from analytics.events import Event, track
+from analytics.events import Event, page_events, track
 from analytics.pixels import page_conversion, read_visitor, track_conversion
-from analytics.services import remember_order_visitor
+from analytics.services import queue_order_placed, remember_order_visitor
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
 from cart.selectors import CartSummary, get_cart_summary, get_cart_totals
@@ -103,12 +104,13 @@ def discount(request: HttpRequest) -> HttpResponse:
     """
     cart = get_request_cart(request)
     form = DiscountForm(request.POST)
-    error = applied_code = ""
+    error = applied_code = refused_code = ""
     if cart is not None and form.is_valid():
         try:
             cart = set_discount_code(cart=cart, code=form.cleaned_data["discount_code"])
         except BusinessError as exc:
             error = exc.messages[0]
+            refused_code = exc.code
         else:
             applied_code = cart.discount_code
     response = _render(
@@ -118,6 +120,8 @@ def discount(request: HttpRequest) -> HttpResponse:
     )
     if applied_code:
         track(response, Event.DISCOUNT_APPLIED, code=applied_code)
+    if refused_code:
+        track(response, Event.DISCOUNT_REFUSED, reason=refused_code)
     return response
 
 
@@ -260,7 +264,11 @@ def _place(request: HttpRequest) -> HttpResponse:
     if cart is None:
         return _resume(request, form=form)
     if not form.is_valid():
-        return _render(request, form=form, partial="form")
+        response = _render(request, form=form, partial="form")
+        track(
+            response, Event.CHECKOUT_FAILED, reason="form", fields=sorted(form.errors)
+        )
+        return response
     try:
         set_checkout_details(
             cart=cart,
@@ -274,20 +282,24 @@ def _place(request: HttpRequest) -> HttpResponse:
         return _resume(request, form=form)
     except BusinessError as exc:
         logger.info("Order of cart %s refused: %s", cart.pk, exc.code)
-        return _render(
+        response = _render(
             request,
             form=form,
             error=_error_text(exc),
             is_changed=True,
             partial="form",
         )
+        track(response, Event.CHECKOUT_FAILED, reason=exc.code)
+        return response
     request.session[ORDER_SESSION_KEY] = str(order.token)
     remember_order_visitor(
         order=order,
         distinct_id=request.headers.get("X-PostHog-Distinct-Id", ""),
         session_id=request.headers.get("X-PostHog-Session-Id", ""),
         person=read_visitor(request),
+        campaign=get_campaign(request),
     )
+    queue_order_placed(order=order)
     try:
         payment = start_payment(
             order=order,
@@ -296,13 +308,15 @@ def _place(request: HttpRequest) -> HttpResponse:
         )
     except PaymentUnavailableError as exc:
         _reopen(request, order=order)
-        return _render(
+        response = _render(
             request,
             form=form,
             error=exc.messages[0],
             is_changed=True,
             partial="form",
         )
+        track(response, Event.CHECKOUT_FAILED, reason=exc.code)
+        return response
     return redirect_page(request, payment.checkout_url)
 
 
@@ -391,7 +405,9 @@ def _render(
         is_changed: Tell the page the cart may differ from what it shows,
             through the cart:change event.
         is_opening: The visitor is opening the checkout, which is reported to
-            the ad platforms when the cart has pieces.
+            PostHog and the ad platforms when the cart has pieces; the ad event's
+            id stays the same until the cart's contents change, so a reload
+            counts once.
         partial: Part of the page an htmx request gets: "refresh" for the order
             summary and what depends on it, "form" for the posted checkout form.
     """
@@ -426,11 +442,19 @@ def _render(
         "discount_error": discount_error,
     }
     if is_opening and summary.lines:
+        items = _cart_items(summary=summary)
         context["conversion"] = page_conversion(
             request,
             Conversion.INITIATE_CHECKOUT,
-            items=_cart_items(summary=summary),
+            items=items,
             value=summary.discounted_subtotal,
+            event_id=_checkout_event_id(cart=cart, items=items),
+        )
+        context["analytics_events"] = page_events(
+            Event.CHECKOUT_STARTED,
+            value=float(summary.discounted_subtotal),
+            currency=settings.STORE_CURRENCY,
+            pieces=sum(item.quantity for item in items),
         )
     response = render_page(
         request, "checkout/pages/checkout.html", context, partial=partial
@@ -451,6 +475,13 @@ def _cart_items(*, summary: CartSummary) -> list[Item]:
         )
         for priced in summary.lines
     ]
+
+
+def _checkout_event_id(*, cart: Cart | None, items: list[Item]) -> str:
+    """Return an id for the cart's InitiateCheckout, the same while it is unchanged."""
+    contents = ",".join(sorted(f"{item.sku}x{item.quantity}" for item in items))
+    token = cart.token if cart is not None else ""
+    return uuid5(NAMESPACE_URL, f"initiate_checkout:{token}:{contents}").hex
 
 
 def _error_text(error: BusinessError) -> str:

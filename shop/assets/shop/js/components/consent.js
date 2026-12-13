@@ -32,6 +32,7 @@ export function consent(root, { signal }) {
       ),
     );
     setOpen(false);
+    if (purposes.some(allowed)) noteLanding(root.dataset.consentLanding);
   };
 
   delegate(root, "click", "[data-consent-accept]", () => answer(() => true), {
@@ -55,4 +56,25 @@ export function consent(root, { signal }) {
   });
   document.addEventListener("analytics:ready", fill, { signal });
   ask();
+}
+
+function noteLanding(url) {
+  const tagged = [...new URLSearchParams(location.search).keys()].some((key) =>
+    key.startsWith("utm_"),
+  );
+  if (!url || (!tagged && !document.referrer)) return;
+  const token = document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith("csrftoken="))
+    ?.slice("csrftoken=".length);
+  if (!token) return;
+  fetch(url, {
+    method: "POST",
+    headers: { "X-CSRFToken": token },
+    body: new URLSearchParams({
+      url: location.href,
+      referrer: document.referrer,
+    }),
+    keepalive: true,
+  }).catch(() => {});
 }

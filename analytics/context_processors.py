@@ -12,7 +12,9 @@ def analytics(request: HttpRequest) -> dict[str, Any]:
     A page is private when its address carries a secret token, as order,
     confirmation and reset links do. posthog and pixels are None, so nothing is
     loaded, on a private page, for staff, for a request refused before its user
-    was read, and while POSTHOG_ENABLED or both pixels are off.
+    was read, and while POSTHOG_ENABLED or both pixels are off. PostHog's settings
+    carry the signed-in customer's id as user, "" for a guest, so the browser can
+    identify them.
     """
     match = request.resolver_match
     is_private_page = match is not None and "token" in match.kwargs
@@ -24,6 +26,7 @@ def analytics(request: HttpRequest) -> dict[str, Any]:
             "token": settings.POSTHOG_PROJECT_TOKEN,
             "api_host": settings.POSTHOG_HOST,
             "ui_host": settings.POSTHOG_UI_HOST,
+            "user": str(user.pk) if user.is_authenticated else "",
         }
     return {
         "is_private_page": is_private_page,

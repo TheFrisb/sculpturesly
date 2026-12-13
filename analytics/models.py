@@ -23,6 +23,12 @@ class OrderVisitor(TimestampedModel):
     fbc = models.CharField(max_length=500, blank=True)
     ttp = models.CharField(max_length=200, blank=True)
     ttclid = models.CharField(max_length=500, blank=True)
+    utm_source = models.CharField(max_length=100, blank=True)
+    utm_medium = models.CharField(max_length=100, blank=True)
+    utm_campaign = models.CharField(max_length=100, blank=True)
+    referrer = models.CharField(
+        max_length=255, blank=True, help_text="Site the visit came from."
+    )
     reported_platforms = ArrayField(
         models.CharField(max_length=20),
         default=list,

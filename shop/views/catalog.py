@@ -11,6 +11,7 @@ from django.utils.http import urlencode
 from django.utils.safestring import SafeString
 
 from analytics.conversions import Conversion
+from analytics.events import Event, page_events, piece_properties
 from analytics.pixels import page_conversion, piece
 from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import (
@@ -253,6 +254,11 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             page_conversion(request, Conversion.VIEW_CONTENT, items=[piece(variant)])
             if variant is not None
             else None
+        ),
+        "analytics_events": (
+            page_events(Event.PRODUCT_VIEWED, **piece_properties(variant))
+            if variant is not None
+            else []
         ),
     }
     return render(request, "shop/pages/product.html", context)
