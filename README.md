@@ -297,6 +297,9 @@ Discount codes are `discounts.Voucher` rows, made in the admin: a percentage or 
 
 - **Product data**: a product page carries schema.org `Product` data with the brand, the sizes, one `Offer` per variant, the return policy and, per country, what delivery costs and how long it takes. The delivery rates are the piece's own weight band from the shipping rates, grouped where countries share a price and days; a freight-only piece states none. `shop/markup.py` builds the pieces and holds the facts the pages promise: 14 days to return, at the customer's cost, to the Netherlands, packed in 3 to 5 days. Change them there and in the help and legal copy together.
 - **Store data**: the home page carries the `OnlineStore` with the same return policy, which Google uses as the default for every product.
+- **Titles**: a product's title is its name, its material and the noun of the nearest category that has one (`Category.noun`, such as "statue"), each left out when the name already says it: "Diana the Huntress · Bronze statue". `catalog.selectors.get_product_title` builds it for the page and the ad platforms' feed alike. A category's title is `Category.seo_title` when set.
+- **Categories**: a subcategory page has its own heading and description under a link to its parent, the nearest photo up its path, and a `BreadcrumbList`. A subcategory chosen from the bar swaps the heading along with the listing.
+- **Moved pages**: changing a product's or category's slug in the admin keeps the old one as a `SlugRedirect`, which a missing slug is looked up in before a 404; it leads permanently (301) to the current address, keeping the query. An unpublished product leads to the nearest active category above it with a temporary redirect (302), since it may come back.
 - **Sitemap**: `sitemap.xml` lists the fixed pages, active categories, published products, stories and topics, with addresses built from `SITE_URL`. A product's date is the latest change to it, its variants or its photos; a topic's is its latest story. Pages without a reliable date carry none.
 
 ### Stripe customers
@@ -363,6 +366,8 @@ The journal is the store's blog: `blog/` lists the stories, `blog/topic/<slug>/`
 The catalog admin goes through the catalog services, so their rules hold there too. The checks run while the form is validated, so a broken rule shows on the form and nothing is saved:
 
 - A category's parent is checked by `check_category_parent`, and a move is saved through `move_category`.
+- Publish refuses a product without variants, a short description, a category or a photo, each with its own reason (`publish_product`). Rules apply when publishing, so a product published before them stays as it is.
+- A changed slug of a product or category is kept through `remember_product_slug` and `remember_category_slug`.
 - A product's and a variant's attribute values are checked as one set by `check_product_attribute_values` and `check_variant_attribute_values`, and saved through `set_product_attribute_values` and `set_variant_attribute_values`.
 - The default variant is read-only in the forms; "Make this the default variant" on a variant's page calls `set_default_variant`. A variant's product cannot be changed once it exists.
 

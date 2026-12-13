@@ -1,10 +1,11 @@
 from collections import Counter
 
 from django.conf import settings
+from django.db.models import Prefetch
 from django.urls import reverse
 
-from catalog.models import Category, ProductImage, ProductVariant
-from catalog.selectors import get_category_path
+from catalog.models import AttributeValue, Category, ProductImage, ProductVariant
+from catalog.selectors import MATERIAL_SLUG, get_category_path, get_product_title
 from common.seo import SITE_NAME, absolute_url
 from suppliers.selectors import get_available_quantities
 
@@ -39,16 +40,25 @@ def list_feed_rows() -> list[dict[str, str]]:
     Returns:
         Rows with the keys of FEED_FIELDS, default variants first within a
         product. item_group_id is empty for a product with one listed variant.
+        The title names the piece as the product page's title does, with the
+        size after it when the product has several.
     """
     variants = list(
         ProductVariant.objects.filter(product__is_published=True, is_freight_only=False)
         .select_related("product__product_type", "product__category")
-        .prefetch_related("product__images__variants")
+        .prefetch_related(
+            "product__images__variants",
+            Prefetch(
+                "product__attribute_values",
+                queryset=AttributeValue.objects.filter(attribute__slug=MATERIAL_SLUG),
+                to_attr="materials",
+            ),
+        )
         .order_by("product_id", "-is_default", "pk")
     )
     quantities = get_available_quantities(variants=variants)
     siblings = Counter(variant.product_id for variant in variants)
-    trails: dict[int, str] = {}
+    paths: dict[int, list[Category]] = {}
     rows = []
     for variant in variants:
         product = variant.product
@@ -60,16 +70,24 @@ def list_feed_rows() -> list[dict[str, str]]:
         link = reverse("shop:product", args=[product.slug])
         if not variant.is_default:
             link += f"?variant={variant.pk}"
-        if product.category_id is not None and product.category_id not in trails:
-            trails[product.category_id] = _trail(category=product.category)
+        if product.category_id is not None and product.category_id not in paths:
+            paths[product.category_id] = [
+                step
+                for step in get_category_path(category=product.category)
+                if step.is_active
+            ]
+        path = paths.get(product.category_id, [])
+        title = get_product_title(
+            name=product.name, materials=product.materials, path=path
+        )
         text = product.long_description or product.description or product.name
         rows.append(
             {
                 "id": variant.sku,
                 "title": (
-                    f"{product.name} · {variant.name}"
+                    f"{title} · {variant.name}"
                     if is_grouped and variant.name
-                    else product.name
+                    else title
                 ),
                 "description": " ".join(text.split())[:DESCRIPTION_LENGTH],
                 "availability": (
@@ -82,7 +100,7 @@ def list_feed_rows() -> list[dict[str, str]]:
                 "additional_image_link": ",".join(photos[1 : EXTRA_IMAGES + 1]),
                 "brand": SITE_NAME,
                 "item_group_id": product.slug if is_grouped else "",
-                "product_type": trails.get(product.category_id, ""),
+                "product_type": " > ".join(step.name for step in path),
             }
         )
     return rows
@@ -101,10 +119,3 @@ def _photos(*, variant: ProductVariant) -> list[str]:
     ]
     shown = [image for image in images if image.is_styled] or images
     return [absolute_url(getattr(image, PHOTO_RENDITION).url) for image in shown]
-
-
-def _trail(*, category: Category) -> str:
-    """Return a category's path from the root down, as "Lighting > Table lamps"."""
-    return " > ".join(
-        step.name for step in get_category_path(category=category) if step.is_active
-    )

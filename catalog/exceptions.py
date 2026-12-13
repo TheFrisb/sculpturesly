@@ -8,6 +8,27 @@ class ProductHasNoVariantsError(BusinessError):
     message = "A product needs at least one variant before it can be published."
 
 
+class ProductHasNoDescriptionError(BusinessError):
+    """A product without a short description was asked to be published."""
+
+    code = "no_description"
+    message = "A product needs a short description before it can be published."
+
+
+class ProductHasNoCategoryError(BusinessError):
+    """A product outside every category was asked to be published."""
+
+    code = "no_category"
+    message = "A product needs a category before it can be published."
+
+
+class ProductHasNoPhotoError(BusinessError):
+    """A product without a photo was asked to be published."""
+
+    code = "no_photo"
+    message = "A product needs a photo before it can be published."
+
+
 class AttributeNotAssignedError(BusinessError):
     """A value's attribute is not assigned to the product type for that scope."""
 

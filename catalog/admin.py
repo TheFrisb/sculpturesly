@@ -21,6 +21,7 @@ from catalog.models import (
     ProductType,
     ProductTypeAttribute,
     ProductVariant,
+    SlugRedirect,
     VariantAttributeValue,
 )
 from catalog.services import (
@@ -29,6 +30,8 @@ from catalog.services import (
     check_variant_attribute_values,
     move_category,
     publish_product,
+    remember_category_slug,
+    remember_product_slug,
     set_default_variant,
     set_product_attribute_values,
     set_variant_attribute_values,
@@ -94,8 +97,17 @@ class CategoryAdmin(admin.ModelAdmin):
         (
             "Page",
             {
-                "description": "The tile and page header of a top-level category.",
+                "description": "The page header and, for a top-level category, its "
+                "tile. A subcategory without a photo shows its parent's.",
                 "fields": ["heading", "description", "image", "alt"],
+            },
+        ),
+        (
+            "Search",
+            {
+                "description": "How search results and the shopping feeds name the "
+                "category and its pieces.",
+                "fields": ["seo_title", "noun"],
             },
         ),
         (
@@ -118,6 +130,8 @@ class CategoryAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj: Category, form: ModelForm, change: bool) -> None:
         super().save_model(request, obj, form, change)
+        if change and "slug" in form.changed_data:
+            remember_category_slug(category=obj, old_slug=form.initial["slug"])
         if change and "parent" in form.changed_data:
             move_category(category=obj, parent=obj.parent)
         else:
@@ -259,6 +273,11 @@ class ProductAdmin(admin.ModelAdmin):
     inlines = [ProductAttributeValueInline, ProductVariantInline, ProductImageInline]
     actions = ["publish", "unpublish"]
 
+    def save_model(self, request, obj: Product, form: ModelForm, change: bool) -> None:
+        super().save_model(request, obj, form, change)
+        if change and "slug" in form.changed_data:
+            remember_product_slug(product=obj, old_slug=form.initial["slug"])
+
     def save_related(
         self,
         request,
@@ -377,6 +396,13 @@ class CollectionAdmin(admin.ModelAdmin):
     search_fields = ["name", "slug"]
     prepopulated_fields = {"slug": ["name"]}
     inlines = [CollectionProductInline]
+
+
+@admin.register(SlugRedirect)
+class SlugRedirectAdmin(admin.ModelAdmin):
+    list_display = ["old_slug", "product", "category", "created_at"]
+    search_fields = ["old_slug", "product__name", "category__name"]
+    autocomplete_fields = ["product", "category"]
 
 
 def _kept_values(formset: BaseInlineFormSet) -> list[AttributeValue]:

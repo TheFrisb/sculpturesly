@@ -100,6 +100,28 @@ def shipping_details(
     ]
 
 
+def breadcrumbs(*, crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:
+    """Return a page's trail from the home page as a schema.org BreadcrumbList.
+
+    Args:
+        crumbs: Label and path of each page on the way, the page itself last.
+    """
+    return {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": position,
+                "name": label,
+                "item": absolute_url(path),
+            }
+            for position, (label, path) in enumerate(
+                [("Home", reverse("shop:home")), *crumbs], start=1
+            )
+        ],
+    }
+
+
 def measure(*, value: int | None, unit: str) -> dict[str, Any] | None:
     """Return a size or weight as a schema.org QuantitativeValue, None staying None.
 

@@ -15,6 +15,7 @@ from catalog.models import (
     ProductVariant,
 )
 from catalog.services import publish_product, set_product_attribute_values
+from common.exceptions import BusinessError
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
 
@@ -195,7 +196,9 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         values = self._seed_attributes()
         categories, created = self._seed_categories()
-        published, missing = self._seed_products(categories=categories, values=values)
+        published, missing, held = self._seed_products(
+            categories=categories, values=values
+        )
         self._seed_lead(categories=categories)
         self.stdout.write(
             self.style.SUCCESS(
@@ -206,6 +209,8 @@ class Command(BaseCommand):
             self.stdout.write(
                 self.style.WARNING(f"Not in the catalogue: {', '.join(missing)}.")
             )
+        for sku, reason in held:
+            self.stdout.write(self.style.WARNING(f"Not published, {sku}: {reason}"))
 
     def _seed_attributes(self) -> dict[str, AttributeValue]:
         """Create the attributes and their values; return the values by name."""
@@ -261,8 +266,13 @@ class Command(BaseCommand):
 
     def _seed_products(
         self, *, categories: dict[str, Category], values: dict[str, AttributeValue]
-    ) -> tuple[int, list[str]]:
-        """Name, categorise, tag and publish the unpublished products of PRODUCTS."""
+    ) -> tuple[int, list[str], list[tuple[str, str]]]:
+        """Name, categorise, tag and publish the unpublished products of PRODUCTS.
+
+        Returns:
+            How many were published, the SKUs not in the catalogue, and the SKU
+            and reason of each product that could not be published.
+        """
         variants = {
             variant.sku: variant
             for variant in ProductVariant.objects.filter(
@@ -278,6 +288,7 @@ class Command(BaseCommand):
                     product_type_id=product_type_id, attribute=attribute
                 )
         published = 0
+        held = []
         for sku, (name, category, material, subject) in PRODUCTS.items():
             if sku not in variants or variants[sku].product.is_published:
                 continue
@@ -289,9 +300,13 @@ class Command(BaseCommand):
                 product=product,
                 values=[values[label] for label in (material, subject) if label],
             )
-            publish_product(product=product)
+            try:
+                publish_product(product=product)
+            except BusinessError as exc:
+                held.append((sku, " ".join(exc.messages)))
+                continue
             published += 1
-        return published, [sku for sku in PRODUCTS if sku not in variants]
+        return published, [sku for sku in PRODUCTS if sku not in variants], held
 
     def _seed_lead(self, *, categories: dict[str, Category]) -> None:
         """Give the lead category its piece and photo unless it already has one."""

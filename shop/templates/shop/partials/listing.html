@@ -243,6 +243,11 @@
 {% partialdef fragment %}
     <title>{{ title }} · sculpturesly</title>
     {% partial listing %}
+    {% if category %}
+        <hx-partial hx-target="#category-hero" hx-swap="outerMorph">
+        {% include "shop/partials/category_hero.html" %}
+        </hx-partial>
+    {% endif %}
 {% endpartialdef %}
 {% partialdef more %}
     {% partial cards %}

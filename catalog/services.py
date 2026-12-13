@@ -31,6 +31,9 @@ from catalog.exceptions import (
     AttributeNotAssignedError,
     CategoryCycleError,
     DuplicateVariantError,
+    ProductHasNoCategoryError,
+    ProductHasNoDescriptionError,
+    ProductHasNoPhotoError,
     ProductHasNoVariantsError,
     RequiredAttributeMissingError,
     SingleValueAttributeError,
@@ -44,6 +47,7 @@ from catalog.models import (
     ProductImage,
     ProductTypeAttribute,
     ProductVariant,
+    SlugRedirect,
     VariantAttributeValue,
 )
 from catalog.selectors import get_category_path
@@ -78,6 +82,9 @@ class ProductCopy:
 def publish_product(*, product: Product) -> Product:
     """Make the product visible and searchable in the store.
 
+    A product page needs something to sell, words, a place in the catalogue and a
+    photo, so a product lacking one stays hidden.
+
     Args:
         product: Product to publish; saved in place.
 
@@ -86,9 +93,18 @@ def publish_product(*, product: Product) -> Product:
 
     Raises:
         ProductHasNoVariantsError: when the product has no variants.
+        ProductHasNoDescriptionError: when its short description is empty.
+        ProductHasNoCategoryError: when it is in no category.
+        ProductHasNoPhotoError: when it has no photo.
     """
     if not product.variants.exists():
         raise ProductHasNoVariantsError()
+    if not product.description.strip():
+        raise ProductHasNoDescriptionError()
+    if product.category_id is None:
+        raise ProductHasNoCategoryError()
+    if not product.images.exists():
+        raise ProductHasNoPhotoError()
     product.is_published = True
     product.published_at = product.published_at or timezone.now()
     product.save(update_fields=["is_published", "published_at", "last_updated_at"])
@@ -110,6 +126,26 @@ def unpublish_product(*, product: Product) -> Product:
     product.save(update_fields=["is_published", "last_updated_at"])
     logger.info("Product %s unpublished", product.pk)
     return product
+
+
+def remember_product_slug(*, product: Product, old_slug: str) -> None:
+    """Send the address a product had before its slug changed on to the product.
+
+    Args:
+        product: Product with its new slug saved.
+        old_slug: The slug it had; nothing is kept when empty or unchanged.
+    """
+    _remember_slug(target={"product": product}, old_slug=old_slug, slug=product.slug)
+
+
+def remember_category_slug(*, category: Category, old_slug: str) -> None:
+    """Send the address a category had before its slug changed on to the category.
+
+    Args:
+        category: Category with its new slug saved.
+        old_slug: The slug it had; nothing is kept when empty or unchanged.
+    """
+    _remember_slug(target={"category": category}, old_slug=old_slug, slug=category.slug)
 
 
 def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
@@ -506,6 +542,26 @@ def replace_product_copy(
                 alt=copy.alt, last_updated_at=timezone.now()
             )
     return product
+
+
+def _remember_slug(
+    *, target: dict[str, Product | Category], old_slug: str, slug: str
+) -> None:
+    """Point old_slug at the target, the one row keyed by its field name.
+
+    The newest owner of an old slug wins, and a redirect from slug is dropped,
+    since the target now answers there itself.
+    """
+    if not old_slug or old_slug == slug:
+        return
+    ((field, row),) = target.items()
+    kind = {f"{field}__isnull": False}
+    with transaction.atomic():
+        SlugRedirect.objects.filter(old_slug=slug, **kind).delete()
+        SlugRedirect.objects.update_or_create(
+            old_slug=old_slug, **kind, defaults=target
+        )
+    logger.info("Slug of %s %s changed, old one redirected", field, row.pk)
 
 
 def _name_slug(*, name: str) -> str:

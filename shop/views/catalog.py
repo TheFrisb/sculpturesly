@@ -4,8 +4,14 @@ from typing import Any
 
 from django.conf import settings
 from django.db.models import Q, QuerySet
-from django.http import HttpRequest, HttpResponse, QueryDict
-from django.shortcuts import get_object_or_404, redirect, render
+from django.http import (
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponsePermanentRedirect,
+    QueryDict,
+)
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.safestring import SafeString
@@ -13,7 +19,7 @@ from django.utils.safestring import SafeString
 from analytics.conversions import Conversion
 from analytics.events import Event, page_events, piece_properties
 from analytics.pixels import page_conversion, piece
-from catalog.models import Category, Product, ProductVariant
+from catalog.models import Category, Product, ProductVariant, SlugRedirect
 from catalog.selectors import (
     DEFAULT_SORT,
     SEARCH_DEFAULT_SORT,
@@ -25,6 +31,7 @@ from catalog.selectors import (
     get_category_path,
     get_product_detail,
     get_product_facets,
+    get_product_title,
     list_products,
     search_categories,
     search_products,
@@ -83,8 +90,13 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     A plain request for page n shows pages 1 to n, so a reloaded or shared link
     restores what was loaded. htmx gets the listing fragment for a filter, sort or
     subcategory change, and only the next cards when "show more" targets the grid.
+    A slug the category had before leads permanently to its current one.
     """
-    category = get_object_or_404(Category, slug=slug, is_active=True) if slug else None
+    category = None
+    if slug:
+        category = Category.objects.filter(slug=slug, is_active=True).first()
+        if category is None:
+            return _moved_category(request, slug=slug)
     listing = _listing(
         request,
         products=list_products(category=category),
@@ -96,6 +108,13 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     title = category.name if category else "The collection"
     if branches and branches.root not in (None, category):
         title = f"{title} · {branches.root.name}"
+    if category is not None and category.seo_title:
+        title = category.seo_title
+    path = (
+        [row for row in get_category_path(category=category) if row.is_active]
+        if category is not None and branches is not None
+        else []
+    )
     is_curated = (
         category is not None
         and category.parent_id is None
@@ -107,6 +126,13 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
         "title": title,
         "category": category,
         "branches": branches,
+        "ancestors": path[:-1],
+        "banner": next((row for row in reversed(path) if row.image), None),
+        "structured_data": (
+            structured_data(markup.breadcrumbs(crumbs=_category_crumbs(path=path)))
+            if path
+            else None
+        ),
         "lead": (
             list_products().filter(pk=category.lead_product_id).first()
             if is_curated
@@ -185,13 +211,17 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
 
     The page shows the variant's photos, facts and stock, the written parts the
     product and its material have, a drawing of its size and four related pieces
-    from its top-level category, those of its own category first.
+    from its top-level category, those of its own category first. A slug the
+    product had before leads permanently to its current one, and a product taken
+    off sale leads to its category.
     """
-    product = get_object_or_404(
-        Product.objects.select_related("category", "product_type"),
-        slug=slug,
-        is_published=True,
+    product = (
+        Product.objects.select_related("category", "product_type")
+        .filter(slug=slug)
+        .first()
     )
+    if product is None or not product.is_published:
+        return _moved_product(request, slug=slug, product=product)
     detail = get_product_detail(product=product, variant_id=_variant_id(request))
     variant = detail.variant
     quantities = get_available_quantities(variants=detail.variants)
@@ -228,11 +258,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "description": description,
         "detail": detail,
         "variant": variant,
-        "title": (
-            f"{name} · {material}"
-            if material and material.lower() not in name.lower()
-            else name
-        ),
+        "title": get_product_title(name=name, materials=detail.materials, path=path),
         "is_available": variant is not None and _is_in_stock(variant, quantities),
         "units_left": _units_left(variant, quantities),
         "sold_out_ids": {
@@ -269,6 +295,63 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         ),
     }
     return render(request, "shop/pages/product.html", context)
+
+
+def _moved_product(
+    request: HttpRequest, *, slug: str, product: Product | None
+) -> HttpResponse:
+    """Send a visitor from a product address that shows nothing to where it went.
+
+    An old slug leads permanently to the product's current one, keeping the query.
+    A product taken off sale leads to the nearest active category above it; only
+    for now, since it may come back.
+
+    Raises:
+        Http404: when the address leads nowhere.
+    """
+    if product is None:
+        moved = (
+            SlugRedirect.objects.filter(old_slug=slug, product__isnull=False)
+            .select_related("product__category")
+            .first()
+        )
+        if moved is None:
+            raise Http404
+        product = moved.product
+        if product.is_published:
+            return _moved_permanently(
+                request, reverse("shop:product", args=[product.slug])
+            )
+    if product.category is not None:
+        path = get_category_path(category=product.category)
+        for category in reversed(path):
+            if category.is_active:
+                return redirect("shop:category", slug=category.slug)
+    raise Http404
+
+
+def _moved_category(request: HttpRequest, *, slug: str) -> HttpResponse:
+    """Send a visitor from a category's old slug on to its current one.
+
+    Raises:
+        Http404: when no active category had the slug.
+    """
+    moved = (
+        SlugRedirect.objects.filter(old_slug=slug, category__is_active=True)
+        .select_related("category")
+        .first()
+    )
+    if moved is None:
+        raise Http404
+    return _moved_permanently(
+        request, reverse("shop:category", args=[moved.category.slug])
+    )
+
+
+def _moved_permanently(request: HttpRequest, path: str) -> HttpResponse:
+    """Redirect permanently to path, keeping the request's query string."""
+    query = request.GET.urlencode()
+    return HttpResponsePermanentRedirect(f"{path}?{query}" if query else path)
 
 
 def _summary(*, name: str, material: str, variant: ProductVariant | None) -> str:
@@ -350,27 +433,21 @@ def _product_data(
         piece["material"] = names(detail.materials)
     if product.category is not None:
         piece["category"] = product.category.name
-    crumbs = [
-        ("Home", reverse("shop:home")),
-        *(
-            (category.name, reverse("shop:category", args=[category.slug]))
-            for category in path
-        ),
-        (name, reverse("shop:product", args=[product.slug])),
-    ]
-    trail = {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": position,
-                "name": label,
-                "item": absolute_url(crumb_path),
-            }
-            for position, (label, crumb_path) in enumerate(crumbs, start=1)
-        ],
-    }
+    trail = markup.breadcrumbs(
+        crumbs=[
+            *_category_crumbs(path=path),
+            (name, reverse("shop:product", args=[product.slug])),
+        ]
+    )
     return structured_data({"@graph": [piece, trail]})
+
+
+def _category_crumbs(*, path: Sequence[Category]) -> list[tuple[str, str]]:
+    """Return a label and path per category on path, for markup.breadcrumbs."""
+    return [
+        (category.name, reverse("shop:category", args=[category.slug]))
+        for category in path
+    ]
 
 
 def _offer_data(

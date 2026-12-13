@@ -2,33 +2,14 @@
 {% load icons shop %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
 {% block description %}{% if category.description %}{{ category.description }}{% elif category %}{{ category.name }}{% if branches.root != category %} from our {{ branches.root.name|lower }} pieces{% endif %}: sculpture and decorative objects, chosen one by one and delivered insured across the European Union.{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block og_image %}{% if branches.root.picture %}{{ site_url }}{{ branches.root.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image %}{% if banner %}{{ site_url }}{{ banner.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block head %}
+    {% if structured_data %}
+        <script type="application/ld+json">{{ structured_data }}</script>
+    {% endif %}
+{% endblock %}
 {% block content %}
-    {% with root=branches.root %}
-        <section class="bg-inverse text-inverse-foreground">
-            <div class="grid {% if root.picture %}md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]{% endif %}">
-                <div class="flex flex-col justify-center px-6 py-9 md:px-12 md:py-12 lg:px-20 lg:py-14">
-                    <h1 class="font-display text-6xl leading-display lg:text-7xl 2xl:text-8xl [&_em]:text-inverse-accent">
-                        {% if not root %}
-                            The <em>collection.</em>
-                        {% elif root.heading %}
-                            {{ root.heading|accent }}
-                        {% else %}
-                            <em>{{ root.name }}.</em>
-                        {% endif %}
-                    </h1>
-                    {% if root.description %}
-                        <p class="mt-5 max-w-md leading-relaxed text-inverse-muted-foreground md:text-lg">{{ root.description }}</p>
-                    {% endif %}
-                </div>
-                {% if root.picture %}
-                    <div class="relative h-48 border-inverse-line max-md:order-first max-md:border-b md:h-auto md:min-h-80 md:border-l 2xl:min-h-96">
-                        {% include "common/partials/picture.html" with picture=root.picture sizes="(min-width: 768px) 42vw, (min-resolution: 2.5dppx) 75vw, 100vw" alt=root.alt eager=True class="absolute inset-0 size-full object-cover object-top" %}
-                    </div>
-                {% endif %}
-            </div>
-        </section>
-    {% endwith %}
+    {% include "shop/partials/category_hero.html" %}
     {% include "shop/partials/listing.html" %}
     {% if branches.root %}
         <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">

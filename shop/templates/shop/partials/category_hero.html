@@ -1,0 +1,33 @@
+{% load shop %}
+<section id="category-hero" class="bg-inverse text-inverse-foreground">
+    <div class="grid {% if banner %}md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]{% endif %}">
+        <div class="flex flex-col justify-center px-6 py-9 md:px-12 md:py-12 lg:px-20 lg:py-14">
+            {% if ancestors %}
+                <p class="eyebrow mb-4 text-inverse-accent">
+                    {% for ancestor in ancestors %}
+                        <a href="{% url 'shop:category' ancestor.slug %}"
+                           class="link link-quiet link-inverse">{{ ancestor.name }}</a>
+                        {% if not forloop.last %}<span aria-hidden="true">/</span>{% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+            <h1 class="font-display text-6xl leading-display lg:text-7xl 2xl:text-8xl [&_em]:text-inverse-accent">
+                {% if not category %}
+                    The <em>collection.</em>
+                {% elif category.heading %}
+                    {{ category.heading|accent }}
+                {% else %}
+                    <em>{{ category.name }}.</em>
+                {% endif %}
+            </h1>
+            {% if category.description %}
+                <p class="mt-5 max-w-md leading-relaxed text-inverse-muted-foreground md:text-lg">{{ category.description }}</p>
+            {% endif %}
+        </div>
+        {% if banner %}
+            <div class="relative h-48 border-inverse-line max-md:order-first max-md:border-b md:h-auto md:min-h-80 md:border-l 2xl:min-h-96">
+                {% include "common/partials/picture.html" with picture=banner.picture sizes="(min-width: 768px) 42vw, (min-resolution: 2.5dppx) 75vw, 100vw" alt=banner.alt eager=True class="absolute inset-0 size-full object-cover object-top" %}
+            </div>
+        {% endif %}
+    </div>
+</section>

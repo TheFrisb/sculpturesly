@@ -458,6 +458,26 @@ def get_product_detail(
     )
 
 
+def get_product_title(
+    *, name: str, materials: Sequence[AttributeValue], path: Sequence[Category]
+) -> str:
+    """Name a product the way people search for it, such as "Diana · Bronze statue".
+
+    The materials and the noun of the nearest category on path that has one follow
+    the name, each left out when the name already says it.
+
+    Args:
+        name: The product's name.
+        materials: Its material values.
+        path: Its category's path from the root down, as get_category_path returns.
+    """
+    words = name.lower()
+    material = " and ".join(value.name.lower() for value in materials)
+    noun = next((row.noun.lower() for row in reversed(path) if row.noun), "")
+    kind = " ".join(part for part in (material, noun) if part and part not in words)
+    return f"{name} · {kind[:1].upper()}{kind[1:]}" if kind else name
+
+
 def get_category_path(*, category: Category) -> list[Category]:
     """Return the category's ancestors from the root down, ending with itself.
 

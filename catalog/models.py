@@ -35,6 +35,19 @@ class Category(TimestampedModel, SortableModel):
         "*asterisks*. Empty uses the name.",
     )
     description = models.TextField(blank=True)
+    seo_title = models.CharField(
+        max_length=70,
+        blank=True,
+        help_text="Title of the page in the browser tab and in search results, "
+        'such as "Bronze garden fountains". Empty uses the name.',
+    )
+    noun = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text='What one of its pieces is, singular, such as "statue" or '
+        '"fountain". Product titles add it after the material; subcategories '
+        "without one use their parent's.",
+    )
     image = image_field(blank=True)
     alt = models.CharField(max_length=255, blank=True)
     picture = Renditions(source="image", widths=(320, 600, 1000, 1400))
@@ -376,3 +389,45 @@ class ProductImage(ImageModel):
 
     def __str__(self) -> str:
         return self.alt or self.image.name or ""
+
+
+class SlugRedirect(TimestampedModel):
+    """An address a product or category had, sent on to where it is now."""
+
+    old_slug = models.SlugField(max_length=255)
+    product = models.ForeignKey(
+        Product,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="old_slugs",
+    )
+    category = models.ForeignKey(
+        Category,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="old_slugs",
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(product__isnull=False, category__isnull=True)
+                | Q(product__isnull=True, category__isnull=False),
+                name="catalog_slugredirect_one_target",
+            ),
+            models.UniqueConstraint(
+                fields=["old_slug"],
+                condition=Q(product__isnull=False),
+                name="catalog_slugredirect_unique_product_slug",
+            ),
+            models.UniqueConstraint(
+                fields=["old_slug"],
+                condition=Q(category__isnull=False),
+                name="catalog_slugredirect_unique_category_slug",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.old_slug
