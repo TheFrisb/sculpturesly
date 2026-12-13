@@ -134,12 +134,14 @@ def report_due_purchases_task() -> None:
 def _retry(task_: Task, *, exc: OSError, attempt: int, **kwargs: Any) -> None:
     """Queue task_ again with a growing wait, or log it as dropped.
 
-    A refusal other than a rate limit or a server error is not tried again.
+    A refusal other than a rate limit or a server error is not tried again, also
+    when an adapter wrapped it in its own message.
     """
+    answer = exc if isinstance(exc, HTTPError) else exc.__cause__
     is_refused = (
-        isinstance(exc, HTTPError)
-        and exc.code < SERVER_ERROR
-        and exc.code != TOO_MANY_REQUESTS
+        isinstance(answer, HTTPError)
+        and answer.code < SERVER_ERROR
+        and answer.code != TOO_MANY_REQUESTS
     )
     ids = " ".join(f"{key}={value}" for key, value in kwargs.items() if key != "amount")
     if not is_refused and enqueue_retry(

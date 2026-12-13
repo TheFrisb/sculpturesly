@@ -47,3 +47,21 @@ def check_tiktok_pixel(**kwargs: Any) -> list[CheckMessage]:
             )
         ]
     return []
+
+
+def check_pinterest_tag(**kwargs: Any) -> list[CheckMessage]:
+    """Refuse to start with the Pinterest tag switched on and a setting missing."""
+    if settings.PINTEREST_TAG_ENABLED and not (
+        settings.PINTEREST_TAG_ID
+        and settings.PINTEREST_AD_ACCOUNT_ID
+        and settings.PINTEREST_ACCESS_TOKEN
+    ):
+        return [
+            Error(
+                "PINTEREST_TAG_ENABLED is on but PINTEREST_TAG_ID, "
+                "PINTEREST_AD_ACCOUNT_ID or PINTEREST_ACCESS_TOKEN is empty.",
+                hint="Set all three, or turn PINTEREST_TAG_ENABLED off.",
+                id="analytics.E004",
+            )
+        ]
+    return []

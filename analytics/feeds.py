@@ -1,4 +1,6 @@
 from collections import Counter
+from decimal import Decimal
+from typing import Any
 
 from django.conf import settings
 from django.db.models import Prefetch
@@ -7,6 +9,7 @@ from django.urls import reverse
 from catalog.models import AttributeValue, Category, ProductImage, ProductVariant
 from catalog.selectors import MATERIAL_SLUG, get_category_path, get_product_title
 from common.seo import SITE_NAME, absolute_url
+from shipping.selectors import DeliveryDestination, list_delivery_destinations
 from suppliers.selectors import get_available_quantities
 
 FEED_FIELDS = (
@@ -23,13 +26,19 @@ FEED_FIELDS = (
     "item_group_id",
     "product_type",
 )
-ID_FIELDS = {"meta": "id", "tiktok": "sku_id"}
+ID_FIELDS = {"meta": "id", "tiktok": "sku_id", "google": "id", "pinterest": "id"}
+EXTRA_FIELDS = {
+    "google": ("identifier_exists", "adult", "shipping_weight"),
+    "pinterest": ("adult",),
+}
+GOOGLE = "google"
+SHIPPING_FIELD = "shipping(country:price:min_transit_time:max_transit_time)"
 PHOTO_RENDITION = "picture_jpeg_1200"
 DESCRIPTION_LENGTH = 5000
 EXTRA_IMAGES = 10
 
 
-def list_feed_rows() -> list[dict[str, str]]:
+def list_feed_rows() -> list[dict[str, Any]]:
     """Return the catalog as the ad platforms list it, one row per variant.
 
     A row is keyed by the variant's SKU, the id the pixels and the server events
@@ -38,10 +47,12 @@ def list_feed_rows() -> list[dict[str, str]]:
     which the checkout cannot sell; one that is sold out stays, as out of stock.
 
     Returns:
-        Rows with the keys of FEED_FIELDS, default variants first within a
-        product. item_group_id is empty for a product with one listed variant.
-        The title names the piece as the product page's title does, with the
-        size after it when the product has several.
+        Rows with the keys of FEED_FIELDS and of every EXTRA_FIELDS, default
+        variants first within a product, and under shipping the delivery of one
+        such parcel by country, as Google's shipping column takes it.
+        item_group_id is empty for a product with one listed variant. The title
+        names the piece as the product page's title does, with the size after it
+        when the product has several.
     """
     variants = list(
         ProductVariant.objects.filter(product__is_published=True, is_freight_only=False)
@@ -59,6 +70,7 @@ def list_feed_rows() -> list[dict[str, str]]:
     quantities = get_available_quantities(variants=variants)
     siblings = Counter(variant.product_id for variant in variants)
     paths: dict[int, list[Category]] = {}
+    destinations: dict[int, list[DeliveryDestination]] = {}
     rows = []
     for variant in variants:
         product = variant.product
@@ -81,6 +93,9 @@ def list_feed_rows() -> list[dict[str, str]]:
             name=product.name, materials=product.materials, path=path
         )
         text = product.long_description or product.description or product.name
+        weight = variant.weight_grams or 0
+        if weight not in destinations:
+            destinations[weight] = list_delivery_destinations(weight_grams=weight)
         rows.append(
             {
                 "id": variant.sku,
@@ -101,9 +116,68 @@ def list_feed_rows() -> list[dict[str, str]]:
                 "brand": SITE_NAME,
                 "item_group_id": product.slug if is_grouped else "",
                 "product_type": " > ".join(step.name for step in path),
+                "identifier_exists": "no",
+                "adult": "yes" if product.is_adult else "no",
+                "shipping_weight": f"{weight / 1000:g} kg",
+                "shipping": {
+                    place.country: _shipping(
+                        place=place, is_free=product.has_free_shipping
+                    )
+                    for place in destinations[weight]
+                },
             }
         )
     return rows
+
+
+def build_feed(*, platform: str) -> tuple[list[str], list[list[str]]]:
+    """Return one platform's catalog feed as a header and rows of cells.
+
+    Every platform gets the columns of FEED_FIELDS, its id column named as it
+    expects, and its EXTRA_FIELDS. Google's availability is written in_stock and
+    out_of_stock, and its feed carries one shipping column per country we deliver
+    to, empty where a piece's weight has no rate.
+
+    Args:
+        platform: A key of ID_FIELDS.
+
+    Raises:
+        KeyError: when platform is not a key of ID_FIELDS.
+    """
+    id_field = ID_FIELDS[platform]
+    extra = EXTRA_FIELDS.get(platform, ())
+    rows = list_feed_rows()
+    countries = (
+        sorted({country for row in rows for country in row["shipping"]})
+        if platform == GOOGLE
+        else []
+    )
+    header = [id_field, *FEED_FIELDS[1:], *extra, *[SHIPPING_FIELD] * len(countries)]
+    table = []
+    for row in rows:
+        cells = {**row}
+        if platform == GOOGLE:
+            cells["availability"] = row["availability"].replace(" ", "_")
+        table.append(
+            [
+                *(cells[field] for field in (*FEED_FIELDS, *extra)),
+                *(row["shipping"].get(country, "") for country in countries),
+            ]
+        )
+    return header, table
+
+
+def _shipping(*, place: DeliveryDestination, is_free: bool) -> str:
+    """Write a country's delivery as Google's shipping column takes it."""
+    price = Decimal(0) if is_free else place.price
+    return ":".join(
+        [
+            place.country,
+            f"{price:.2f} {settings.STORE_CURRENCY}",
+            str(place.min_delivery_days),
+            str(place.max_delivery_days),
+        ]
+    )
 
 
 def _photos(*, variant: ProductVariant) -> list[str]:

@@ -23,6 +23,9 @@ class OrderVisitor(TimestampedModel):
     fbc = models.CharField(max_length=500, blank=True)
     ttp = models.CharField(max_length=200, blank=True)
     ttclid = models.CharField(max_length=500, blank=True)
+    epik = models.CharField(
+        max_length=500, blank=True, help_text="Pinterest's click id."
+    )
     utm_source = models.CharField(max_length=100, blank=True)
     utm_medium = models.CharField(max_length=100, blank=True)
     utm_campaign = models.CharField(max_length=100, blank=True)

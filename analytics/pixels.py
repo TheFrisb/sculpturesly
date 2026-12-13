@@ -13,6 +13,8 @@ from django.urls import Resolver404, resolve, reverse
 
 from analytics.conversions import (
     META,
+    PINTEREST,
+    PINTEREST_NAMES,
     TIKTOK,
     TIKTOK_NAMES,
     Conversion,
@@ -51,10 +53,10 @@ def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
     """Return what the browser needs to run the ad pixels on a public page.
 
     Returns:
-        The id of each pixel that is on, under meta and tiktok, and for a
-        signed-in customer match, the hashes of their email and of their id.
-        None for staff, for a request refused before its user was read, and
-        while both pixels are off.
+        The id of each pixel or tag that is on, under meta, tiktok and pinterest,
+        and for a signed-in customer match, the hashes of their email and of their
+        id. None for staff, for a request refused before its user was read, and
+        while every pixel is off.
     """
     enabled = platforms()
     user = getattr(request, "user", None)
@@ -65,6 +67,8 @@ def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
         pixels[META] = settings.META_PIXEL_ID
     if TIKTOK in enabled:
         pixels[TIKTOK] = settings.TIKTOK_PIXEL_ID
+    if PINTEREST in enabled:
+        pixels[PINTEREST] = settings.PINTEREST_TAG_ID
     if user.is_authenticated:
         pixels["match"] = {
             "email": hash_details(email=user.email)["email"],
@@ -106,6 +110,7 @@ def read_visitor(request: HttpRequest, *, email: str = "") -> Person | None:
         fbc=_click_id(request),
         ttp=request.COOKIES.get("_ttp", ""),
         ttclid=request.COOKIES.get("ttclid", ""),
+        epik=request.COOKIES.get("_epik", "") or request.GET.get("epik", ""),
         **details,
     )
 
@@ -149,7 +154,7 @@ def page_conversion(
 
     Returns:
         The event for the template context as conversion. None for staff, on a
-        page whose address carries a secret token, and while both pixels are off.
+        page whose address carries a secret token, and while every pixel is off.
     """
     return _report(
         request,
@@ -177,7 +182,7 @@ def track_conversion(
     allowed ad measurement. The browser's copy rides on the response as an htmx
     trigger and the pixels report it under the same id, so each platform counts
     the event once. Nothing is added for staff, on a page whose address carries
-    a secret token, and while both pixels are off.
+    a secret token, and while every pixel is off.
 
     Args:
         request: The htmx request.
@@ -243,6 +248,7 @@ def _report(
         "id": event.id,
         META: event.name,
         TIKTOK: TIKTOK_NAMES.get(conversion, event.name),
+        PINTEREST: PINTEREST_NAMES[conversion].replace("_", ""),
         "contents": [
             {
                 "id": item.sku,

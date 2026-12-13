@@ -205,6 +205,12 @@ class Product(TimestampedModel):
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True)
     has_free_shipping = models.BooleanField(default=False)
+    is_adult = models.BooleanField(
+        default=False,
+        help_text="Sexually suggestive, such as an erotic nude. Google Shopping and "
+        "Pinterest then show it only to adults; a piece they find suggestive and "
+        "unmarked is taken down.",
+    )
     attribute_values = models.ManyToManyField(
         AttributeValue,
         through="ProductAttributeValue",

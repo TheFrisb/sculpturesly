@@ -3,6 +3,7 @@ import { allows } from "./consent.js";
 const PURPOSE = "ads";
 const META_SCRIPT = "https://connect.facebook.net/en_US/fbevents.js";
 const TIKTOK_SCRIPT = "https://analytics.tiktok.com/i18n/pixel/events.js";
+const PINTEREST_SCRIPT = "https://s.pinimg.com/ct/core.js";
 const TIKTOK_METHODS = [
   "page",
   "track",
@@ -28,6 +29,9 @@ const COOKIE_PREFIXES = [
   "ttclid",
   "ttcsid",
   "_tt_enable_cookie",
+  "_epik",
+  "_derived_epik",
+  "_pin_unauth",
 ];
 
 export function reportConversions() {
@@ -40,6 +44,7 @@ export function reportConversions() {
   const send = (event) => {
     if (config.meta) sendMeta(event);
     if (config.tiktok) sendTiktok(event);
+    if (config.pinterest) sendPinterest(event);
   };
 
   const start = () => {
@@ -52,6 +57,7 @@ export function reportConversions() {
     loaded = true;
     if (config.meta) loadMeta(config.meta, config.match);
     if (config.tiktok) loadTiktok(config.tiktok, config.match);
+    if (config.pinterest) loadPinterest(config.pinterest, config.match);
     if (conversion) send(conversion);
   };
 
@@ -150,6 +156,20 @@ function loadTiktok(id, match) {
   ttq.page();
 }
 
+function loadPinterest(id, match) {
+  const pintrk = (...args) => pintrk.queue.push(args);
+  pintrk.queue = [];
+  pintrk.version = "3.0";
+  window.pintrk = pintrk;
+  inject(PINTEREST_SCRIPT);
+  pintrk(
+    "load",
+    id,
+    match ? { em: match.email, external_id: match.external_id } : {},
+  );
+  pintrk("page");
+}
+
 function sendMeta(event) {
   const parameters = {};
   if (event.contents.length) {
@@ -189,6 +209,27 @@ function sendTiktok(event) {
     parameters.currency = event.currency;
   }
   window.ttq.track(event.tiktok, parameters, { event_id: event.id });
+}
+
+function sendPinterest(event) {
+  const parameters = { event_id: event.id };
+  if (event.contents.length) {
+    parameters.line_items = event.contents.map((item) => ({
+      product_id: item.id,
+      product_name: item.name,
+      product_price: item.price,
+      product_quantity: item.quantity,
+    }));
+    parameters.order_quantity = event.contents.reduce(
+      (count, item) => count + item.quantity,
+      0,
+    );
+  }
+  if (event.value !== null) {
+    parameters.value = event.value;
+    parameters.currency = event.currency;
+  }
+  window.pintrk("track", event.pinterest, parameters);
 }
 
 function forgetCookies() {

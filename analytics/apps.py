@@ -8,6 +8,7 @@ class AnalyticsConfig(AppConfig):
     def ready(self) -> None:
         from analytics.checks import (
             check_meta_pixel,
+            check_pinterest_tag,
             check_posthog_token,
             check_tiktok_pixel,
         )
@@ -15,3 +16,4 @@ class AnalyticsConfig(AppConfig):
         register(check_posthog_token)
         register(check_meta_pixel)
         register(check_tiktok_pixel)
+        register(check_pinterest_tag)

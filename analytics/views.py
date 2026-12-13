@@ -4,15 +4,16 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.views.decorators.http import require_GET, require_POST
 
 from analytics.campaigns import remember_campaign
-from analytics.feeds import FEED_FIELDS, ID_FIELDS, list_feed_rows
+from analytics.feeds import ID_FIELDS, build_feed
 
 
 @require_GET
 def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
-    """Serve the catalog as the CSV data feed an ad platform fetches on a schedule.
+    """Serve the catalog as the CSV data feed a platform fetches on a schedule.
 
-    The rows are the same for every platform; only the name of the id column
-    differs. Search engines are told not to index the file.
+    The rows are the same for every platform; the id column's name and a few
+    columns differ, as build_feed describes. Search engines are told not to index
+    the file.
 
     Raises:
         Http404: when platform is not a key of ID_FIELDS.
@@ -21,10 +22,10 @@ def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
         raise Http404
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["X-Robots-Tag"] = "noindex"
+    header, rows = build_feed(platform=platform)
     writer = csv.writer(response)
-    writer.writerow([ID_FIELDS[platform], *FEED_FIELDS[1:]])
-    for row in list_feed_rows():
-        writer.writerow([row[field] for field in FEED_FIELDS])
+    writer.writerow(header)
+    writer.writerows(rows)
     return response
 
 

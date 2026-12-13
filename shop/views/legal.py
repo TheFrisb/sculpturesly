@@ -149,7 +149,7 @@ PRIVACY_QUESTIONS = [
         "answer": "No",
         "text": (
             "We never sell it or rent it. It goes to those who complete your "
-            "order, and to Meta and TikTok only if you allow ads."
+            "order, and to Meta, TikTok and Pinterest only if you allow ads."
         ),
     },
     {
@@ -284,14 +284,15 @@ PRIVACY = [
                 "address from us."
             ),
             (
-                "Meta (Facebook, Instagram) and TikTok, only if you allow ads in the "
-                "cookie banner. They learn which of their ads brought you here and "
-                "which pieces you looked at, added to your cart and bought. When "
-                "you buy, they also receive your email address, phone number, "
+                "Meta (Facebook, Instagram), TikTok and Pinterest, only if you allow "
+                "ads in the cookie banner. They learn which of their ads brought you "
+                "here and which pieces you looked at, added to your cart and bought. "
+                "When you buy, they also receive your email address, phone number, "
                 "name, city, postcode and country, scrambled so they cannot be read "
                 "back, with your IP address and browser, so they can match the "
-                "purchase to the ad. <mark>Name the Meta and TikTok companies that "
-                "receive the data, and the transfer safeguards they rely on.</mark>"
+                "purchase to the ad. <mark>Name the Meta, TikTok and Pinterest "
+                "companies that receive the data, and the transfer safeguards they "
+                "rely on.</mark>"
             ),
             "We never sell or rent your data.",
             (
@@ -316,8 +317,8 @@ PRIVACY = [
                 "hidden. Without them we only count visits."
             ),
             (
-                "Cookies for ads, from Meta and TikTok, are set only if you allow "
-                "ads. Without your yes their scripts are never loaded."
+                "Cookies for ads, from Meta, TikTok and Pinterest, are set only if "
+                "you allow ads. Without your yes their scripts are never loaded."
             ),
             (
                 "Nothing is stored in your browser for either without your yes, "
@@ -342,9 +343,9 @@ PRIVACY = [
                 "after 30 days; we keep only which email went where, and when."
             ),
             (
-                "If you allowed ads, what we keep of your visit for Meta and TikTok "
-                "is erased once they have your purchase, and after 7 days at the "
-                "latest."
+                "If you allowed ads, what we keep of your visit for Meta, TikTok and "
+                "Pinterest is erased once they have your purchase, and after 7 days "
+                "at the latest."
             ),
             (
                 "<mark>How long orders and invoices are kept, and when accounts are "
@@ -448,18 +449,20 @@ COOKIES = [
         "title": "Ads, if you agree",
         "paragraphs": [
             (
-                "We advertise on Meta (Facebook, Instagram) and TikTok. If you "
-                "allow ads, their pixels load and tell them which of their ads "
-                "brought you here, and which pieces you looked at, added to your "
-                "cart and bought, so they can count what an ad achieved and show "
-                "our pieces to people like you. Meta and TikTok can connect this "
-                "with what they know of you on their own sites."
+                "We advertise on Meta (Facebook, Instagram), TikTok and Pinterest. "
+                "If you allow ads, their pixels load and tell them which of their "
+                "ads brought you here, and which pieces you looked at, added to "
+                "your cart and bought, so they can count what an ad achieved and "
+                "show our pieces to people like you. They can connect this with "
+                "what they know of you on their own sites."
             ),
             (
                 "Meta sets <strong>_fbp</strong>, and <strong>_fbc</strong> when you "
                 "arrive from one of its ads; TikTok sets <strong>_ttp</strong>, "
                 "<strong>ttcsid</strong> and, when you arrive from one of its ads, "
-                "<strong>ttclid</strong>. <mark>How long each lasts.</mark>"
+                "<strong>ttclid</strong>; Pinterest sets <strong>_pin_unauth</strong>, "
+                "and <strong>_epik</strong> and <strong>_derived_epik</strong> when "
+                "you arrive from one of its ads. <mark>How long each lasts.</mark>"
             ),
             (
                 "If you say no, their scripts are never loaded. If you take your "

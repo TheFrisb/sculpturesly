@@ -11,9 +11,10 @@ from django.db.models import Exists, OuterRef, QuerySet
 from django.urls import reverse
 from django.utils import timezone
 
-from analytics import meta, tasks, tiktok
+from analytics import meta, pinterest, tasks, tiktok
 from analytics.conversions import (
     META,
+    PINTEREST,
     TIKTOK,
     Conversion,
     ConversionEvent,
@@ -31,7 +32,11 @@ from orders.models import Order, OrderEvent, OrderLine
 
 logger = logging.getLogger(__name__)
 
-SENDERS = {META: meta.send_event, TIKTOK: tiktok.send_event}
+SENDERS = {
+    META: meta.send_event,
+    TIKTOK: tiktok.send_event,
+    PINTEREST: pinterest.send_event,
+}
 CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "referrer")
 REPORT_WINDOW = timedelta(days=7)
 REPORT_RETRY_AFTER = timedelta(hours=3)
@@ -73,6 +78,7 @@ def remember_order_visitor(
             "fbc": person.fbc[:500],
             "ttp": person.ttp[:200],
             "ttclid": person.ttclid[:500],
+            "epik": person.epik[:500],
         }
     kept |= {
         field: (campaign or {})[field]
@@ -353,6 +359,7 @@ def report_purchase(*, order: Order, platform: str) -> None:
             fbc=visitor.fbc,
             ttp=visitor.ttp,
             ttclid=visitor.ttclid,
+            epik=visitor.epik,
             **details,
         ),
         items=tuple(
@@ -409,5 +416,6 @@ def _forget(visitors: QuerySet[OrderVisitor]) -> int:
         fbc="",
         ttp="",
         ttclid="",
+        epik="",
         last_updated_at=timezone.now(),
     )

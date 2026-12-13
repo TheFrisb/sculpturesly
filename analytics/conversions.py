@@ -10,6 +10,12 @@ from django.conf import settings
 
 META = "meta"
 TIKTOK = "tiktok"
+PINTEREST = "pinterest"
+PLATFORM_NAMES = {
+    META: "Meta (Facebook, Instagram)",
+    TIKTOK: "TikTok",
+    PINTEREST: "Pinterest",
+}
 
 
 class Conversion(StrEnum):
@@ -26,6 +32,16 @@ class Conversion(StrEnum):
 
 
 TIKTOK_NAMES = {Conversion.LEAD: "SubmitForm"}
+PINTEREST_NAMES = {
+    Conversion.VIEW_CONTENT: "page_visit",
+    Conversion.SEARCH: "search",
+    Conversion.ADD_TO_CART: "add_to_cart",
+    Conversion.INITIATE_CHECKOUT: "initiate_checkout",
+    Conversion.COMPLETE_REGISTRATION: "signup",
+    Conversion.LEAD: "lead",
+    Conversion.CONTACT: "contact",
+    Conversion.PURCHASE: "checkout",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,8 +60,9 @@ class Person:
 
     The browser's address, name and pixel cookies are kept as they came. Every
     personal detail is a SHA-256 hash from hash_details, never the detail itself.
-    phone hashes the digits alone, as Meta matches them, and phone_plus the same
-    digits after a plus sign, as TikTok does.
+    phone hashes the digits alone, as Meta and Pinterest match them, and
+    phone_plus the same digits after a plus sign, as TikTok does. epik is
+    Pinterest's click id.
     """
 
     ip: str = ""
@@ -54,6 +71,7 @@ class Person:
     fbc: str = ""
     ttp: str = ""
     ttclid: str = ""
+    epik: str = ""
     email: str = ""
     phone: str = ""
     phone_plus: str = ""
@@ -113,12 +131,19 @@ class ConversionEvent:
 
 
 def platforms() -> tuple[str, ...]:
-    """Return the ad platforms whose pixel is switched on."""
+    """Return the ad platforms whose pixel or tag is switched on."""
     enabled = {
         META: settings.META_PIXEL_ENABLED,
         TIKTOK: settings.TIKTOK_PIXEL_ENABLED,
+        PINTEREST: settings.PINTEREST_TAG_ENABLED,
     }
     return tuple(platform for platform, is_on in enabled.items() if is_on)
+
+
+def platform_names() -> str:
+    """Name the ad platforms that are switched on, as "TikTok and Pinterest"."""
+    names = [PLATFORM_NAMES[platform] for platform in platforms()]
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
 
 
 def hash_value(value: str) -> str:

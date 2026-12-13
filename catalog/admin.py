@@ -260,6 +260,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_filter = [
         "is_published",
         "has_free_shipping",
+        "is_adult",
         "writer",
         "product_type",
         "category",
