@@ -1,0 +1,78 @@
+{% extends "shop/base.html" %}
+{% block title %}Saved pieces · sculpturesly{% endblock %}
+{% block indexing %}
+    <meta name="robots" content="noindex">
+{% endblock %}
+{% block content %}
+    <section class="bg-inverse text-inverse-foreground">
+        <div class="px-6 py-9 md:px-12 md:py-12 lg:px-20 lg:py-14">
+            <p class="eyebrow text-inverse-accent">Kept in this browser</p>
+            <h1 class="mt-4 font-display text-6xl leading-display lg:text-7xl">
+                Saved <em class="text-inverse-accent">pieces.</em>
+            </h1>
+            <p class="mt-5 max-w-md leading-relaxed text-inverse-muted-foreground md:text-lg">
+                The pieces you saved and the ones you looked at last, with today’s price and stock. They stay on this device only.
+            </p>
+        </div>
+    </section>
+    <div data-saved-lists
+         data-url="{% url 'shop:saved' %}"
+         class="min-h-96 px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
+        {% partialdef lists inline %}
+            {% if is_loaded %}
+                <section aria-labelledby="saved-title" class="pt-10 md:pt-14">
+                    <h2 id="saved-title"
+                        class="font-display text-3xl leading-none md:text-4xl">
+                        Saved
+                        {% if saved %}<span class="ml-1 font-body text-sm tabular-nums text-muted-foreground">{{ saved|length }}</span>{% endif %}
+                    </h2>
+                    {% if saved %}
+                        <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
+                            {% for product in saved %}
+                                <li id="saved-{{ product.pk }}">
+                                    {% include "shop/partials/product_card.html" with upfront=forloop.first sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw" %}
+                                    <button type="button"
+                                            data-save="{{ product.pk }}"
+                                            data-save-text="Save"
+                                            data-saved-text="Remove"
+                                            aria-pressed="true"
+                                            class="link mt-2 text-xs text-muted-foreground">
+                                        <span data-save-label>Remove</span>
+                                    </button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
+                            Nothing saved yet. Tap Save on a piece to keep it here while you decide.
+                        </p>
+                        <a href="{% url 'shop:catalog' %}" class="btn btn-outline mt-6">Browse all pieces</a>
+                    {% endif %}
+                </section>
+                {% if viewed %}
+                    <section aria-labelledby="viewed-title"
+                             class="mt-16 border-t pt-10 md:mt-20 md:pt-14">
+                        <div class="flex items-baseline justify-between gap-6">
+                            <h2 id="viewed-title"
+                                class="font-display text-3xl leading-none md:text-4xl">Recently viewed</h2>
+                            <button type="button"
+                                    data-viewed-clear
+                                    class="link text-xs text-muted-foreground">Clear</button>
+                        </div>
+                        <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
+                            {% for product in viewed %}
+                                <li id="viewed-{{ product.pk }}">
+                                    {% include "shop/partials/product_card.html" with sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw" %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                {% endif %}
+            {% else %}
+                <noscript>
+                    <p class="pt-10 text-sm text-muted-foreground">Saved pieces need JavaScript, because they are kept in your browser.</p>
+                </noscript>
+            {% endif %}
+        {% endpartialdef %}
+    </div>
+{% endblock %}

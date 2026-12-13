@@ -49,7 +49,8 @@
                     <span {% if not chips %}hidden{% endif %}
                           class="grid size-5 place-items-center rounded-full bg-primary font-body text-3xs font-medium text-primary-foreground">{{ chips|length }}</span>
                 </button>
-                <div role="group"
+                <div data-filters-sheet
+                     role="group"
                      aria-label="Filter and sort"
                      class="max-lg:invisible max-lg:fixed max-lg:inset-0 max-lg:flex max-lg:translate-y-full max-lg:flex-col max-lg:bg-background max-lg:[transition:translate_300ms_ease-out,visibility_0s_300ms] max-lg:group-data-open/filters:[transition:translate_300ms_ease-out] max-lg:group-data-open/filters:visible max-lg:group-data-open/filters:translate-y-0 lg:contents">
                     <div class="flex h-16 shrink-0 items-center justify-between border-b px-6 lg:hidden">

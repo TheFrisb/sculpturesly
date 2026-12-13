@@ -42,7 +42,8 @@ from orders.services import place_order, reopen_checkout
 from payments.exceptions import PaymentUnavailableError
 from payments.models import Payment
 from payments.services import cancel_payment, start_payment, sync_payment
-from shipping.selectors import DeliveryProblem
+from shipping.selectors import DeliveryProblem, estimate_shipping
+from shipping.session import get_visitor_country, remember_visitor_country
 from suppliers.selectors import annotate_sold_out
 
 logger = logging.getLogger(__name__)
@@ -397,8 +398,10 @@ def _render(
     Args:
         request: The current request.
         form: Posted form to show again with its errors; None for a fresh form
-            filled from the cart or the signed-in user.
+            filled from the cart or the signed-in user, else with the country the
+            visitor most likely wants delivery to.
         country: Delivery country to quote for; read from the form when empty.
+            It is remembered for the quotes on the product pages and the cart.
         notice: Name of a notice to show above the form.
         error: Message about an order that could not be placed.
         discount_error: Why the discount code just posted was refused.
@@ -414,19 +417,26 @@ def _render(
     cart = get_request_cart(request)
     if form is None:
         user = request.user if request.user.is_authenticated else None
-        form = CheckoutForm(initial=initial_details(cart=cart, user=user))
+        initial = initial_details(cart=cart, user=user)
+        initial["shipping_country"] = initial.get(
+            "shipping_country"
+        ) or get_visitor_country(request)
+        form = CheckoutForm(initial=initial)
     summary = get_cart_summary(cart=cart)
     country = country or form["shipping_country"].value() or ""
+    remember_visitor_country(request, country)
     totals = None
     if summary.lines and country in COUNTRIES:
         totals = get_cart_totals(summary=summary, country=country)
     problem = totals.shipping.problem if totals else None
+    delivery = estimate_shipping(quote=totals.shipping) if totals else None
     context = {
         "form": form,
         "cart_summary": summary,
         "countries": COUNTRIES.items(),
         "country_name": COUNTRIES.get(country, ""),
         "totals": totals,
+        "delivery": delivery,
         "total": totals.total if totals else summary.discounted_subtotal,
         "problem": problem,
         "freight_pieces": [

@@ -5,7 +5,9 @@ const desktop = window.matchMedia("(min-width: 64rem)");
 
 export function filters(root, { signal }) {
   const form = root.querySelector("form");
+  const sheet = root.querySelector("[data-filters-sheet]");
   const listing = root.closest("#listing");
+  let cardsBefore = 0;
 
   const closePopovers = (target) => {
     for (const details of root.querySelectorAll("details[open]")) {
@@ -13,11 +15,22 @@ export function filters(root, { signal }) {
     }
   };
 
+  const syncSheet = () => {
+    const isModal = !desktop.matches;
+    sheet.setAttribute("role", isModal ? "dialog" : "group");
+    if (isModal) sheet.setAttribute("aria-modal", "true");
+    else sheet.removeAttribute("aria-modal");
+    if (isModal && root.hasAttribute("data-open")) {
+      lockPage(sheet, { inert: true, signal });
+    } else {
+      unlockPage(sheet);
+    }
+  };
+
   const setSheetOpen = (open) => {
     if (open === root.hasAttribute("data-open")) return;
     root.toggleAttribute("data-open", open);
-    if (open) lockPage(root, { signal });
-    else unlockPage(root);
+    syncSheet();
     root
       .querySelector(open ? "[data-filters-close]" : "[data-filters-open]")
       .focus();
@@ -57,7 +70,28 @@ export function filters(root, { signal }) {
     (event) => {
       if (event.detail.ctx.target !== listing) return;
       syncChecked();
+      syncSheet();
       showResults();
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    "htmx:before:swap",
+    (event) => {
+      if (event.detail.ctx.target?.id !== "grid") return;
+      cardsBefore = event.detail.ctx.target.children.length;
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    "htmx:after:swap",
+    (event) => {
+      if (event.detail.ctx.target?.id !== "grid") return;
+      event.detail.ctx.target.children[cardsBefore]
+        ?.querySelector("a")
+        ?.focus();
     },
     { signal },
   );
@@ -84,8 +118,11 @@ export function filters(root, { signal }) {
     "change",
     () => {
       setSheetOpen(false);
+      syncSheet();
       closePopovers(null);
     },
     { signal },
   );
+
+  syncSheet();
 }

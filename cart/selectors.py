@@ -1,21 +1,35 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, QuerySet
 
 from cart.models import Cart, CartLine
-from catalog.models import AttributeValue
-from catalog.selectors import MATERIAL_SLUG
+from catalog.models import AttributeValue, Category, Product
+from catalog.selectors import (
+    DEFAULT_SORT,
+    MATERIAL_SLUG,
+    SORTS,
+    get_category_path,
+    list_products,
+)
 from common.exceptions import BusinessError
 from common.money import ZERO, quantize
 from discounts.models import Voucher
 from discounts.selectors import get_voucher_discount
-from shipping.selectors import ShippingQuote, get_shipping_quote
+from shipping.selectors import (
+    DeliveryEstimate,
+    ShippingQuote,
+    estimate_shipping,
+    get_shipping_quote,
+)
 from suppliers.selectors import (
     AllocationPlan,
+    annotate_sold_out,
     get_allocation_plan,
     get_available_quantities,
 )
+
+SUGGESTION_LIMIT = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +175,64 @@ def get_cart_totals(
         plan=plan,
         shipping=shipping,
         total=summary.discounted_subtotal + shipping.price,
+    )
+
+
+def get_cart_delivery(*, summary: CartSummary, country: str) -> DeliveryEstimate | None:
+    """Price and date the delivery of a cart to a country, as checkout would.
+
+    Args:
+        summary: Summary from get_cart_summary of the cart to deliver.
+        country: Two-letter code of the destination country; "" for none.
+
+    Returns:
+        The estimate, or None when the cart is empty, no country is given, or a
+        piece cannot reach the country by parcel.
+    """
+    if not summary.lines or not country:
+        return None
+    return estimate_shipping(
+        quote=get_cart_totals(summary=summary, country=country).shipping
+    )
+
+
+def list_cart_suggestions(
+    *, summary: CartSummary, limit: int = SUGGESTION_LIMIT
+) -> QuerySet[Product]:
+    """Pick pieces to show under a cart's lines, from the theme of its latest one.
+
+    Args:
+        summary: Summary from get_cart_summary of the cart.
+        limit: Most pieces to return.
+
+    Returns:
+        Up to limit published pieces in stock from the top-level category of the
+        piece added last, newest first, leaving out those already in the cart,
+        with list_products' annotations. Empty when no piece in the cart has an
+        active category.
+    """
+    products = [priced.line.variant.product for priced in summary.lines]
+    latest = next(
+        (product for product in reversed(products) if product.category_id), None
+    )
+    category = (
+        Category.objects.filter(pk=latest.category_id).first() if latest else None
+    )
+    path = (
+        [step for step in get_category_path(category=category) if step.is_active]
+        if category
+        else []
+    )
+    if not path:
+        return Product.objects.none()
+    return (
+        annotate_sold_out(
+            products=list_products(category=path[0]).exclude(
+                pk__in=[product.pk for product in products]
+            )
+        )
+        .filter(is_sold_out=False)
+        .order_by(*SORTS[DEFAULT_SORT])[:limit]
     )
 
 

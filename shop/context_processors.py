@@ -3,11 +3,12 @@ from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
 from cart.models import Cart
-from cart.selectors import get_cart_summary
+from cart.selectors import get_cart_delivery, get_cart_summary, list_cart_suggestions
 from cart.session import get_request_cart
 from catalog.models import Category
 from common.seo import absolute_url
 from content.models import PopularSearch
+from shipping.session import get_visitor_country
 
 POPULAR_SEARCH_LIMIT = 5
 
@@ -26,17 +27,26 @@ def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the visitor's CartSummary to every template as cart_summary.
+    """Expose the visitor's CartSummary, its delivery and suggestions to templates.
 
-    The summary is lazy, so a page that never reads it runs no query, and a view
-    that passes its own cart_summary replaces it. A request refused before its
-    user was read, as one for a host the shop does not serve is, gets an empty
-    summary.
+    cart_summary is the CartSummary; cart_delivery is the DeliveryEstimate of
+    its pieces to the visitor's country, or None; cart_suggestions are pieces
+    from list_cart_suggestions. All are lazy, so a page that never reads them
+    runs no query, and a view that passes its own replaces them. A request
+    refused before its user was read, as one for a host the shop does not serve
+    is, gets an empty summary.
     """
+    summary = SimpleLazyObject(lambda: get_cart_summary(cart=_visitor_cart(request)))
     return {
-        "cart_summary": SimpleLazyObject(
-            lambda: get_cart_summary(cart=_visitor_cart(request))
-        )
+        "cart_summary": summary,
+        "cart_delivery": SimpleLazyObject(
+            lambda: get_cart_delivery(
+                summary=summary, country=get_visitor_country(request)
+            )
+        ),
+        "cart_suggestions": SimpleLazyObject(
+            lambda: list(list_cart_suggestions(summary=summary))
+        ),
     }
 
 

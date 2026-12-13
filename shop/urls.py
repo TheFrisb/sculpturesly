@@ -1,6 +1,6 @@
 from django.urls import path
 
-from shop.views import cart, catalog, help, legal, newsletter, pages
+from shop.views import cart, catalog, help, legal, newsletter, pages, saved
 
 app_name = "shop"
 
@@ -10,6 +10,7 @@ urlpatterns = [
     path("category/<slug:slug>/", catalog.category, name="category"),
     path("product/<slug:slug>/", catalog.product, name="product"),
     path("search/", catalog.search, name="search"),
+    path("saved/", saved.saved, name="saved"),
     path(
         "search/suggestions/",
         catalog.search_suggestions,

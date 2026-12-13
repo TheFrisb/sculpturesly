@@ -276,7 +276,11 @@
                                                     Insured, tracked delivery
                                                     <span class="text-muted-foreground max-sm:block">
                                                         <span class="max-sm:hidden">·</span>
-                                                        {% include "checkout/partials/working_days.html" with min_days=totals.shipping.min_delivery_days max_days=totals.shipping.max_delivery_days %}
+                                                        {% if delivery %}
+                                                            arrives {{ delivery|arrival }}
+                                                        {% else %}
+                                                            {% include "checkout/partials/working_days.html" with min_days=totals.shipping.min_delivery_days max_days=totals.shipping.max_delivery_days %}
+                                                        {% endif %}
                                                     </span>
                                                 </span>
                                             </p>

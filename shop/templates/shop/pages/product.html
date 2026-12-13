@@ -16,7 +16,8 @@
 {% endblock %}
 {% block content %}
     {% with name=product.name|without_article story=editorial.story craft=editorial.craft %}
-        <section class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
+        <section data-viewed="{{ product.pk }}"
+                 class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
             <nav aria-label="Breadcrumb" class="text-xs text-muted-foreground">
                 <ol class="flex flex-wrap items-center gap-2">
                     <li>
@@ -147,11 +148,29 @@
                                 Sold out
                             </button>
                         {% endif %}
+                        <button type="button"
+                                data-save="{{ product.pk }}"
+                                data-save-text="Save for later"
+                                data-saved-text="Saved"
+                                aria-pressed="false"
+                                class="btn btn-outline mt-3 flex w-full items-center justify-between aria-pressed:bg-muted">
+                            <span data-save-label>Save for later</span>
+                            {% icon 'heart' class="size-5" %}
+                        </button>
                         <ul class="mt-8 space-y-3 border-t pt-6 text-sm text-muted-foreground">
                             <li class="flex items-center gap-3">
                                 {% icon 'truck' class="size-5 shrink-0 text-accent" %}
                                 {% if variant.is_freight_only %}
                                     Travels by freight carrier, who calls before delivering
+                                {% elif delivery and is_available %}
+                                    <span>
+                                        {% if delivery.price %}
+                                            Delivery to {{ delivery.name }} {{ delivery.price|money }}
+                                        {% else %}
+                                            Free delivery to {{ delivery.name }}
+                                        {% endif %}
+                                        <span class="text-foreground">· arrives {{ delivery|arrival }}</span>
+                                    </span>
                                 {% elif product.has_free_shipping %}
                                     Free insured, tracked delivery across the EU
                                 {% else %}
@@ -193,7 +212,6 @@
                     </div>
                     <button type="button"
                             data-viewer-open
-                            data-viewer-src="{{ story.image.url }}"
                             aria-label="View larger: {{ story.alt|default:name }}"
                             class="group relative aspect-4/5 cursor-zoom-in overflow-hidden border-inverse-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent max-md:order-first md:aspect-auto md:min-h-[36rem] md:border-l">
                         {% include "common/partials/picture.html" with picture=story.picture sizes="(min-width: 1024px) 42vw, (min-width: 768px) 50vw, 100vw" alt=story.alt|default:name class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
@@ -412,7 +430,7 @@
         {% endif %}
         <dialog data-viewer
                 aria-label="Photographs of {{ name }}"
-                class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-inverse p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out open:flex open:opacity-100 starting:open:opacity-0">
+                class="group/viewer fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-inverse p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out open:flex open:opacity-100 starting:open:opacity-0">
             <div class="flex h-16 shrink-0 items-stretch border-b border-inverse-line lg:h-18">
                 <p class="flex min-w-0 flex-1 items-center px-6 font-display text-xl leading-none sm:text-2xl md:px-12 lg:px-20 lg:text-3xl">
                     <span class="truncate">{{ name }}</span>
@@ -422,12 +440,16 @@
                    class="flex items-center border-l border-inverse-line px-5 font-display text-xl text-inverse-accent tabular-nums lining-nums xl:px-7">
                 </p>
                 <button type="button"
+                        data-viewer-zoom
+                        aria-pressed="false"
+                        class="bar-cell border-r-0 border-l pointer-coarse:hidden">Zoom</button>
+                <button type="button"
                         data-viewer-close
                         class="bar-cell border-r-0 border-l pr-6 md:pr-12 lg:pr-20">Close</button>
             </div>
             <div data-viewer-track
                  tabindex="-1"
-                 class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain outline-none [scrollbar-width:none]">
+                 class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain outline-none [scrollbar-width:none] group-data-zoomed/viewer:overflow-hidden">
             </div>
             <div class="flex h-14 shrink-0 items-stretch border-t border-inverse-line">
                 <button type="button"
@@ -449,8 +471,9 @@
                 </button>
             </div>
             <template data-viewer-slide
-                      data-image-class="absolute inset-0 size-full object-contain p-4 group-data-cutout/slide:mix-blend-multiply md:p-8">
-                <div class="group/slide relative h-full w-full shrink-0 snap-center data-cutout:bg-muted"></div>
+                      data-image-class="absolute inset-0 size-full origin-top-left object-contain p-4 transition-transform duration-200 ease-out select-none group-data-cutout/slide:mix-blend-multiply group-data-moving/viewer:transition-none md:p-8">
+                <div class="group/slide relative h-full w-full shrink-0 cursor-zoom-in snap-center overflow-hidden data-cutout:bg-muted group-data-zoomed/viewer:cursor-zoom-out">
+                </div>
             </template>
         </dialog>
     {% endwith %}

@@ -71,11 +71,39 @@
                     {{ cart_error }}
                 </p>
                 {% if cart_summary.lines %}
-                    <ul class="min-h-0 flex-1 overflow-y-auto overscroll-contain transition-opacity duration-200 group-[.htmx-request]/region:opacity-60">
-                        {% for priced in cart_summary.lines reversed %}
-                            {% include "shop/partials/cart_line.html" %}
-                        {% endfor %}
-                    </ul>
+                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain transition-opacity duration-200 group-[.htmx-request]/region:opacity-60">
+                        <ul>
+                            {% for priced in cart_summary.lines reversed %}
+                                {% include "shop/partials/cart_line.html" %}
+                            {% endfor %}
+                        </ul>
+                        {% if cart_suggestions %}
+                            <section aria-labelledby="cart-suggestions-title"
+                                     class="px-6 py-6 sm:px-8 sm:py-7">
+                                <h3 id="cart-suggestions-title"
+                                    class="eyebrow text-inverse-accent">From the same theme</h3>
+                                <ul class="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
+                                    {% for product in cart_suggestions %}
+                                        {% with image=product.images.all.0 %}
+                                            <li>
+                                                <a href="{% url 'shop:product' product.slug %}" class="group block">
+                                                    <span class="block aspect-4/5 overflow-hidden bg-muted">
+                                                        {% if image.is_styled %}
+                                                            {% include "common/partials/picture.html" with picture=image.picture sizes="9rem" alt="" class="size-full object-cover" %}
+                                                        {% elif image %}
+                                                            {% include "common/partials/picture.html" with picture=image.picture sizes="9rem" alt="" class="size-full object-contain p-1.5 mix-blend-multiply" %}
+                                                        {% endif %}
+                                                    </span>
+                                                    <span class="mt-2.5 block text-sm leading-snug underline-offset-4 group-hover:underline">{{ product.name|without_article }}</span>
+                                                    <span class="mt-1 block text-xs text-inverse-muted-foreground tabular-nums">{{ product|price }}</span>
+                                                </a>
+                                            </li>
+                                        {% endwith %}
+                                    {% endfor %}
+                                </ul>
+                            </section>
+                        {% endif %}
+                    </div>
                     <div class="shrink-0 border-t border-inverse-line">
                         <div class="flex items-baseline justify-between gap-4 px-6 pt-5 sm:px-8 sm:pt-6">
                             <p class="eyebrow text-inverse-accent">Subtotal</p>
@@ -84,7 +112,15 @@
                             </p>
                         </div>
                         <p class="px-6 pt-1.5 pb-5 text-xs text-inverse-muted-foreground sm:px-8">
-                            {% if cart_summary.is_purchasable %}
+                            {% if cart_summary.is_purchasable and cart_delivery %}
+                                VAT included.
+                                {% if cart_delivery.price %}
+                                    Delivery to {{ cart_delivery.name }} {{ cart_delivery.price|money }},
+                                {% else %}
+                                    Free delivery to {{ cart_delivery.name }},
+                                {% endif %}
+                                arrives {{ cart_delivery|arrival }}.
+                            {% elif cart_summary.is_purchasable %}
                                 VAT included. Delivery calculated at checkout.
                             {% else %}
                                 Some pieces are no longer available in that number. Adjust them to check out.

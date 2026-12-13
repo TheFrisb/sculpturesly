@@ -293,7 +293,7 @@
 
   .bar-item,
   .bar-cell {
-    @apply transition-colors hover:bg-inverse-wash focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-expanded:bg-inverse-wash aria-[current=page]:bg-inverse-wash;
+    @apply transition-colors hover:bg-inverse-wash focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-expanded:bg-inverse-wash aria-pressed:bg-inverse-wash aria-[current=page]:bg-inverse-wash;
 
     &:is(:disabled, [aria-disabled="true"]) {
       @apply pointer-events-none text-inverse-foreground/30;

@@ -8,12 +8,13 @@ from analytics.events import Event, piece_properties, track
 from analytics.pixels import piece, track_conversion
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart, CartLine
-from cart.selectors import get_cart_summary
+from cart.selectors import get_cart_delivery, get_cart_summary, list_cart_suggestions
 from cart.services import add_to_cart, set_cart_line_quantity
 from cart.session import get_or_create_request_cart, get_request_cart
 from catalog.models import Product
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, wants_fragment
+from shipping.session import get_visitor_country
 from shop.forms import AddToCartForm, CartLineQuantityForm
 from shop.templatetags.shop import without_article
 
@@ -146,8 +147,13 @@ def _render_cart(
         is_changed: Tell the page the cart changed, through the cart:change event.
         opens: Ask the page to open the drawer, through the cart:open event.
     """
+    summary = get_cart_summary(cart=cart)
     context = {
-        "cart_summary": get_cart_summary(cart=cart),
+        "cart_summary": summary,
+        "cart_delivery": get_cart_delivery(
+            summary=summary, country=get_visitor_country(request)
+        ),
+        "cart_suggestions": list_cart_suggestions(summary=summary),
         "cart_error": error,
         "is_added": is_added,
         "removed": removed,

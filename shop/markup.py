@@ -8,12 +8,11 @@ from django.templatetags.static import static
 from django.urls import reverse
 
 from common.seo import SITE_NAME, absolute_url
-from shipping.selectors import DeliveryDestination
+from shipping.selectors import HANDLING_DAYS, DeliveryDestination
 
 BRAND = SITE_NAME
 RETURN_DAYS = 14
 RETURN_COUNTRY = "NL"
-HANDLING_DAYS = (3, 5)
 LOGO = "shop/favicon.svg"
 
 

@@ -8,6 +8,7 @@ from django.utils.safestring import SafeString, mark_safe
 from catalog.models import AttributeValue, Product, ProductVariant
 from common.money import format_money
 from common.search import search_words
+from shipping.selectors import DeliveryEstimate
 
 register = template.Library()
 WORD_RUNS = re.compile(r"([^\W_]+)")
@@ -97,6 +98,17 @@ def price(product: Product) -> str:
     highest = getattr(product, "max_price", None)
     amount = format_money(lowest)
     return f"From {amount}" if highest not in (None, lowest) else amount
+
+
+@register.filter
+def arrival(estimate: DeliveryEstimate) -> str:
+    """Write a delivery's arrival days as "18–24 Dec", or "29 Dec – 4 Jan"."""
+    earliest, latest = estimate.earliest, estimate.latest
+    if earliest == latest:
+        return f"{latest.day} {latest:%b}"
+    if (earliest.year, earliest.month) == (latest.year, latest.month):
+        return f"{earliest.day}–{latest.day} {latest:%b}"
+    return f"{earliest.day} {earliest:%b} – {latest.day} {latest:%b}"
 
 
 @register.filter

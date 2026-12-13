@@ -482,6 +482,11 @@ COOKIES = [
                 "storage, not in a cookie and not on our servers. You can clear it "
                 "from the search panel."
             ),
+            (
+                "So are the pieces you save and the last 12 you looked at, as "
+                "product numbers only, for the Saved pieces page. Remove a saved "
+                "piece or clear the recently viewed ones there."
+            ),
         ],
     },
     {

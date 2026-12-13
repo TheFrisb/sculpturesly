@@ -12,6 +12,12 @@ import { passwordToggle } from "./components/password.js";
 import { print } from "./components/print.js";
 import { reveal } from "./components/reveal.js";
 import { rooms } from "./components/rooms.js";
+import {
+  savedLink,
+  savedLists,
+  saveButton,
+  viewedPiece,
+} from "./components/saved.js";
 import { search } from "./components/search.js";
 import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
@@ -26,6 +32,10 @@ register("[data-reveal]", reveal);
 register("[data-rooms]", rooms);
 register("[data-filters]", filters);
 register("[data-viewer]", viewer);
+register("[data-save]", saveButton);
+register("[data-saved-link]", savedLink);
+register("[data-saved-lists]", savedLists);
+register("[data-viewed]", viewedPiece);
 register("[data-buy-bar]", buyBar);
 register("[data-password-toggle]", passwordToggle);
 register("[data-contents]", contents);

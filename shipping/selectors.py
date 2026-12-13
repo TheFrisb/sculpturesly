@@ -1,9 +1,11 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
 from django.db.models import Max, Min
+from django.utils import timezone
 
 from common.countries import COUNTRIES
 from common.money import ZERO
@@ -26,6 +28,8 @@ class DeliveryProblem(StrEnum):
 
 
 WORST_FIRST = list(DeliveryProblem)
+HANDLING_DAYS = (3, 5)
+WEEKEND = (5, 6)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +101,21 @@ class ShippingQuote:
 
 
 @dataclass(frozen=True, slots=True)
+class DeliveryEstimate:
+    """What delivery to a country costs and between which days it arrives.
+
+    The days count HANDLING_DAYS of packing and the carrier's transit, in working
+    days from today.
+    """
+
+    country: str
+    name: str
+    price: Decimal
+    earliest: date
+    latest: date
+
+
+@dataclass(frozen=True, slots=True)
 class DeliveryDestination:
     """A country we deliver to: its delivery days and lowest price across all rates."""
 
@@ -143,6 +162,66 @@ def list_delivery_destinations(
         for row in rows
     ]
     return sorted(destinations, key=lambda destination: destination.name)
+
+
+def estimate_delivery(
+    *,
+    country: str,
+    price: Decimal,
+    min_delivery_days: int,
+    max_delivery_days: int,
+    today: date | None = None,
+) -> DeliveryEstimate:
+    """Date a delivery: packing in HANDLING_DAYS, then the carrier's transit.
+
+    Weekends are skipped; public holidays are not known, so the dates are an
+    estimate.
+
+    Args:
+        country: Two-letter code of the destination country.
+        price: What the delivery costs the customer.
+        min_delivery_days: Fewest working days the carrier takes.
+        max_delivery_days: Most working days the carrier takes.
+        today: Day to count from; the store's today when None.
+    """
+    start = today or timezone.localdate()
+    return DeliveryEstimate(
+        country=country,
+        name=COUNTRIES.get(country, country),
+        price=price,
+        earliest=_add_working_days(start, HANDLING_DAYS[0] + min_delivery_days),
+        latest=_add_working_days(start, HANDLING_DAYS[1] + max_delivery_days),
+    )
+
+
+def estimate_shipping(*, quote: ShippingQuote) -> DeliveryEstimate | None:
+    """Date and price a shipping quote with estimate_delivery.
+
+    Args:
+        quote: Quote from get_shipping_quote.
+
+    Returns:
+        The estimate, or None when the quote has nothing to ship or a shipment
+        cannot be delivered.
+    """
+    if not quote.shipments or not quote.is_deliverable:
+        return None
+    return estimate_delivery(
+        country=quote.country,
+        price=quote.price,
+        min_delivery_days=quote.min_delivery_days or 0,
+        max_delivery_days=quote.max_delivery_days or 0,
+    )
+
+
+def _add_working_days(start: date, days: int) -> date:
+    """Return the day that many working days after start."""
+    day = start
+    while days > 0:
+        day += timedelta(days=1)
+        if day.weekday() not in WEEKEND:
+            days -= 1
+    return day
 
 
 def get_shipping_quote(*, plan: AllocationPlan, country: str) -> ShippingQuote:

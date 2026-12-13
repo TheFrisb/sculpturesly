@@ -6,6 +6,8 @@
     {% include "accounts/partials/nav_item.html" with href=orders_url key="orders" label="Orders" count=order_count %}
     {% include "accounts/partials/nav_item.html" with href=addresses_url key="addresses" label="Addresses" count=None %}
     {% include "accounts/partials/nav_item.html" with href=details_url key="details" label="Sign-in details" count=None %}
+    {% url 'shop:saved' as saved_url %}
+    {% include "accounts/partials/nav_item.html" with href=saved_url key="saved" label="Saved pieces" count=None %}
     <form method="post"
           action="{% url 'accounts:sign-out' %}"
           class="flex shrink-0 lg:mt-6">

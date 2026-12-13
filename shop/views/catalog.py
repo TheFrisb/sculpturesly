@@ -39,11 +39,21 @@ from catalog.selectors import (
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.seo import SITE_NAME, absolute_url, structured_data
 from content.selectors import get_home_page, get_product_editorial
-from shipping.selectors import list_delivery_destinations
+from shipping.selectors import (
+    DeliveryEstimate,
+    estimate_shipping,
+    get_shipping_quote,
+    list_delivery_destinations,
+)
+from shipping.session import get_visitor_country
 from shop import markup
 from shop.scale import get_scale_drawing
 from shop.templatetags.shop import centimetres, names, without_article
-from suppliers.selectors import annotate_sold_out, get_available_quantities
+from suppliers.selectors import (
+    annotate_sold_out,
+    get_allocation_plan,
+    get_available_quantities,
+)
 
 LOW_STOCK_UNITS = 3
 PAGE_SIZE = 24
@@ -209,7 +219,8 @@ def search_suggestions(request: HttpRequest) -> HttpResponse:
 def product(request: HttpRequest, slug: str) -> HttpResponse:
     """Render a published product with the variant picked by ?variant=.
 
-    The page shows the variant's photos, facts and stock, the written parts the
+    The page shows the variant's photos, facts and stock, what delivery to the
+    visitor's country costs and when it would arrive, the written parts the
     product and its material have, a drawing of its size and four related pieces
     from its top-level category, those of its own category first. A slug the
     product had before leads permanently to its current one, and a product taken
@@ -261,6 +272,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "title": get_product_title(name=name, materials=detail.materials, path=path),
         "is_available": variant is not None and _is_in_stock(variant, quantities),
         "units_left": _units_left(variant, quantities),
+        "delivery": _delivery(request, product=product, variant=variant),
         "sold_out_ids": {
             option.pk
             for option in detail.variants
@@ -440,6 +452,22 @@ def _product_data(
         ]
     )
     return structured_data({"@graph": [piece, trail]})
+
+
+def _delivery(
+    request: HttpRequest, *, product: Product, variant: ProductVariant | None
+) -> DeliveryEstimate | None:
+    """Quote one unit of the variant to the visitor's country, as the cart would.
+
+    None when the country is unknown, the variant travels by freight, or no
+    stock or rate can deliver it there.
+    """
+    country = get_visitor_country(request)
+    if variant is None or variant.is_freight_only or not country:
+        return None
+    variant.product = product
+    plan = get_allocation_plan(lines=[(variant, 1)])
+    return estimate_shipping(quote=get_shipping_quote(plan=plan, country=country))
 
 
 def _category_crumbs(*, path: Sequence[Category]) -> list[tuple[str, str]]:
