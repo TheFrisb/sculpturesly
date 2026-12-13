@@ -1,14 +1,16 @@
 import logging
 from collections.abc import Mapping
+from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F, Q
 from django.template import TemplateDoesNotExist
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from common.tasks import enqueue_on_commit
+from common.tasks import enqueue_on_commit, retry_at
 from mailer import tasks
 from mailer.models import OutboundEmail
 from mailer.providers import get_email_provider
@@ -18,9 +20,20 @@ from notifications.services import notify_email_undelivered
 logger = logging.getLogger(__name__)
 
 SUBJECT_LENGTH = 255
+MAX_DELIVERY_ATTEMPTS = 8
+STALE_QUEUED_MINUTES = 10
+REDELIVERY_BATCH = 100
+SENDABLE_STATUSES = (OutboundEmail.Status.QUEUED, OutboundEmail.Status.FAILED)
+ERASED_BODY = "Erased."
 
 
-def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> OutboundEmail:
+def send_email(
+    *,
+    to: str,
+    template: str,
+    context: Mapping[str, Any],
+    is_sensitive: bool = False,
+) -> OutboundEmail:
     """Render an email, log it as queued and queue its delivery after commit.
 
     Args:
@@ -30,6 +43,8 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
             mailer/base.html.
         context: Template context shared by the three templates; site_url is
             added, so links and images can be made absolute.
+        is_sensitive: Whether the email holds a one-time link, such as a password
+            reset; its body is erased from the log once it is sent.
 
     Returns:
         The queued email.
@@ -46,6 +61,7 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
         ],
         body_text=render_to_string(f"{template}/body.txt", values).strip(),
         body_html=_render_html(template=template, context=values),
+        is_sensitive=is_sensitive,
     )
     enqueue_on_commit(tasks.deliver_email_task, email_id=email.pk)
     return email
@@ -54,8 +70,13 @@ def send_email(*, to: str, template: str, context: Mapping[str, Any]) -> Outboun
 def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     """Send a logged email through the configured provider and record the outcome.
 
-    Only a queued or failed email is sent, so running it twice does not send
-    twice and a bounced email is not sent again.
+    Only a queued or failed email is sent, and by one caller at a time, so running
+    it twice does not send twice and a bounced email is not sent again. A failure
+    that may pass, such as a timeout or the provider being down, sets retry_at,
+    when the email is tried again, until MAX_DELIVERY_ATTEMPTS attempts are spent;
+    it is logged as a warning. Any other failure, or the last attempt, is logged
+    as an error and waits for someone to send it again. A sensitive email's body is
+    erased once it is sent, and an email whose body was erased is not sent.
 
     Args:
         email: Queued or failed email to send.
@@ -63,18 +84,44 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     Returns:
         The email, sent with its provider message id, or failed with the error.
     """
-    if email.status not in (OutboundEmail.Status.QUEUED, OutboundEmail.Status.FAILED):
+    if email.status not in SENDABLE_STATUSES or email.body_text == ERASED_BODY:
         return email
+    claimed = OutboundEmail.objects.filter(
+        pk=email.pk, status__in=SENDABLE_STATUSES, attempts=email.attempts
+    ).update(attempts=F("attempts") + 1, retry_at=None, last_updated_at=timezone.now())
+    if not claimed:
+        return email
+    email.attempts += 1
+    email.retry_at = None
     try:
         email.provider_message_id = get_email_provider().send(email=email)
     except EmailDeliveryError as exc:
         email.status = OutboundEmail.Status.FAILED
         email.error = str(exc)
-        logger.error("Email %s (%s) not sent: %s", email.pk, email.template, exc)
+        if exc.is_transient and email.attempts < MAX_DELIVERY_ATTEMPTS:
+            email.retry_at = retry_at(attempt=email.attempts)
+            logger.warning(
+                "Email %s (%s) not sent on attempt %s, tried again at %s: %s",
+                email.pk,
+                email.template,
+                email.attempts,
+                email.retry_at.isoformat(timespec="minutes"),
+                exc,
+            )
+        else:
+            logger.error(
+                "Email %s (%s) not sent on attempt %s: %s",
+                email.pk,
+                email.template,
+                email.attempts,
+                exc,
+            )
     else:
         email.status = OutboundEmail.Status.SENT
         email.error = ""
         email.sent_at = timezone.now()
+        if email.is_sensitive:
+            email.body_text, email.body_html = ERASED_BODY, ""
         logger.info(
             "Email %s (%s) sent as %s",
             email.pk,
@@ -87,10 +134,88 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
             "provider_message_id",
             "error",
             "sent_at",
+            "retry_at",
+            "body_text",
+            "body_html",
             "last_updated_at",
         ]
     )
     return email
+
+
+def was_sent_recently(*, to: str, template: str, minutes: int) -> bool:
+    """Tell whether an email from template went to the address in the last minutes.
+
+    Args:
+        to: Recipient address, compared without case.
+        template: Template directory the email was rendered from.
+        minutes: How far back to look.
+    """
+    return OutboundEmail.objects.filter(
+        to__iexact=to,
+        template=template,
+        created_at__gte=timezone.now() - timedelta(minutes=minutes),
+    ).exists()
+
+
+def erase_old_email_bodies() -> int:
+    """Erase the bodies of emails older than EMAIL_BODY_RETENTION_DAYS.
+
+    Order emails carry names and addresses; the subject, recipient, template and
+    delivery record stay. An erased email is never sent again.
+
+    Returns:
+        The number of emails erased.
+    """
+    cutoff = timezone.now() - timedelta(days=settings.EMAIL_BODY_RETENTION_DAYS)
+    count = (
+        OutboundEmail.objects.filter(created_at__lt=cutoff)
+        .exclude(body_text=ERASED_BODY)
+        .update(body_text=ERASED_BODY, body_html="", last_updated_at=timezone.now())
+    )
+    if count:
+        logger.info("Erased the bodies of %s email(s)", count)
+    return count
+
+
+def delete_emails_to(*, address: str) -> int:
+    """Delete the log of every email sent to an address, as when its account goes.
+
+    Args:
+        address: Recipient address, compared without case.
+
+    Returns:
+        The number of emails deleted.
+    """
+    count, _ = OutboundEmail.objects.filter(to__iexact=address).delete()
+    return count
+
+
+def redeliver_due_emails() -> int:
+    """Send the emails whose delivery task was lost or whose retry is due.
+
+    A queued email untouched for STALE_QUEUED_MINUTES never reached a worker, such
+    as when Redis was down as it was queued, or its worker stopped mid-send; a
+    failed one past its retry_at missed its retry. At most REDELIVERY_BATCH go per
+    call, oldest first.
+
+    Returns:
+        The number of emails sent.
+    """
+    now = timezone.now()
+    due = OutboundEmail.objects.filter(
+        Q(
+            status=OutboundEmail.Status.QUEUED,
+            last_updated_at__lt=now - timedelta(minutes=STALE_QUEUED_MINUTES),
+        )
+        | Q(status=OutboundEmail.Status.FAILED, retry_at__lte=now)
+    ).order_by("pk")[:REDELIVERY_BATCH]
+    sent = sum(
+        deliver_email(email=email).status == OutboundEmail.Status.SENT for email in due
+    )
+    if sent:
+        logger.info("Redelivered %s email(s)", sent)
+    return sent
 
 
 def record_delivery_notice(*, notice: DeliveryNotice) -> OutboundEmail | None:

@@ -18,6 +18,8 @@ API_URL = "https://api.postmarkapp.com/email"
 TIMEOUT_SECONDS = 15
 BOUNCE_RECORD = "Bounce"
 COMPLAINT_RECORD = "SpamComplaint"
+TOO_MANY_REQUESTS = 429
+SERVER_ERROR = 500
 HARMLESS_BOUNCES = frozenset(
     {"Transient", "AutoResponder", "AddressChange", "Subscribe", "Unsubscribe"}
 )
@@ -34,7 +36,8 @@ class PostmarkProvider:
 
         Raises:
             EmailDeliveryError: when Postmark refuses the email, answers with
-                something unreadable or cannot be reached.
+                something unreadable or cannot be reached; transient for a rate
+                limit, a server error or no connection.
         """
         message = {
             "From": settings.DEFAULT_FROM_EMAIL,
@@ -59,8 +62,15 @@ class PostmarkProvider:
             with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
                 return json.loads(response.read())["MessageID"]
         except HTTPError as exc:
-            raise EmailDeliveryError(_refusal(exc)) from exc
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise EmailDeliveryError(
+                _refusal(exc),
+                is_transient=exc.code == TOO_MANY_REQUESTS or exc.code >= SERVER_ERROR,
+            ) from exc
+        except OSError as exc:
+            raise EmailDeliveryError(
+                f"{type(exc).__name__}: {exc}", is_transient=True
+            ) from exc
+        except (ValueError, KeyError, TypeError) as exc:
             raise EmailDeliveryError(f"{type(exc).__name__}: {exc}") from exc
 
     def parse_webhook(

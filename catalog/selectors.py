@@ -11,6 +11,7 @@ from django.contrib.postgres.search import (
     SearchVector,
     TrigramWordSimilarity,
 )
+from django.db import connection, transaction
 from django.db.models import (
     BigIntegerField,
     Count,
@@ -22,7 +23,6 @@ from django.db.models import (
     Prefetch,
     Q,
     QuerySet,
-    TextField,
     Value,
 )
 from django.db.models.functions import Greatest
@@ -495,24 +495,27 @@ def search_products(*, query: str) -> ProductSearch:
     if len("".join(words)) < CLOSE_MATCH_MIN_LETTERS:
         return ProductSearch(products=_no_products(products=products), is_close=False)
     text = " ".join(words)
-    indexed_words = Func(
-        Func(F("search_vector"), function="tsvector_to_array"),
-        Value(" "),
-        function="array_to_string",
-        output_field=TextField(),
-    )
-    close_ids = list(
-        Product.objects.filter(is_published=True)
-        .alias(
-            rank=Greatest(
-                TrigramWordSimilarity(text, "name"),
-                TrigramWordSimilarity(text, indexed_words),
-            )
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)",
+            [str(CLOSE_MATCH_SIMILARITY)],
         )
-        .filter(rank__gte=CLOSE_MATCH_SIMILARITY)
-        .order_by(*SEARCH_SORTS[SEARCH_DEFAULT_SORT])
-        .values_list("pk", flat=True)
-    )
+        close_ids = list(
+            Product.objects.filter(
+                Q(name__trigram_word_similar=text)
+                | Q(search_words__trigram_word_similar=text),
+                is_published=True,
+            )
+            .alias(
+                rank=Greatest(
+                    TrigramWordSimilarity(text, "name"),
+                    TrigramWordSimilarity(text, "search_words"),
+                )
+            )
+            .filter(rank__gte=CLOSE_MATCH_SIMILARITY)
+            .order_by(*SEARCH_SORTS[SEARCH_DEFAULT_SORT])
+            .values_list("pk", flat=True)
+        )
     place = Func(
         Value(close_ids, output_field=ArrayField(BigIntegerField())),
         F("pk"),

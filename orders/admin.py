@@ -41,8 +41,24 @@ class FulfillmentForm(forms.ModelForm):
 class OrderLineInline(admin.TabularInline):
     model = OrderLine
     extra = 0
-    autocomplete_fields = ["variant"]
-    readonly_fields = ["total_price", "quantity_fulfilled"]
+    can_delete = False
+    fields = [
+        "variant",
+        "product_name",
+        "variant_name",
+        "sku",
+        "quantity",
+        "quantity_fulfilled",
+        "unit_price",
+        "total_price",
+        "is_shipping_required",
+    ]
+    readonly_fields = fields
+
+    def has_add_permission(
+        self, request: HttpRequest, obj: Order | None = None
+    ) -> bool:
+        return False
 
 
 class FulfillmentInline(admin.TabularInline):
@@ -98,9 +114,28 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ["status", "payment_status"]
     search_fields = ["token", "email", "user__email", "discount_code"]
     autocomplete_fields = ["user", "shipping_address", "billing_address"]
-    readonly_fields = ["token", "status", "payment_status"]
+    readonly_fields = [
+        "token",
+        "status",
+        "payment_status",
+        "currency",
+        "subtotal",
+        "discount_code",
+        "discount_amount",
+        "shipping_price",
+        "tax_amount",
+        "total",
+    ]
     date_hierarchy = "created_at"
     inlines = [OrderLineInline, FulfillmentInline, OrderEventInline]
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_delete_permission(
+        self, request: HttpRequest, obj: Order | None = None
+    ) -> bool:
+        return False
 
     def save_model(self, request, obj: Order, form: ModelForm, change: bool) -> None:
         if not change:
@@ -165,6 +200,11 @@ class FulfillmentAdmin(admin.ModelAdmin):
     inlines = [FulfillmentLineInline]
 
     def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_delete_permission(
+        self, request: HttpRequest, obj: Fulfillment | None = None
+    ) -> bool:
         return False
 
     def save_model(

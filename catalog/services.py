@@ -10,7 +10,18 @@ from urllib.request import urlopen
 from django.contrib.postgres.search import SearchVector
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import OuterRef, Q, QuerySet, StringAgg, Subquery, Value
+from django.db.models import (
+    F,
+    Func,
+    OuterRef,
+    Q,
+    QuerySet,
+    StringAgg,
+    Subquery,
+    TextField,
+    Value,
+)
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.text import slugify
 from imagekit.models import ImageSpecField
@@ -256,10 +267,10 @@ def move_category(*, category: Category, parent: Category | None) -> Category:
 
 
 def update_search_vectors(*, products: QuerySet[Product]) -> int:
-    """Rewrite the search_vector of products from the text they are found by.
+    """Rewrite the search_vector and search_words of products from their text.
 
     The name weighs most, then the category with its parent and the filterable attribute
-    values, then the description.
+    values, then the description. search_words holds the vector's words as text.
 
     Args:
         products: Plain Product queryset to index.
@@ -277,7 +288,7 @@ def update_search_vectors(*, products: QuerySet[Product]) -> int:
         .annotate(names=StringAgg("value__name", delimiter=Value(" ")))
         .values("names")
     )
-    return products.update(
+    count = products.update(
         search_vector=SearchVector("name", weight="A", config=SEARCH_CONFIG)
         + SearchVector(
             Subquery(category.values("name")),
@@ -288,6 +299,18 @@ def update_search_vectors(*, products: QuerySet[Product]) -> int:
         )
         + SearchVector("description", weight="C", config=SEARCH_CONFIG)
     )
+    products.update(
+        search_words=Coalesce(
+            Func(
+                Func(F("search_vector"), function="tsvector_to_array"),
+                Value(" "),
+                function="array_to_string",
+                output_field=TextField(),
+            ),
+            Value(""),
+        )
+    )
+    return count
 
 
 def download_product_image(

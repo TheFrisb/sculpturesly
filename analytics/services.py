@@ -1,11 +1,15 @@
 import logging
+from datetime import timedelta
+from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
 from django.conf import settings
+from django.db import transaction
+from django.db.models import Exists, OuterRef, QuerySet
 from django.urls import reverse
 from django.utils import timezone
 
-from analytics import meta, tiktok
+from analytics import meta, tasks, tiktok
 from analytics.conversions import (
     META,
     TIKTOK,
@@ -20,11 +24,14 @@ from analytics.events import Event
 from analytics.models import OrderVisitor
 from analytics.posthog import send_event
 from common.seo import absolute_url
+from common.tasks import enqueue_on_commit
 from orders.models import Order, OrderEvent, OrderLine
 
 logger = logging.getLogger(__name__)
 
 SENDERS = {META: meta.send_event, TIKTOK: tiktok.send_event}
+REPORT_WINDOW = timedelta(days=7)
+REPORT_RETRY_AFTER = timedelta(hours=3)
 
 
 def remember_order_visitor(
@@ -74,16 +81,62 @@ def forget_order_visitor(*, order: Order) -> None:
     Args:
         order: Order whose purchase was reported, or that will not be paid.
     """
-    OrderVisitor.objects.filter(order=order).update(
-        has_ads_consent=False,
-        ip_address=None,
-        user_agent="",
-        fbp="",
-        fbc="",
-        ttp="",
-        ttclid="",
-        last_updated_at=timezone.now(),
+    _forget(OrderVisitor.objects.filter(order=order))
+
+
+def queue_purchase_reports(*, order: Order) -> None:
+    """Queue the paid order's purchase for PostHog and each ad platform on commit.
+
+    Each goes in its own task, so a platform that is down holds up no other.
+
+    Args:
+        order: An order just marked paid.
+    """
+    enqueue_on_commit(tasks.capture_purchase_task, order_id=order.pk)
+    for platform in platforms():
+        enqueue_on_commit(
+            tasks.report_purchase_task, order_id=order.pk, platform=platform
+        )
+
+
+def report_due_purchases() -> int:
+    """Forget visitors past REPORT_WINDOW and queue purchases a platform still lacks.
+
+    The ad platforms take events up to seven days old, so what was kept for one
+    older than that goes. A paid order's purchase that a platform still lacks after
+    REPORT_RETRY_AFTER, as when its task was lost or ran out of attempts, is queued
+    for that platform again.
+
+    Returns:
+        The number of reports queued.
+    """
+    now = timezone.now()
+    forgotten = _forget(
+        OrderVisitor.objects.filter(
+            has_ads_consent=True, created_at__lt=now - REPORT_WINDOW
+        )
     )
+    paid = OrderEvent.objects.filter(order=OuterRef("order"), kind=OrderEvent.Kind.PAID)
+    due = OrderVisitor.objects.filter(
+        Exists(paid),
+        has_ads_consent=True,
+        created_at__lt=now - REPORT_RETRY_AFTER,
+    ).values_list("order_id", "reported_platforms")
+    queued = 0
+    with transaction.atomic():
+        for order_id, reported in due:
+            for platform in set(platforms()) - set(reported):
+                enqueue_on_commit(
+                    tasks.report_purchase_task, order_id=order_id, platform=platform
+                )
+                queued += 1
+    if forgotten or queued:
+        logger.info(
+            "Visitors forgotten: %s; purchase reports queued again: %s",
+            forgotten,
+            queued,
+        )
+    return queued
 
 
 def capture_purchase(*, order: Order) -> None:
@@ -141,6 +194,52 @@ def capture_purchase(*, order: Order) -> None:
     logger.info("Purchase of order %s reported to PostHog", order.pk)
 
 
+def capture_refund(*, order: Order, amount: Decimal, total_refunded: Decimal) -> None:
+    """Report money given back on order to PostHog as an order_refunded event.
+
+    The event carries the refund as negative revenue, so revenue in PostHog nets
+    out returns, under the same visitor as the order's purchase. Reporting the
+    same refund again does not count it twice. Nothing is sent while
+    POSTHOG_ENABLED is off.
+
+    Args:
+        order: A refunded or partially refunded order.
+        amount: What this refund gave back.
+        total_refunded: Everything given back on the order so far, which tells
+            this refund apart from the order's others.
+
+    Raises:
+        OSError: when PostHog cannot be reached or refuses the event.
+    """
+    if not settings.POSTHOG_ENABLED:
+        return
+    refunded = (
+        OrderEvent.objects.filter(order=order, kind=OrderEvent.Kind.REFUNDED)
+        .order_by("-created_at")
+        .first()
+    )
+    visitor = OrderVisitor.objects.filter(order=order).exclude(distinct_id="").first()
+    properties: dict[str, object] = {
+        "order_number": order.pk,
+        "revenue": -float(amount),
+        "currency": order.currency,
+        "refunded_total": float(total_refunded),
+        "is_full_refund": total_refunded >= order.total,
+    }
+    if visitor is None:
+        properties["$process_person_profile"] = False
+    send_event(
+        event=Event.ORDER_REFUNDED,
+        distinct_id=visitor.distinct_id
+        if visitor
+        else str(uuid5(NAMESPACE_URL, f"visitor:{order.token}")),
+        properties=properties,
+        timestamp=refunded.created_at if refunded else timezone.now(),
+        uuid=uuid5(NAMESPACE_URL, f"refund:{order.token}:{total_refunded}"),
+    )
+    logger.info("Refund of order %s reported to PostHog", order.pk)
+
+
 def send_conversion(*, platform: str, event: ConversionEvent) -> None:
     """Send one event to one ad platform; nothing while its pixel is off.
 
@@ -155,27 +254,30 @@ def send_conversion(*, platform: str, event: ConversionEvent) -> None:
     SENDERS[platform](event=event)
 
 
-def report_purchase(*, order: Order) -> None:
-    """Report a paid order to the ad platforms as a Purchase event.
+def report_purchase(*, order: Order, platform: str) -> None:
+    """Report a paid order to one ad platform as a Purchase event.
 
-    Only the order of a visitor who allowed ad measurement is reported, to each
-    platform whose pixel is on. The event carries the total paid, the pieces by
-    SKU, and the customer's email, phone, name, city, postcode and country as
-    hashes, with the browser's address, name and pixel cookies kept at checkout.
-    Those are erased once every platform has the event, so reporting the same
-    order again sends nothing. The page named is the checkout, never the order's
-    own address.
+    Only the order of a visitor who allowed ad measurement is reported, to a
+    platform whose pixel is on and that does not have it yet. The event carries the
+    total paid, the pieces by SKU, and the customer's email, phone, name, city,
+    postcode and country as hashes, with the browser's address, name and pixel
+    cookies kept at checkout. Those are erased once every platform has the event.
+    The page named is the checkout, never the order's own address.
 
     Args:
         order: A paid order.
+        platform: A key of SENDERS.
 
     Raises:
-        OSError: when a platform cannot be reached or refuses the event; what
-            was kept stays, and the platforms count a repeated event once.
+        OSError: when the platform cannot be reached or refuses the event; what
+            was kept stays, and the platform counts a repeated event once.
     """
-    enabled = platforms()
     visitor = OrderVisitor.objects.filter(order=order, has_ads_consent=True).first()
-    if not enabled or visitor is None:
+    if (
+        visitor is None
+        or platform not in platforms()
+        or platform in visitor.reported_platforms
+    ):
         return
     paid = OrderEvent.objects.filter(order=order, kind=OrderEvent.Kind.PAID).earliest(
         "created_at"
@@ -218,7 +320,25 @@ def report_purchase(*, order: Order) -> None:
         currency=order.currency,
         order_id=str(order.pk),
     )
-    for platform in enabled:
-        send_conversion(platform=platform, event=event)
-    forget_order_visitor(order=order)
-    logger.info("Purchase of order %s reported to %s", order.pk, " and ".join(enabled))
+    send_conversion(platform=platform, event=event)
+    with transaction.atomic():
+        visitor = OrderVisitor.objects.select_for_update().get(pk=visitor.pk)
+        visitor.reported_platforms = sorted({*visitor.reported_platforms, platform})
+        visitor.save(update_fields=["reported_platforms", "last_updated_at"])
+        if set(platforms()) <= set(visitor.reported_platforms):
+            forget_order_visitor(order=order)
+    logger.info("Purchase of order %s reported to %s", order.pk, platform)
+
+
+def _forget(visitors: QuerySet[OrderVisitor]) -> int:
+    """Erase the ad details of visitors and their leave to report; return how many."""
+    return visitors.update(
+        has_ads_consent=False,
+        ip_address=None,
+        user_agent="",
+        fbp="",
+        fbc="",
+        ttp="",
+        ttclid="",
+        last_updated_at=timezone.now(),
+    )

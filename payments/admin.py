@@ -33,10 +33,21 @@ class PaymentAdmin(admin.ModelAdmin):
     list_filter = ["status", "provider"]
     list_select_related = ["order"]
     search_fields = ["token", "provider_reference", "order__email", "order__token"]
-    autocomplete_fields = ["order"]
-    readonly_fields = ["token"]
     date_hierarchy = "created_at"
     inlines = [PaymentEventInline]
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: Payment | None = None
+    ) -> bool:
+        return False
+
+    def has_delete_permission(
+        self, request: HttpRequest, obj: Payment | None = None
+    ) -> bool:
+        return False
 
 
 @admin.register(Customer)

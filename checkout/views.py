@@ -72,7 +72,8 @@ def checkout(request: HttpRequest) -> HttpResponse:
 
     A visitor who comes back from the payment page without paying, by its back
     link, the browser's Back button or a new visit, gets the order reopened: the
-    cart, email and addresses return with a notice. A posted form that breaks a
+    cart, email and addresses return with a notice. That also holds once, for an
+    order the unpaid-order sweep canceled meanwhile. A posted form that breaks a
     business rule is rendered again with the reason, in a 200. htmx asks the
     same address for the order summary when the cart or the country changes.
     """
@@ -323,14 +324,16 @@ def _resume(request: HttpRequest, *, form: CheckoutForm) -> HttpResponse:
 def _waiting_order(request: HttpRequest) -> Order | None:
     """Return the order this visitor placed and has not paid yet, if any.
 
-    The session forgets an order that is paid, canceled or gone.
+    A canceled unpaid order is returned too, so a visitor who comes back after the
+    unpaid-order sweep gets its cart back. The session forgets an order that is
+    paid or gone.
     """
     token = request.session.get(ORDER_SESSION_KEY)
     if token is None:
         return None
     order = Order.objects.filter(
         token=token,
-        status=Order.Status.UNCONFIRMED,
+        status__in=(Order.Status.UNCONFIRMED, Order.Status.CANCELED),
         payment_status=Order.PaymentStatus.UNPAID,
     ).first()
     if order is None:

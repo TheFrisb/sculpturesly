@@ -70,7 +70,7 @@ def send_event(*, event: ConversionEvent) -> None:
 
 
 def _properties(*, event: ConversionEvent) -> dict[str, Any]:
-    """Describe what the event is about: its pieces, value, search or order."""
+    """Describe what the event is about: its pieces, value or order."""
     properties: dict[str, Any] = {}
     if event.items:
         properties["content_type"] = "product"
@@ -87,8 +87,6 @@ def _properties(*, event: ConversionEvent) -> dict[str, Any]:
     if event.value is not None:
         properties["value"] = float(event.value)
         properties["currency"] = event.currency
-    if event.search:
-        properties["search_string"] = event.search
     if event.order_id:
         properties["order_id"] = event.order_id
     return properties

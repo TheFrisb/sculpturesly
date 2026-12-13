@@ -1,6 +1,7 @@
 import logging
 from contextlib import suppress
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
@@ -10,8 +11,8 @@ from django.utils import timezone
 
 from accounts.models import Address, User
 from accounts.services import copy_address, save_first_address
-from analytics.services import forget_order_visitor
-from analytics.tasks import capture_purchase_task, report_purchase_task
+from analytics.services import forget_order_visitor, queue_purchase_reports
+from analytics.tasks import capture_refund_task
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart
 from cart.selectors import (
@@ -22,7 +23,7 @@ from cart.selectors import (
 )
 from cart.services import add_to_cart, set_checkout_details
 from common.exceptions import BusinessError
-from common.money import ZERO
+from common.money import ZERO, format_money
 from common.tasks import enqueue_on_commit
 from discounts.models import VoucherUse
 from mailer.services import send_email
@@ -39,6 +40,7 @@ from orders.exceptions import (
     ShippingAddressRequiredError,
 )
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, OrderLine
+from orders.selectors import SHIPPABLE_PAYMENT_STATUSES, abandoned_after
 from shipping.selectors import ShippingQuote
 from suppliers.services import allocate_stock, deallocate_stock, fulfill_stock
 
@@ -46,7 +48,15 @@ logger = logging.getLogger(__name__)
 
 STALE_ORDER_MESSAGE = "Not paid in time."
 REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
+RESTORED_ORDER_MESSAGE = "Customer returned to checkout; cart given back."
+PAYMENT_PENDING = "pending"
 PAYMENT_PROCESSING = "processing"
+REFUNDABLE_PAYMENT_STATUSES = SHIPPABLE_PAYMENT_STATUSES
+LEFT_STATUSES = (
+    Fulfillment.Status.SHIPPED,
+    Fulfillment.Status.DELIVERED,
+    Fulfillment.Status.RETURNED,
+)
 
 
 def place_order(*, cart: Cart) -> Order:
@@ -175,8 +185,7 @@ def mark_order_paid(*, order: Order) -> Order:
                 template="orders/emails/new_order",
                 context={"order": order},
             )
-        enqueue_on_commit(capture_purchase_task, order_id=order.pk)
-        enqueue_on_commit(report_purchase_task, order_id=order.pk)
+        queue_purchase_reports(order=order)
         notify_order_paid(order=order)
         logger.info("Order %s paid, now %s", order.pk, order.status)
     return order
@@ -212,6 +221,9 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
 def reopen_checkout(*, order: Order) -> Cart:
     """Cancel an unpaid order and put its pieces and details back in a cart.
 
+    An order the unpaid-order sweep already canceled is not canceled again: its
+    pieces and details come back once, for a customer who returns late.
+
     Args:
         order: Order to reopen; re-fetched and row-locked inside the call.
 
@@ -223,8 +235,8 @@ def reopen_checkout(*, order: Order) -> Cart:
         left out.
 
     Raises:
-        OrderCanceledError: when the order is already canceled; params carry
-            order.
+        OrderCanceledError: when the order is already canceled, other than by
+            the sweep, or its cart was already given back; params carry order.
         OrderPaidError: when the order is no longer unpaid; params carry order.
         InsufficientStockError: when a stock row holds fewer reserved units than
             the order reserved on it.
@@ -232,10 +244,18 @@ def reopen_checkout(*, order: Order) -> Cart:
     with transaction.atomic():
         order = _lock_order(order_id=order.pk)
         if order.status == Order.Status.CANCELED:
-            raise OrderCanceledError(order=order)
-        if order.payment_status != Order.PaymentStatus.UNPAID:
+            if not _is_restorable(order=order):
+                raise OrderCanceledError(order=order)
+            OrderEvent.objects.create(
+                order=order,
+                kind=OrderEvent.Kind.NOTE,
+                message=RESTORED_ORDER_MESSAGE,
+                user=order.user,
+            )
+        elif order.payment_status != Order.PaymentStatus.UNPAID:
             raise OrderPaidError(order=order)
-        _cancel_order(order=order, user=order.user, message=REOPENED_ORDER_MESSAGE)
+        else:
+            _cancel_order(order=order, user=order.user, message=REOPENED_ORDER_MESSAGE)
         if order.user is None:
             cart = Cart.objects.create()
         else:
@@ -270,6 +290,86 @@ def reopen_checkout(*, order: Order) -> Cart:
     return cart
 
 
+def mark_order_refunded(
+    *, order: Order, amount: Decimal, total_refunded: Decimal
+) -> Order:
+    """Record money of a paid order that went back to the customer.
+
+    A refund of the whole total makes the order refunded: its parcels that have
+    not left are canceled and their stock released, and the order is canceled
+    when nothing had left. A smaller total makes it partially refunded and changes
+    nothing else, so it can still ship. The refund is reported to analytics.
+
+    Args:
+        order: Paid order; re-fetched and row-locked inside the call.
+        amount: What this refund gave back.
+        total_refunded: Everything given back on the order so far, this refund
+            included.
+
+    Returns:
+        The locked, re-fetched order; unchanged when it was not paid.
+    """
+    with transaction.atomic():
+        order = _lock_order(order_id=order.pk)
+        if order.payment_status not in REFUNDABLE_PAYMENT_STATUSES:
+            return order
+        is_full = total_refunded >= order.total
+        order.payment_status = (
+            Order.PaymentStatus.REFUNDED
+            if is_full
+            else Order.PaymentStatus.PARTIALLY_REFUNDED
+        )
+        fields = ["payment_status", "last_updated_at"]
+        if is_full:
+            _release_pending_fulfillments(order=order)
+            if not Fulfillment.objects.filter(
+                order=order, status__in=LEFT_STATUSES
+            ).exists():
+                order.status = Order.Status.CANCELED
+                fields.append("status")
+        order.save(update_fields=fields)
+        OrderEvent.objects.create(
+            order=order, kind=OrderEvent.Kind.REFUNDED, message=format_money(amount)
+        )
+        enqueue_on_commit(
+            capture_refund_task,
+            order_id=order.pk,
+            amount=str(amount),
+            total_refunded=str(total_refunded),
+        )
+    logger.info(
+        "Order %s refunded %s %s, %s in all; now %s and %s",
+        order.pk,
+        amount,
+        order.currency,
+        total_refunded,
+        order.payment_status,
+        order.status,
+    )
+    return order
+
+
+def record_order_dispute(*, order: Order, status: str, reason: str = "") -> Order:
+    """Note on the order that its customer disputed the payment with their bank.
+
+    Args:
+        order: Order whose payment is disputed.
+        status: The dispute's status at the provider, such as needs_response,
+            won or lost.
+        reason: The reason the bank gave, if any.
+
+    Returns:
+        The order, with the event added.
+    """
+    OrderEvent.objects.create(
+        order=order,
+        kind=OrderEvent.Kind.DISPUTED,
+        message=" ".join(filter(None, [status, reason])),
+    )
+    logger.info("Order %s payment disputed: %s", order.pk, status)
+    return order
+
+
 def claim_guest_orders(*, user: User) -> int:
     """Give the user the orders placed as a guest with the user's email address.
 
@@ -292,20 +392,31 @@ def claim_guest_orders(*, user: User) -> int:
 
 
 def cancel_stale_orders() -> int:
-    """Cancel every order left unpaid for longer than ORDER_UNPAID_TTL_HOURS.
+    """Cancel every unpaid order that can no longer be paid, releasing its stock.
 
-    An order whose payment is still being processed is left alone: its money may
-    yet arrive. One that cannot be canceled is logged and skipped.
+    An order is abandoned once its payment page has closed: it was placed longer
+    ago than abandoned_after() and has no payment page still open. Past
+    ORDER_UNPAID_TTL_HOURS it goes even while a page was never seen to close,
+    such as when the provider could not be asked. An order whose payment is being
+    processed is always left alone: its money may yet arrive. One that cannot be
+    canceled is logged and skipped.
 
     Returns:
         The number of orders canceled.
     """
-    cutoff = timezone.now() - timedelta(hours=settings.ORDER_UNPAID_TTL_HOURS)
-    stale = Order.objects.filter(
-        status=Order.Status.UNCONFIRMED,
-        payment_status=Order.PaymentStatus.UNPAID,
-        created_at__lt=cutoff,
-    ).exclude(payments__status=PAYMENT_PROCESSING)
+    now = timezone.now()
+    stale = (
+        Order.objects.filter(
+            status=Order.Status.UNCONFIRMED,
+            payment_status=Order.PaymentStatus.UNPAID,
+            created_at__lt=now - abandoned_after(),
+        )
+        .exclude(payments__status=PAYMENT_PROCESSING)
+        .exclude(
+            created_at__gte=now - timedelta(hours=settings.ORDER_UNPAID_TTL_HOURS),
+            payments__status=PAYMENT_PENDING,
+        )
+    )
     canceled = 0
     for order in stale:
         try:
@@ -354,7 +465,7 @@ def ship_fulfillment(
         fulfillment.refresh_from_db()
         if order.status == Order.Status.CANCELED:
             raise OrderCanceledError(order=order)
-        if order.payment_status != Order.PaymentStatus.PAID:
+        if order.payment_status not in SHIPPABLE_PAYMENT_STATUSES:
             raise OrderNotPaidError(order=order)
         if fulfillment.status != Fulfillment.Status.PENDING:
             raise FulfillmentNotPendingError(fulfillment=fulfillment)
@@ -463,8 +574,23 @@ def _order_address(*, address: Address | None) -> Address | None:
 
 def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
     """Cancel the locked unpaid order and fulfillments; free its stock and voucher."""
+    _release_pending_fulfillments(order=order)
+    VoucherUse.objects.filter(order=order).delete()
+    forget_order_visitor(order=order)
+    order.status = Order.Status.CANCELED
+    order.save(update_fields=["status", "last_updated_at"])
+    OrderEvent.objects.create(
+        order=order, kind=OrderEvent.Kind.CANCELED, message=message, user=user
+    )
+    logger.info("Order %s canceled: %s", order.pk, message or "no reason given")
+
+
+def _release_pending_fulfillments(*, order: Order) -> None:
+    """Cancel the locked order's fulfillments that have not left; free their stock."""
     lines = (
-        FulfillmentLine.objects.filter(fulfillment__order=order)
+        FulfillmentLine.objects.filter(
+            fulfillment__order=order, fulfillment__status=Fulfillment.Status.PENDING
+        )
         .select_related("stock__variant")
         .order_by("stock_id")
     )
@@ -475,17 +601,23 @@ def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
                 quantity=line.quantity,
                 reference=f"order:{order.pk}",
             )
-    Fulfillment.objects.filter(order=order).update(
+    Fulfillment.objects.filter(order=order, status=Fulfillment.Status.PENDING).update(
         status=Fulfillment.Status.CANCELED, last_updated_at=timezone.now()
     )
-    VoucherUse.objects.filter(order=order).delete()
-    forget_order_visitor(order=order)
-    order.status = Order.Status.CANCELED
-    order.save(update_fields=["status", "last_updated_at"])
-    OrderEvent.objects.create(
-        order=order, kind=OrderEvent.Kind.CANCELED, message=message, user=user
+
+
+def _is_restorable(*, order: Order) -> bool:
+    """Tell whether the sweep canceled the order and its cart was not given back."""
+    events = OrderEvent.objects.filter(order=order)
+    return (
+        order.payment_status == Order.PaymentStatus.UNPAID
+        and events.filter(
+            kind=OrderEvent.Kind.CANCELED, message=STALE_ORDER_MESSAGE
+        ).exists()
+        and not events.filter(
+            kind=OrderEvent.Kind.NOTE, message=RESTORED_ORDER_MESSAGE
+        ).exists()
     )
-    logger.info("Order %s canceled: %s", order.pk, message or "no reason given")
 
 
 def _price_cart(*, summary: CartSummary, country: str) -> CartTotals:

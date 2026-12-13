@@ -2,6 +2,7 @@ import json
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
 import stripe
@@ -12,6 +13,7 @@ from stripe.params.checkout import SessionCreateParams
 from common.money import from_minor_units, to_minor_units
 from payments.models import Customer, Payment
 from payments.providers.base import (
+    ChargeUpdate,
     CheckoutContents,
     CheckoutSession,
     CheckoutState,
@@ -27,6 +29,8 @@ INTEGRATION_IDENTIFIER = "hosted_checkout_qmxtrvbz"
 SIGNATURE_HEADER = "Stripe-Signature"
 CHECKOUT_EVENT_PREFIX = "checkout.session."
 PAYMENT_FAILED_EVENT = "checkout.session.async_payment_failed"
+CHARGE_REFUNDED_EVENT = "charge.refunded"
+DISPUTE_EVENTS = ("charge.dispute.created", "charge.dispute.closed")
 COUPON_NAME_LENGTH = 40
 
 
@@ -190,6 +194,32 @@ class StripeProvider:
         else:
             state = _state(session=session)
         return CheckoutUpdate(reference=session["id"], state=state)
+
+    def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
+        """Read a charge.refunded event or a dispute's created or closed event.
+
+        The refunded share is the charge's refunded amount over what it captured,
+        so a charge paid in another currency is read the same way.
+        """
+        charge = payload["data"]["object"]
+        reference = charge.get("payment_intent") or ""
+        if payload["type"] == CHARGE_REFUNDED_EVENT:
+            captured = charge.get("amount_captured") or charge.get("amount") or 0
+            share = (
+                Decimal(charge["amount_refunded"]) / Decimal(captured)
+                if captured
+                else Decimal(1)
+            )
+            return ChargeUpdate(
+                payment_reference=reference, refunded_share=min(share, Decimal(1))
+            )
+        if payload["type"] in DISPUTE_EVENTS:
+            return ChargeUpdate(
+                payment_reference=reference,
+                dispute=charge.get("status") or "",
+                dispute_reason=charge.get("reason") or "",
+            )
+        return None
 
 
 @contextmanager

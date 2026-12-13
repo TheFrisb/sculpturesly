@@ -26,12 +26,15 @@ from accounts.exceptions import (
     WrongPasswordError,
 )
 from accounts.models import Address, EmailConfirmation, User
-from mailer.services import send_email
+from mailer.services import delete_emails_to, send_email, was_sent_recently
 from notifications.services import notify_account_registered
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_FLAGS = ("is_default_shipping", "is_default_billing")
+PASSWORD_RESET_TEMPLATE = "accounts/emails/password_reset"
+CONFIRM_EMAIL_TEMPLATE = "accounts/emails/confirm_email"
+CONFIRM_EMAIL_CHANGE_TEMPLATE = "accounts/emails/confirm_email_change"
 
 
 def register_user(
@@ -99,12 +102,21 @@ def authenticate_user(*, identifier: str, password: str) -> User:
 
 
 def resend_email_confirmation(*, email: str) -> None:
-    """Email a fresh confirmation link for an address that awaits confirmation.
+    """Email the confirmation link again to an address that awaits confirmation.
+
+    Nothing is sent when a confirmation link went to the address in the last
+    ACCOUNT_LINK_COOLDOWN_MINUTES. A link that has not expired is sent again
+    as it is, so an earlier email still works.
 
     Args:
         email: Address the link was, or should have been, sent to.
     """
     email = _normalize_email(email=email)
+    if _link_sent_recently(
+        email=email, templates=(CONFIRM_EMAIL_TEMPLATE, CONFIRM_EMAIL_CHANGE_TEMPLATE)
+    ):
+        logger.info("Confirmation link not sent again: one went out recently")
+        return
     pending = (
         EmailConfirmation.objects.filter(email=email).select_related("user").first()
     )
@@ -220,6 +232,9 @@ def change_password(*, user: User, current_password: str, new_password: str) -> 
 def request_password_reset(*, email: str) -> None:
     """Email a password reset link to the active account with that address.
 
+    Nothing is sent when a reset link went to the address in the last
+    ACCOUNT_LINK_COOLDOWN_MINUTES.
+
     Args:
          email: Address the visitor entered.
     """
@@ -228,15 +243,21 @@ def request_password_reset(*, email: str) -> None:
     ).first()
     if user is None:
         return
+    if _link_sent_recently(email=user.email, templates=(PASSWORD_RESET_TEMPLATE,)):
+        logger.info(
+            "Password reset link for user %s not sent: one went out recently", user.pk
+        )
+        return
     uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
     send_email(
         to=user.email,
-        template="accounts/emails/password_reset",
+        template=PASSWORD_RESET_TEMPLATE,
         context={
             "user": user,
             "url": _absolute_url("accounts:password-reset", uidb64, token),
         },
+        is_sensitive=True,
     )
     logger.info("Password reset link sent to user %s", user.pk)
 
@@ -285,7 +306,10 @@ def reset_password(*, uidb64: str, token: str, password: str) -> User:
 
 
 def delete_account(*, user: User, current_password: str) -> None:
-    """Delete the user with their saved addresses, cart and pending confirmation.
+    """Delete the user with their addresses, cart, confirmation and email log.
+
+    The log of emails sent to the account's address, and to an address it was
+    confirming, goes too.
 
     Args:
         user: User to delete.
@@ -298,7 +322,14 @@ def delete_account(*, user: User, current_password: str) -> None:
     """
     _check_password(user=user, password=current_password)
     user_id = user.pk
-    user.delete()
+    with transaction.atomic():
+        addresses = {user.email}
+        pending = EmailConfirmation.objects.filter(user=user).first()
+        if pending is not None:
+            addresses.add(pending.email)
+        user.delete()
+        for address in addresses:
+            delete_emails_to(address=address)
     logger.info("User %s deleted their account", user_id)
 
 
@@ -390,28 +421,51 @@ def _address_fields(*, address: Address) -> dict[str, Any]:
 
 
 def _issue_email_confirmation(*, user: User, email: str) -> EmailConfirmation:
-    """Replace the user's pending confirmation with a new token and email its link."""
-    confirmation, _ = EmailConfirmation.objects.update_or_create(
-        user=user,
-        defaults={
-            "email": email,
-            "token": secrets.token_urlsafe(32),
-            "expires_at": timezone.now()
-            + timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS),
-        },
+    """Email the link of the user's pending confirmation for email.
+
+    A pending confirmation for the same address that has not expired keeps its
+    token, so an earlier email still works; otherwise a new token replaces it.
+    """
+    confirmation = EmailConfirmation.objects.filter(
+        user=user, email=email, expires_at__gt=timezone.now()
+    ).first()
+    if confirmation is None:
+        confirmation, _ = EmailConfirmation.objects.update_or_create(
+            user=user,
+            defaults={
+                "email": email,
+                "token": secrets.token_urlsafe(32),
+                "expires_at": timezone.now()
+                + timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS),
+            },
+        )
+    template = (
+        CONFIRM_EMAIL_TEMPLATE if email == user.email else CONFIRM_EMAIL_CHANGE_TEMPLATE
     )
-    template = "confirm_email" if email == user.email else "confirm_email_change"
     send_email(
         to=email,
-        template=f"accounts/emails/{template}",
+        template=template,
         context={
             "user": user,
             "email": email,
             "url": _absolute_url("accounts:email-verify", confirmation.token),
             "expires_at": confirmation.expires_at,
         },
+        is_sensitive=True,
     )
     return confirmation
+
+
+def _link_sent_recently(*, email: str, templates: tuple[str, ...]) -> bool:
+    """Tell whether an email from one of templates went to email within the cooldown."""
+    return any(
+        was_sent_recently(
+            to=email,
+            template=template,
+            minutes=settings.ACCOUNT_LINK_COOLDOWN_MINUTES,
+        )
+        for template in templates
+    )
 
 
 def _check_email_free(*, email: str, user: User | None = None) -> None:

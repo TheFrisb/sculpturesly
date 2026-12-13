@@ -169,7 +169,6 @@ function sendMeta(event) {
     parameters.value = event.value;
     parameters.currency = event.currency;
   }
-  if (event.search) parameters.search_string = event.search;
   window.fbq("track", event.meta, parameters, { eventID: event.id });
 }
 
@@ -189,7 +188,6 @@ function sendTiktok(event) {
     parameters.value = event.value;
     parameters.currency = event.currency;
   }
-  if (event.search) parameters.search_string = event.search;
   window.ttq.track(event.tiktok, parameters, { event_id: event.id });
 }
 

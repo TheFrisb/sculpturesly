@@ -22,11 +22,22 @@ class OutboundEmail(TimestampedModel):
     provider_message_id = models.CharField(max_length=255, blank=True)
     error = models.TextField(blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
+    is_sensitive = models.BooleanField(
+        default=False,
+        help_text="Holds a one-time link; its body is erased once it is sent.",
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    retry_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When a delivery that failed for a passing reason is tried again.",
+    )
 
     class Meta:
         ordering = ["-created_at", "-pk"]
         indexes = [
             models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["status", "retry_at"]),
             models.Index(fields=["provider_message_id"]),
         ]
 

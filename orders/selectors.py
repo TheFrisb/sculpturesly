@@ -17,6 +17,21 @@ from shipping.models import ShippingRate
 ARRIVED_STATUSES = frozenset(
     {Fulfillment.Status.DELIVERED, Fulfillment.Status.RETURNED}
 )
+SHIPPABLE_PAYMENT_STATUSES = frozenset(
+    {Order.PaymentStatus.PAID, Order.PaymentStatus.PARTIALLY_REFUNDED}
+)
+
+
+def abandoned_after() -> timedelta:
+    """Return how long after placing it an unpaid order is held for its customer.
+
+    That is the life of its payment page plus ORDER_ABANDONED_GRACE_MINUTES; the
+    unpaid-order sweep cancels it once its payment page has closed.
+    """
+    return timedelta(
+        minutes=settings.PAYMENT_CHECKOUT_TTL_MINUTES
+        + settings.ORDER_ABANDONED_GRACE_MINUTES
+    )
 
 
 class OrderStage(StrEnum):
@@ -194,7 +209,7 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
                     else None
                 ),
                 payment_due_at=(
-                    order.created_at + timedelta(hours=settings.ORDER_UNPAID_TTL_HOURS)
+                    order.created_at + abandoned_after()
                     if order.status == Order.Status.UNCONFIRMED
                     and order.payment_status == Order.PaymentStatus.UNPAID
                     else None
@@ -222,7 +237,7 @@ def next_fulfillment_status(*, fulfillment: Fulfillment) -> str | None:
     order = fulfillment.order
     if (
         order.status == Order.Status.CANCELED
-        or order.payment_status != Order.PaymentStatus.PAID
+        or order.payment_status not in SHIPPABLE_PAYMENT_STATUSES
     ):
         return None
     return Fulfillment.Status.SHIPPED

@@ -20,6 +20,7 @@ class Event(StrEnum):
     CONTACT_MESSAGE_SENT = "contact_message_sent"
     ACCOUNT_CREATED = "account_created"
     PURCHASE_COMPLETED = "purchase_completed"
+    ORDER_REFUNDED = "order_refunded"
 
 
 def track(response: HttpResponse, event: Event, **properties: Any) -> None:

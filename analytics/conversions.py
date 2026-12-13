@@ -80,7 +80,6 @@ class ConversionEvent:
     items: tuple[Item, ...] = ()
     value: Decimal | None = None
     currency: str = ""
-    search: str = ""
     order_id: str = ""
 
     def to_payload(self) -> dict[str, Any]:
@@ -108,7 +107,6 @@ class ConversionEvent:
             ),
             value=None if value is None else Decimal(value),
             currency=payload["currency"],
-            search=payload["search"],
             order_id=payload["order_id"],
         )
 

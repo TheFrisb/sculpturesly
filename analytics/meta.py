@@ -73,7 +73,7 @@ def send_event(*, event: ConversionEvent) -> None:
 
 
 def _custom_data(*, event: ConversionEvent) -> dict[str, Any]:
-    """Describe what the event is about: its pieces, value, search or order."""
+    """Describe what the event is about: its pieces, value or order."""
     data: dict[str, Any] = {}
     if event.items:
         data["content_type"] = "product"
@@ -90,8 +90,6 @@ def _custom_data(*, event: ConversionEvent) -> dict[str, Any]:
     if event.value is not None:
         data["value"] = float(event.value)
         data["currency"] = event.currency
-    if event.search:
-        data["search_string"] = event.search
     if event.order_id:
         data["order_id"] = event.order_id
     return data

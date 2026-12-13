@@ -149,9 +149,7 @@ def search(request: HttpRequest) -> HttpResponse:
             found.products.count() if listing["is_filtered"] else listing["total"]
         )
         context["themes"] = search_categories(query=query, limit=SUGGESTED_CATEGORIES)
-        context["conversion"] = page_conversion(
-            request, Conversion.SEARCH, search=query
-        )
+        context["conversion"] = page_conversion(request, Conversion.SEARCH)
     return _render_listing(request, "shop/pages/search.html", context)
 
 

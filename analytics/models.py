@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 from common.models import TimestampedModel
@@ -22,6 +23,12 @@ class OrderVisitor(TimestampedModel):
     fbc = models.CharField(max_length=500, blank=True)
     ttp = models.CharField(max_length=200, blank=True)
     ttclid = models.CharField(max_length=500, blank=True)
+    reported_platforms = ArrayField(
+        models.CharField(max_length=20),
+        default=list,
+        blank=True,
+        help_text="Ad platforms that have the purchase.",
+    )
 
     def __str__(self) -> str:
         return f"{self.order_id} {self.distinct_id}"

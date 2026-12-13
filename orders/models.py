@@ -242,6 +242,8 @@ class OrderEvent(models.Model):
         PLACED = "placed"
         PAID = "paid"
         CANCELED = "canceled"
+        REFUNDED = "refunded"
+        DISPUTED = "disputed"
         FULFILLMENT_CREATED = "fulfillment_created"
         FULFILLMENT_SHIPPED = "fulfillment_shipped"
         FULFILLMENT_DELIVERED = "fulfillment_delivered"

@@ -55,7 +55,7 @@ ITEM_FIELDS = (
 )
 BATCH_SIZE = 500
 MAX_DEACTIVATED_PERCENT = 20
-MAX_COST_JUMP_PERCENT = 50
+MAX_PRICE_JUMP_PERCENT = 50
 PARCEL_MAX_WEIGHT_GRAMS = 30_000
 RUN_COUNTERS = (
     "created_count",
@@ -664,9 +664,14 @@ def _update_stocks(
         new_cost = quantize(row.cost_price)
         feed_price = retail_price(cost_price=new_cost, feed=feed)
         quantity = max(row.quantity, stock.quantity_allocated)
-        if variant := _repriced_variant(
-            run=run, stock=stock, new_cost=new_cost, feed_price=feed_price
-        ):
+        if _is_price_held(stock=stock, feed_price=feed_price, feed=feed):
+            run.price_warnings.append(
+                f"{stock.variant.sku}: price {stock.variant.price} held, "
+                f"feed price jumped {stock.feed_price} -> {feed_price} "
+                f"(cost {stock.cost_price} -> {new_cost})"
+            )
+            feed_price = stock.feed_price
+        elif variant := _repriced_variant(stock=stock, feed_price=feed_price):
             variants.append(variant)
         if stock.variant.price <= new_cost:
             run.price_warnings.append(
@@ -786,35 +791,44 @@ def _update_stock(
     return True
 
 
+def _follows_feed(*, stock: SupplierStock) -> bool:
+    """Tell whether the stock's variant still has the last feed price and no sale."""
+    variant = stock.variant
+    return variant.compare_at_price is None and variant.price == stock.feed_price
+
+
+def _is_price_held(
+    *, stock: SupplierStock, feed_price: Decimal, feed: SupplierFeed
+) -> bool:
+    """Tell whether a feed price that moved too far is kept off the variant.
+
+    A variant that follows the feed is held when the new feed price is more than
+    MAX_PRICE_JUMP_PERCENT away from the last one the same feed gave. The stock
+    keeps that last feed price while held, so every import warns again and the
+    variant still follows the feed: a feed that comes back re-prices it, and
+    editing the price by hand ends the hold.
+    """
+    old = stock.feed_price
+    return (
+        _follows_feed(stock=stock)
+        and stock.feed_id == feed.pk
+        and old is not None
+        and old > 0
+        and abs(feed_price - old) * 100 > old * MAX_PRICE_JUMP_PERCENT
+    )
+
+
 def _repriced_variant(
-    *,
-    run: SupplierFeedRun,
-    stock: SupplierStock,
-    new_cost: Decimal,
-    feed_price: Decimal,
+    *, stock: SupplierStock, feed_price: Decimal
 ) -> ProductVariant | None:
     """Re-price the stock's variant in memory while it still has the last feed price.
 
     Returns:
         The variant with price and last_updated_at set, or None when the price was
-        edited, already equals feed_price or compare_at_price is set. A cost change
-        above MAX_COST_JUMP_PERCENT within the same feed also returns None, adding a
-        run warning.
+        edited, already equals feed_price or compare_at_price is set.
     """
-    variant, old_cost = stock.variant, stock.cost_price
-    if variant.compare_at_price is not None or variant.price != stock.feed_price:
-        return None
-    if variant.price == feed_price:
-        return None
-    if (
-        stock.feed_id == run.feed.pk
-        and old_cost is not None
-        and abs(new_cost - old_cost) * 100 > old_cost * MAX_COST_JUMP_PERCENT
-    ):
-        run.price_warnings.append(
-            f"{variant.sku}: price {variant.price} held, "
-            f"cost jumped {old_cost} -> {new_cost}"
-        )
+    variant = stock.variant
+    if not _follows_feed(stock=stock) or variant.price == feed_price:
         return None
     variant.price = feed_price
     variant.last_updated_at = timezone.now()

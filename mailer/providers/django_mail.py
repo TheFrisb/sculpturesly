@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from email.utils import make_msgid
-from smtplib import SMTPException
+from smtplib import SMTPException, SMTPRecipientsRefused
 
 from django.core.mail import EmailMultiAlternatives
 from django.core.mail.utils import DNS_NAME
@@ -20,7 +20,8 @@ class DjangoMailProvider:
         """Send the email from DEFAULT_FROM_EMAIL and return its Message-ID header.
 
         Raises:
-            EmailDeliveryError: when the mail server refuses or cannot be reached.
+            EmailDeliveryError: when the mail server refuses or cannot be reached;
+                transient unless it refused the recipient.
         """
         message_id = make_msgid(domain=DNS_NAME)
         message = EmailMultiAlternatives(
@@ -34,7 +35,10 @@ class DjangoMailProvider:
         try:
             message.send()
         except (SMTPException, OSError) as exc:
-            raise EmailDeliveryError(f"{type(exc).__name__}: {exc}") from exc
+            raise EmailDeliveryError(
+                f"{type(exc).__name__}: {exc}",
+                is_transient=not isinstance(exc, SMTPRecipientsRefused),
+            ) from exc
         return message_id
 
     def parse_webhook(

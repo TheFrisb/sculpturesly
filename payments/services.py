@@ -1,20 +1,24 @@
 import logging
 from contextlib import suppress
+from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
+from common.money import quantize
 from common.tasks import enqueue_on_commit
-from notifications.services import notify_payment_problem
+from notifications.services import notify_payment_disputed, notify_payment_problem
 from orders.exceptions import OrderCanceledError
 from orders.models import Order, OrderLine
-from orders.services import mark_order_paid
+from orders.services import mark_order_paid, mark_order_refunded, record_order_dispute
 from payments import tasks
 from payments.exceptions import PaymentUnavailableError
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 from payments.providers import get_payment_provider
 from payments.providers.base import (
+    ChargeUpdate,
     CheckoutContents,
     CheckoutDiscount,
     CheckoutItem,
@@ -26,7 +30,14 @@ from payments.providers.base import (
 logger = logging.getLogger(__name__)
 
 DELIVERY_ITEM = "Delivery"
+DISPUTE_LOST = "lost"
 OPEN_STATUSES = (Payment.Status.PENDING, Payment.Status.PROCESSING)
+REFUND_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
+REFUNDABLE_STATUSES = {
+    Payment.Status.PAID,
+    Payment.Status.PARTIALLY_PAID,
+    Payment.Status.PARTIALLY_REFUNDED,
+}
 ADVANCES = {
     Payment.Status.PROCESSING: {Payment.Status.PENDING},
     Payment.Status.EXPIRED: set(OPEN_STATUSES),
@@ -37,6 +48,8 @@ ADVANCES = {
         Payment.Status.FAILED,
         Payment.Status.CANCELED,
     },
+    Payment.Status.REFUNDED: REFUNDABLE_STATUSES,
+    Payment.Status.PARTIALLY_REFUNDED: REFUNDABLE_STATUSES,
 }
 
 
@@ -174,28 +187,15 @@ def refund_payment(*, payment: Payment) -> Payment:
     except PaymentProviderError as exc:
         logger.warning("Could not refund payment %s: %s", payment.token, exc)
         raise PaymentUnavailableError() from exc
-    with transaction.atomic():
-        payment = _lock_payment(payment_id=payment.pk)
-        if payment.status != Payment.Status.PAID:
-            return payment
-        payment.status = Payment.Status.REFUNDED
-        payment.refunded_amount = payment.paid_amount
-        payment.save(update_fields=["status", "refunded_amount", "last_updated_at"])
-        PaymentEvent.objects.create(
-            payment=payment,
-            kind=PaymentEvent.Kind.REFUNDED,
-            amount=payment.refunded_amount,
-            provider_reference=reference,
-        )
-        notify_payment_problem(payment=payment)
-        logger.info(
-            "Payment %s of order %s refunded: %s %s",
-            payment.token,
-            payment.order_id,
-            payment.refunded_amount,
-            payment.currency,
-        )
-    return payment
+    return _apply_state(
+        payment=payment,
+        state=CheckoutState(
+            status=Payment.Status.REFUNDED,
+            amount=payment.paid_amount,
+            currency=payment.currency,
+            payment_reference=reference,
+        ),
+    )
 
 
 def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
@@ -235,22 +235,29 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
             event = WebhookEvent.objects.select_for_update().get(pk=event.pk)
             if event.processed_at is not None:
                 return event
-            update = get_payment_provider().checkout_update(payload=event.payload)
-            payment = (
-                Payment.objects.filter(
+            provider = get_payment_provider()
+            update = provider.checkout_update(payload=event.payload)
+            charge = None if update else provider.charge_update(payload=event.payload)
+            payment = None
+            if update:
+                payment = Payment.objects.filter(
                     provider=event.provider, provider_reference=update.reference
                 ).first()
-                if update
-                else None
-            )
+            elif charge and charge.payment_reference:
+                payment = Payment.objects.filter(
+                    provider=event.provider,
+                    provider_data__payment_intent=charge.payment_reference,
+                ).first()
             if update and payment:
                 _apply_state(payment=payment, state=update.state, webhook=event)
-            elif update:
+            elif charge and payment:
+                _apply_charge(payment=payment, charge=charge, webhook=event)
+            elif update or charge:
                 logger.warning(
                     "Webhook %s (%s) matches no payment: %s",
                     event.event_id,
                     event.event_type,
-                    update.reference,
+                    update.reference if update else charge.payment_reference,
                 )
             event.processed_at = timezone.now()
             event.error = ""
@@ -285,6 +292,126 @@ def sync_due_payments() -> int:
     return handled
 
 
+def strip_old_webhook_payloads() -> int:
+    """Blank the payloads of webhook events older than WEBHOOK_PAYLOAD_RETENTION_DAYS.
+
+    A provider's event carries the customer's name, email and address; once it is
+    this old it will not be processed again, so only its id, type, times and error
+    are kept.
+
+    Returns:
+        The number of events blanked.
+    """
+    cutoff = timezone.now() - timedelta(days=settings.WEBHOOK_PAYLOAD_RETENTION_DAYS)
+    count = (
+        WebhookEvent.objects.filter(received_at__lt=cutoff)
+        .exclude(payload={})
+        .update(payload={})
+    )
+    if count:
+        logger.info("Blanked the payloads of %s webhook event(s)", count)
+    return count
+
+
+def _apply_charge(
+    *, payment: Payment, charge: ChargeUpdate, webhook: WebhookEvent
+) -> Payment:
+    """Apply a refund or a dispute that the provider reports on a paid payment.
+
+    A refund moves the payment to refunded or partially refunded through
+    _apply_state, for the same share of what was paid. A dispute is noted on the
+    payment and its order and told to the Discord channel; a lost one counts as a
+    full refund, since the bank took the money back.
+    """
+    if charge.refunded_share is not None:
+        is_full = charge.refunded_share >= 1
+        refunded = (
+            payment.paid_amount
+            if is_full
+            else quantize(payment.paid_amount * charge.refunded_share)
+        )
+        return _apply_state(
+            payment=payment,
+            state=CheckoutState(
+                status=(
+                    Payment.Status.REFUNDED
+                    if is_full
+                    else Payment.Status.PARTIALLY_REFUNDED
+                ),
+                amount=refunded,
+                currency=payment.currency,
+            ),
+            webhook=webhook,
+        )
+    with transaction.atomic():
+        payment = _lock_payment(payment_id=payment.pk)
+        PaymentEvent.objects.create(
+            payment=payment,
+            kind=PaymentEvent.Kind.DISPUTED,
+            message=" ".join(filter(None, [charge.dispute, charge.dispute_reason])),
+            webhook=webhook,
+        )
+        record_order_dispute(
+            order=payment.order, status=charge.dispute, reason=charge.dispute_reason
+        )
+        notify_payment_disputed(
+            payment=payment, status=charge.dispute, reason=charge.dispute_reason
+        )
+        logger.info(
+            "Payment %s of order %s disputed: %s",
+            payment.token,
+            payment.order_id,
+            charge.dispute,
+        )
+    if charge.dispute == DISPUTE_LOST:
+        return _apply_state(
+            payment=payment,
+            state=CheckoutState(
+                status=Payment.Status.REFUNDED,
+                amount=payment.paid_amount,
+                currency=payment.currency,
+            ),
+            webhook=webhook,
+        )
+    return payment
+
+
+def _apply_refund(
+    *, payment: Payment, state: CheckoutState, webhook: WebhookEvent | None
+) -> Payment:
+    """Record on the locked payment the refunded total state carries, if it grew.
+
+    The order is told what came back, and the Discord channel too.
+    """
+    refunded = min(state.amount, payment.paid_amount)
+    if refunded <= payment.refunded_amount:
+        return payment
+    amount = refunded - payment.refunded_amount
+    previous = payment.status
+    payment.status = state.status
+    payment.refunded_amount = refunded
+    payment.save(update_fields=["status", "refunded_amount", "last_updated_at"])
+    PaymentEvent.objects.create(
+        payment=payment,
+        kind=PaymentEvent.Kind.REFUNDED,
+        amount=amount,
+        provider_reference=state.payment_reference,
+        webhook=webhook,
+    )
+    logger.info(
+        "Payment %s of order %s: %s -> %s, refunded %s %s",
+        payment.token,
+        payment.order_id,
+        previous,
+        payment.status,
+        amount,
+        payment.currency,
+    )
+    mark_order_refunded(order=payment.order, amount=amount, total_refunded=refunded)
+    notify_payment_problem(payment=payment)
+    return payment
+
+
 def _apply_state(
     *, payment: Payment, state: CheckoutState, webhook: WebhookEvent | None = None
 ) -> Payment:
@@ -293,12 +420,15 @@ def _apply_state(
     A state the payment cannot advance to, such as a repeat or a late event,
     changes nothing. A payment of the full amount marks its order paid, and is
     refunded when that order was canceled meanwhile; any other amount is kept as
-    partially paid for a person to settle.
+    partially paid for a person to settle. A refund carries the total given back
+    so far, and is applied only when that total grew.
     """
     with transaction.atomic():
         payment = _lock_payment(payment_id=payment.pk)
         if payment.status not in ADVANCES.get(state.status, ()):
             return payment
+        if state.status in REFUND_STATUSES:
+            return _apply_refund(payment=payment, state=state, webhook=webhook)
         previous = payment.status
         payment.status = state.status
         if state.status == Payment.Status.PAID:

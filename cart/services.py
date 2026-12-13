@@ -1,6 +1,11 @@
+import logging
 from collections import Counter
+from contextlib import suppress
+from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from accounts.models import Address
@@ -14,6 +19,8 @@ from cart.selectors import get_cart_summary
 from catalog.models import ProductVariant
 from discounts.selectors import get_voucher_discount
 from suppliers.selectors import get_available_quantities
+
+logger = logging.getLogger(__name__)
 
 
 def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> CartLine:
@@ -209,6 +216,36 @@ def set_discount_code(*, cart: Cart, code: str) -> Cart:
     )
     cart.discount_code = code
     return cart
+
+
+def delete_stale_guest_carts() -> int:
+    """Delete guest carts untouched for GUEST_CART_RETENTION_DAYS, with their addresses.
+
+    Such a cart outlived the session that could reach it. Its lines go with it, and
+    so do the addresses typed into it, unless an order uses one.
+
+    Returns:
+        The number of carts deleted.
+    """
+    cutoff = timezone.now() - timedelta(days=settings.GUEST_CART_RETENTION_DAYS)
+    with transaction.atomic():
+        carts = Cart.objects.select_for_update().filter(
+            user=None, last_updated_at__lt=cutoff
+        )
+        address_ids = {
+            address_id
+            for pair in carts.values_list("shipping_address_id", "billing_address_id")
+            for address_id in pair
+            if address_id is not None
+        }
+        count = carts.count()
+        carts.delete()
+        for address in Address.objects.filter(pk__in=address_ids, user=None):
+            with suppress(ProtectedError):
+                address.delete()
+    if count:
+        logger.info("Deleted %s stale guest cart(s)", count)
+    return count
 
 
 def _set_line(*, cart_id: int, variant: ProductVariant, quantity: int) -> CartLine:

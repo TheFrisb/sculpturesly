@@ -19,7 +19,9 @@ PAYMENT_TITLES = {
     Payment.Status.FAILED: "Payment failed",
     Payment.Status.PAID: "Paid after the order was canceled, refund queued",
     Payment.Status.REFUNDED: "Payment refunded",
+    Payment.Status.PARTIALLY_REFUNDED: "Payment partly refunded",
 }
+REFUNDED_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
 STRIPE_PAYMENT_URL = "https://dashboard.stripe.com/{mode}payments/{reference}"
 
 
@@ -58,21 +60,51 @@ def notify_payment_problem(*, payment: Payment) -> None:
     """Tell the Discord channel about a payment that needs a person's attention.
 
     The headline follows the payment's status: partially paid, failed, refunded,
-    or paid while its order is canceled. It links to the payment in the admin, and
-    the message links to the order and to the payment in Stripe's dashboard.
+    partly refunded, or paid while its order is canceled. It links to the payment
+    in the admin, and the message links to the order and to the payment in
+    Stripe's dashboard.
 
     Args:
         payment: Payment in one of those states.
     """
     _notify(
         title=f"{PAYMENT_TITLES[payment.status]}: order {payment.order}",
-        color=GREY if payment.status == Payment.Status.REFUNDED else ORANGE,
+        color=GREY if payment.status in REFUNDED_STATUSES else ORANGE,
         fields={
             "Expected": format_money(payment.amount),
             "Received": format_money(payment.paid_amount),
             "Refunded": format_money(payment.refunded_amount)
             if payment.refunded_amount
             else "",
+            "Order": link(
+                label=str(payment.order),
+                url=_admin_url("admin:orders_order_change", payment.order.pk),
+            ),
+            "Stripe": link(label="Open payment", url=_stripe_url(payment=payment)),
+        },
+        url=_admin_url("admin:payments_payment_change", payment.pk),
+    )
+
+
+def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> None:
+    """Tell the Discord channel that a customer disputed a payment with their bank.
+
+    A dispute that is open or lost is red, one that was won is grey. The message
+    links to the order in the admin and to the payment in Stripe's dashboard,
+    where the dispute is answered.
+
+    Args:
+        payment: The disputed payment, with its order.
+        status: The dispute's status at the provider, such as needs_response,
+            won or lost.
+        reason: The reason the bank gave, if any.
+    """
+    _notify(
+        title=f"Payment disputed ({status}): order {payment.order}",
+        color=GREY if status == "won" else RED,
+        fields={
+            "Paid": format_money(payment.paid_amount),
+            "Reason": reason,
             "Order": link(
                 label=str(payment.order),
                 url=_admin_url("admin:orders_order_change", payment.order.pk),

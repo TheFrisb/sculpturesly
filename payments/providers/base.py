@@ -93,6 +93,24 @@ class CheckoutUpdate:
     state: CheckoutState
 
 
+@dataclass(frozen=True, slots=True)
+class ChargeUpdate:
+    """What a webhook reports about a charge after its payment page was paid.
+
+    payment_reference is the provider's id of the charge, as
+    CheckoutState.payment_reference gave it. For a refund, refunded_share is the
+    part of the charge given back so far, from 0 to 1, so it holds whatever
+    currency the customer paid in. For a dispute, dispute is its status at the
+    provider, such as needs_response, won or lost, and dispute_reason the reason
+    the bank gave.
+    """
+
+    payment_reference: str
+    refunded_share: Decimal | None = None
+    dispute: str = ""
+    dispute_reason: str = ""
+
+
 class PaymentProvider(Protocol):
     """Payment provider contract; get_payment_provider builds it with no arguments.
 
@@ -172,4 +190,8 @@ class PaymentProvider(Protocol):
 
     def checkout_update(self, *, payload: Mapping[str, Any]) -> CheckoutUpdate | None:
         """Read a stored webhook payload; None when it is not about a payment page."""
+        ...
+
+    def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
+        """Read a stored webhook payload about a refund or a dispute; else None."""
         ...

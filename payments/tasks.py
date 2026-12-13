@@ -36,7 +36,13 @@ def refund_payment_task(payment_id: int) -> None:
         raise
 
 
-@db_periodic_task(crontab(minute="0"))
+@db_periodic_task(crontab(minute="0,15,30,45"))
 def sync_due_payments_task() -> None:
-    """Call sync_due_payments hourly on the hour, before cancel_stale_orders_task."""
+    """Call sync_due_payments every 15 minutes, before cancel_stale_orders_task."""
     services.sync_due_payments()
+
+
+@db_periodic_task(crontab(hour="4", minute="45"))
+def strip_old_webhook_payloads_task() -> None:
+    """Call strip_old_webhook_payloads every night at 04:45 UTC."""
+    services.strip_old_webhook_payloads()

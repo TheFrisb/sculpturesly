@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from decimal import Decimal
 from ipaddress import ip_address
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from uuid import uuid4
 
 from django.conf import settings
@@ -34,6 +34,7 @@ CONSENT_COOKIE = "consent"
 ADS_PURPOSE = "ads"
 TRACK_TRIGGER = "ads:track"
 USER_AGENT_LENGTH = 500
+SEARCH_PARAMETER = "q"
 
 
 def has_ads_consent(request: HttpRequest) -> bool:
@@ -120,7 +121,6 @@ def page_conversion(
     *,
     items: Iterable[Item] = (),
     value: Decimal | None = None,
-    search: str = "",
     email: str = "",
 ) -> dict[str, Any] | None:
     """Report an event that happens as a page opens, such as a product viewed.
@@ -135,16 +135,13 @@ def page_conversion(
         conversion: The event.
         items: Pieces the event is about.
         value: Amount the event is worth; the items' total when None.
-        search: What the visitor searched for.
         email: Address the visitor just gave; never put in the page.
 
     Returns:
         The event for the template context as conversion. None for staff, on a
         page whose address carries a secret token, and while both pixels are off.
     """
-    return _report(
-        request, conversion, items=items, value=value, search=search, email=email
-    )
+    return _report(request, conversion, items=items, value=value, email=email)
 
 
 def track_conversion(
@@ -154,7 +151,6 @@ def track_conversion(
     *,
     items: Iterable[Item] = (),
     value: Decimal | None = None,
-    search: str = "",
     email: str = "",
 ) -> None:
     """Report an event that happens on a page already open, such as a cart add.
@@ -171,12 +167,9 @@ def track_conversion(
         conversion: The event.
         items: Pieces the event is about.
         value: Amount the event is worth; the items' total when None.
-        search: What the visitor searched for.
         email: Address the visitor just gave; never put on the response.
     """
-    event = _report(
-        request, conversion, items=items, value=value, search=search, email=email
-    )
+    event = _report(request, conversion, items=items, value=value, email=email)
     if event is None:
         return
     triggers = json.loads(response.get("HX-Trigger", "{}"))
@@ -190,7 +183,6 @@ def _report(
     *,
     items: Iterable[Item],
     value: Decimal | None,
-    search: str,
     email: str,
 ) -> dict[str, Any] | None:
     """Enqueue the server's copy of an event and return the browser's copy."""
@@ -212,7 +204,6 @@ def _report(
         items=items,
         value=value,
         currency=settings.STORE_CURRENCY,
-        search=search,
     )
     if has_ads_consent(request):
         for platform in enabled:
@@ -236,20 +227,24 @@ def _report(
         ],
         "value": None if value is None else float(value),
         "currency": event.currency,
-        "search": search,
     }
 
 
 def _page_path(request: HttpRequest) -> str:
-    """Return the path and query of the page the visitor is on.
+    """Return the path and query of the page the visitor is on, without search text.
 
     For an htmx request that is the page that made it, not the address asked for.
+    The q parameter, what a visitor searched for, is left out.
     """
-    current = request.headers.get("HX-Current-URL")
-    if not current:
-        return request.get_full_path()
-    parts = urlsplit(current)
-    return f"{parts.path}?{parts.query}" if parts.query else parts.path
+    parts = urlsplit(request.headers.get("HX-Current-URL") or request.get_full_path())
+    query = urlencode(
+        [
+            (key, value)
+            for key, value in parse_qsl(parts.query, keep_blank_values=True)
+            if key != SEARCH_PARAMETER
+        ]
+    )
+    return f"{parts.path}?{query}" if query else parts.path
 
 
 def _is_private(path: str) -> bool:

@@ -8,7 +8,15 @@ from mailer.services import deliver_email
 
 @admin.register(OutboundEmail)
 class OutboundEmailAdmin(admin.ModelAdmin):
-    list_display = ["to", "template", "subject", "status", "created_at", "sent_at"]
+    list_display = [
+        "to",
+        "template",
+        "subject",
+        "status",
+        "attempts",
+        "created_at",
+        "sent_at",
+    ]
     list_filter = ["status", "template"]
     search_fields = ["to", "subject", "provider_message_id"]
     date_hierarchy = "created_at"

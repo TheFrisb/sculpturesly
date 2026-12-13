@@ -5,9 +5,9 @@ from notifications.services import notify_orders_canceled
 from orders.services import cancel_stale_orders
 
 
-@db_periodic_task(crontab(minute="30"))
+@db_periodic_task(crontab(minute="5,20,35,50"))
 def cancel_stale_orders_task() -> None:
-    """Call cancel_stale_orders hourly at half past, after sync_due_payments_task."""
+    """Call cancel_stale_orders every 15 minutes, 5 after sync_due_payments_task."""
     count = cancel_stale_orders()
     if count:
         notify_orders_canceled(count=count)

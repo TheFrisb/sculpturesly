@@ -6,7 +6,16 @@ from mailer.models import OutboundEmail
 
 
 class EmailDeliveryError(Exception):
-    """A provider could not send an email; its text is stored on the email."""
+    """A provider could not send an email; its text is stored on the email.
+
+    is_transient says the failure may pass, such as a timeout or the provider
+    being down, so the email is tried again later; otherwise the provider refused
+    the email itself.
+    """
+
+    def __init__(self, message: str, *, is_transient: bool = False) -> None:
+        super().__init__(message)
+        self.is_transient = is_transient
 
 
 class EmailWebhookError(Exception):

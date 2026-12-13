@@ -7,6 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from payments.models import Customer, Payment
 from payments.providers.base import (
+    ChargeUpdate,
     CheckoutContents,
     CheckoutSession,
     CheckoutState,
@@ -73,5 +74,9 @@ class DummyProvider:
         raise WebhookSignatureError("The dummy provider sends no webhooks.")
 
     def checkout_update(self, *, payload: Mapping[str, Any]) -> CheckoutUpdate | None:
+        """Return None; there are no webhook payloads to read."""
+        return None
+
+    def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
         """Return None; there are no webhook payloads to read."""
         return None

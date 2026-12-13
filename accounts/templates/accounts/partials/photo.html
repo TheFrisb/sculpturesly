@@ -6,12 +6,14 @@
                     srcset="{% static base|add:'-1000.avif' %} 1000w,
                             {% static base|add:'-1600.avif' %} 1600w,
                             {% static base|add:'-2400.avif' %} 2400w"
-                    sizes="(min-width: 1024px) 178vh, 125vw">
+                    sizes="(min-width: 1024px) 178vh,
+                           125vw">
             <source type="image/webp"
                     srcset="{% static base|add:'-1000.webp' %} 1000w,
                             {% static base|add:'-1600.webp' %} 1600w,
                             {% static base|add:'-2400.webp' %} 2400w"
-                    sizes="(min-width: 1024px) 178vh, 125vw">
+                    sizes="(min-width: 1024px) 178vh,
+                           125vw">
             <img src="{% static base|add:'-1600.jpg' %}"
                  alt="{{ alt }}"
                  width="1600"

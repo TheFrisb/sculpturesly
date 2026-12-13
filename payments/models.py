@@ -139,6 +139,7 @@ class PaymentEvent(models.Model):
         EXPIRED = "expired"
         CANCELED = "canceled"
         REFUNDED = "refunded"
+        DISPUTED = "disputed"
         NOTE = "note"
 
     payment = models.ForeignKey(

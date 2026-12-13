@@ -199,6 +199,11 @@ class Product(TimestampedModel):
         blank=True,
     )
     search_vector = SearchVectorField(null=True, editable=False)
+    search_words = models.TextField(
+        blank=True,
+        editable=False,
+        help_text="The words of search_vector as text, for typo-tolerant matching.",
+    )
 
     class Meta:
         ordering = ["-published_at", "-pk"]
@@ -206,6 +211,16 @@ class Product(TimestampedModel):
             models.Index(fields=["is_published", "published_at"]),
             models.Index(fields=["category", "is_published"]),
             GinIndex(fields=["search_vector"]),
+            GinIndex(
+                fields=["name"],
+                opclasses=["gin_trgm_ops"],
+                name="catalog_product_name_trgm",
+            ),
+            GinIndex(
+                fields=["search_words"],
+                opclasses=["gin_trgm_ops"],
+                name="catalog_product_words_trgm",
+            ),
         ]
 
     def __str__(self) -> str:
