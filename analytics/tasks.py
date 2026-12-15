@@ -1,7 +1,6 @@
 import logging
 from decimal import Decimal
 from typing import Any
-from urllib.error import HTTPError
 
 from django.tasks import Task, task
 from huey import crontab
@@ -9,14 +8,13 @@ from huey.contrib.djhuey import db_periodic_task
 
 from analytics import services
 from analytics.conversions import ConversionEvent
+from common.http import OutboundError
 from common.tasks import enqueue_retry
 from orders.models import Order
 
 logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 8
-TOO_MANY_REQUESTS = 429
-SERVER_ERROR = 500
 
 
 @task
@@ -134,15 +132,11 @@ def report_due_purchases_task() -> None:
 def _retry(task_: Task, *, exc: OSError, attempt: int, **kwargs: Any) -> None:
     """Queue task_ again with a growing wait, or log it as dropped.
 
-    A refusal other than a rate limit or a server error is not tried again, also
-    when an adapter wrapped it in its own message.
+    A refusal that sending again cannot change, such as a rejected token or
+    event, is not tried again; a rate limit, a server error or an unreachable
+    service is.
     """
-    answer = exc if isinstance(exc, HTTPError) else exc.__cause__
-    is_refused = (
-        isinstance(answer, HTTPError)
-        and answer.code < SERVER_ERROR
-        and answer.code != TOO_MANY_REQUESTS
-    )
+    is_refused = isinstance(exc, OutboundError) and not exc.is_transient
     ids = " ".join(f"{key}={value}" for key, value in kwargs.items() if key != "amount")
     if not is_refused and enqueue_retry(
         task_, attempt=attempt, max_attempts=MAX_ATTEMPTS, **kwargs

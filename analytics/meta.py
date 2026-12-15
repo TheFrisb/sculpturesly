@@ -1,15 +1,11 @@
-import json
 from typing import Any
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 
 from analytics.conversions import ConversionEvent
+from common.http import post_json
 
 API_URL = "https://graph.facebook.com/v27.0"
-TIMEOUT_SECONDS = 10
-REFUSAL_LENGTH = 500
 
 
 def send_event(*, event: ConversionEvent) -> None:
@@ -24,7 +20,7 @@ def send_event(*, event: ConversionEvent) -> None:
         event: The event; its person holds hashes, never the details themselves.
 
     Raises:
-        OSError: when Meta cannot be reached or refuses the event.
+        OutboundError: when Meta cannot be reached or refuses the event.
     """
     if not settings.META_PIXEL_ENABLED:
         return
@@ -59,17 +55,9 @@ def send_event(*, event: ConversionEvent) -> None:
     }
     if settings.META_TEST_EVENT_CODE:
         payload["test_event_code"] = settings.META_TEST_EVENT_CODE
-    request = Request(
-        f"{API_URL}/{settings.META_PIXEL_ID}/events",
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+    post_json(
+        f"{API_URL}/{settings.META_PIXEL_ID}/events", payload=payload, service="Meta"
     )
-    try:
-        with urlopen(request, timeout=TIMEOUT_SECONDS):
-            pass
-    except HTTPError as exc:
-        refusal = exc.read().decode(errors="replace")[:REFUSAL_LENGTH]
-        raise OSError(f"Meta refused the event: {exc.code} {refusal}") from exc
 
 
 def _custom_data(*, event: ConversionEvent) -> dict[str, Any]:

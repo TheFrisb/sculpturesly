@@ -1,12 +1,10 @@
-import json
 from datetime import datetime
 from typing import Any
-from urllib.request import Request, urlopen
 from uuid import UUID
 
 from django.conf import settings
 
-TIMEOUT_SECONDS = 10
+from common.http import post_json
 
 
 def send_event(
@@ -30,7 +28,7 @@ def send_event(
         uuid: Identity of the event.
 
     Raises:
-        OSError: when PostHog cannot be reached or refuses the event.
+        OutboundError: when PostHog cannot be reached or refuses the event.
     """
     if not settings.POSTHOG_ENABLED:
         return
@@ -42,10 +40,4 @@ def send_event(
         "timestamp": timestamp.isoformat(),
         "uuid": str(uuid),
     }
-    request = Request(
-        f"{settings.POSTHOG_HOST}/i/v0/e/",
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    with urlopen(request, timeout=TIMEOUT_SECONDS):
-        pass
+    post_json(f"{settings.POSTHOG_HOST}/i/v0/e/", payload=payload, service="PostHog")

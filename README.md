@@ -475,6 +475,7 @@ The catalog admin goes through the catalog services, so their rules hold there t
 - A broken business rule raises a named exception from the app's `exceptions.py`, such as `QuantityUnavailableError(available=2, variant=variant)`. They subclass `common.exceptions.BusinessError`, which is a `ValidationError`, so forms and the admin handle them unchanged. Catch the named class for one case, `BusinessError` for any.
 - Prices and totals come from `get_cart_summary` and `get_cart_totals` on the server, never from the browser.
 - Calls to outside systems such as Stripe or an email provider run outside database transactions; queue them with `enqueue_on_commit`.
+- A JSON call to an outside service goes through `common.http.post_json`, which raises `OutboundError` with `is_transient`: a timeout, a broken connection, a rate limit or a server error may pass and is tried again; any other refusal is not.
 - Keep `services.py` one file until it is hard to navigate, then make it a `services/` package split by flow and re-export from `__init__.py`.
 - Presentation apps import from domain apps, never the other way round, and not from each other.
 - Use function views. A page that HTMX also updates in place returns its fragment through `render_page`.

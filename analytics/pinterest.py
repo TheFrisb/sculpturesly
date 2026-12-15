@@ -1,15 +1,11 @@
-import json
 from typing import Any
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 
 from analytics.conversions import PINTEREST_NAMES, ConversionEvent
+from common.http import OutboundError, post_json, read_json
 
 API_URL = "https://api.pinterest.com/v5"
-TIMEOUT_SECONDS = 10
-REFUSAL_LENGTH = 500
 
 
 def send_event(*, event: ConversionEvent) -> None:
@@ -23,7 +19,7 @@ def send_event(*, event: ConversionEvent) -> None:
         event: The event; its person holds hashes, never the details themselves.
 
     Raises:
-        OSError: when Pinterest cannot be reached or refuses the event.
+        OutboundError: when Pinterest cannot be reached or refuses the event.
     """
     if not settings.PINTEREST_TAG_ENABLED:
         return
@@ -59,27 +55,22 @@ def send_event(*, event: ConversionEvent) -> None:
             }
         ]
     }
-    request = Request(
+    body = post_json(
         f"{API_URL}/ad_accounts/{settings.PINTEREST_AD_ACCOUNT_ID}/events",
-        data=json.dumps(payload).encode(),
-        headers={
-            "Authorization": f"Bearer {settings.PINTEREST_ACCESS_TOKEN}",
-            "Content-Type": "application/json",
-        },
+        payload=payload,
+        service="Pinterest",
+        headers={"Authorization": f"Bearer {settings.PINTEREST_ACCESS_TOKEN}"},
     )
-    try:
-        with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            answer = json.loads(response.read())
-    except HTTPError as exc:
-        refusal = exc.read().decode(errors="replace")[:REFUSAL_LENGTH]
-        raise OSError(f"Pinterest refused the event: {exc.code} {refusal}") from exc
+    answer = read_json(body, service="Pinterest")
     failed = [
         result.get("error_message")
         for result in answer.get("events", [])
         if result.get("status") != "processed"
     ]
     if failed:
-        raise OSError(f"Pinterest refused the event: {failed[0]}")
+        raise OutboundError(
+            f"Pinterest refused the event: {failed[0]}", is_transient=False
+        )
 
 
 def _custom_data(*, event: ConversionEvent) -> dict[str, Any]:

@@ -1,13 +1,11 @@
-import json
 from typing import Any
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 
 from analytics.conversions import TIKTOK_NAMES, ConversionEvent
+from common.http import OutboundError, post_json, read_json
 
 API_URL = "https://business-api.tiktok.com/open_api/v1.3/event/track/"
-TIMEOUT_SECONDS = 10
 
 
 def send_event(*, event: ConversionEvent) -> None:
@@ -23,7 +21,7 @@ def send_event(*, event: ConversionEvent) -> None:
         event: The event; its person holds hashes, never the details themselves.
 
     Raises:
-        OSError: when TikTok cannot be reached or refuses the event.
+        OutboundError: when TikTok cannot be reached or refuses the event.
     """
     if not settings.TIKTOK_PIXEL_ENABLED:
         return
@@ -53,19 +51,17 @@ def send_event(*, event: ConversionEvent) -> None:
     }
     if settings.TIKTOK_TEST_EVENT_CODE:
         payload["test_event_code"] = settings.TIKTOK_TEST_EVENT_CODE
-    request = Request(
+    body = post_json(
         API_URL,
-        data=json.dumps(payload).encode(),
-        headers={
-            "Access-Token": settings.TIKTOK_ACCESS_TOKEN,
-            "Content-Type": "application/json",
-        },
+        payload=payload,
+        service="TikTok",
+        headers={"Access-Token": settings.TIKTOK_ACCESS_TOKEN},
     )
-    with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-        answer = json.loads(response.read())
+    answer = read_json(body, service="TikTok")
     if answer.get("code") != 0:
-        raise OSError(
-            f"TikTok refused the event: {answer.get('code')} {answer.get('message')}"
+        raise OutboundError(
+            f"TikTok refused the event: {answer.get('code')} {answer.get('message')}",
+            is_transient=False,
         )
 
 
