@@ -236,7 +236,7 @@ class SupplierStockAdmin(admin.ModelAdmin):
         else:
             obj.quantity = 0
             obj.save()
-        if not change or "quantity" in form.changed_data:
+        if "quantity" in form.changed_data if change else quantity:
             obj.quantity = set_stock_quantity(
                 stock=obj, quantity=quantity, user=request.user
             ).quantity

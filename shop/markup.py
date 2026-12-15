@@ -229,7 +229,9 @@ def product_data(
                 variant=offered,
                 url=url,
                 countries=countries,
-                destinations=destinations.get(offered.weight_grams or 0, []),
+                destinations=[]
+                if offered.is_freight_only
+                else destinations.get(offered.weight_grams or 0, []),
                 is_in_stock=is_sellable(quantities[offered.pk]),
             )
             for offered in detail.variants

@@ -176,7 +176,7 @@ class AttributeValueAdmin(admin.ModelAdmin):
         self, request, obj: AttributeValue, form: ModelForm, change: bool
     ) -> None:
         super().save_model(request, obj, form, change)
-        if change and "name" in form.changed_data:
+        if change and {"name", "attribute"} & set(form.changed_data):
             update_search_vectors_of(value=obj)
 
 
