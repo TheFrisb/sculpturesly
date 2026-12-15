@@ -2,7 +2,7 @@
 {% block preheader %}Open the link to finish setting up your account.{% endblock %}
 {% block eyebrow %}Your account{% endblock %}
 {% block heading %}Confirm your <em style="font-style:italic;color:#865725;">email.</em>{% endblock %}
-{% block lead %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %}, open this link to confirm your email address and finish setting up your account.{% endblock %}
+{% block lead %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %}, open this link and enter your password to confirm your email address and finish setting up your account.{% endblock %}
 {% block action %}
     {% include "mailer/partials/button.html" with url=url label="Confirm email address" %}
 {% endblock %}

@@ -17,8 +17,15 @@ from accounts.exceptions import (
     EmailTakenError,
     InvalidCredentialsError,
     PasswordResetLinkInvalidError,
+    WrongPasswordError,
 )
-from accounts.forms import CreateAccountForm, EmailForm, PasswordForm, SignInForm
+from accounts.forms import (
+    CreateAccountForm,
+    CurrentPasswordForm,
+    EmailForm,
+    PasswordForm,
+    SignInForm,
+)
 from accounts.models import User
 from accounts.services import (
     authenticate_user,
@@ -39,6 +46,8 @@ from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page, wants_fragment
 from common.turnstile import human_required
 from orders.services import claim_guest_orders
+
+WRONG_PASSWORD = "That isn't this account's password."
 
 
 @never_cache
@@ -173,27 +182,36 @@ def password_reset(request: HttpRequest, uidb64: str, token: str) -> HttpRespons
 
 
 @never_cache
+@sensitive_post_parameters("current_password")
 @require_http_methods(["GET", "POST"])
+@human_required
 def email_verify(request: HttpRequest, token: str) -> HttpResponse:
     """Render the page of an email confirmation link and confirm the address on POST.
 
-    GET changes nothing, because mail scanners open links. Confirming also claims the
-    guest orders placed with the address. An expired link offers a new one; any other
-    failure renders its reason.
+    GET changes nothing, because mail scanners open links. The POST carries the
+    account's password, so it also signs the visitor in, which claims the guest orders
+    placed with the address. An expired link offers a new one; any other failure renders
+    its reason.
     """
-    if request.method == "GET":
-        return render(request, "accounts/pages/email_verify.html", {"ask": True})
-    context: dict[str, Any] = {}
-    try:
-        user = confirm_email(token=token)
-    except EmailConfirmationExpiredError as exc:
-        context["expired_email"] = (exc.params or {}).get("email", "")
-    except BusinessError as exc:
-        context["problem"] = exc.messages[0]
-    else:
-        claim_guest_orders(user=user)
-        context["confirmed"] = user
-    return render(request, "accounts/pages/email_verify.html", context)
+    form = CurrentPasswordForm(request.POST or None)
+    context: dict[str, Any] = {"form": form}
+    if form.is_valid():
+        try:
+            user = confirm_email(
+                token=token, password=form.cleaned_data["current_password"]
+            )
+        except WrongPasswordError:
+            form.add_error("current_password", WRONG_PASSWORD)
+        except EmailConfirmationExpiredError as exc:
+            context["expired_email"] = (exc.params or {}).get("email", "")
+        except BusinessError as exc:
+            context["problem"] = exc.messages[0]
+        else:
+            _sign_in(request, user=user)
+            context["confirmed"] = user
+    return render_page(
+        request, "accounts/pages/email_verify.html", context, partial="flow"
+    )
 
 
 @require_POST

@@ -2,7 +2,7 @@
 {% block preheader %}Open the link to make {{ email }} the address of your account.{% endblock %}
 {% block eyebrow %}Your account{% endblock %}
 {% block heading %}Confirm your <em style="font-style:italic;color:#865725;">new address.</em>{% endblock %}
-{% block lead %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %}, open this link to confirm {{ email }} as the new email address of your account.{% endblock %}
+{% block lead %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %}, open this link and enter your password to confirm {{ email }} as the new email address of your account.{% endblock %}
 {% block action %}
     {% include "mailer/partials/button.html" with url=url label="Confirm new address" %}
 {% endblock %}

@@ -1,6 +1,6 @@
 {% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
 
-Open this link to confirm your email address and finish setting up your account:
+Open this link and enter your password to confirm your email address and finish setting up your account:
 
 {{ url }}
 

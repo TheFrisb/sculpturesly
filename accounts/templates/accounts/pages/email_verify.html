@@ -4,54 +4,71 @@
     {% include "accounts/partials/photo.html" with slug="stag-night" title="Stag on a Rock" detail="Bronze · 56 cm" alt="Stag on a Rock, a bronze sculpture, lit against a dark wall" %}
 {% endblock %}
 {% block account %}
-    {% if ask %}
-        {% include "accounts/partials/heading.html" with lead="Confirm your" tail="email." %}
-        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-            One more step: confirm that this email address is yours.
-        </p>
-        <form method="post" class="mt-8">
-            {% csrf_token %}
-            {% include "common/partials/action.html" with label="Confirm email" %}
-        </form>
-    {% elif confirmed %}
-        {% include "accounts/partials/heading.html" with lead="Email" tail="confirmed." %}
-        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Thank you. Orders placed with {{ confirmed.email }} now appear in your account.
-        </p>
-        <div class="mt-8">
-            {% if user == confirmed %}
-                {% url 'accounts:orders' as orders_url %}
-                {% include "common/partials/action.html" with label="Go to your account" href=orders_url %}
+    <div id="account-flow">
+        {% partialdef flow inline %}
+            {% if confirmed %}
+                <div data-account-focus tabindex="-1" class="focus:outline-none">
+                    {% include "accounts/partials/heading.html" with lead="Email" tail="confirmed." %}
+                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                        Thank you, you're signed in. Orders placed with <span class="ph-no-capture">{{ confirmed.email }}</span> now appear in your account.
+                    </p>
+                </div>
+                <div class="mt-8">
+                    {% url 'accounts:orders' as orders_url %}
+                    {% include "common/partials/action.html" with label="Go to your account" href=orders_url %}
+                </div>
+                <p class="mt-5 text-center text-sm">
+                    <a href="{% url 'shop:home' %}" class="link text-muted-foreground">Continue shopping</a>
+                </p>
+            {% elif expired_email %}
+                {% include "accounts/partials/back.html" %}
+                <div data-account-focus tabindex="-1" class="mt-9 focus:outline-none">
+                    {% include "accounts/partials/heading.html" with lead="This link has" tail="expired." %}
+                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                        Confirmation links work for a limited time. We can send a new one to the same address.
+                    </p>
+                </div>
+                <div class="mt-8">
+                    {% include "accounts/partials/resend.html" with email=expired_email label="Send a new link" large=True %}
+                </div>
+            {% elif problem %}
+                {% include "accounts/partials/back.html" %}
+                <div data-account-focus tabindex="-1" class="mt-9 focus:outline-none">
+                    {% include "accounts/partials/heading.html" with lead="This link can't be" tail="used." %}
+                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                        {{ problem }} Sign in to see where your account stands.
+                    </p>
+                </div>
+                <div class="mt-8">
+                    {% url 'accounts:sign-in' as sign_in_url %}
+                    {% include "common/partials/action.html" with label="Sign in" href=sign_in_url %}
+                </div>
             {% else %}
-                {% url 'accounts:sign-in' as sign_in_url %}
-                {% include "common/partials/action.html" with label="Sign in" href=sign_in_url %}
+                {% include "accounts/partials/heading.html" with lead="Confirm your" tail="email." %}
+                <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    One more step: enter your account's password to confirm that this email address is yours.
+                </p>
+                <form method="post"
+                      action="{{ request.path }}"
+                      novalidate
+                      data-validate
+                      data-human="email-verify"
+                      hx-post="{{ request.path }}"
+                      hx-target="#account-flow"
+                      hx-swap="innerMorph"
+                      hx-sync="this:drop"
+                      class="mt-8 space-y-5">
+                    {% csrf_token %}
+                    {% include "accounts/partials/notice.html" with notice="" %}
+                    {% include "common/partials/field.html" with name="current_password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
+                    <div class="pt-2">{% include "common/partials/action.html" with label="Confirm email" %}</div>
+                    <p class="text-xs leading-relaxed text-muted-foreground">
+                        Forgot it, or didn't create this account yourself?
+                        <a href="{% url 'accounts:password-forgot' %}" class="link">Choose a new password</a>
+                        and the old one stops working.
+                    </p>
+                </form>
             {% endif %}
-        </div>
-        <p class="mt-5 text-center text-sm">
-            <a href="{% url 'shop:home' %}" class="link text-muted-foreground">Continue shopping</a>
-        </p>
-    {% elif expired_email %}
-        {% include "accounts/partials/back.html" %}
-        <div class="mt-9">
-            {% include "accounts/partials/heading.html" with lead="This link has" tail="expired." %}
-            <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Confirmation links work for a limited time. We can send a new one to the same address.
-            </p>
-        </div>
-        <div class="mt-8">
-            {% include "accounts/partials/resend.html" with email=expired_email label="Send a new link" large=True %}
-        </div>
-    {% else %}
-        {% include "accounts/partials/back.html" %}
-        <div class="mt-9">
-            {% include "accounts/partials/heading.html" with lead="This link can't be" tail="used." %}
-            <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
-                {{ problem }} Sign in to see where your account stands.
-            </p>
-        </div>
-        <div class="mt-8">
-            {% url 'accounts:sign-in' as sign_in_url %}
-            {% include "common/partials/action.html" with label="Sign in" href=sign_in_url %}
-        </div>
-    {% endif %}
+        {% endpartialdef %}
+    </div>
 {% endblock %}

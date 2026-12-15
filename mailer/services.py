@@ -204,16 +204,20 @@ def erase_old_email_bodies() -> int:
     return count
 
 
-def delete_emails_to(*, address: str) -> int:
-    """Delete the log of every email sent to an address.
+def delete_emails_to(*, address: str, template_prefix: str = "") -> int:
+    """Delete the log of the emails sent to an address.
 
     Args:
         address: Recipient address, compared case-insensitively.
+        template_prefix: Delete only emails whose template starts with this, such as
+            "accounts/emails/"; every email when empty.
 
     Returns:
         The number of emails deleted.
     """
-    count, _ = OutboundEmail.objects.filter(to=normalize_email(address)).delete()
+    count, _ = OutboundEmail.objects.filter(
+        to=normalize_email(address), template__startswith=template_prefix
+    ).delete()
     return count
 
 

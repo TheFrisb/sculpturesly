@@ -36,6 +36,7 @@ PASSWORD_RESET_TEMPLATE = "accounts/emails/password_reset"
 CONFIRM_EMAIL_TEMPLATE = "accounts/emails/confirm_email"
 CONFIRM_EMAIL_CHANGE_TEMPLATE = "accounts/emails/confirm_email_change"
 ACCOUNT_EXISTS_TEMPLATE = "accounts/emails/account_exists"
+ACCOUNT_EMAILS = "accounts/emails/"
 UNCONFIRMED_MARGIN = timedelta(hours=24)
 
 
@@ -106,27 +107,39 @@ def delete_unconfirmed_users() -> int:
     """Delete stale unconfirmed accounts and the email log of their addresses.
 
     An account is stale EMAIL_CONFIRMATION_TTL_HOURS plus UNCONFIRMED_MARGIN after
-    its creation. Staff, superusers and accounts with orders are kept.
+    its creation, unless a later link is valid or expired within UNCONFIRMED_MARGIN.
+    Staff, superusers and accounts with orders are kept. Only account emails leave the
+    log, because the address may also have guest orders or a newsletter sign-up.
+
+    Each account is checked again under a lock on its confirmation, then on itself, the
+    order confirm_email locks them in; one locked by another transaction is skipped.
 
     Returns:
         The number of accounts deleted.
     """
-    cutoff = timezone.now() - (
-        timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS) + UNCONFIRMED_MARGIN
-    )
+    link_cutoff = timezone.now() - UNCONFIRMED_MARGIN
+    cutoff = link_cutoff - timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS)
     stale = User.objects.filter(
         email_verified_at=None,
         is_staff=False,
         is_superuser=False,
         created_at__lt=cutoff,
         orders=None,
-    )
+    ).exclude(email_confirmation__expires_at__gte=link_cutoff)
     deleted = 0
-    for user in stale:
+    for user_id in list(stale.values_list("pk", flat=True)):
         with transaction.atomic():
+            EmailConfirmation.objects.select_for_update().filter(user=user_id).first()
+            user = (
+                stale.select_for_update(of=("self",), skip_locked=True)
+                .filter(pk=user_id)
+                .first()
+            )
+            if user is None:
+                continue
             address = user.email
             user.delete()
-            delete_emails_to(address=address)
+            delete_emails_to(address=address, template_prefix=ACCOUNT_EMAILS)
         deleted += 1
     if deleted:
         logger.info("Deleted %s unconfirmed account(s)", deleted)
@@ -181,14 +194,21 @@ def resend_email_confirmation(*, email: str) -> None:
         _issue_email_confirmation(user=user, email=email)
 
 
-def confirm_email(*, token: str) -> User:
+def confirm_email(*, token: str, password: str) -> User:
     """Set the address a confirmation link was sent to as the user's confirmed email.
 
-    Deletes the confirmation, and notifies the previous address when it differs.
+    Deletes the confirmation, and notifies the previous address when it differs. The
+    password proves that whoever opened the link also owns the account: anyone can
+    create an account with another person's address, whose owner then gets the link.
+
+    Args:
+        token: Token of the link.
+        password: The account's password.
 
     Raises:
-        EmailConfirmationInvalidError: when no pending confirmation has the token.
+        EmailConfirmationInvalidError: when no active account has the token pending.
         EmailConfirmationExpiredError: when the link has expired; params carry email.
+        WrongPasswordError: when password is not the account's password.
         EmailTakenError: when another account has taken the address since.
     """
     now = timezone.now()
@@ -196,7 +216,7 @@ def confirm_email(*, token: str) -> User:
         confirmation = (
             EmailConfirmation.objects.select_for_update(of=("self",))
             .select_related("user")
-            .filter(token=token)
+            .filter(token=token, user__is_active=True)
             .first()
         )
         if confirmation is None:
@@ -204,6 +224,7 @@ def confirm_email(*, token: str) -> User:
         if confirmation.expires_at <= now:
             raise EmailConfirmationExpiredError(email=confirmation.email)
         user = confirmation.user
+        _check_password(user=user, password=password)
         previous_email = user.email
         _check_email_free(email=confirmation.email, user=user)
         user.email = confirmation.email
