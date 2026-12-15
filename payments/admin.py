@@ -13,7 +13,10 @@ FAILURE_LENGTH = 80
 
 
 class NeedsRefundFilter(admin.SimpleListFilter):
-    """Filter for paid payments of canceled orders and payments of a wrong amount."""
+    """Filter for paid payments of canceled orders and payments of a wrong amount.
+
+    A wrong amount stays listed until it is refunded in full.
+    """
 
     title = "needs a refund"
     parameter_name = "needs_refund"
@@ -28,6 +31,10 @@ class NeedsRefundFilter(admin.SimpleListFilter):
             return queryset.filter(
                 Q(status=Payment.Status.PAID, order__status=Order.Status.CANCELED)
                 | Q(status=Payment.Status.PARTIALLY_PAID)
+                | Q(
+                    status=Payment.Status.PARTIALLY_REFUNDED,
+                    order__payment_status=Order.PaymentStatus.UNPAID,
+                )
             )
         return queryset
 

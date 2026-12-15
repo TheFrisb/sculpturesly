@@ -9,6 +9,7 @@ from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
 
 from common.exceptions import BusinessError
+from common.forms import NORMALIZED_EMAILS
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, OrderLine
 from orders.selectors import next_fulfillment_status
 from orders.services import deliver_fulfillment, ship_fulfillment
@@ -129,6 +130,7 @@ class OrderAdmin(admin.ModelAdmin):
         "cart_restored_at",
     ]
     date_hierarchy = "created_at"
+    formfield_overrides = NORMALIZED_EMAILS
     inlines = [OrderLineInline, FulfillmentInline, OrderEventInline]
 
     def has_add_permission(self, request: HttpRequest) -> bool:

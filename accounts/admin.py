@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from accounts.models import Address, User
+from common.forms import NORMALIZED_EMAILS
 
 
 class AddressInline(admin.StackedInline):
@@ -50,6 +51,7 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     ]
+    formfield_overrides = NORMALIZED_EMAILS
     inlines = [AddressInline]
 
 

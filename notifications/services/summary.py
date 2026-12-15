@@ -166,6 +166,10 @@ def _waiting() -> list[str]:
             Payment.objects.filter(
                 Q(status=Payment.Status.PAID, order__status=Order.Status.CANCELED)
                 | Q(status=Payment.Status.PARTIALLY_PAID)
+                | Q(
+                    status=Payment.Status.PARTIALLY_REFUNDED,
+                    order__payment_status=Order.PaymentStatus.UNPAID,
+                )
             ).count(),
             "payment{s} to refund in Stripe",
             "admin:payments_payment_changelist",

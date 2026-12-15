@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
+from common.forms import NORMALIZED_EMAILS
 from discounts.models import Voucher, VoucherUse
 
 
@@ -35,4 +36,5 @@ class VoucherAdmin(admin.ModelAdmin):
     ]
     list_filter = ["kind", "is_active"]
     search_fields = ["code", "email"]
+    formfield_overrides = NORMALIZED_EMAILS
     inlines = [VoucherUseInline]
