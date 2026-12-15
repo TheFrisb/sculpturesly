@@ -84,6 +84,10 @@ if DEBUG_TOOLBAR_ENABLED:
     INSTALLED_APPS.insert(6, "debug_toolbar")
     MIDDLEWARE.insert(6, "debug_toolbar.middleware.DebugToolbarMiddleware")
     INTERNAL_IPS = ["127.0.0.1"]
+    DEBUG_TOOLBAR_CONFIG = {
+        "SHOW_TOOLBAR_CALLBACK": "common.toolbar.show_toolbar",
+        "IS_RUNNING_TESTS": False,
+    }
 
 ROOT_URLCONF = "config.urls"
 
