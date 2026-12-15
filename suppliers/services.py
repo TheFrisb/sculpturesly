@@ -413,6 +413,29 @@ def review_items(
     return locked
 
 
+def undo_item_decision(*, item: SupplierItem) -> SupplierItem:
+    """Put a decided item back to undecided.
+
+    An accepted item is rejected on the way, which deletes the product that
+    accepting made, under the rules of rejecting.
+
+    Args:
+        item: Item to undo; re-fetched and row-locked inside the call.
+
+    Returns:
+        The locked, re-fetched item, undecided.
+
+    Raises:
+        ItemProductInUseError: when the accepted item's product was published,
+            written or given another variant, or something still refers to it.
+    """
+    with transaction.atomic():
+        if item.status == Status.ACCEPTED:
+            review_items(items=[item], status=Status.REJECTED)
+        [undone] = review_items(items=[item], status=Status.UNDECIDED)
+    return undone
+
+
 def check_item_status(*, item: SupplierItem, status: str) -> None:
     """Check that an item may be given status.
 

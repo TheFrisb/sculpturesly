@@ -3,11 +3,10 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.models import User
+from accounts.selectors import owns_email
 from analytics.conversions import Conversion
 from analytics.events import Event, track
 from analytics.pixels import track_conversion
-from catalog.models import ProductVariant
 from common.htmx import fragment_target, wants_fragment
 from common.turnstile import human_required
 from discounts.services import issue_welcome_voucher
@@ -24,7 +23,7 @@ from newsletter.services import (
     unsubscribe,
 )
 from shop.forms import NewsletterForm, StockAlertForm
-from suppliers.selectors import get_available_quantities
+from suppliers.selectors import get_sold_out_variant
 
 PAGE_TEMPLATE = "shop/pages/newsletter.html"
 FORM_PARTIALS = {
@@ -94,18 +93,13 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
     form = StockAlertForm(request.POST)
     is_valid = form.is_valid()
     variant_id = form.cleaned_data.get("variant")
-    variant = _sold_out_variant(variant_id=variant_id)
+    variant = get_sold_out_variant(variant_id=variant_id)
     state = "malformed"
     if is_valid and variant is None:
         state = "alert_closed"
     elif is_valid and variant is not None:
         email = form.cleaned_data["email"]
-        user = request.user
-        is_owner = (
-            isinstance(user, User)
-            and user.email_verified_at is not None
-            and user.email.lower() == email.strip().lower()
-        )
+        is_owner = owns_email(user=request.user, email=email)
         alert = request_stock_alert(
             email=email, variant_id=variant.pk, is_owner=is_owner
         )
@@ -126,20 +120,6 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
     if state in ("alert_sent", "alert_confirmed") and variant is not None:
         track(response, Event.STOCK_ALERT_REQUESTED, sku=variant.sku)
     return response
-
-
-def _sold_out_variant(*, variant_id: int | None) -> ProductVariant | None:
-    """Return the published variant with that id if it is sold out, else None."""
-    if variant_id is None:
-        return None
-    variant = (
-        ProductVariant.objects.filter(pk=variant_id, product__is_published=True)
-        .select_related("product__product_type")
-        .first()
-    )
-    if variant is None or get_available_quantities(variants=[variant])[variant.pk] != 0:
-        return None
-    return variant
 
 
 @require_http_methods(["GET", "POST"])

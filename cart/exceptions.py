@@ -20,3 +20,10 @@ class QuantityUnavailableError(BusinessError):
 
     code = "quantity_unavailable"
     message = "Only %(available)s of %(variant)s available."
+
+
+class CartGoneError(BusinessError):
+    """A cart was asked for after it was ordered or deleted."""
+
+    code = "cart_gone"
+    message = "This cart was already ordered."

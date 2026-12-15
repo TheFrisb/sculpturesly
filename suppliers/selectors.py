@@ -136,6 +136,39 @@ def get_available_quantities(
     return available
 
 
+def is_sellable(quantity: int | None) -> bool:
+    """Tell whether a quantity from get_available_quantities can be bought.
+
+    Args:
+        quantity: Units for sale; None means no limit.
+    """
+    return quantity is None or quantity > 0
+
+
+def get_sold_out_variant(*, variant_id: int | None) -> ProductVariant | None:
+    """Return the published variant with that id while none of it can be bought.
+
+    Args:
+        variant_id: Id of the variant asked about; None finds nothing.
+
+    Returns:
+        The variant with its product and product type, or None when there is no
+        such published variant or it is for sale.
+    """
+    if variant_id is None:
+        return None
+    variant = (
+        ProductVariant.objects.filter(pk=variant_id, product__is_published=True)
+        .select_related("product__product_type")
+        .first()
+    )
+    if variant is None:
+        return None
+    if is_sellable(get_available_quantities(variants=[variant])[variant.pk]):
+        return None
+    return variant
+
+
 def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
     """Annotate each product with is_sold_out: none of its variants can be sold.
 

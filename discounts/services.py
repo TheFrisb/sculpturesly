@@ -6,6 +6,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from common.emails import normalize_email
 from discounts.models import Voucher
 from mailer.services import send_email
 from newsletter.models import Subscriber
@@ -30,7 +31,7 @@ def issue_welcome_voucher(*, email: str) -> Voucher | None:
         is not a confirmed subscriber's, or it already had a welcome code.
     """
     percent = settings.WELCOME_DISCOUNT_PERCENT
-    email = email.strip().lower()
+    email = normalize_email(email)
     if not percent:
         return None
     with transaction.atomic():

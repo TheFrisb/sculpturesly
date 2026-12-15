@@ -43,7 +43,9 @@ from transfer.exceptions import (
     MissingPhotosError,
     UnknownItemError,
 )
+from transfer.remote import RemoteError, send_item, send_photo
 from transfer.selectors import (
+    ChangedItem,
     get_bundle_digest,
     get_bundle_items,
     get_item_bundle,
@@ -55,6 +57,10 @@ logger = logging.getLogger(__name__)
 Status = SupplierItem.Status
 APPLIED = "applied"
 KEPT = "kept"
+PUSH_SENT = "sent"
+PUSH_INCOMPLETE = "incomplete"
+PUSH_UNKNOWN = "unknown"
+PUSH_FAILED = "failed"
 PHOTO_MAX_BYTES = 20 * 1024 * 1024
 PHOTO_MAX_EDGE = 2048
 PHOTO_FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
@@ -194,6 +200,64 @@ def store_photo(*, name: str, content: bytes) -> bool:
     part.write_bytes(content)
     part.replace(path)
     return True
+
+
+def push_item(*, change: ChangedItem, force: bool = False) -> tuple[str, str]:
+    """Send one changed item to the other installation and remember what it has.
+
+    The bundle is sent, and once more after the photo files the other side asks
+    for. An item that was applied in part is remembered as the base of the next
+    push, but still counts as changed, so that push sends it again.
+
+    Args:
+        change: Item with its bundle and digest, from iter_changed_items.
+        force: Overwrite copy the other side changed since the last push.
+
+    Returns:
+        The outcome and a note for the item's line. The outcome is sent, kept
+        (the other side kept its own copy), incomplete, unknown (the other side
+        has no such item) or failed.
+    """
+    try:
+        answer = _send_bundle(
+            bundle=change.bundle, base=change.item.base_digest, force=force
+        )
+    except RemoteError as exc:
+        if exc.code == "unknown_item":
+            return PUSH_UNKNOWN, "(not on the other side)"
+        return PUSH_FAILED, f"({exc})"
+    except OSError as exc:
+        return PUSH_FAILED, f"({type(exc).__name__}: {exc})"
+    notes = "; ".join(answer.get("notes", []))
+    note = f"({notes})" if notes else ""
+    if answer.get("result") == KEPT:
+        return KEPT, note
+    remembered = {"base_digest": answer.get("digest", "")}
+    if answer.get("complete"):
+        remembered["pushed_digest"] = change.digest
+    SupplierItem.objects.filter(pk=change.item.pk).update(**remembered)
+    return PUSH_SENT if answer.get("complete") else PUSH_INCOMPLETE, note
+
+
+def _send_bundle(*, bundle: dict[str, Any], base: str, force: bool) -> dict[str, Any]:
+    """Send the bundle, and once more after the photo files the other side asks for.
+
+    Raises:
+        RemoteError: when the other side refuses or cannot be reached.
+        OSError: when a photo file cannot be read here.
+    """
+    try:
+        return send_item(bundle=bundle, base=base, force=force)
+    except RemoteError as exc:
+        if exc.code != "missing_photos":
+            raise
+        asked = set(exc.data.get("missing", []))
+    product = bundle["product"] or {}
+    for row in product.get("images", []):
+        if row["name"] in asked:
+            with default_storage.open(row["name"], "rb") as file:
+                send_photo(name=row["name"], content=file.read())
+    return send_item(bundle=bundle, base=base, force=force)
 
 
 def queue_feed_import(

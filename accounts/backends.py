@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.http import HttpRequest
 
 from accounts.models import User
+from common.emails import normalize_email
 
 
 class EmailOrUsernameBackend(ModelBackend):
@@ -25,7 +26,7 @@ class EmailOrUsernameBackend(ModelBackend):
         """
         if username is None or password is None:
             return None
-        email = username.strip().lower()
+        email = normalize_email(username)
         matches = list(User.objects.filter(Q(email=email) | Q(username=username))[:2])
         user = next((match for match in matches if match.email == email), None)
         if user is None and matches:

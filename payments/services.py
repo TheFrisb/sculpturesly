@@ -8,6 +8,7 @@ from django.db.models.fields.json import KT
 from django.utils import timezone
 
 from accounts.models import User
+from common.emails import normalize_email
 from common.money import quantize
 from common.tasks import enqueue_on_commit
 from mailer.services import send_email
@@ -32,6 +33,7 @@ from payments.providers.base import (
     PaymentProviderError,
     WebhookNotice,
 )
+from payments.selectors import REFUND_STATUSES, PaymentState, get_latest_payment
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +47,6 @@ ALERT_LATE = "late"
 ALERT_MISMATCH = "mismatch"
 ALERT_DISPUTE = "dispute"
 OPEN_STATUSES = (Payment.Status.PENDING, Payment.Status.PROCESSING)
-REFUND_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
 REFUNDABLE_STATUSES = {
     Payment.Status.PAID,
     Payment.Status.PARTIALLY_PAID,
@@ -180,6 +181,64 @@ def cancel_payment(*, payment: Payment) -> Payment:
         logger.warning("Could not close payment %s: %s", payment.token, exc)
         raise PaymentUnavailableError() from exc
     return _apply_state(payment=payment, state=state)
+
+
+def close_order_payment(*, order: Order) -> PaymentState | None:
+    """Close the payment page of an order its customer came back from.
+
+    Args:
+        order: Order whose latest payment to close.
+
+    Returns:
+        None when the page is closed for good and nothing was paid on it, so the
+        order can be given up. Else what the customer did on it: REFUNDED when
+        the money went back, MISMATCH when a sum other than the total came, and
+        CONFIRMED or CONFIRMING when the payment went through or is under way.
+
+    Raises:
+        PaymentUnavailableError: when the provider cannot be reached, or leaves
+            the page open, where the customer could still pay on it; the order
+            must be left as it is.
+    """
+    payment = get_latest_payment(order=order)
+    if payment is None:
+        return None
+    status = cancel_payment(payment=payment).status
+    if status == Payment.Status.PENDING:
+        logger.warning("Payment %s is still open after closing it", payment.token)
+        raise PaymentUnavailableError()
+    if status in REFUND_STATUSES:
+        return PaymentState.REFUNDED
+    if status == Payment.Status.PARTIALLY_PAID:
+        return PaymentState.MISMATCH
+    if status == Payment.Status.PAID:
+        return PaymentState.CONFIRMED
+    if status == Payment.Status.PROCESSING:
+        return PaymentState.CONFIRMING
+    return None
+
+
+def sync_order_payment(*, order: Order) -> Order:
+    """Ask the provider about the latest payment of an order that shows unpaid.
+
+    Args:
+        order: Order to check; refreshed in place with what the provider said.
+
+    Returns:
+        The same order. One that is paid already, or has no payment, is left
+        alone, as is one the provider cannot answer for.
+    """
+    if order.payment_status != Order.PaymentStatus.UNPAID:
+        return order
+    payment = get_latest_payment(order=order)
+    if payment is None:
+        return order
+    try:
+        sync_payment(payment=payment)
+    except PaymentUnavailableError:
+        return order
+    order.refresh_from_db(fields=["status", "payment_status"])
+    return order
 
 
 def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
@@ -623,7 +682,7 @@ def _ensure_customer(*, order: Order) -> Customer:
     if order.user is None:
         is_changed = False
         customer, _ = Customer.objects.get_or_create(
-            provider=provider.name, user=None, email=order.email.strip().lower()
+            provider=provider.name, user=None, email=normalize_email(order.email)
         )
     else:
         customer, is_changed = _user_customer(provider=provider.name, user=order.user)
@@ -635,7 +694,7 @@ def _ensure_customer(*, order: Order) -> Customer:
 
 def _user_customer(*, provider: str, user: User) -> tuple[Customer, bool]:
     """Return the user's customer, unsaved where it changed, and whether it did."""
-    email = user.email.strip().lower()
+    email = normalize_email(user.email)
     customer = Customer.objects.filter(provider=provider, user=user).first()
     if customer is None and user.email_verified_at is not None:
         customer = Customer.objects.filter(

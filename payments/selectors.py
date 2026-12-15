@@ -1,5 +1,8 @@
 from dataclasses import dataclass
+from enum import StrEnum
 
+from orders.models import Order
+from payments.models import Payment
 from payments.providers import get_payment_provider
 
 PROMISED_PAYMENT_METHODS = ("card", "apple_pay", "google_pay")
@@ -53,3 +56,52 @@ def get_payment_method_check() -> PaymentMethodCheck:
         missing=tuple(name for name in PROMISED_PAYMENT_METHODS if name not in offered),
         delayed=tuple(sorted(offered & DELAYED_PAYMENT_METHODS)),
     )
+
+
+class PaymentState(StrEnum):
+    """What a customer is told about the money of an order they placed."""
+
+    CONFIRMED = "confirmed"
+    REFUNDED = "refunded"
+    MISMATCH = "mismatch"
+    CONFIRMING = "confirming"
+
+
+REFUND_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
+CONFIRMED_ORDER_STATUSES = (
+    Order.PaymentStatus.PAID,
+    Order.PaymentStatus.PARTIALLY_REFUNDED,
+)
+
+
+def get_latest_payment(*, order: Order) -> Payment | None:
+    """Return the payment the order's customer was last sent to, if any.
+
+    Args:
+        order: Order whose payments to look at.
+    """
+    return Payment.objects.filter(order=order).order_by("-pk").first()
+
+
+def get_order_payment_state(*, order: Order) -> PaymentState:
+    """Return where the money of an order stands, for the customer's pages.
+
+    Args:
+        order: Order with its current payment_status.
+
+    Returns:
+        CONFIRMED once paid, a partial refund included; REFUNDED when the money
+        went back; MISMATCH when its latest payment brought a sum other than the
+        total, for a person to settle; else CONFIRMING, while the payment is
+        awaited.
+    """
+    if order.payment_status in CONFIRMED_ORDER_STATUSES:
+        return PaymentState.CONFIRMED
+    if order.payment_status == Order.PaymentStatus.REFUNDED:
+        return PaymentState.REFUNDED
+    latest = get_latest_payment(order=order)
+    if latest is not None and latest.status in REFUND_STATUSES:
+        return PaymentState.REFUNDED
+    if latest is not None and latest.status == Payment.Status.PARTIALLY_PAID:
+        return PaymentState.MISMATCH
+    return PaymentState.CONFIRMING

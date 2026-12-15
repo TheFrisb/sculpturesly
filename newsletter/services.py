@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from common.emails import normalize_email
 from mailer.services import send_email
 from newsletter.exceptions import (
     StockAlertLinkInvalidError,
@@ -33,7 +34,7 @@ def subscribe(*, email: str) -> Subscriber:
     Returns:
         The subscriber, confirmed or pending.
     """
-    email = email.strip().lower()
+    email = normalize_email(email)
     with transaction.atomic():
         subscriber, created = Subscriber.objects.select_for_update().get_or_create(
             email=email, defaults={"token": secrets.token_urlsafe(32)}
@@ -102,7 +103,7 @@ def remove_subscriber(*, email: str) -> None:
     Args:
         email: Address to remove; case and surrounding spaces do not matter.
     """
-    deleted, _ = Subscriber.objects.filter(email=email.strip().lower()).delete()
+    deleted, _ = Subscriber.objects.filter(email=normalize_email(email)).delete()
     if deleted:
         logger.info("A newsletter subscriber was removed by address")
 
@@ -140,7 +141,7 @@ def request_stock_alert(
     Returns:
         The alert, confirmed or pending.
     """
-    email = email.strip().lower()
+    email = normalize_email(email)
     with transaction.atomic():
         alert, created = StockAlert.objects.select_for_update().get_or_create(
             email=email,

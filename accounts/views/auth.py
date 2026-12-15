@@ -34,6 +34,7 @@ from analytics.conversions import Conversion
 from analytics.events import Event, track
 from analytics.pixels import track_conversion
 from cart.session import merge_guest_cart
+from common.emails import normalize_email
 from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page, wants_fragment
 from common.turnstile import human_required
@@ -107,7 +108,7 @@ def create_account(request: HttpRequest) -> HttpResponse:
             user = register_user(**form.cleaned_data)
         except EmailTakenError:
             remind_account_owner(email=form.cleaned_data["email"])
-            sent_to = form.cleaned_data["email"].strip().lower()
+            sent_to = normalize_email(form.cleaned_data["email"])
         except ValidationError as exc:
             form.add_error("password", exc)
         else:

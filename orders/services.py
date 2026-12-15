@@ -13,7 +13,11 @@ from accounts.models import Address, User
 from accounts.services import copy_address, save_first_address
 from analytics.services import forget_order_visitor, queue_purchase_reports
 from analytics.tasks import capture_refund_task
-from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
+from cart.exceptions import (
+    CartGoneError,
+    ProductUnavailableError,
+    QuantityUnavailableError,
+)
 from cart.models import Cart
 from cart.selectors import (
     CartSummary,
@@ -77,7 +81,8 @@ def place_order(*, cart: Cart) -> Order:
         delivery address as their default.
 
     Raises:
-        EmptyCartError: when the cart has no lines or was already ordered.
+        EmptyCartError: when the cart has no lines.
+        CartGoneError: when the cart was already ordered.
         EmailRequiredError: when neither the cart nor its user has an email.
         VoucherNotFoundError: when the cart's discount code no longer matches an
             active voucher.
@@ -573,10 +578,10 @@ def deliver_fulfillment(
 
 
 def _lock_cart(*, cart_id: int) -> Cart:
-    """Return the cart re-fetched and row-locked; EmptyCartError when it is gone."""
+    """Return the cart re-fetched and row-locked; CartGoneError when it is gone."""
     cart = Cart.objects.select_for_update().filter(pk=cart_id).first()
     if cart is None:
-        raise EmptyCartError()
+        raise CartGoneError()
     return cart
 
 

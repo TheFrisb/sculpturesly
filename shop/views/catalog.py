@@ -61,6 +61,7 @@ from suppliers.selectors import (
     annotate_sold_out,
     get_allocation_plan,
     get_available_quantities,
+    is_sellable,
 )
 
 LOW_STOCK_UNITS = 3
@@ -444,8 +445,7 @@ def _units_left(
 
 def _is_in_stock(variant: ProductVariant, quantities: Mapping[int, int | None]) -> bool:
     """Tell whether a variant can be bought, from get_available_quantities."""
-    quantity = quantities[variant.pk]
-    return quantity is None or quantity > 0
+    return is_sellable(quantities[variant.pk])
 
 
 def _product_data(

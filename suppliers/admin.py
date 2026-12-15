@@ -3,7 +3,6 @@ from typing import Any
 
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
 from django.db.models import F, Q, QuerySet
 from django.forms import ModelForm
 from django.http import (
@@ -32,6 +31,7 @@ from suppliers.services import (
     retail_price,
     review_items,
     set_stock_quantity,
+    undo_item_decision,
 )
 
 Status = SupplierItem.Status
@@ -412,8 +412,8 @@ class SupplierItemAdmin(admin.ModelAdmin):
     def review_decide_view(self, request: HttpRequest) -> HttpResponse:
         """Give one item the posted status and return it, or the refusal with a 409.
 
-        An accepted item goes back to undecided by way of rejected, which deletes
-        the product accepting made.
+        An accepted item goes back to undecided through undo_item_decision, which
+        deletes the product accepting made.
         """
         self._check_review_permission(request)
         if request.method != "POST":
@@ -423,9 +423,9 @@ class SupplierItemAdmin(admin.ModelAdmin):
             return JsonResponse({"error": "Unknown item or status."}, status=400)
         item = get_object_or_404(SupplierItem, pk=int(request.POST["id"]))
         try:
-            with transaction.atomic():
-                if status == Status.UNDECIDED and item.status == Status.ACCEPTED:
-                    review_items(items=[item], status=Status.REJECTED)
+            if status == Status.UNDECIDED:
+                item = undo_item_decision(item=item)
+            else:
                 [item] = review_items(items=[item], status=status)
         except BusinessError as exc:
             return JsonResponse({"error": " ".join(exc.messages)}, status=409)

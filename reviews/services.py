@@ -7,6 +7,7 @@ from django.db.models import Max
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from common.emails import normalize_email
 from mailer.services import send_email
 from notifications.services import notify_review_submitted
 from orders.models import Fulfillment, Order
@@ -168,7 +169,7 @@ def opt_out_of_review_invites(*, email: str) -> ReviewOptOut:
     Args:
         email: The buyer's address; case and surrounding spaces do not matter.
     """
-    opt_out, created = ReviewOptOut.objects.get_or_create(email=email.strip().lower())
+    opt_out, created = ReviewOptOut.objects.get_or_create(email=normalize_email(email))
     if created:
         logger.info("Review invites opted out as %s", opt_out.pk)
     return opt_out

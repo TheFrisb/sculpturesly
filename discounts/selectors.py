@@ -6,6 +6,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 from accounts.models import User
+from common.emails import normalize_email
 from common.money import format_money, quantize
 from discounts.exceptions import (
     VoucherExpiredError,
@@ -71,7 +72,11 @@ def get_voucher_discount(
         raise VoucherNotFoundError()
     if voucher.ends_at and voucher.ends_at <= now:
         raise VoucherExpiredError()
-    if voucher.email and email and email.strip().lower() != voucher.email.lower():
+    if (
+        voucher.email
+        and email
+        and normalize_email(email) != normalize_email(voucher.email)
+    ):
         raise VoucherNotYoursError()
     if subtotal < voucher.min_subtotal:
         raise VoucherMinimumError(minimum=format_money(voucher.min_subtotal))

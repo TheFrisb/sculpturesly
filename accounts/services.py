@@ -26,6 +26,7 @@ from accounts.exceptions import (
     WrongPasswordError,
 )
 from accounts.models import Address, EmailConfirmation, User
+from common.emails import normalize_email
 from mailer.services import delete_emails_to, send_email, was_sent_recently
 
 logger = logging.getLogger(__name__)
@@ -554,7 +555,7 @@ def _lock_user(*, user_id: int) -> None:
 
 def _normalize_email(*, email: str) -> str:
     """Return the email trimmed and lowercased, the form it is stored in."""
-    return email.strip().lower()
+    return normalize_email(email)
 
 
 def _absolute_url(name: str, *args: str) -> str:

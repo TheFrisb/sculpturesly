@@ -8,6 +8,8 @@ from typing import Any, Self
 import phonenumbers
 from django.conf import settings
 
+from common.emails import normalize_email
+
 META = "meta"
 TIKTOK = "tiktok"
 PINTEREST = "pinterest"
@@ -184,7 +186,7 @@ def hash_details(
     """
     digits = _international_digits(phone=phone, country=country)
     return {
-        "email": hash_value(email.strip().lower()),
+        "email": hash_value(normalize_email(email)),
         "phone": hash_value(digits),
         "phone_plus": hash_value(f"+{digits}" if digits else ""),
         "first_name": hash_value(_letters(first_name)),

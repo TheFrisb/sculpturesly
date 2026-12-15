@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from accounts.models import Address
 from cart.exceptions import (
+    CartGoneError,
     InvalidQuantityError,
     ProductUnavailableError,
     QuantityUnavailableError,
@@ -171,10 +172,17 @@ def set_checkout_details(
 
     Returns:
         The cart with its email, both addresses and its note set.
+
+    Raises:
+        CartGoneError: when the cart no longer exists, as after a second post
+            of a checkout whose first one placed the order.
     """
     with transaction.atomic():
         _lock_cart(cart_id=cart.pk)
-        cart.refresh_from_db(fields=["shipping_address", "billing_address"])
+        try:
+            cart.refresh_from_db(fields=["shipping_address", "billing_address"])
+        except Cart.DoesNotExist:
+            raise CartGoneError() from None
         replaced = {cart.shipping_address_id, cart.billing_address_id}
         for address in (shipping_address, billing_address):
             if address is not None and address.pk is None:
