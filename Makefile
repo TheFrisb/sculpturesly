@@ -44,6 +44,9 @@ describe:
 push:
 	uv run python manage.py push_supplier_items $(ARGS)
 
+pull:
+	uv run python manage.py pull_content $(ARGS)
+
 watch:
 	npm run vendor
 	$(MAKE) -j2 watch-css watch-js

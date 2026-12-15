@@ -13,11 +13,13 @@ make watch          # build CSS and JS, rebuild on change
 uv run python manage.py runserver
 ```
 
-Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy), `make push` (see Pushing to production).
+Other commands: `make format`, `make check-format`, `make build`, `make down`, `make worker` (see Background tasks), `make upscale` and `make upscale-renditions` (see Image upscaling), `make describe` (see Product copy), `make push` (see Pushing to production), `make pull` (see Pulling from production).
 
 Production: `deploy/` has the config files for an Ubuntu 26.04 server behind Cloudflare.
 
-Once a supplier feed is imported and the pieces the pages show are accepted (see Supplier items), these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
+To work with production's catalogue, pages and photos, set `TRANSFER_SSH_HOST` in `.env` and run `make pull` (see Pulling from production).
+
+To start without production: once a supplier feed is imported and the pieces the pages show are accepted (see Supplier items), these commands fill the storefront. Each only adds what is missing, so they are safe to run again.
 
 ```sh
 uv run python manage.py seed_catalog    # categories, filter attributes, and the pieces the pages show
@@ -71,7 +73,7 @@ In development, `make clean-logs` empties both files.
 
 What a line means:
 
-- **INFO** is a store event that went as intended: an order placed, paid, canceled, shipped or delivered; a payment started, each change of its status and each refund; every Stripe webhook; an email sent; an account registered, signed in, confirmed, deleted, its password changed or reset, and a failed sign-in; a newsletter sign-up, confirmation and removal; a stock alert requested, confirmed and sent; a welcome code issued; a review invite sent, a review submitted, published or rejected, and an address that opted out of invites; a feed run with its counts; supplier items decided or pushed; a product published or unpublished; an order the checkout refused, with the rule's code.
+- **INFO** is a store event that went as intended: an order placed, paid, canceled, shipped or delivered; a payment started, each change of its status and each refund; every Stripe webhook; an email sent; an account registered, signed in, confirmed, deleted, its password changed or reset, and a failed sign-in; a newsletter sign-up, confirmation and removal; a stock alert requested, confirmed and sent; a welcome code issued; a review invite sent, a review submitted, published or rejected, and an address that opted out of invites; a feed run with its counts; supplier items decided or pushed; the store's content dumped, pulled or a pull undone; a product published or unpublished; an order the checkout refused, with the rule's code.
 - **WARNING** is something refused or failed that the app copes with or tries again: a webhook with a wrong signature or secret, a webhook for a payment the store does not have, a payment provider that could not be reached, a payment for a canceled order, a bounced email, a failed feed run.
 - **ERROR** needs a person, and also goes to Discord: an email the provider would not take, a payment of the wrong amount, a failed task, an unhandled exception. The first two reach Discord as a message of their own, with links, in place of the plain error message.
 - **Ids, not people**: a line names the order number, the user id, the email's id or the payment's token, never a name, an email address or a postal address. A provider's error text is logged as it came.
@@ -190,11 +192,35 @@ Production must already have the supplier, its feeds, the product type with its 
 
 - **What is sent**: rejected items, and accepted items whose product has a description (`--unwritten` adds the others, `--sku` picks one whatever it has). A product's name, both descriptions, writer, category, attribute values, and its photos with their alt text and order. Prices, stock, sizes, the publish state and stories are not sent; production takes prices and stock from its own feed import.
 - **Only changes**: both sides keep a digest of what a push last carried in `SupplierItem.pushed_digest`. The sending side skips an item that did not change since production applied it; `--all` sends everything again.
-- **Edits on production stay**: a product whose copy or photos changed on production since the last push is left as it is and listed as kept; `--force` replaces it. Publishing is not such a change. A product that was published keeps its name, as with `describe_products`.
+- **Edits on production stay**: an item whose decision, copy or photos changed on production since this machine last saw it is left as it is and listed as kept; `--force` replaces it. A pull and a push both count as seeing it: `SupplierItem.base_digest` holds the digest of production's copy at that moment, a push sends it along, and production compares. So with two development machines the second never replaces what the first one pushed; it has to pull first. An item this machine never saw is held to the last push from any machine. Publishing is not such a change. A product that was published keeps its name, as with `describe_products`.
 - **Photos** have the same file name on both sides and are stored as they were sent, so nothing is encoded twice. A file goes up once, when production asks for it, and production's worker makes the renditions. A photo that left the product on the sending side leaves its gallery on production; the file stays.
 - **Gaps**: a category or attribute production lacks is listed as incomplete, the rest is applied, and the item is sent again by the next push.
 - **What the token allows**: marking items, making unpublished products from production's own items, writing copy and photos, and queueing a feed import. It cannot publish, delete a product or a file, or read orders, customers or prices. A photo must be a JPEG, PNG or WebP of at most 20 MB and 2048 px under a `catalog/productimage/` name; a feed file at most 50 MB, kept in `feed-uploads/` until it is imported.
 - **On the server**: serve `transfer/` over HTTPS only (plain HTTP is refused unless `DEBUG` is on), allow request bodies of 50 MB there (nginx: `client_max_body_size`), and give the web process and the worker the same `media/` and `feed-uploads/` folders. `transfer.E001` and `transfer.E002` stop the start for a token under 32 characters or a remote that is not HTTPS. If the token leaks, replace it in `.env` and restart.
+
+### Pulling from production
+
+`make pull` replaces the local database's content with production's and fetches its photos, over SSH. Nothing about customers, orders or accounts leaves the server.
+
+```sh
+make pull                                    # dump, photos, restore, swap
+make pull ARGS="--undo"                      # back to the database from before; again to return
+make pull ARGS="--file dumps/content.tar"    # load an earlier dump; contacts no server, copies no photos
+make pull ARGS="--skip-media"                # the database only
+make pull ARGS="--force"                     # even with work that was not pushed, or with waiting tasks
+```
+
+It needs `DEBUG` on, the compose database running, `ssh` and `rsync` on this machine, and `TRANSFER_SSH_HOST` in `.env` (`sammy@SERVER_IP`; a name from `~/.ssh/config` works too). The server needs `rsync` and code that has `dump_content`.
+
+- **What comes**: every table listed in `transfer.selectors.CONTENT_MODELS`: the catalogue, page content, journal, shipping, and the suppliers with their feeds, sync runs, stock and items. Beside it, in part: stock changes made by imports and by hand, without the account that made them; vouchers that are not tied to an address; and published reviews, under made-up names and on one canceled stand-in order. Ids stay the same.
+- **What stays**: every other table arrives with its structure only, so a table added later is empty until someone lists its model. Never list one that holds data about a customer, an order or an account. The id counters do come along, so a dump shows how many orders and accounts there were.
+- **Photos**: all of `media/`, with the generated sizes, so nothing is rendered again. Only new and changed files are fetched, and no local file is ever deleted. After a change to the sizes in the code, run `generateimages`.
+- **The steps**: the server dumps in one database snapshot, the dump is kept as `dumps/content.tar`, and it is restored into a new database, `ecommerce_incoming`. That one is migrated to this checkout, its stock held by orders is released, and it gets an admin account (`admin`, password `admin`). Only then does it take the place of `ecommerce`, which becomes `ecommerce_previous`. When any step fails, the local database is as it was.
+- **Work that would be lost**: a pull stops and lists the supplier items whose decision, copy or photos production does not have, and stops while tasks wait for the worker, since they name rows by id. It only warns about other rows saved since the last pull, such as stories, collections and prices, because a push never sends those. They are then in `ecommerce_previous`, until the next pull replaces that.
+- **Originals**: a photo from before it was enlarged exists only on the machine that enlarged it. A pull keeps the link to it there.
+- **Migrations**: a branch with newer migrations works. A checkout that lacks one of production's is told to `git pull` first.
+- **Afterwards** restart `runserver` and the worker, which remember ids and addresses.
+- **The dump is confidential**: it has the suppliers' prices and email addresses. `dumps/` is open to its owner only and not in git.
 
 ## Formatting
 
@@ -228,7 +254,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks, the discount amount and the newsletter's welcome code. |
-| `transfer` | Moving finished work to another installation: the bundle of a supplier item's decision and its product's copy and photos, applying a pushed bundle, and the token-guarded endpoints. |
+| `transfer` | Moving work between installations: the bundle of a supplier item's decision and its product's copy and photos, applying a pushed bundle, the token-guarded endpoints, and pulling production's content to a development machine. |
 | `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and writing a product's copy from its photo through a text provider. |
 | `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
 | `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
@@ -261,7 +287,7 @@ Four files in domain apps touch HTTP:
 - `cart/session.py` finds the cart for a request: the signed-in user's cart, or the guest cart whose token is in the session. `shop` and `checkout` both need it and may not import each other.
 - `payments/views.py` is the provider webhook endpoint: verify the signature, store the `WebhookEvent`, queue a task, return 200. No HTML.
 - `mailer/views.py` is the email provider's webhook endpoint: check the secret, mark the bounced or complained-about email, take a lost address off the newsletter list, return 200. It is the one place `mailer` reaches up to `newsletter`. No HTML.
-- `transfer/views.py` holds the push endpoints: check the token, read the body, call a `transfer` service, answer in JSON. No HTML. `transfer/remote.py` is the client that calls them.
+- `transfer/views.py` holds the push endpoints: check the token, read the body, call a `transfer` service, answer in JSON. No HTML. `transfer/remote.py` is the client that calls them. `transfer/pull.py` runs the programs behind a pull (`ssh`, `rsync`, `pg_restore`) and swaps the databases; what it prints is up to the `pull_content` command.
 
 ### Purchase flow
 

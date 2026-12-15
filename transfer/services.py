@@ -1,6 +1,6 @@
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
@@ -9,6 +9,7 @@ from typing import Any
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.db.models import Case, F, When
 from django.utils import timezone
 from PIL import Image
 
@@ -27,7 +28,12 @@ from catalog.services import (
 )
 from catalog.tasks import generate_product_image_renditions_task
 from common.tasks import enqueue_on_commit
-from suppliers.models import SupplierFeed, SupplierFeedRun, SupplierItem
+from suppliers.models import (
+    SupplierFeed,
+    SupplierFeedRun,
+    SupplierItem,
+    SupplierStock,
+)
 from suppliers.services import review_items
 from suppliers.tasks import import_supplier_feed_task
 from transfer.exceptions import (
@@ -37,7 +43,12 @@ from transfer.exceptions import (
     MissingPhotosError,
     UnknownItemError,
 )
-from transfer.selectors import get_bundle_digest, get_bundle_items, get_item_bundle
+from transfer.selectors import (
+    get_bundle_digest,
+    get_bundle_items,
+    get_item_bundle,
+    iter_changed_items,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,10 +65,12 @@ PHOTO_NAME = re.compile(
 PHOTO_FIELDS = ("sortable_order", "alt", "is_styled", "source_url", "upscaler")
 FEED_MAX_BYTES = 50 * 1024 * 1024
 FEED_RUN_MINUTES = 30
+BATCH_SIZE = 500
 TEXT_LIMIT = 255
 WRITER_LIMIT = 50
 URL_LIMIT = 500
 SKU_LIMIT = 64
+DIGEST_LIMIT = 64
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,12 +79,15 @@ class AppliedBundle:
 
     result is APPLIED or KEPT. complete is False when the bundle names a category
     or attribute this side lacks, so part of it could not be written. notes says
-    what was kept or left out.
+    what was kept or left out. digest is that of this side's copy once the bundle
+    was applied, for the sending side to give as the base of its next push; it is
+    empty for a bundle that was not applied.
     """
 
     result: str
     complete: bool
     notes: list[str]
+    digest: str = ""
 
 
 def apply_item_bundle(*, bundle: dict[str, Any], force: bool = False) -> AppliedBundle:
@@ -79,12 +95,14 @@ def apply_item_bundle(*, bundle: dict[str, Any], force: bool = False) -> Applied
 
     A rejection marks an item that has no product. An acceptance makes the item's
     unpublished product when it has none, then gives it the bundle's copy and
-    photos. A product that was changed on this side since the last push is left
-    as it is unless force is set. Nothing is published and no product or file is
-    deleted; a photo the bundle no longer lists leaves the product's gallery.
+    photos. An item that was changed on this side since the sending side last saw
+    it is left as it is unless force is set. Nothing is published and no product
+    or file is deleted; a photo the bundle no longer lists leaves the product's
+    gallery.
 
     Args:
-        bundle: Data shaped by get_item_bundle on the sending side.
+        bundle: Data shaped by get_item_bundle on the sending side, with the digest
+            of the copy it started from under "base" when that side knows it.
         force: Replace copy and photos that were changed on this side.
 
     Returns:
@@ -108,14 +126,25 @@ def apply_item_bundle(*, bundle: dict[str, Any], force: bool = False) -> Applied
         if locked is None:
             raise UnknownItemError(supplier=bundle["supplier"], sku=bundle["sku"])
         item = get_bundle_items().get(pk=locked.pk)
-        if bundle["status"] == Status.REJECTED:
-            applied = _reject(item=item)
+        rejected = bundle["status"] == Status.REJECTED
+        if rejected and item.stock_id is not None:
+            applied = _kept(
+                "the receiving side has its product; delete that there first"
+            )
+        elif not force and _changed_here(item=item, bundle=bundle):
+            applied = _kept(
+                "it was changed on the receiving side; --force replaces that"
+            )
+        elif rejected:
+            review_items(items=[item], status=Status.REJECTED)
+            applied = AppliedBundle(result=APPLIED, complete=True, notes=[])
         else:
-            applied = _accept(item=item, data=bundle["product"], force=force)
+            applied = _accept(item=item, data=bundle["product"])
         if applied.result == APPLIED:
             item = get_bundle_items().get(pk=locked.pk)
             digest = get_bundle_digest(bundle=get_item_bundle(item=item))
             SupplierItem.objects.filter(pk=locked.pk).update(pushed_digest=digest)
+            applied = replace(applied, digest=digest)
     logger.info(
         "Pushed item %s %s (%s) %s%s",
         bundle["supplier"],
@@ -196,31 +225,67 @@ def queue_feed_import(
     logger.info("Pushed feed file for %s queued for import: %s", feed.slug, path.name)
 
 
-def _reject(*, item: SupplierItem) -> AppliedBundle:
-    """Mark an item without a product as rejected; keep one that has a product."""
-    if item.stock_id is not None:
-        return AppliedBundle(
-            result=KEPT,
-            complete=True,
-            notes=["the receiving side has its product; delete that there first"],
+def settle_pulled_content(*, originals: dict[str, str]) -> None:
+    """Make rows that came from production true for a database without its orders.
+
+    Stock that production's orders hold is released, and a quantity those orders
+    kept above the feed's goes down to the feed's. Every supplier item is marked as
+    carried, so a later push sends what changed here and production can tell
+    whether its own copy is still the one pulled.
+
+    Args:
+        originals: Storage names of photos from before they were enlarged, by the
+            name of the photo shown; a push sends only the latter, so production
+            does not have them.
+    """
+    with transaction.atomic():
+        SupplierStock.objects.filter(quantity_allocated__gt=0).update(
+            quantity=Case(
+                When(feed_quantity__lt=F("quantity"), then=F("feed_quantity")),
+                default=F("quantity"),
+            ),
+            quantity_allocated=0,
         )
-    review_items(items=[item], status=Status.REJECTED)
-    return AppliedBundle(result=APPLIED, complete=True, notes=[])
+        photos = list(ProductImage.objects.filter(original="", image__in=originals))
+        for photo in photos:
+            photo.original = originals[str(photo.image.name)]
+        ProductImage.objects.bulk_update(photos, ["original"], batch_size=BATCH_SIZE)
+        items = []
+        for change in iter_changed_items(items=get_bundle_items(), unchanged=True):
+            change.item.pushed_digest = change.digest
+            change.item.base_digest = change.digest
+            items.append(change.item)
+        SupplierItem.objects.bulk_update(
+            items, ["pushed_digest", "base_digest"], batch_size=BATCH_SIZE
+        )
 
 
-def _accept(*, item: SupplierItem, data: dict[str, Any], force: bool) -> AppliedBundle:
+def _kept(note: str) -> AppliedBundle:
+    """Return the outcome of a bundle that was left unapplied, with the reason."""
+    return AppliedBundle(result=KEPT, complete=True, notes=[note])
+
+
+def _changed_here(*, item: SupplierItem, bundle: dict[str, Any]) -> bool:
+    """Return whether this side's copy is another than the sending side last saw.
+
+    A bundle with a base is held to it: this side's copy must be that one, or
+    already be what the bundle carries, as when an answer got lost. A bundle
+    without one is held to the last push, and applies to an item with no product.
+    """
+    digest = get_bundle_digest(bundle=get_item_bundle(item=item))
+    base = bundle.get("base", "")
+    if not base:
+        return item.stock_id is not None and digest != item.pushed_digest
+    carried = {key: value for key, value in bundle.items() if key != "base"}
+    return digest not in (base, get_bundle_digest(bundle=carried))
+
+
+def _accept(*, item: SupplierItem, data: dict[str, Any]) -> AppliedBundle:
     """Give the item its product, then the bundle's photos and copy.
 
     Raises:
         MissingPhotosError: before anything is written.
     """
-    digest = get_bundle_digest(bundle=get_item_bundle(item=item))
-    if item.stock_id is not None and digest != item.pushed_digest and not force:
-        return AppliedBundle(
-            result=KEPT,
-            complete=True,
-            notes=["it was changed on the receiving side; --force replaces that"],
-        )
     missing = [
         row["name"] for row in data["images"] if not default_storage.exists(row["name"])
     ]
@@ -331,6 +396,8 @@ def _check_bundle(bundle: Any) -> None:
         bundle.get("sku"), limit=SKU_LIMIT
     ):
         raise InvalidBundleError(reason="it names no supplier and sku")
+    if not _is_text(bundle.get("base", ""), limit=DIGEST_LIMIT):
+        raise InvalidBundleError(reason="the digest it started from cannot be read")
     if bundle.get("status") == Status.REJECTED:
         return
     if bundle.get("status") != Status.ACCEPTED:

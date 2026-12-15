@@ -1,16 +1,15 @@
 from collections import Counter
+from itertools import islice
 from typing import Any
 
 from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError, CommandParser
-from django.db.models import Q, QuerySet
 
 from suppliers.models import SupplierItem
 from transfer.remote import RemoteError, send_item, send_photo
-from transfer.selectors import get_bundle_digest, get_bundle_items, get_item_bundle
+from transfer.selectors import ChangedItem, get_pushable_items, iter_changed_items
 
 MAX_IN_A_ROW = 5
-Status = SupplierItem.Status
 
 
 class Command(BaseCommand):
@@ -54,25 +53,19 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         if (options["limit"] or 1) < 1:
             raise CommandError("--limit takes a number of 1 or more.")
-        pending = []
-        for item in self._items(options=options).iterator(chunk_size=500):
-            bundle = get_item_bundle(item=item)
-            digest = get_bundle_digest(bundle=bundle)
-            if options["all"] or digest != item.pushed_digest:
-                pending.append((item, bundle, digest))
-            if len(pending) == options["limit"]:
-                break
+        items = get_pushable_items(skus=options["sku"], unwritten=options["unwritten"])
+        changed = iter_changed_items(items=items, unchanged=options["all"])
+        pending = list(islice(changed, options["limit"]))
         counts: Counter[str] = Counter()
         in_a_row: Counter[str] = Counter()
         stopped = ""
         try:
-            for position, (item, bundle, digest) in enumerate(pending, start=1):
+            for position, change in enumerate(pending, start=1):
+                bundle = change.bundle
                 if options["dry_run"]:
                     outcome, note = "pending", _summary(bundle)
                 else:
-                    outcome, note = self._push(
-                        item=item, bundle=bundle, digest=digest, force=options["force"]
-                    )
+                    outcome, note = self._push(change=change, force=options["force"])
                 self.stdout.write(
                     f"[{position}/{len(pending)}] {bundle['supplier']} "
                     f"{bundle['sku']}: {outcome} {note}".rstrip()
@@ -107,27 +100,19 @@ class Command(BaseCommand):
         if counts["failed"]:
             raise CommandError("Some items failed; see the lines above.")
 
-    def _items(self, *, options: dict[str, Any]) -> QuerySet[SupplierItem]:
-        """Return the decided items to consider, oldest first."""
-        items = get_bundle_items().order_by("pk")
-        rejected = Q(status=Status.REJECTED, stock__isnull=True)
-        accepted = Q(status=Status.ACCEPTED, stock__isnull=False)
-        if options["sku"]:
-            return items.filter(rejected | accepted, sku__in=options["sku"])
-        if not options["unwritten"]:
-            accepted &= ~Q(stock__variant__product__description="")
-        return items.filter(rejected | accepted)
+    def _push(self, *, change: ChangedItem, force: bool) -> tuple[str, str]:
+        """Send one item and remember what the other side then has.
 
-    def _push(
-        self, *, item: SupplierItem, bundle: dict[str, Any], digest: str, force: bool
-    ) -> tuple[str, str]:
-        """Send one item and remember it when it was applied in full.
+        An item that was applied in part is remembered as the base of the next
+        push, but still counts as changed, so that push sends it again.
 
         Returns:
             The outcome and a note for the item's line.
         """
         try:
-            answer = self._send(bundle=bundle, force=force)
+            answer = self._send(
+                bundle=change.bundle, base=change.item.base_digest, force=force
+            )
         except RemoteError as exc:
             if exc.code == "unknown_item":
                 return "unknown", "(not on the other side)"
@@ -138,12 +123,15 @@ class Command(BaseCommand):
         note = f"({notes})" if notes else ""
         if answer.get("result") == "kept":
             return "kept", note
-        if not answer.get("complete"):
-            return "incomplete", note
-        SupplierItem.objects.filter(pk=item.pk).update(pushed_digest=digest)
-        return "sent", note
+        remembered = {"base_digest": answer.get("digest", "")}
+        if answer.get("complete"):
+            remembered["pushed_digest"] = change.digest
+        SupplierItem.objects.filter(pk=change.item.pk).update(**remembered)
+        return "sent" if answer.get("complete") else "incomplete", note
 
-    def _send(self, *, bundle: dict[str, Any], force: bool) -> dict[str, Any]:
+    def _send(
+        self, *, bundle: dict[str, Any], base: str, force: bool
+    ) -> dict[str, Any]:
         """Send the bundle, and once more after the photo files the other side asks for.
 
         Raises:
@@ -151,7 +139,7 @@ class Command(BaseCommand):
             OSError: when a photo file cannot be read here.
         """
         try:
-            return send_item(bundle=bundle, force=force)
+            return send_item(bundle=bundle, base=base, force=force)
         except RemoteError as exc:
             if exc.code != "missing_photos":
                 raise
@@ -161,7 +149,7 @@ class Command(BaseCommand):
             if row["name"] in asked:
                 with default_storage.open(row["name"], "rb") as file:
                     send_photo(name=row["name"], content=file.read())
-        return send_item(bundle=bundle, force=force)
+        return send_item(bundle=bundle, base=base, force=force)
 
 
 def _summary(bundle: dict[str, Any]) -> str:

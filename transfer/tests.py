@@ -1,0 +1,398 @@
+import json
+from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any
+
+from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
+
+from accounts.models import User
+from catalog.models import Product, ProductImage, ProductType, ProductVariant
+from discounts.models import Voucher
+from orders.models import Order, OrderLine
+from reviews.models import Review
+from suppliers.models import (
+    StockMovement,
+    Supplier,
+    SupplierFeed,
+    SupplierItem,
+    SupplierStock,
+)
+from suppliers.services import adjust_stock, review_items, set_stock_quantity
+from transfer.management.commands.dump_content import copy_rows, get_filtered_rows
+from transfer.management.commands.finish_content_load import load_reviews, load_rows
+from transfer.pull import (
+    MOVEMENTS_FILE,
+    REVIEWS_FILE,
+    RSYNC_PROGRESS,
+    VOUCHERS_FILE,
+)
+from transfer.selectors import (
+    get_bundle_items,
+    get_content_models,
+    get_content_tables,
+    get_item_bundle,
+    get_pushable_items,
+    get_undecided_again_items,
+    iter_changed_items,
+)
+from transfer.services import (
+    APPLIED,
+    KEPT,
+    apply_item_bundle,
+    settle_pulled_content,
+)
+
+Status = SupplierItem.Status
+CUSTOMER = "zelda.quackenbush@example.com"
+
+
+class ContentModelsTests(SimpleTestCase):
+    def test_listed_models_reference_listed_models_only(self) -> None:
+        listed = set(get_content_models())
+        for model in listed:
+            for field in [*model._meta.fields, *model._meta.many_to_many]:
+                if field.remote_field:
+                    with self.subTest(model=model.__name__, field=field.name):
+                        self.assertIn(field.remote_field.model, listed)
+
+    def test_tables_with_customer_or_account_data_are_not_listed(self) -> None:
+        for prefix in (
+            "accounts_",
+            "analytics_",
+            "auth_",
+            "cart_",
+            "discounts_",
+            "django_admin",
+            "django_session",
+            "mailer_",
+            "newsletter_",
+            "orders_",
+            "payments_",
+            "reviews_",
+            "suppliers_stockmovement",
+        ):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(
+                    [name for name in get_content_tables() if name.startswith(prefix)],
+                    [],
+                )
+
+    def test_links_without_a_model_are_listed(self) -> None:
+        self.assertIn("catalog_productimage_variants", get_content_tables())
+        self.assertIn("content_post_products", get_content_tables())
+
+
+class RsyncProgressTests(SimpleTestCase):
+    def test_a_finished_file_gives_the_counts(self) -> None:
+        line = b"  1,238,099 100%  146.38kB/s    0:00:08 (xfr#5, to-chk=169/396)"
+        found = RSYNC_PROGRESS.search(line)
+        assert found is not None
+        self.assertEqual(found.groups(), (b"146.38kB/s", b"5", b"169", b"396"))
+
+    def test_a_file_under_way_gives_none(self) -> None:
+        self.assertIsNone(RSYNC_PROGRESS.search(b"  32,768   2%   31.2MB/s    0:00:40"))
+
+
+class StoreTestCase(TestCase):
+    """A supplier with one feed, and helpers to fill the store."""
+
+    def setUp(self) -> None:
+        self.product_type = ProductType.objects.create(name="Piece", slug="piece")
+        self.supplier = Supplier.objects.create(
+            name="Supplier", slug="supplier", code="SUP", country="NL"
+        )
+        self.feed = SupplierFeed.objects.create(
+            supplier=self.supplier,
+            name="Feed",
+            slug="feed",
+            parser="baakman",
+            product_type=self.product_type,
+            price_multiplier=Decimal(2),
+        )
+
+    def make_item(self, sku: str, *, status: str = Status.UNDECIDED) -> SupplierItem:
+        item = SupplierItem.objects.create(
+            supplier=self.supplier,
+            feed=self.feed,
+            sku=sku,
+            name=f"Piece {sku}",
+            cost_price=10,
+            quantity=5,
+            weight_grams=1000,
+        )
+        return self.decide(item, status=status)
+
+    def decide(self, item: SupplierItem, *, status: str) -> SupplierItem:
+        if item.status != status:
+            review_items(items=[item], status=status, download_photos=False)
+        return get_bundle_items().get(pk=item.pk)
+
+    def make_stock(self, sku: str) -> SupplierStock:
+        stock = self.make_item(sku, status=Status.ACCEPTED).stock
+        assert stock is not None
+        return stock
+
+    def make_order_line(self, product: Product) -> OrderLine:
+        order = Order.objects.create(email=CUSTOMER, customer_note="Quackenbush")
+        return OrderLine.objects.create(
+            order=order,
+            variant=ProductVariant.objects.get(product=product),
+            product_name=product.name,
+            variant_name="Large",
+            sku="X",
+            quantity=1,
+            unit_price=20,
+        )
+
+
+class FilteredRowsTests(StoreTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.staff = User.objects.create_user("staff", "staff@example.com", "x")
+        self.stock = self.make_stock("A-1")
+        self.product = self.stock.variant.product
+        set_stock_quantity(stock=self.stock, quantity=9, user=self.staff)
+        adjust_stock(
+            stock=self.stock,
+            allocated_delta=2,
+            reason=StockMovement.Reason.ALLOCATE,
+            reference="order:42",
+        )
+        Voucher.objects.create(code="SHARED", kind="percent", value=10)
+        Voucher.objects.create(code="OWN", kind="percent", value=10, email=CUSTOMER)
+        for status in Review.Status.values:
+            Review.objects.create(
+                product=self.product,
+                order_line=self.make_order_line(self.product),
+                rating=4,
+                title="",
+                body=f'A {status} review,\nwith "quotes"',
+                author_name="Zelda Quackenbush",
+                status=status,
+                published_at=timezone.now(),
+            )
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.counts = {
+            file: copy_rows(query=query, target=self.folder / file)
+            for file, (_, query) in get_filtered_rows().items()
+        }
+
+    def test_nothing_about_a_person_is_written(self) -> None:
+        text = "".join((self.folder / file).read_text() for file in self.counts)
+        for word in ("quackenbush", "zelda", "example.com", "order:", "OWN"):
+            with self.subTest(word=word):
+                self.assertNotIn(word.lower(), text.lower())
+        self.assertNotIn("created_by", text)
+
+    def test_stock_movements_come_back_without_orders_and_accounts(self) -> None:
+        kept = StockMovement.objects.exclude(reason=StockMovement.Reason.ALLOCATE)
+        before = list(kept.order_by("pk").values_list("pk", "quantity_delta", "reason"))
+        StockMovement.objects.all().delete()
+        count = load_rows(model=StockMovement, source=self.folder / MOVEMENTS_FILE)
+        rows = StockMovement.objects.order_by("pk")
+        self.assertEqual(count, len(before))
+        self.assertEqual(
+            list(rows.values_list("pk", "quantity_delta", "reason")), before
+        )
+        self.assertFalse(rows.filter(created_by__isnull=False).exists())
+
+    def test_only_shared_vouchers_come_back(self) -> None:
+        Voucher.objects.all().delete()
+        load_rows(model=Voucher, source=self.folder / VOUCHERS_FILE)
+        voucher = Voucher.objects.get()
+        self.assertEqual((voucher.code, voucher.email), ("SHARED", ""))
+        self.assertIsNone(voucher.usage_limit)
+
+    def test_published_reviews_come_back_under_another_name(self) -> None:
+        Review.objects.all().delete()
+        Order.objects.all().delete()
+        self.assertEqual(load_reviews(source=self.folder / REVIEWS_FILE), 1)
+        review = Review.objects.select_related("order_line__order").get()
+        self.assertEqual(review.product, self.product)
+        self.assertEqual(review.body, 'A published review,\nwith "quotes"')
+        self.assertEqual(review.order_line.variant_name, "Large")
+        self.assertEqual(review.order_line.order.status, Order.Status.CANCELED)
+        self.assertNotIn("Quackenbush", review.author_name)
+
+    def test_no_reviews_make_no_order(self) -> None:
+        Order.objects.all().delete()
+        Review.objects.all().delete()
+        empty = self.folder / "empty.csv"
+        copy_rows(query=get_filtered_rows()[REVIEWS_FILE][1], target=empty)
+        self.assertEqual(load_reviews(source=empty), 0)
+        self.assertFalse(Order.objects.exists())
+
+
+class SettlePulledContentTests(StoreTestCase):
+    def hold(self, *, quantity: int, allocated: int, feed: int | None) -> SupplierStock:
+        stock = self.make_stock(f"H-{quantity}-{feed}")
+        SupplierStock.objects.filter(pk=stock.pk).update(
+            quantity=quantity, quantity_allocated=allocated, feed_quantity=feed
+        )
+        settle_pulled_content(originals={})
+        stock.refresh_from_db()
+        return stock
+
+    def test_held_stock_is_released_down_to_the_feed(self) -> None:
+        stock = self.hold(quantity=5, allocated=3, feed=2)
+        self.assertEqual((stock.quantity, stock.quantity_available), (2, 2))
+
+    def test_held_stock_the_feed_covers_is_released_whole(self) -> None:
+        stock = self.hold(quantity=5, allocated=3, feed=5)
+        self.assertEqual((stock.quantity, stock.quantity_available), (5, 5))
+
+    def test_stock_without_a_feed_keeps_its_quantity(self) -> None:
+        stock = self.hold(quantity=4, allocated=1, feed=None)
+        self.assertEqual((stock.quantity, stock.quantity_available), (4, 4))
+
+    def test_stock_that_no_order_holds_is_left_alone(self) -> None:
+        stock = self.hold(quantity=7, allocated=0, feed=3)
+        self.assertEqual(stock.quantity, 7)
+
+    def test_items_count_as_carried_until_they_change(self) -> None:
+        accepted = self.make_item("A-1", status=Status.ACCEPTED)
+        self.make_item("A-2", status=Status.REJECTED)
+        undecided = self.make_item("A-3")
+        settle_pulled_content(originals={})
+        pushable = get_pushable_items(unwritten=True)
+        self.assertEqual(list(iter_changed_items(items=pushable)), [])
+        self.assertEqual(
+            list(iter_changed_items(items=get_undecided_again_items())), []
+        )
+        Product.objects.filter(variants__supplier_stocks=accepted.stock).update(
+            description="New"
+        )
+        self.decide(undecided, status=Status.REJECTED)
+        changed = [change.item.sku for change in iter_changed_items(items=pushable)]
+        self.assertEqual(changed, ["A-1", "A-3"])
+
+    def test_a_decision_taken_back_is_found(self) -> None:
+        item = self.make_item("A-1", status=Status.REJECTED)
+        settle_pulled_content(originals={})
+        self.decide(item, status=Status.UNDECIDED)
+        changes = iter_changed_items(items=get_undecided_again_items())
+        self.assertEqual([change.item.sku for change in changes], ["A-1"])
+
+    def test_originals_are_given_back_where_none_came(self) -> None:
+        product = self.make_stock("A-1").variant.product
+        ProductImage.objects.bulk_create(
+            [
+                ProductImage(product=product, image="a.jpg"),
+                ProductImage(product=product, image="b.jpg", original="b-there.jpg"),
+                ProductImage(product=product, image="c.jpg"),
+            ]
+        )
+        settle_pulled_content(
+            originals={"a.jpg": "a-here.jpg", "b.jpg": "b-here.jpg", "gone.jpg": "x"}
+        )
+        self.assertEqual(
+            list(
+                ProductImage.objects.order_by("image").values_list(
+                    "original", flat=True
+                )
+            ),
+            ["a-here.jpg", "b-there.jpg", ""],
+        )
+
+
+class ApplyItemBundleTests(StoreTestCase):
+    """The receiving side of a push, for a sender that pulled before."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.item = self.make_item("A-1", status=Status.ACCEPTED)
+        settle_pulled_content(originals={})
+        self.base = self.current_digest()
+
+    def current_digest(self) -> str:
+        items = get_bundle_items().filter(sku="A-1")
+        return next(iter(iter_changed_items(items=items, unchanged=True))).digest
+
+    def bundle(self, description: str, *, base: str) -> dict[str, Any]:
+        bundle = json.loads(
+            json.dumps(get_item_bundle(item=get_bundle_items().get(sku="A-1")))
+        )
+        bundle["product"]["description"] = description
+        return bundle | {"base": base}
+
+    def edit_here(self, description: str) -> None:
+        Product.objects.filter(variants__supplier_stocks__item__sku="A-1").update(
+            description=description
+        )
+
+    def description(self) -> str:
+        return Product.objects.get(
+            variants__supplier_stocks__item__sku="A-1"
+        ).description
+
+    def test_a_copy_that_is_still_the_base_is_replaced(self) -> None:
+        self.edit_here("From the admin")
+        bundle = self.bundle("From the push", base=self.current_digest())
+        applied = apply_item_bundle(bundle=bundle)
+        self.assertEqual(applied.result, APPLIED)
+        self.assertEqual(self.description(), "From the push")
+        self.assertEqual(applied.digest, self.current_digest())
+
+    def test_an_edit_made_here_since_the_pull_is_kept(self) -> None:
+        bundle = self.bundle("From the push", base=self.base)
+        self.edit_here("From the admin")
+        self.assertEqual(apply_item_bundle(bundle=bundle).result, KEPT)
+        self.assertEqual(self.description(), "From the admin")
+
+    def test_force_replaces_an_edit_made_here(self) -> None:
+        bundle = self.bundle("From the push", base=self.base)
+        self.edit_here("From the admin")
+        applied = apply_item_bundle(bundle=bundle, force=True)
+        self.assertEqual(applied.result, APPLIED)
+        self.assertEqual(self.description(), "From the push")
+
+    def test_a_second_machine_does_not_replace_the_first_ones_push(self) -> None:
+        first = self.bundle("First machine", base=self.base)
+        second = self.bundle("Second machine", base=self.base)
+        self.assertEqual(apply_item_bundle(bundle=first).result, APPLIED)
+        self.assertEqual(apply_item_bundle(bundle=second).result, KEPT)
+        self.assertEqual(self.description(), "First machine")
+
+    def test_one_machine_can_push_again_from_the_answer(self) -> None:
+        answer = apply_item_bundle(bundle=self.bundle("One", base=self.base))
+        again = apply_item_bundle(bundle=self.bundle("Two", base=answer.digest))
+        self.assertEqual(again.result, APPLIED)
+        self.assertEqual(self.description(), "Two")
+
+    def test_a_push_whose_answer_got_lost_can_be_repeated(self) -> None:
+        bundle = self.bundle("One", base=self.base)
+        apply_item_bundle(bundle=bundle)
+        self.assertEqual(apply_item_bundle(bundle=bundle).result, APPLIED)
+
+    def test_an_item_rejected_here_since_the_pull_stays_rejected(self) -> None:
+        bundle = self.bundle("From the push", base=self.base)
+        item = get_bundle_items().get(sku="A-1")
+        review_items(items=[item], status=Status.REJECTED)
+        self.assertEqual(apply_item_bundle(bundle=bundle).result, KEPT)
+        item.refresh_from_db()
+        self.assertEqual((item.status, item.stock_id), (Status.REJECTED, None))
+
+    def test_a_sender_that_never_pulled_is_held_to_the_last_push(self) -> None:
+        applied = apply_item_bundle(bundle=self.bundle("One", base=""))
+        self.assertEqual(applied.result, APPLIED)
+        self.edit_here("From the admin")
+        kept = apply_item_bundle(bundle=self.bundle("Two", base=""))
+        self.assertEqual(kept.result, KEPT)
+
+    def test_a_rejection_never_deletes_a_product(self) -> None:
+        bundle = {"supplier": "SUP", "sku": "A-1", "status": Status.REJECTED}
+        for force in (False, True):
+            with self.subTest(force=force):
+                applied = apply_item_bundle(
+                    bundle=bundle | {"base": self.base}, force=force
+                )
+                self.assertEqual(applied.result, KEPT)
+
+    def test_the_digest_of_a_bundle_survives_the_wire(self) -> None:
+        self.edit_here("Ünïcode “quotes”")
+        bundle = self.bundle("Ünïcode “quotes”", base="0" * 64)
+        self.assertEqual(apply_item_bundle(bundle=bundle).result, APPLIED)

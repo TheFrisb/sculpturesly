@@ -65,9 +65,10 @@ def item(request: HttpRequest) -> JsonResponse:
     """Apply one pushed item bundle; ?force replaces copy changed on this side.
 
     Returns:
-        200 with the result, whether it was complete and notes; 400 for a body
-        that is not JSON; 404 for an item this side does not have; 409 with the
-        photo names to send first; 422 for a bundle that breaks a rule.
+        200 with the result, whether it was complete, notes and the digest of this
+        side's copy; 400 for a body that is not JSON; 404 for an item this side
+        does not have; 409 with the photo names to send first; 422 for a bundle
+        that breaks a rule.
     """
     try:
         bundle = json.loads(request.body)
@@ -88,6 +89,7 @@ def item(request: HttpRequest) -> JsonResponse:
             "result": applied.result,
             "complete": applied.complete,
             "notes": applied.notes,
+            "digest": applied.digest,
         }
     )
 

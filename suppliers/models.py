@@ -191,6 +191,14 @@ class SupplierItem(TimestampedModel):
         help_text="Digest of what a push last carried for the item, to tell later "
         "edits apart.",
     )
+    base_digest = models.CharField(
+        max_length=64,
+        blank=True,
+        db_default="",
+        editable=False,
+        help_text="Digest of the other installation's copy this one started from; "
+        "empty for an item that was never pulled or pushed.",
+    )
 
     class Meta:
         ordering = ["sku"]

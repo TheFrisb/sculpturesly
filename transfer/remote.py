@@ -41,15 +41,19 @@ class _NoRedirects(HTTPRedirectHandler):
 _opener = build_opener(_NoRedirects)
 
 
-def send_item(*, bundle: dict[str, Any], force: bool = False) -> dict[str, Any]:
+def send_item(
+    *, bundle: dict[str, Any], base: str = "", force: bool = False
+) -> dict[str, Any]:
     """Send one item bundle to the installation at settings.TRANSFER_REMOTE_URL.
 
     Args:
         bundle: Data from get_item_bundle.
+        base: Digest of the other side's copy this one started from, which the
+            other side then holds its copy to; empty when it is not known.
         force: Replace copy and photos that were changed on the other side.
 
     Returns:
-        The other side's answer: result, complete and notes.
+        The other side's answer: result, complete, notes and digest.
 
     Raises:
         RemoteError: when the other side refuses or cannot be reached; code is
@@ -59,7 +63,7 @@ def send_item(*, bundle: dict[str, Any], force: bool = False) -> dict[str, Any]:
     return _send(
         method="POST",
         path="transfer/items/",
-        body=json.dumps(bundle).encode(),
+        body=json.dumps(bundle | {"base": base} if base else bundle).encode(),
         content_type="application/json",
         force=force,
     )

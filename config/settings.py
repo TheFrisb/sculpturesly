@@ -297,6 +297,8 @@ TRANSFER_TOKEN = config("TRANSFER_TOKEN", default="")
 TRANSFER_REMOTE_URL = config("TRANSFER_REMOTE_URL", default="").rstrip("/")
 TRANSFER_REMOTE_TOKEN = config("TRANSFER_REMOTE_TOKEN", default="")
 TRANSFER_FEED_ROOT = BASE_DIR / "feed-uploads"
+TRANSFER_SSH_HOST = config("TRANSFER_SSH_HOST", default="")
+TRANSFER_SSH_PATH = config("TRANSFER_SSH_PATH", default="/home/sammy/ecommerce")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/6.1/ref/settings/#default-auto-field
