@@ -1,5 +1,6 @@
 import logging
 from collections import Counter
+from collections.abc import Iterable
 from contextlib import suppress
 from datetime import timedelta
 
@@ -145,9 +146,7 @@ def merge_carts(*, source: Cart, target: Cart, keep_addresses: bool = False) -> 
         )
         kept = {target.shipping_address_id, target.billing_address_id}
         left = {source.shipping_address_id, source.billing_address_id} - kept
-        for address in Address.objects.filter(pk__in=left - {None}, user=None):
-            with suppress(ProtectedError):
-                address.delete()
+        _delete_guest_addresses(address_ids=left)
     return target
 
 
@@ -201,7 +200,7 @@ def set_checkout_details(
             ]
         )
         kept = {cart.shipping_address_id, cart.billing_address_id}
-        Address.objects.filter(pk__in=replaced - kept - {None}, user=None).delete()
+        _delete_guest_addresses(address_ids=replaced - kept)
     return cart
 
 
@@ -266,9 +265,7 @@ def delete_stale_guest_carts() -> int:
         }
         count = carts.count()
         carts.delete()
-        for address in Address.objects.filter(pk__in=address_ids, user=None):
-            with suppress(ProtectedError):
-                address.delete()
+        _delete_guest_addresses(address_ids=address_ids)
     if count:
         logger.info("Deleted %s stale guest cart(s)", count)
     return count
@@ -302,3 +299,11 @@ def _check_quantity(*, quantity: int, minimum: int) -> None:
     """Raise InvalidQuantityError when quantity is below minimum."""
     if quantity < minimum:
         raise InvalidQuantityError(minimum=minimum)
+
+
+def _delete_guest_addresses(*, address_ids: Iterable[int | None]) -> None:
+    """Delete the addresses no account owns, leaving those an order still uses."""
+    ids = {address_id for address_id in address_ids if address_id is not None}
+    for address in Address.objects.filter(pk__in=ids, user=None):
+        with suppress(ProtectedError):
+            address.delete()

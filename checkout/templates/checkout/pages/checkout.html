@@ -419,24 +419,5 @@
     {% endpartialdef %}
 {% endblock %}
 {% block footer %}
-    <footer class="border-t border-inverse-line bg-inverse text-inverse-foreground">
-        <div class="flex flex-col gap-4 px-6 py-7 text-xs text-inverse-muted-foreground md:flex-row md:items-center md:justify-between md:px-12 lg:mx-auto lg:max-w-[76rem]">
-            <p>© {% now "Y" %} sculpturesly · Sculpture and decorative objects in bronze, glass and brass.</p>
-            <ul class="flex gap-6">
-                <li>
-                    <a href="{% url 'shop:delivery' %}" class="link link-quiet link-inverse">Delivery</a>
-                </li>
-                <li>
-                    <a href="{% url 'shop:returns' %}" class="link link-quiet link-inverse">Returns</a>
-                </li>
-                <li>
-                    <a href="{% url 'shop:terms' %}" class="link link-quiet link-inverse">Terms</a>
-                </li>
-                <li>
-                    <a href="{% url 'shop:privacy' %}" class="link link-quiet link-inverse">Privacy</a>
-                </li>
-            </ul>
-        </div>
-        <div aria-hidden="true" class="h-14 lg:hidden"></div>
-    </footer>
+    {% include "common/partials/slim_footer.html" with width="lg:mx-auto lg:max-w-[76rem]" is_above_bar=True %}
 {% endblock %}

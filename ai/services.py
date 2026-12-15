@@ -8,9 +8,9 @@ from PIL import Image
 from ai.exceptions import UnusableCopyError
 from ai.providers import get_text_provider, get_upscale_provider
 from ai.providers.base import TextAnswer
-from ai.selectors import NONE, CopyRequest, get_copy_request
-from catalog.models import AttributeValue, Product, ProductImage
-from catalog.services import ProductCopy, replace_product_copy, replace_product_image
+from ai.selectors import NONE, CopyRequest
+from catalog.models import AttributeValue, ProductImage
+from catalog.services import ProductCopy, replace_product_image
 
 NAME_LIMIT = 120
 TEXT_LIMIT = 255
@@ -59,38 +59,6 @@ def upscale_product_image(*, image: ProductImage, force: bool = False) -> Produc
         pixels = photo.convert("RGB")
     enlarged = provider.upscale(image=pixels, long_edge=settings.UPSCALE_LONG_EDGE)
     return replace_product_image(image=image, photo=enlarged, upscaler=provider.name)
-
-
-def describe_product(*, product: Product, force: bool = False) -> Product:
-    """Have the configured text provider write a product's copy and store it.
-
-    The provider is asked outside any transaction. What is stored follows
-    replace_product_copy: empty fields are filled, and the name changes only on a
-    product that was never published.
-
-    Args:
-        product: Product to describe from its photo.
-        force: Replace fields that already have a value.
-
-    Returns:
-        The product as saved.
-
-    Raises:
-        ProductHasNoPhotoError: when the product has no photo.
-        TextRefusalError: when the provider declines to answer.
-        TextProviderError: when the provider fails.
-        UnusableCopyError: when the answer cannot be stored as it is.
-        OSError: when the stored file is missing or is not an image.
-    """
-    request = get_copy_request(product=product)
-    written = read_product_copy(request=request, answer=ask_for_copy(request=request))
-    return replace_product_copy(
-        product=product,
-        image=request.image,
-        copy=written.copy,
-        writer=get_text_provider().name,
-        force=force,
-    )
 
 
 def ask_for_copy(*, request: CopyRequest) -> TextAnswer:

@@ -1,5 +1,5 @@
 <footer class="border-t border-inverse-line bg-inverse text-inverse-foreground">
-    <div class="flex flex-col gap-4 px-6 py-7 text-xs text-inverse-muted-foreground md:flex-row md:items-center md:justify-between md:px-12 lg:px-20">
+    <div class="flex flex-col gap-4 px-6 py-7 text-xs text-inverse-muted-foreground md:flex-row md:items-center md:justify-between md:px-12 {{ width|default:"lg:px-20" }}">
         <p>© {% now "Y" %} sculpturesly · Sculpture and decorative objects in bronze, glass and brass.</p>
         <ul class="flex gap-6">
             <li>
@@ -23,4 +23,5 @@
             {% endif %}
         </ul>
     </div>
+    {% if is_above_bar %}<div aria-hidden="true" class="h-14 lg:hidden"></div>{% endif %}
 </footer>
