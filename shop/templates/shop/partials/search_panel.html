@@ -73,7 +73,7 @@
                                     </ul>
                                     <a href="{% url 'shop:search' %}?q={{ panel.query|urlencode }}"
                                        class="mt-5 flex items-center justify-between gap-6 border-inverse-line font-display text-xl transition-colors hover:text-inverse-accent md:mt-10 md:border-t md:pt-4 md:text-display-sm">
-                                        <span>View all <span class="text-inverse-accent">{{ panel.total }} piece{{ panel.total|pluralize }}</span> for “{{ panel.query }}”</span>
+                                        <span class="ph-no-capture">View all <span class="text-inverse-accent">{{ panel.total }} piece{{ panel.total|pluralize }}</span> for “{{ panel.query }}”</span>
                                         <span aria-hidden="true">→</span>
                                     </a>
                                 </section>
@@ -81,7 +81,7 @@
                         </div>
                     {% else %}
                         <div role="status" class="mb-10">
-                            <p class="font-display text-2xl leading-tight md:text-3xl">Nothing found for “{{ panel.query }}”.</p>
+                            <p class="ph-no-capture font-display text-2xl leading-tight md:text-3xl">Nothing found for “{{ panel.query }}”.</p>
                             <p class="mt-2 text-sm text-inverse-muted-foreground">Check the spelling, or start from a theme below.</p>
                         </div>
                     {% endif %}

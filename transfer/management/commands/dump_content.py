@@ -30,6 +30,30 @@ from transfer.selectors import get_content_tables
 
 logger = logging.getLogger(__name__)
 Reason = StockMovement.Reason
+MOVEMENT_FIELDS = (
+    "id",
+    "stock",
+    "quantity_delta",
+    "allocated_delta",
+    "reason",
+    "reference",
+    "created_at",
+)
+VOUCHER_FIELDS = (
+    "id",
+    "created_at",
+    "last_updated_at",
+    "code",
+    "kind",
+    "value",
+    "min_subtotal",
+    "starts_at",
+    "ends_at",
+    "usage_limit",
+    "usage_limit_per_user",
+    "email",
+    "is_active",
+)
 
 
 class Command(BaseCommand):
@@ -115,9 +139,11 @@ def get_filtered_rows() -> dict[str, tuple[type[models.Model], str]]:
 
     Stock movements leave out those of orders and the account behind a manual one,
     vouchers those made for one address, and reviews the buyer's name and order.
+    Each file names its columns, so a column added to one of these tables stays
+    out until it is listed here.
     """
-    movement = _columns(StockMovement, without=("created_by",))
-    voucher = _columns(Voucher)
+    movement = _columns(StockMovement, MOVEMENT_FIELDS)
+    voucher = _columns(Voucher, VOUCHER_FIELDS)
     return {
         MOVEMENTS_FILE: (
             StockMovement,
@@ -197,12 +223,11 @@ def run_pg_dump(*, snapshot: str, empty: list[str], target: Path) -> None:
         raise CommandError(f"pg_dump failed: {exc.stderr.strip()}") from exc
 
 
-def _columns(model: type[models.Model], without: tuple[str, ...] = ()) -> str:
-    """Return the model's columns for a SELECT, less the named fields."""
+def _columns(model: type[models.Model], fields: tuple[str, ...]) -> str:
+    """Return the columns of the model's named fields for a SELECT."""
     return ", ".join(
-        connection.ops.quote_name(str(field.column))
-        for field in model._meta.local_concrete_fields
-        if field.name not in without and not field.generated
+        connection.ops.quote_name(str(model._meta.get_field(name).column))
+        for name in fields
     )
 
 

@@ -1,0 +1,14 @@
+{% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
+
+Someone, perhaps you, tried to create an account with this email address. You already have one, so nothing was changed.
+
+Sign in here:
+
+{{ url }}
+
+If you forgot your password, choose a new one here:
+
+{{ reset_url }}
+
+If this was not you, you can ignore this email; nobody got into your account.
+{% endautoescape %}

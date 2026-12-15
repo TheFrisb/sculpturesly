@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from pathlib import Path
 
 from decouple import Choices, Csv, config
+from django.utils.csp import CSP
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -68,6 +69,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "common.middleware.RejectNullBytesMiddleware",
@@ -82,7 +84,10 @@ DEBUG_TOOLBAR_ENABLED = config("DJANGO_DEBUG_TOOLBAR_ENABLED", default=DEBUG, ca
 
 if DEBUG_TOOLBAR_ENABLED:
     INSTALLED_APPS.insert(6, "debug_toolbar")
-    MIDDLEWARE.insert(6, "debug_toolbar.middleware.DebugToolbarMiddleware")
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("analytics.middleware.CampaignMiddleware"),
+        "debug_toolbar.middleware.DebugToolbarMiddleware",
+    )
     INTERNAL_IPS = ["127.0.0.1"]
     DEBUG_TOOLBAR_CONFIG = {
         "SHOW_TOOLBAR_CALLBACK": "common.toolbar.show_toolbar",
@@ -101,6 +106,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "django.template.context_processors.csp",
                 "shop.context_processors.categories",
                 "shop.context_processors.collections",
                 "shop.context_processors.cart_summary",
@@ -224,6 +230,27 @@ SITE_IS_HTTPS = SITE_URL.startswith("https://")
 SESSION_COOKIE_SECURE = SITE_IS_HTTPS
 CSRF_COOKIE_SECURE = SITE_IS_HTTPS
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if SITE_IS_HTTPS else None
+SECURE_CSP_REPORT_ONLY = {
+    "default-src": [CSP.SELF],
+    "script-src": [
+        CSP.SELF,
+        CSP.NONCE,
+        "https://challenges.cloudflare.com",
+        "https://connect.facebook.net",
+        "https://analytics.tiktok.com",
+        "https://s.pinimg.com",
+        "https://*.posthog.com",
+    ],
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+    "img-src": [CSP.SELF, "data:", "https:"],
+    "font-src": [CSP.SELF, "data:"],
+    "connect-src": [CSP.SELF, "https:"],
+    "frame-src": ["https://challenges.cloudflare.com"],
+    "form-action": [CSP.SELF, "https://checkout.stripe.com"],
+    "base-uri": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "frame-ancestors": [CSP.NONE],
+}
 
 EMAIL_PROVIDER = config(
     "EMAIL_PROVIDER", default="mailer.providers.django_mail.DjangoMailProvider"

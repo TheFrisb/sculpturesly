@@ -32,4 +32,9 @@ if [ "$status" != 200 ]; then
     echo "==> The home page answers $status. Look at: journalctl -u ecommerce-web -n 50" >&2
     exit 1
 fi
-echo "==> Live at $after; the home page answers 200."
+sleep 5
+if ! systemctl is-active --quiet ecommerce-worker.service; then
+    echo "==> The task worker is not running. Look at: journalctl -u ecommerce-worker -n 50" >&2
+    exit 1
+fi
+echo "==> Live at $after; the home page answers 200 and the worker runs."

@@ -39,7 +39,7 @@
         {% if pixels %}
             {% include "analytics/pixels.html" %}
         {% endif %}
-        <script type="speculationrules">
+        <script type="speculationrules" nonce="{{ csp_nonce }}">
             {"prefetch": [{"where": {"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}]}, "eagerness": "moderate"}]}
         </script>
         {% block head %}{% endblock %}

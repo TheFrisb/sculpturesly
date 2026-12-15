@@ -34,6 +34,8 @@ DEFAULT_FLAGS = ("is_default_shipping", "is_default_billing")
 PASSWORD_RESET_TEMPLATE = "accounts/emails/password_reset"
 CONFIRM_EMAIL_TEMPLATE = "accounts/emails/confirm_email"
 CONFIRM_EMAIL_CHANGE_TEMPLATE = "accounts/emails/confirm_email_change"
+ACCOUNT_EXISTS_TEMPLATE = "accounts/emails/account_exists"
+UNCONFIRMED_MARGIN = timedelta(hours=24)
 
 
 def register_user(
@@ -74,6 +76,70 @@ def register_user(
         _issue_email_confirmation(user=user, email=user.email)
     logger.info("User %s registered", user.pk)
     return user
+
+
+def remind_account_owner(*, email: str) -> None:
+    """Tell the owner of an address that someone tried to open an account with it.
+
+    The create-account page answers the same whether or not the address has an
+    account, so it gives none away; this email is how the owner learns what
+    happened. An account that awaits confirmation gets its link again instead.
+    Nothing is sent to an inactive account, or when this email went to the
+    address in the last EMAIL_LINK_COOLDOWN_MINUTES.
+
+    Args:
+        email: Address the visitor entered.
+    """
+    user = User.objects.filter(email=_normalize_email(email=email)).first()
+    if user is None or not user.is_active:
+        return
+    if user.email_verified_at is None:
+        resend_email_confirmation(email=user.email)
+        return
+    if _link_sent_recently(email=user.email, templates=(ACCOUNT_EXISTS_TEMPLATE,)):
+        return
+    send_email(
+        to=user.email,
+        template=ACCOUNT_EXISTS_TEMPLATE,
+        context={
+            "user": user,
+            "url": _absolute_url("accounts:sign-in"),
+            "reset_url": _absolute_url("accounts:password-forgot"),
+        },
+    )
+    logger.info("User %s reminded of their account", user.pk)
+
+
+def delete_unconfirmed_users() -> int:
+    """Delete the accounts whose confirmation link went unopened for too long.
+
+    An account goes once it is UNCONFIRMED_MARGIN older than its link's life, with
+    the emails sent to its address. Staff accounts, which are made without a link,
+    and an account that has an order are kept.
+
+    Returns:
+        The number of accounts deleted.
+    """
+    cutoff = timezone.now() - (
+        timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS) + UNCONFIRMED_MARGIN
+    )
+    stale = User.objects.filter(
+        email_verified_at=None,
+        is_staff=False,
+        is_superuser=False,
+        created_at__lt=cutoff,
+        orders=None,
+    )
+    deleted = 0
+    for user in stale:
+        with transaction.atomic():
+            address = user.email
+            user.delete()
+            delete_emails_to(address=address)
+        deleted += 1
+    if deleted:
+        logger.info("Deleted %s unconfirmed account(s)", deleted)
+    return deleted
 
 
 def authenticate_user(*, identifier: str, password: str) -> User:

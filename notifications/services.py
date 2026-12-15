@@ -524,7 +524,7 @@ def notify_daily_summary(*, day: date) -> None:
     revenue = revenue or ZERO
     cost = _costs(order_ids=paid)
     confirmed = Subscriber.objects.exclude(confirmed_at=None)
-    customers = User.objects.filter(is_staff=False)
+    customers = User.objects.filter(is_staff=False, email_verified_at__isnull=False)
     waiting = _waiting()
     _notify(
         title=f"{day:%A} {day.day} {day:%B}",

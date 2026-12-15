@@ -323,6 +323,9 @@ def import_feed(
             active item belongs to a feed of equal or better priority is skipped.
         source: Open binary file; its basename is stored as the run's source.
         dry_run: Roll everything back at the end, dropping queued image downloads.
+            The whole file is one transaction then, so every stock row it
+            writes stays locked until the end and a checkout that needs one
+            waits; not for the live shop.
         force: Allow deactivating more than MAX_DEACTIVATED_PERCENT of the feed's
             active items.
 

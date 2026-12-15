@@ -18,7 +18,13 @@ class Command(BaseCommand):
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("slug")
         parser.add_argument("file", type=Path)
-        parser.add_argument("--dry-run", action="store_true")
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Import, report and undo everything. The rows it touches stay "
+            "locked until it ends, so a checkout of one of those pieces waits: "
+            "run it on a development machine, not on the live shop.",
+        )
         parser.add_argument(
             "--force",
             action="store_true",

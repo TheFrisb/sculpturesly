@@ -25,6 +25,7 @@ from accounts.services import (
     confirm_email,
     get_password_reset_user,
     register_user,
+    remind_account_owner,
     request_password_reset,
     resend_email_confirmation,
     reset_password,
@@ -93,7 +94,9 @@ def create_account(request: HttpRequest) -> HttpResponse:
     """Render the create-account page, and open the account it posts.
 
     The account can be used once its email is confirmed: the page then says where
-    the link went and offers to send it again.
+    the link went and offers to send it again. An address that already has an
+    account gets the same page, and its owner an email saying so, so the page
+    never tells a stranger whose address has an account.
     """
     if request.user.is_authenticated:
         return redirect_page(request, "accounts:orders")
@@ -102,8 +105,9 @@ def create_account(request: HttpRequest) -> HttpResponse:
     if form.is_valid():
         try:
             user = register_user(**form.cleaned_data)
-        except EmailTakenError as exc:
-            form.add_error("email", exc)
+        except EmailTakenError:
+            remind_account_owner(email=form.cleaned_data["email"])
+            sent_to = form.cleaned_data["email"].strip().lower()
         except ValidationError as exc:
             form.add_error("password", exc)
         else:
