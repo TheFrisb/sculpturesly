@@ -10,6 +10,7 @@ from django.template import TemplateDoesNotExist
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from common.emails import normalize_email
 from common.tasks import enqueue_on_commit, retry_at
 from mailer import tasks
 from mailer.models import OutboundEmail
@@ -58,7 +59,7 @@ def send_email(
     """
     values = {"site_url": settings.SITE_URL, **context}
     email = OutboundEmail.objects.create(
-        to=to,
+        to=normalize_email(to),
         template=template,
         subject=" ".join(render_to_string(f"{template}/subject.txt", values).split())[
             :SUBJECT_LENGTH
@@ -171,7 +172,7 @@ def was_sent_recently(*, to: str, template: str, minutes: int) -> bool:
         minutes: How far back to look.
     """
     return OutboundEmail.objects.filter(
-        to__iexact=to,
+        to=normalize_email(to),
         template=template,
         created_at__gte=timezone.now() - timedelta(minutes=minutes),
     ).exists()
@@ -206,7 +207,7 @@ def delete_emails_to(*, address: str) -> int:
     Returns:
         The number of emails deleted.
     """
-    count, _ = OutboundEmail.objects.filter(to__iexact=address).delete()
+    count, _ = OutboundEmail.objects.filter(to=normalize_email(address)).delete()
     return count
 
 

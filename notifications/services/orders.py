@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db.models import DecimalField, F, Q, Sum
 from django.urls import reverse
 
+from common.emails import normalize_email
 from common.money import ZERO, format_money
 from common.tasks import enqueue_on_commit
 from notifications import tasks
@@ -171,7 +172,7 @@ def _customer(*, order: Order) -> str:
     """Return whether the buyer has an account and which paid order of theirs it is."""
     kind = "Account" if order.user_id else "Guest"
     count = Order.objects.filter(
-        email__iexact=order.email, payment_status__in=PAID_ORDER_STATUSES
+        email=normalize_email(order.email), payment_status__in=PAID_ORDER_STATUSES
     ).count()
     return f"{kind}, order no. {count}" if count > 1 else f"{kind}, first order"
 

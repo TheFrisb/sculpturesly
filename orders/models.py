@@ -24,6 +24,10 @@ class Order(TimestampedModel):
         PARTIALLY_REFUNDED = "partially_refunded"
         REFUNDED = "refunded"
 
+    class CancelReason(models.TextChoices):
+        UNPAID = "unpaid", "Not paid in time"
+        REOPENED = "reopened", "Customer returned to checkout"
+
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -61,6 +65,10 @@ class Order(TimestampedModel):
     tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     customer_note = models.TextField(blank=True)
+    cancel_reason = models.CharField(
+        max_length=16, choices=CancelReason.choices, blank=True, db_default=""
+    )
+    cart_restored_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-pk"]

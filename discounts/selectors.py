@@ -96,7 +96,7 @@ def _is_used_up(*, voucher: Voucher, user: User | None, email: str) -> bool:
         return True
     if voucher.usage_limit_per_user is None:
         return False
-    customer = Q(order__email__iexact=email)
+    customer = Q(order__email=normalize_email(email))
     if user is not None:
         customer |= Q(user=user)
     return uses.filter(customer).count() >= voucher.usage_limit_per_user

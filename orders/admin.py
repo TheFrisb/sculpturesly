@@ -125,6 +125,8 @@ class OrderAdmin(admin.ModelAdmin):
         "shipping_price",
         "tax_amount",
         "total",
+        "cancel_reason",
+        "cart_restored_at",
     ]
     date_hierarchy = "created_at"
     inlines = [OrderLineInline, FulfillmentInline, OrderEventInline]

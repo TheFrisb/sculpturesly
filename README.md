@@ -485,6 +485,8 @@ The catalog admin goes through the catalog services, so their rules hold there t
 - An uploaded photo is an `image_field()` with a `Renditions` attribute beside it, which keeps AVIF, WebP and JPEG copies; templates render it with `common/partials/picture.html`.
 - A product photo is a cut-out on a plain background unless `is_styled` is set. Cut-outs sit padded on a muted tile and are drawn to scale on the product page; styled photos fill their tile, and a product that has any shows only those in its gallery.
 - The wording of the legal and help pages is data in `shop/copy/legal.py` and `shop/copy/help.py`, each legal text with the date it last changed; `shop/views/legal.py` and `help.py` only hand it to the templates. It stays in git, so the version that applied on an order's date can be found.
+- An email address is stored in lowercase: pass it through `common.emails.normalize_email` where it is written (`User.email`, `Order.email`, `OutboundEmail.to`, subscribers, vouchers) and where it is looked up, and match it exactly so the column's index serves the query.
+- A fact the code acts on later is a column, not the text of an event: why an order was canceled is `Order.cancel_reason`, and when its cart was given back is `Order.cart_restored_at`. The timeline's messages are for people.
 - URL paths use full words: `product/`, `category/`.
 - No code comments, except the line that says what a CSS token is for; public functions get a short Google-style docstring.
 - Run `make format` before committing; change formatting rules in the project settings, not in your editor.

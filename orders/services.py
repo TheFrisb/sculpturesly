@@ -26,6 +26,7 @@ from cart.selectors import (
     get_cart_totals,
 )
 from cart.services import add_to_cart, set_checkout_details
+from common.emails import normalize_email
 from common.money import ZERO, format_money
 from common.tasks import enqueue_on_commit
 from discounts.models import VoucherUse
@@ -123,7 +124,7 @@ def place_order(*, cart: Cart) -> Order:
             save_first_address(user=cart.user, address=shipping_address)
         order = Order.objects.create(
             user=cart.user,
-            email=email,
+            email=normalize_email(email),
             shipping_address=shipping_address,
             billing_address=billing_address,
             subtotal=summary.subtotal,
@@ -197,7 +198,13 @@ def mark_order_paid(*, order: Order) -> Order:
     return order
 
 
-def cancel_order(*, order: Order, user: User | None = None, message: str = "") -> Order:
+def cancel_order(
+    *,
+    order: Order,
+    user: User | None = None,
+    message: str = "",
+    reason: Order.CancelReason | None = None,
+) -> Order:
     """Cancel an unpaid order, release its stock and voucher use, email the customer.
 
     An order the unpaid-order sweep cancels gets an email with a link back to
@@ -208,7 +215,9 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
     Args:
         order: Order to cancel; re-fetched and row-locked inside the call.
         user: Who canceled it, stored on the event; None for the sweep.
-        message: Reason stored on the event.
+        message: Reason stored on the event, for the people reading the timeline.
+        reason: Why it was canceled, stored on the order when the code acts on
+            it later; None when a person canceled it.
 
     Returns:
         The locked, re-fetched order, canceled together with its fulfillments.
@@ -224,7 +233,7 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
             return order
         if order.payment_status != Order.PaymentStatus.UNPAID:
             raise OrderPaidError(order=order)
-        _cancel_order(order=order, user=user, message=message)
+        _cancel_order(order=order, user=user, message=message, reason=reason)
         took_money = Order.objects.filter(
             pk=order.pk, payments__status__in=PAYMENT_TAKEN
         ).exists()
@@ -232,7 +241,7 @@ def cancel_order(*, order: Order, user: User | None = None, message: str = "") -
             _send_order_email(
                 order=order,
                 template="order_canceled",
-                is_abandoned=message == STALE_ORDER_MESSAGE,
+                is_abandoned=reason == Order.CancelReason.UNPAID,
             )
     return order
 
@@ -272,6 +281,8 @@ def reopen_checkout(*, order: Order) -> Cart:
         if order.status == Order.Status.CANCELED:
             if not _is_restorable(order=order):
                 raise OrderCanceledError(order=order)
+            order.cart_restored_at = timezone.now()
+            order.save(update_fields=["cart_restored_at", "last_updated_at"])
             OrderEvent.objects.create(
                 order=order,
                 kind=OrderEvent.Kind.NOTE,
@@ -281,7 +292,12 @@ def reopen_checkout(*, order: Order) -> Cart:
         elif order.payment_status != Order.PaymentStatus.UNPAID:
             raise OrderPaidError(order=order)
         else:
-            _cancel_order(order=order, user=order.user, message=REOPENED_ORDER_MESSAGE)
+            _cancel_order(
+                order=order,
+                user=order.user,
+                message=REOPENED_ORDER_MESSAGE,
+                reason=Order.CancelReason.REOPENED,
+            )
         if cart is None:
             cart = Cart.objects.create()
         lines = (
@@ -409,7 +425,7 @@ def claim_guest_orders(*, user: User) -> int:
     """
     if user.email_verified_at is None:
         return 0
-    claimed = Order.objects.filter(user=None, email__iexact=user.email).update(
+    claimed = Order.objects.filter(user=None, email=normalize_email(user.email)).update(
         user=user, last_updated_at=timezone.now()
     )
     if claimed:
@@ -447,7 +463,13 @@ def cancel_stale_orders() -> list[Order]:
     canceled = []
     for order in stale:
         try:
-            canceled.append(cancel_order(order=order, message=STALE_ORDER_MESSAGE))
+            canceled.append(
+                cancel_order(
+                    order=order,
+                    message=STALE_ORDER_MESSAGE,
+                    reason=Order.CancelReason.UNPAID,
+                )
+            )
         except OrderPaidError:
             continue
         except Exception:
@@ -597,13 +619,20 @@ def _order_address(*, address: Address | None) -> Address | None:
     return copy_address(address=address)
 
 
-def _cancel_order(*, order: Order, user: User | None, message: str) -> None:
+def _cancel_order(
+    *,
+    order: Order,
+    user: User | None,
+    message: str,
+    reason: Order.CancelReason | None = None,
+) -> None:
     """Cancel the locked unpaid order and fulfillments; free its stock and voucher."""
     _release_pending_fulfillments(order=order)
     VoucherUse.objects.filter(order=order).delete()
     forget_order_visitor(order=order)
     order.status = Order.Status.CANCELED
-    order.save(update_fields=["status", "last_updated_at"])
+    order.cancel_reason = reason or ""
+    order.save(update_fields=["status", "cancel_reason", "last_updated_at"])
     OrderEvent.objects.create(
         order=order, kind=OrderEvent.Kind.CANCELED, message=message, user=user
     )
@@ -633,15 +662,10 @@ def _release_pending_fulfillments(*, order: Order) -> None:
 
 def _is_restorable(*, order: Order) -> bool:
     """Tell whether the sweep canceled the order and its cart was not given back."""
-    events = OrderEvent.objects.filter(order=order)
     return (
         order.payment_status == Order.PaymentStatus.UNPAID
-        and events.filter(
-            kind=OrderEvent.Kind.CANCELED, message=STALE_ORDER_MESSAGE
-        ).exists()
-        and not events.filter(
-            kind=OrderEvent.Kind.NOTE, message=RESTORED_ORDER_MESSAGE
-        ).exists()
+        and order.cancel_reason == Order.CancelReason.UNPAID
+        and order.cart_restored_at is None
     )
 
 

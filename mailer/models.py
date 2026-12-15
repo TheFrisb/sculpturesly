@@ -40,6 +40,7 @@ class OutboundEmail(TimestampedModel):
             models.Index(fields=["status", "created_at"]),
             models.Index(fields=["status", "retry_at"]),
             models.Index(fields=["provider_message_id"]),
+            models.Index(fields=["to", "template", "created_at"]),
         ]
 
     def __str__(self) -> str:

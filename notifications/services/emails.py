@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from common.emails import normalize_email
 from mailer.models import OutboundEmail
 from notifications.discord import ORANGE, RED, link
 from notifications.services.base import (
@@ -94,5 +95,7 @@ def _email_order(*, email: OutboundEmail) -> str:
     """
     if not email.template.startswith(ORDER_EMAILS):
         return ""
-    order = Order.objects.filter(email__iexact=email.to).order_by("-pk").first()
+    order = (
+        Order.objects.filter(email=normalize_email(email.to)).order_by("-pk").first()
+    )
     return link(label=f"Order {order}", url=order_url(order.pk)) if order else ""
