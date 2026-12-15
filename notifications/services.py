@@ -70,6 +70,49 @@ STRIPE_PAYMENT_URL = "https://dashboard.stripe.com/{mode}payments/{reference}"
 
 @_when_on
 def notify_order_paid(*, order: Order) -> None:
+    """Queue post_order_paid for the order once the current transaction commits.
+
+    Nothing is read or built here, so a message that cannot be made never
+    undoes the payment that called this.
+
+    Args:
+        order: A paid order.
+    """
+    enqueue_on_commit(tasks.post_order_paid_task, order_id=order.pk)
+
+
+@_when_on
+def notify_payment_problem(*, payment: Payment) -> None:
+    """Queue post_payment_problem for the payment once the transaction commits.
+
+    Args:
+        payment: Payment that is partially paid, failed, refunded, partly
+            refunded, or paid while its order is canceled.
+    """
+    enqueue_on_commit(
+        tasks.post_payment_problem_task, payment_id=payment.pk, status=payment.status
+    )
+
+
+@_when_on
+def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> None:
+    """Queue post_payment_disputed for the payment once the transaction commits.
+
+    Args:
+        payment: The disputed payment.
+        status: The dispute's status at the provider, such as needs_response,
+            won or lost.
+        reason: The reason the bank gave, if any.
+    """
+    enqueue_on_commit(
+        tasks.post_payment_disputed_task,
+        payment_id=payment.pk,
+        status=status,
+        reason=reason,
+    )
+
+
+def post_order_paid(*, order: Order) -> None:
     """Tell the Discord channel that an order was paid.
 
     The message carries the pieces, each linked to its page in the shop and
@@ -121,22 +164,22 @@ def notify_order_paid(*, order: Order) -> None:
     )
 
 
-@_when_on
-def notify_payment_problem(*, payment: Payment) -> None:
+def post_payment_problem(*, payment: Payment, status: str) -> None:
     """Tell the Discord channel about a payment that needs a person's attention.
 
-    The headline follows the payment's status: partially paid, failed, refunded,
-    partly refunded, or paid while its order is canceled. It links to the payment
-    in the admin, and the message links to the order and to the payment in
-    Stripe's dashboard. A refund also says where the order stands now and how many
-    of its parcels had left.
+    The headline follows status: partially paid, failed, refunded, partly
+    refunded, or paid while its order is canceled. It links to the payment in the
+    admin, and the message links to the order and to the payment in Stripe's
+    dashboard. A refund also says where the order stands now and how many of its
+    parcels had left.
 
     Args:
-        payment: Payment in one of those states.
+        payment: The payment, with its amounts as they are now.
+        status: The payment's status as the problem arose.
     """
-    is_refund = payment.status in REFUNDED_STATUSES
+    is_refund = status in REFUNDED_STATUSES
     _notify(
-        title=f"{PAYMENT_TITLES[payment.status]}: order {payment.order}",
+        title=f"{PAYMENT_TITLES[Payment.Status(status)]}: order {payment.order}",
         color=GREY if is_refund else ORANGE,
         fields={
             "Expected": format_money(payment.amount),
@@ -156,8 +199,7 @@ def notify_payment_problem(*, payment: Payment) -> None:
     )
 
 
-@_when_on
-def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> None:
+def post_payment_disputed(*, payment: Payment, status: str, reason: str) -> None:
     """Tell the Discord channel that a customer disputed a payment with their bank.
 
     A dispute that is open or lost is red, one that was won is grey. The message

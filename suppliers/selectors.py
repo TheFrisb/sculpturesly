@@ -1,11 +1,15 @@
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from django.db.models import Exists, OuterRef, Q, QuerySet, Sum
+from django.utils import timezone
 
 from catalog.models import Product, ProductVariant
-from suppliers.models import Supplier, SupplierStock
+from suppliers.models import Supplier, SupplierFeed, SupplierFeedRun, SupplierStock
+
+FEED_RUN_MINUTES = 30
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +157,24 @@ def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
     return products.annotate(
         is_sold_out=Q(product_type__is_shipping_required=True) & ~Exists(sellable)
     )
+
+
+def is_feed_import_running(*, feed: SupplierFeed | None = None) -> bool:
+    """Return whether an import is under way.
+
+    A run counts while it is marked running and started in the last
+    FEED_RUN_MINUTES minutes; an older one was cut off without being marked.
+
+    Args:
+        feed: Look at this feed's runs only; every feed's when None.
+    """
+    runs = SupplierFeedRun.objects.filter(
+        status=SupplierFeedRun.Status.RUNNING,
+        created_at__gte=timezone.now() - timedelta(minutes=FEED_RUN_MINUTES),
+    )
+    if feed is not None:
+        runs = runs.filter(feed=feed)
+    return runs.exists()
 
 
 def _priority(stock: SupplierStock) -> tuple[int, int, int]:

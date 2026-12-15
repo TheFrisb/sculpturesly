@@ -1,10 +1,10 @@
 import logging
-from contextlib import suppress
 from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.fields.json import KT
 from django.utils import timezone
 
 from accounts.models import User
@@ -20,7 +20,7 @@ from orders.exceptions import OrderCanceledError
 from orders.models import Order, OrderLine
 from orders.services import mark_order_paid, mark_order_refunded, record_order_dispute
 from payments import tasks
-from payments.exceptions import PaymentUnavailableError
+from payments.exceptions import PaymentUnavailableError, UnmatchedChargeError
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 from payments.providers import get_payment_provider
 from payments.providers.base import (
@@ -213,6 +213,11 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
     Returns:
         The event, stamped as processed. When applying it fails, the error is
         stored on the event and raised.
+
+    Raises:
+        UnmatchedChargeError: when a refund or dispute names a payment the store
+            does not know, as when its paid event has not been applied yet; the
+            event stays unprocessed and is tried again like any failed one.
     """
     try:
         with transaction.atomic():
@@ -228,20 +233,28 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
                     provider=event.provider, provider_reference=update.reference
                 ).first()
             elif charge and charge.payment_reference:
-                payment = Payment.objects.filter(
-                    provider=event.provider,
-                    provider_data__payment_intent=charge.payment_reference,
-                ).first()
+                payment = (
+                    Payment.objects.alias(
+                        payment_intent=KT("provider_data__payment_intent")
+                    )
+                    .filter(
+                        provider=event.provider,
+                        payment_intent=charge.payment_reference,
+                    )
+                    .first()
+                )
             if update and payment:
                 _apply_state(payment=payment, state=update.state, webhook=event)
             elif charge and payment:
                 _apply_charge(payment=payment, charge=charge, webhook=event)
-            elif update or charge:
+            elif charge:
+                raise UnmatchedChargeError(reference=charge.payment_reference)
+            elif update:
                 logger.warning(
                     "Webhook %s (%s) matches no payment: %s",
                     event.event_id,
                     event.event_type,
-                    update.reference if update else charge.payment_reference,
+                    update.reference,
                 )
             event.processed_at = timezone.now()
             event.error = ""
@@ -268,9 +281,14 @@ def sync_due_payments() -> int:
     )
     handled = 0
     for payment in overdue:
-        with suppress(PaymentUnavailableError):
+        try:
             sync_payment(payment=payment)
-            handled += 1
+        except PaymentUnavailableError:
+            continue
+        except Exception:
+            logger.exception("Could not sync payment %s", payment.pk)
+            continue
+        handled += 1
     return handled
 
 

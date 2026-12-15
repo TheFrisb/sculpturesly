@@ -37,6 +37,7 @@ from catalog.services import (
     set_variant_attribute_values,
     unpublish_product,
     update_search_vectors,
+    update_search_vectors_of,
 )
 
 
@@ -134,8 +135,8 @@ class CategoryAdmin(admin.ModelAdmin):
             remember_category_slug(category=obj, old_slug=form.initial["slug"])
         if change and "parent" in form.changed_data:
             move_category(category=obj, parent=obj.parent)
-        else:
-            update_search_vectors(products=Product.objects.filter(is_published=True))
+        elif change and "name" in form.changed_data:
+            update_search_vectors_of(category=obj)
 
 
 class AttributeValueInline(admin.TabularInline):
@@ -160,7 +161,8 @@ class AttributeAdmin(admin.ModelAdmin):
         change: bool,
     ) -> None:
         super().save_related(request, form, formsets, change)
-        update_search_vectors(products=Product.objects.filter(is_published=True))
+        if change and (form.has_changed() or any(f.has_changed() for f in formsets)):
+            update_search_vectors_of(attribute=form.instance)
 
 
 @admin.register(AttributeValue)
@@ -174,7 +176,8 @@ class AttributeValueAdmin(admin.ModelAdmin):
         self, request, obj: AttributeValue, form: ModelForm, change: bool
     ) -> None:
         super().save_model(request, obj, form, change)
-        update_search_vectors(products=Product.objects.filter(is_published=True))
+        if change and "name" in form.changed_data:
+            update_search_vectors_of(value=obj)
 
 
 class ProductTypeAttributeInline(admin.TabularInline):

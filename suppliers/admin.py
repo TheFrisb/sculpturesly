@@ -229,9 +229,14 @@ class SupplierStockAdmin(admin.ModelAdmin):
         change: bool,
     ) -> None:
         quantity = obj.quantity
-        obj.quantity = form.initial.get("quantity", 0) if change else 0
-        super().save_model(request, obj, form, change)
-        if quantity != obj.quantity:
+        if change:
+            edited = [name for name in form.changed_data if name != "quantity"]
+            if edited:
+                obj.save(update_fields=[*edited, "last_updated_at"])
+        else:
+            obj.quantity = 0
+            obj.save()
+        if not change or "quantity" in form.changed_data:
             obj.quantity = set_stock_quantity(
                 stock=obj, quantity=quantity, user=request.user
             ).quantity

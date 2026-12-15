@@ -5,7 +5,6 @@ import shutil
 import subprocess
 import sys
 import tarfile
-from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -18,7 +17,8 @@ from django.utils import timezone
 from discounts.models import Voucher
 from orders.models import OrderLine
 from reviews.models import Review
-from suppliers.models import StockMovement, SupplierFeedRun
+from suppliers.models import StockMovement
+from suppliers.selectors import is_feed_import_running
 from transfer.pull import (
     DUMP_FILE,
     MANIFEST_FILE,
@@ -27,7 +27,6 @@ from transfer.pull import (
     VOUCHERS_FILE,
 )
 from transfer.selectors import get_content_tables
-from transfer.services import FEED_RUN_MINUTES
 
 logger = logging.getLogger(__name__)
 Reason = StockMovement.Reason
@@ -43,11 +42,7 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         if sys.stdout.isatty():
             raise CommandError("This writes a file; send it somewhere with > FILE.")
-        since = timezone.now() - timedelta(minutes=FEED_RUN_MINUTES)
-        running = SupplierFeedRun.objects.filter(
-            status=SupplierFeedRun.Status.RUNNING, created_at__gte=since
-        )
-        if running.exists():
+        if is_feed_import_running():
             raise CommandError("A supplier import is running; try again once it ended.")
         with TemporaryDirectory() as name:
             folder = Path(name)

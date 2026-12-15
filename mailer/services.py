@@ -81,7 +81,9 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     it is logged as a warning. Any other failure, or the last attempt, is logged
     as an error and waits for someone to send it again. A sensitive email's body is
     erased once it is sent, and an email whose body was erased is not sent. An
-    error the provider did not expect counts as one that will not pass.
+    error the provider did not expect counts as one that will not pass. While it
+    is being sent the email's retry_at is STALE_QUEUED_MINUTES ahead, so one whose
+    worker stopped mid-send is picked up by redeliver_due_emails.
 
     Args:
         email: Queued or failed email to send.
@@ -91,9 +93,14 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     """
     if email.status not in SENDABLE_STATUSES or email.body_text == ERASED_BODY:
         return email
+    now = timezone.now()
     claimed = OutboundEmail.objects.filter(
         pk=email.pk, status__in=SENDABLE_STATUSES, attempts=email.attempts
-    ).update(attempts=F("attempts") + 1, retry_at=None, last_updated_at=timezone.now())
+    ).update(
+        attempts=F("attempts") + 1,
+        retry_at=now + timedelta(minutes=STALE_QUEUED_MINUTES),
+        last_updated_at=now,
+    )
     if not claimed:
         return email
     email.attempts += 1

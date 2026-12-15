@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Lower
 
 from common.models import TimestampedModel
 
@@ -30,6 +31,9 @@ class Voucher(TimestampedModel):
     class Meta:
         ordering = ["code"]
         constraints = [
+            models.UniqueConstraint(
+                Lower("code"), name="discounts_voucher_unique_code_lower"
+            ),
             models.CheckConstraint(
                 condition=Q(value__gt=0), name="discounts_voucher_value_gt_0"
             ),

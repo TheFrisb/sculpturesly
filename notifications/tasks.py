@@ -11,6 +11,8 @@ from huey.contrib.djhuey import db_periodic_task
 
 from notifications import services
 from notifications.discord import DiscordRateLimitedError, send_message
+from orders.models import Order
+from payments.models import Payment
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,31 @@ def send_discord_message_task(payload: dict[str, Any], attempt: int = 1) -> None
     else:
         if pause:
             _pause(seconds=pause)
+
+
+@task
+def post_order_paid_task(order_id: int) -> None:
+    """Call post_order_paid for the order with this id."""
+    services.post_order_paid(order=Order.objects.get(pk=order_id))
+
+
+@task
+def post_payment_problem_task(payment_id: int, status: str) -> None:
+    """Call post_payment_problem for the payment with this id."""
+    services.post_payment_problem(
+        payment=Payment.objects.select_related("order").get(pk=payment_id),
+        status=status,
+    )
+
+
+@task
+def post_payment_disputed_task(payment_id: int, status: str, reason: str) -> None:
+    """Call post_payment_disputed for the payment with this id."""
+    services.post_payment_disputed(
+        payment=Payment.objects.select_related("order").get(pk=payment_id),
+        status=status,
+        reason=reason,
+    )
 
 
 @db_periodic_task(crontab(hour="6", minute="0"))

@@ -5,6 +5,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.fields.json import KT
 
 from common.models import TimestampedModel
 
@@ -104,6 +105,10 @@ class Payment(TimestampedModel):
             models.Index(fields=["order", "status"]),
             models.Index(fields=["provider", "status"]),
             models.Index(fields=["expires_at"]),
+            models.Index(
+                KT("provider_data__payment_intent"),
+                name="payments_payment_intent",
+            ),
         ]
         constraints = [
             models.UniqueConstraint(

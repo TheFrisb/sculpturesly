@@ -6,3 +6,10 @@ class PaymentUnavailableError(BusinessError):
 
     code = "payment_unavailable"
     message = "We couldn't reach the payment page. Nothing has been charged."
+
+
+class UnmatchedChargeError(BusinessError):
+    """A refund or dispute names a payment that the store does not know."""
+
+    code = "unmatched_charge"
+    message = "No payment has the provider reference %(reference)s."

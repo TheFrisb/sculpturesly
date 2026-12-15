@@ -13,14 +13,16 @@ def download_product_image_task(product_id: int, url: str, position: int = 0) ->
 
     Enqueue through enqueue_on_commit; arguments must be JSON-serializable. Its low
     priority lets every other queued task run first, so a feed import never delays
-    emails or payments. Errors, including Product.DoesNotExist, are stored on the
-    TaskResult, not raised, and logged by huey with a note naming the
-    product id and url.
+    emails or payments. A product that is gone by now, as after an accepted item
+    was undone, needs no photo and nothing happens. Errors are stored on the
+    TaskResult, not raised, and logged by huey with a note naming the product id
+    and url.
     """
+    product = Product.objects.filter(pk=product_id).first()
+    if product is None:
+        return
     try:
-        download_product_image(
-            product=Product.objects.get(pk=product_id), url=url, position=position
-        )
+        download_product_image(product=product, url=url, position=position)
     except Exception as exc:
         exc.add_note(f"product_id={product_id} url={url}")
         raise

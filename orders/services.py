@@ -22,7 +22,6 @@ from cart.selectors import (
     get_cart_totals,
 )
 from cart.services import add_to_cart, set_checkout_details
-from common.exceptions import BusinessError
 from common.money import ZERO, format_money
 from common.tasks import enqueue_on_commit
 from discounts.models import VoucherUse
@@ -51,7 +50,7 @@ REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
 RESTORED_ORDER_MESSAGE = "Customer returned to checkout; cart given back."
 PAYMENT_PENDING = "pending"
 PAYMENT_PROCESSING = "processing"
-PAYMENT_RECEIVED = (PAYMENT_PROCESSING, "partially_paid", "paid")
+PAYMENT_RECEIVED = (PAYMENT_PROCESSING, "partially_paid", "paid", "partially_refunded")
 PAYMENT_TAKEN = ("partially_paid", "paid", "partially_refunded", "refunded")
 REFUNDABLE_PAYMENT_STATUSES = SHIPPABLE_PAYMENT_STATUSES
 LEFT_STATUSES = (
@@ -255,9 +254,16 @@ def reopen_checkout(*, order: Order) -> Cart:
         OrderPaidError: when the order is no longer unpaid; params carry order.
         InsufficientStockError: when a stock row holds fewer reserved units than
             the order reserved on it.
+
+    The user's cart is locked before any stock row, the order place_order locks
+    them in, so the two cannot wait on each other.
     """
     with transaction.atomic():
         order = _lock_order(order_id=order.pk)
+        cart = None
+        if order.user is not None:
+            cart, _ = Cart.objects.get_or_create(user=order.user)
+            cart = _lock_cart(cart_id=cart.pk)
         if order.status == Order.Status.CANCELED:
             if not _is_restorable(order=order):
                 raise OrderCanceledError(order=order)
@@ -271,10 +277,8 @@ def reopen_checkout(*, order: Order) -> Cart:
             raise OrderPaidError(order=order)
         else:
             _cancel_order(order=order, user=order.user, message=REOPENED_ORDER_MESSAGE)
-        if order.user is None:
+        if cart is None:
             cart = Cart.objects.create()
-        else:
-            cart, _ = Cart.objects.get_or_create(user=order.user)
         lines = (
             OrderLine.objects.filter(order=order)
             .select_related("variant__product__product_type")
@@ -441,7 +445,7 @@ def cancel_stale_orders() -> list[Order]:
             canceled.append(cancel_order(order=order, message=STALE_ORDER_MESSAGE))
         except OrderPaidError:
             continue
-        except BusinessError:
+        except Exception:
             logger.exception("Could not cancel stale order %s", order.pk)
     return canceled
 

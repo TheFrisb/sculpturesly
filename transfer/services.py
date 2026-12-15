@@ -1,9 +1,9 @@
 import logging
 import re
 from dataclasses import dataclass, replace
-from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
+from secrets import token_hex
 from typing import Any
 
 from django.conf import settings
@@ -30,10 +30,10 @@ from catalog.tasks import generate_product_image_renditions_task
 from common.tasks import enqueue_on_commit
 from suppliers.models import (
     SupplierFeed,
-    SupplierFeedRun,
     SupplierItem,
     SupplierStock,
 )
+from suppliers.selectors import is_feed_import_running
 from suppliers.services import review_items
 from suppliers.tasks import import_supplier_feed_task
 from transfer.exceptions import (
@@ -64,7 +64,6 @@ PHOTO_NAME = re.compile(
 )
 PHOTO_FIELDS = ("sortable_order", "alt", "is_styled", "source_url", "upscaler")
 FEED_MAX_BYTES = 50 * 1024 * 1024
-FEED_RUN_MINUTES = 30
 BATCH_SIZE = 500
 TEXT_LIMIT = 255
 WRITER_LIMIT = 50
@@ -208,18 +207,14 @@ def queue_feed_import(
         force: Passed to import_feed.
 
     Raises:
-        FeedImportRunningError: when an import of the feed that started in the
-            last FEED_RUN_MINUTES minutes has not finished.
+        FeedImportRunningError: when is_feed_import_running says an import of
+            the feed has not finished.
     """
-    since = timezone.now() - timedelta(minutes=FEED_RUN_MINUTES)
-    running = SupplierFeedRun.objects.filter(
-        feed=feed, status=SupplierFeedRun.Status.RUNNING, created_at__gte=since
-    )
-    if running.exists():
+    if is_feed_import_running(feed=feed):
         raise FeedImportRunningError(feed=feed)
     root = Path(settings.TRANSFER_FEED_ROOT)
     root.mkdir(parents=True, exist_ok=True)
-    path = root / f"{timezone.now():%Y%m%dT%H%M%S}-{feed.slug}.xml"
+    path = root / f"{timezone.now():%Y%m%dT%H%M%S}-{feed.slug}-{token_hex(4)}.xml"
     path.write_bytes(content)
     import_supplier_feed_task.enqueue(feed_id=feed.pk, path=str(path), force=force)
     logger.info("Pushed feed file for %s queued for import: %s", feed.slug, path.name)

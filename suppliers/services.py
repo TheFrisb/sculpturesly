@@ -10,7 +10,7 @@ from typing import Any, BinaryIO
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Exists, Max, OuterRef, ProtectedError, QuerySet
 from django.utils import timezone
 
@@ -59,6 +59,7 @@ ITEM_FIELDS = (
     "image_urls",
 )
 BATCH_SIZE = 500
+IMPORT_LOCK = 7_011
 MAX_DEACTIVATED_PERCENT = 20
 MAX_PRICE_JUMP_PERCENT = 50
 PARCEL_MAX_WEIGHT_GRAMS = 30_000
@@ -314,7 +315,8 @@ def import_feed(
 ) -> SupplierFeedRun:
     """Import a feed: upsert its items, update their stocks, deactivate unseen ones.
 
-    No product is made here; an item gets one when it is accepted.
+    No product is made here; an item gets one when it is accepted. One import
+    runs per supplier at a time: a second one waits until the first has ended.
 
     Args:
         feed: Feed to import; a new sku becomes an undecided item. A sku whose
@@ -336,11 +338,12 @@ def import_feed(
         ImportError: when the configured parser class cannot be imported.
         xml.etree.ElementTree.ParseError: on malformed XML, raised mid-import.
     """
-    if not dry_run:
-        return _import_feed(feed=feed, source=source, force=force)
-    with transaction.atomic():
-        run = _import_feed(feed=feed, source=source, force=force)
-        transaction.set_rollback(True)
+    with _supplier_import_lock(supplier_id=feed.supplier_id):
+        if not dry_run:
+            return _import_feed(feed=feed, source=source, force=force)
+        with transaction.atomic():
+            run = _import_feed(feed=feed, source=source, force=force)
+            transaction.set_rollback(True)
     logger.info("Feed run %s was a dry run; everything is rolled back", run.pk)
     return run
 
@@ -442,6 +445,25 @@ def check_item_status(*, item: SupplierItem, status: str) -> None:
         or siblings.exists()
     ):
         raise ItemProductInUseError(item=item)
+
+
+@contextmanager
+def _supplier_import_lock(*, supplier_id: int) -> Generator[None]:
+    """Hold the supplier's import lock, waiting for an import that has it.
+
+    Two imports of one supplier would each miss the items the other makes, so
+    the second waits here and then reads what the first one wrote. The lock
+    belongs to the database session and goes with it if the process dies.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_lock(%s, %s)", [IMPORT_LOCK, supplier_id])
+    try:
+        yield
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_unlock(%s, %s)", [IMPORT_LOCK, supplier_id]
+            )
 
 
 def _import_feed(

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db.models import Q
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from accounts.models import User
@@ -59,7 +60,9 @@ def get_voucher_discount(
         VoucherUsedUpError: when the voucher reached its usage limit, overall or
             for this customer.
     """
-    vouchers = Voucher.objects.filter(code__iexact=code.strip(), is_active=True)
+    vouchers = Voucher.objects.alias(code_lower=Lower("code")).filter(
+        code_lower=code.strip().lower(), is_active=True
+    )
     if lock:
         vouchers = vouchers.select_for_update()
     voucher = vouchers.first()

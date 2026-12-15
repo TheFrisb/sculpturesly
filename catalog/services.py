@@ -107,8 +107,9 @@ def publish_product(*, product: Product) -> Product:
         raise ProductHasNoPhotoError()
     product.is_published = True
     product.published_at = product.published_at or timezone.now()
-    product.save(update_fields=["is_published", "published_at", "last_updated_at"])
-    update_search_vectors(products=Product.objects.filter(pk=product.pk))
+    with transaction.atomic():
+        product.save(update_fields=["is_published", "published_at", "last_updated_at"])
+        update_search_vectors(products=Product.objects.filter(pk=product.pk))
     logger.info("Product %s published", product.pk)
     return product
 
@@ -297,9 +298,43 @@ def move_category(*, category: Category, parent: Category | None) -> Category:
     """
     check_category_parent(category=category, parent=parent)
     category.parent = parent
-    category.save(update_fields=["parent", "last_updated_at"])
-    update_search_vectors(products=Product.objects.filter(is_published=True))
+    with transaction.atomic():
+        category.save(update_fields=["parent", "last_updated_at"])
+        update_search_vectors_of(category=category)
     return category
+
+
+def update_search_vectors_of(
+    *,
+    category: Category | None = None,
+    attribute: Attribute | None = None,
+    value: AttributeValue | None = None,
+) -> int:
+    """Rewrite the search text of the published products that carry a row's name.
+
+    Call it after the name changed, so the whole catalogue is not rewritten for
+    an edit that reaches a few products.
+
+    Args:
+        category: Its own products and those of its direct subcategories, which
+            are indexed under their parent's name too.
+        attribute: The products that have one of its values.
+        value: The products that have it.
+
+    Returns:
+        The number of products written.
+    """
+    products = Product.objects.filter(is_published=True)
+    if category is not None:
+        products = products.filter(Q(category=category) | Q(category__parent=category))
+    chosen = ProductAttributeValue.objects.all()
+    if attribute is not None:
+        chosen = chosen.filter(value__attribute=attribute)
+    if value is not None:
+        chosen = chosen.filter(value=value)
+    if attribute is not None or value is not None:
+        products = products.filter(pk__in=chosen.values("product"))
+    return update_search_vectors(products=products)
 
 
 def update_search_vectors(*, products: QuerySet[Product]) -> int:
@@ -378,10 +413,15 @@ def download_product_image(
         content = response.read(IMAGE_MAX_BYTES + 1)
     if len(content) > IMAGE_MAX_BYTES:
         raise ValueError(f"Image is larger than {IMAGE_MAX_BYTES} bytes: {url}")
-    image = ProductImage(
-        product=product, alt=product.name, sortable_order=position, source_url=url
-    )
-    image.image.save(Path(urlparse(url).path).name, ContentFile(content))
+    with transaction.atomic():
+        Product.objects.select_for_update().get(pk=product.pk)
+        existing = product.images.filter(sortable_order=position).first()
+        if existing is not None:
+            return existing
+        image = ProductImage(
+            product=product, alt=product.name, sortable_order=position, source_url=url
+        )
+        image.image.save(Path(urlparse(url).path).name, ContentFile(content))
     return image
 
 
