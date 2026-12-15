@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
+from django.http import HttpRequest, HttpResponsePermanentRedirect
 from django.utils.safestring import SafeString, mark_safe
 
 SITE_NAME = "sculpturesly"
@@ -36,3 +37,14 @@ class SiteSitemap(Sitemap):
 
     def get_domain(self, site: Any = None) -> str:
         return urlsplit(settings.SITE_URL).netloc
+
+
+def moved_permanently(request: HttpRequest, path: str) -> HttpResponsePermanentRedirect:
+    """Redirect permanently to path, keeping the request's query string.
+
+    Args:
+        request: The request for the old address.
+        path: Path of the new address.
+    """
+    query = request.GET.urlencode()
+    return HttpResponsePermanentRedirect(f"{path}?{query}" if query else path)

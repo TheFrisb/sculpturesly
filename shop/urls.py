@@ -1,19 +1,29 @@
 from django.urls import path
 
-from shop.views import cart, catalog, help, legal, newsletter, pages, reviews, saved
+from shop.views import (
+    cart,
+    catalog,
+    help,
+    legal,
+    listing,
+    newsletter,
+    pages,
+    reviews,
+    saved,
+)
 
 app_name = "shop"
 
 urlpatterns = [
     path("", catalog.home, name="home"),
-    path("category/", catalog.category, name="catalog"),
-    path("category/<slug:slug>/", catalog.category, name="category"),
+    path("category/", listing.category, name="catalog"),
+    path("category/<slug:slug>/", listing.category, name="category"),
     path("product/<slug:slug>/", catalog.product, name="product"),
-    path("search/", catalog.search, name="search"),
+    path("search/", listing.search, name="search"),
     path("saved/", saved.saved, name="saved"),
     path(
         "search/suggestions/",
-        catalog.search_suggestions,
+        listing.search_suggestions,
         name="search-suggestions",
     ),
     path("robots.txt", pages.robots, name="robots"),
@@ -26,7 +36,7 @@ urlpatterns = [
         newsletter.newsletter_confirm,
         name="newsletter-confirm",
     ),
-    path("collection/<slug:slug>/", catalog.collection, name="collection"),
+    path("collection/<slug:slug>/", listing.collection, name="collection"),
     path("review/<str:token>/", reviews.review, name="review"),
     path("review/<str:token>/stop/", reviews.review_stop, name="review-stop"),
     path("stock-alert/", newsletter.stock_alert, name="stock-alert"),
