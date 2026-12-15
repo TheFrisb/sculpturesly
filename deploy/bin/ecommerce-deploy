@@ -21,7 +21,10 @@ as_app npm run build
 as_app .venv/bin/python manage.py migrate --noinput
 as_app .venv/bin/python manage.py collectstatic --noinput
 
+# A worker that kept crashing has used up its starts; without this, systemd refuses the restart.
+systemctl reset-failed ecommerce-worker.service || true
 systemctl restart ecommerce-worker.service
+worker=$(systemctl show --property MainPID --value ecommerce-worker.service)
 systemctl restart ecommerce-web.service
 
 host=$(sed -n 's|^SITE_URL=https\?://||p' .env)
@@ -32,9 +35,10 @@ if [ "$status" != 200 ]; then
     echo "==> The home page answers $status. Look at: journalctl -u ecommerce-web -n 50" >&2
     exit 1
 fi
-sleep 5
-if ! systemctl is-active --quiet ecommerce-worker.service; then
-    echo "==> The task worker is not running. Look at: journalctl -u ecommerce-worker -n 50" >&2
+sleep 10
+if ! systemctl is-active --quiet ecommerce-worker.service ||
+    [ "$(systemctl show --property MainPID --value ecommerce-worker.service)" != "$worker" ]; then
+    echo "==> The task worker stopped after its restart. Look at: journalctl -u ecommerce-worker -n 50" >&2
     exit 1
 fi
 echo "==> Live at $after; the home page answers 200 and the worker runs."
