@@ -1,4 +1,5 @@
 import { allows } from "./consent.js";
+import { readJson } from "./json.js";
 
 const META_SCRIPT = "https://connect.facebook.net/en_US/fbevents.js";
 const TIKTOK_SCRIPT = "https://analytics.tiktok.com/i18n/pixel/events.js";
@@ -98,11 +99,6 @@ export function reportConversions() {
   });
   window.addEventListener("pageshow", sync);
   sync();
-}
-
-function readJson(id) {
-  const element = document.getElementById(id);
-  return element ? JSON.parse(element.textContent) : null;
 }
 
 function whenIdle(run) {

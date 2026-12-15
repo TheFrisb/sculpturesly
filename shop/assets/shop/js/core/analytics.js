@@ -1,4 +1,5 @@
 import { readConsent } from "./consent.js";
+import { readJson } from "./json.js";
 
 const PURPOSE = "statistics";
 
@@ -44,11 +45,6 @@ function syncUser(posthog) {
     applyConsent(posthog);
   }
   if (user && current !== user) posthog.identify(user);
-}
-
-function readJson(id) {
-  const element = document.getElementById(id);
-  return element ? JSON.parse(element.textContent) : null;
 }
 
 function applyConsent(posthog) {

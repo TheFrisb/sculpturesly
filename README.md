@@ -237,7 +237,7 @@ It needs `DEBUG` on, the compose database running, `ssh` and `rsync` on this mac
 | Django templates | djLint | `[tool.djlint]` in `pyproject.toml` |
 | JavaScript | Prettier | `.prettierrc` |
 
-Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format` reports unformatted files without changing them.
+Templates use 4 spaces; JavaScript uses Prettier's defaults. `make check-format` reports unformatted files without changing them. On every pull request and push to `main`, `.github/workflows/ci.yml` runs it with `ruff check`, the asset build, `manage.py check`, `makemigrations --check` and the tests.
 
 ## Structure
 
