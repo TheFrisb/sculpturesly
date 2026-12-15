@@ -1,4 +1,4 @@
-{% load shop %}{% autoescape off %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
+{% load formats %}{% autoescape off %}Hello{% if order.shipping_address %} {{ order.shipping_address.first_name }}{% endif %},
 
 {% if lines|length == 1 %}Your piece from order {{ order }} should have found its place by now. Would you tell other buyers how it looks and feels at home?{% else %}Your pieces from order {{ order }} should have found their place by now. Would you tell other buyers how they look and feel at home?{% endif %} It takes a minute, and every review is read before it appears.
 

@@ -1,4 +1,4 @@
-{% load shop %}
+{% load formats %}
 {% with first=detail.lines.0 count=detail.lines|length %}
     {{ first.product_name|without_article }}
     {% if count > 1 %}

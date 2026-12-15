@@ -1,5 +1,5 @@
 {% extends "mailer/base.html" %}
-{% load shop %}
+{% load formats %}
 {% block preheader %}Order {{ order }}: expected {{ payment.amount|money }}, received {{ payment.paid_amount|money }}.{% endblock %}
 {% block eyebrow %}Payment needs you{% endblock %}
 {% block heading %}

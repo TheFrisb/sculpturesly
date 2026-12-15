@@ -14,9 +14,9 @@ from cart.session import get_or_create_request_cart, get_request_cart
 from catalog.models import Product
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, wants_fragment
+from common.templatetags.formats import without_article
 from shipping.session import get_visitor_country
 from shop.forms import AddToCartForm, CartLineQuantityForm
-from shop.templatetags.shop import without_article
 
 
 @require_GET

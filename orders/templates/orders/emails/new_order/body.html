@@ -1,5 +1,5 @@
 {% extends "mailer/base.html" %}
-{% load countries shop %}
+{% load countries formats %}
 {% block preheader %}{{ order.email }} paid {{ order.total|money }} for order {{ order }}.{% endblock %}
 {% block eyebrow %}New order{% endblock %}
 {% block heading %}Order {{ order }} is <em style="font-style:italic;color:#865725;">paid.</em>{% endblock %}

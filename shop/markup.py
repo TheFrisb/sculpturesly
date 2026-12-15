@@ -10,7 +10,9 @@ from django.utils.safestring import SafeString
 
 from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import ProductDetail
+from catalog.templatetags.pieces import names
 from common.seo import SITE_NAME, absolute_url, structured_data
+from common.templatetags.formats import without_article
 from reviews.models import MAX_RATING
 from reviews.selectors import ProductReviews
 from shipping.selectors import (
@@ -18,7 +20,6 @@ from shipping.selectors import (
     DeliveryDestination,
     list_delivery_destinations,
 )
-from shop.templatetags.shop import names, without_article
 from suppliers.selectors import is_sellable
 
 BRAND = SITE_NAME

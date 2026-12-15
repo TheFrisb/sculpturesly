@@ -480,6 +480,7 @@ The catalog admin goes through the catalog services, so their rules hold there t
 - Use function views. A page that HTMX also updates in place returns its fragment through `render_page`.
 - A fragment used by one page is a `{% partialdef %}` in that page's template; one used by several goes in `templates/<app>/partials/`.
 - Icons are symbols in `common/static/common/icons.svg`, used with `{% icon "name" %}`.
+- Template filters live where their subject does: `money` and `without_article` in `common` (`{% load formats %}`), the ones that describe a piece, such as `variant_specs`, `specs` and `names`, in `catalog` (`{% load pieces %}`). `{% load shop %}` gives a storefront template all of them plus its own; a domain app's template, such as an order email, loads the first two and never `shop`.
 - An uploaded photo is an `image_field()` with a `Renditions` attribute beside it, which keeps AVIF, WebP and JPEG copies; templates render it with `common/partials/picture.html`.
 - A product photo is a cut-out on a plain background unless `is_styled` is set. Cut-outs sit padded on a muted tile and are drawn to scale on the product page; styled photos fill their tile, and a product that has any shows only those in its gallery.
 - URL paths use full words: `product/`, `category/`.

@@ -26,7 +26,9 @@ from catalog.selectors import (
     get_product_title,
     list_products,
 )
+from catalog.templatetags.pieces import centimetres, names
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
+from common.templatetags.formats import without_article
 from content.selectors import get_home_page, get_product_editorial, list_posts
 from reviews.selectors import get_product_reviews
 from shipping.selectors import (
@@ -38,7 +40,6 @@ from shipping.selectors import (
 from shipping.session import get_visitor_country
 from shop import markup
 from shop.scale import get_scale_drawing
-from shop.templatetags.shop import centimetres, names, without_article
 from suppliers.selectors import (
     annotate_sold_out,
     get_allocation_plan,

@@ -1,5 +1,5 @@
 {% extends "mailer/base.html" %}
-{% load countries orders shop %}
+{% load countries formats orders %}
 {% block preheader %}We received your payment and are preparing order {{ order }}.{% endblock %}
 {% block eyebrow %}✓&nbsp; Order confirmed{% endblock %}
 {% block heading %}Thank you{% if order.shipping_address %}, <em style="font-style:italic;color:#865725;">{{ order.shipping_address.first_name }}.</em>{% else %}.{% endif %}{% endblock %}
