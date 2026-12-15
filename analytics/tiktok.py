@@ -6,6 +6,9 @@ from analytics.conversions import TIKTOK_NAMES, ConversionEvent
 from common.http import OutboundError, post_json, read_json
 
 API_URL = "https://business-api.tiktok.com/open_api/v1.3/event/track/"
+INVALID_PARAMETERS = 40002
+INVALID_TOKEN = 40105
+REFUSAL_CODES = frozenset({INVALID_PARAMETERS, INVALID_TOKEN})
 
 
 def send_event(*, event: ConversionEvent) -> None:
@@ -20,7 +23,8 @@ def send_event(*, event: ConversionEvent) -> None:
         event: The event; its person holds hashed details only.
 
     Raises:
-        OutboundError: when TikTok cannot be reached or refuses the event.
+        OutboundError: when TikTok cannot be reached or refuses the event;
+            transient unless its code is in REFUSAL_CODES.
     """
     if not settings.TIKTOK_PIXEL_ENABLED:
         return
@@ -60,7 +64,7 @@ def send_event(*, event: ConversionEvent) -> None:
     if answer.get("code") != 0:
         raise OutboundError(
             f"TikTok refused the event: {answer.get('code')} {answer.get('message')}",
-            is_transient=False,
+            is_transient=answer.get("code") not in REFUSAL_CODES,
         )
 
 

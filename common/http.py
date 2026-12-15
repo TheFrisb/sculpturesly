@@ -53,7 +53,7 @@ def post_json(
         with urlopen(request, timeout=timeout) as response:
             return response.read()
     except HTTPError as exc:
-        refusal = exc.read().decode(errors="replace")[:REFUSAL_LENGTH]
+        refusal = _read_refusal(exc)
         raise OutboundError(
             f"{service} refused the request: {exc.code} {refusal}",
             is_transient=exc.code >= SERVER_ERROR or exc.code == TOO_MANY_REQUESTS,
@@ -63,6 +63,14 @@ def post_json(
             f"{service} could not be reached: {type(exc).__name__} {exc}",
             is_transient=True,
         ) from exc
+
+
+def _read_refusal(error: HTTPError) -> str:
+    """Return the start of an error response's body, or "" when it cannot be read."""
+    try:
+        return error.read().decode(errors="replace")[:REFUSAL_LENGTH]
+    except (OSError, HTTPException):
+        return ""
 
 
 def read_json(body: bytes, *, service: str) -> Any:
