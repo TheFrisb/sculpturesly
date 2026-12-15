@@ -1,7 +1,9 @@
 import csv
+from io import StringIO
 
+from django.core.cache import cache
 from django.http import Http404, HttpRequest, HttpResponse
-from django.views.decorators.cache import cache_page
+from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
 from analytics.campaigns import remember_campaign
@@ -11,26 +13,36 @@ FEED_CACHE_SECONDS = 15 * 60
 
 
 @require_GET
-@cache_page(FEED_CACHE_SECONDS)
+@cache_control(max_age=FEED_CACHE_SECONDS)
 def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
     """Serve the catalog as the CSV data feed a platform fetches on a schedule.
 
     The rows are the same for every platform; the id column's name and a few
     columns differ, as build_feed describes. Search engines are told not to index
-    the file, and each process keeps a built feed for FEED_CACHE_SECONDS.
+    the file. Each process keeps one built feed per platform for
+    FEED_CACHE_SECONDS, whatever query string the address carries.
 
     Raises:
         Http404: when platform is not a key of ID_FIELDS.
     """
     if platform not in ID_FIELDS:
         raise Http404
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    body = cache.get_or_set(
+        f"catalog-feed:{platform}", lambda: _feed_csv(platform), FEED_CACHE_SECONDS
+    )
+    response = HttpResponse(body, content_type="text/csv; charset=utf-8")
     response["X-Robots-Tag"] = "noindex"
+    return response
+
+
+def _feed_csv(platform: str) -> str:
+    """Build a platform's feed and return it as CSV text."""
     header, rows = build_feed(platform=platform)
-    writer = csv.writer(response)
+    text = StringIO()
+    writer = csv.writer(text)
     writer.writerow(header)
     writer.writerows(rows)
-    return response
+    return text.getvalue()
 
 
 @require_POST

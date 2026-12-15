@@ -60,6 +60,18 @@
         {% if posthog or pixels %}
             {% include "shop/partials/consent_banner.html" %}
         {% endif %}
+        {% if turnstile_site_key %}
+            <div data-human-holder="{{ turnstile_site_key }}"
+                 class="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-md flex-col items-center gap-3 px-4">
+                <p data-human-notice
+                   hidden
+                   tabindex="-1"
+                   role="alert"
+                   class="notice notice-destructive shadow-2xl focus:outline-none">
+                    We couldn't confirm that you're not a robot. If a content blocker is on, let it allow challenges.cloudflare.com here, then reload the page and try again.
+                </p>
+            </div>
+        {% endif %}
         {% block scripts %}{% endblock %}
     </body>
 </html>

@@ -6,7 +6,10 @@ from urllib.error import HTTPError
 from django.core.cache import cache
 from django.tasks import task
 from django.utils import timezone
+from huey import crontab
+from huey.contrib.djhuey import db_periodic_task
 
+from notifications import services
 from notifications.discord import DiscordRateLimitedError, send_message
 
 logger = logging.getLogger(__name__)
@@ -50,6 +53,12 @@ def send_discord_message_task(payload: dict[str, Any], attempt: int = 1) -> None
     else:
         if pause:
             _pause(seconds=pause)
+
+
+@db_periodic_task(crontab(hour="6", minute="0"))
+def send_daily_summary_task() -> None:
+    """Call notify_daily_summary for yesterday every morning at 06:00 UTC."""
+    services.notify_daily_summary(day=timezone.localdate() - timedelta(days=1))
 
 
 def _pause(*, seconds: float) -> datetime:

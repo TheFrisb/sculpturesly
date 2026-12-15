@@ -1,6 +1,7 @@
 <form id="stock-alert"
       method="post"
       action="{% url 'shop:stock-alert' %}"
+      data-human="stock-alert"
       hx-post="{% url 'shop:stock-alert' %}"
       hx-target="#stock-alert"
       hx-swap="outerMorph"
@@ -19,9 +20,6 @@
         {% elif alert_state == "alert_closed" %}
             <p class="font-display text-2xl leading-tight">This piece isn't sold out any more.</p>
             <p class="mt-2 text-sm text-muted-foreground">Reload the page to see whether you can order it.</p>
-        {% elif alert_state == "alert_limited" %}
-            <p class="font-display text-2xl leading-tight">Check your inbox.</p>
-            <p class="mt-2 text-sm text-muted-foreground">We've emailed this address several links in the last hour. Open one of those, or try again later.</p>
         {% endif %}
     </div>
     {% if not alert_state or alert_state == "malformed" %}

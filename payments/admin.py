@@ -1,9 +1,15 @@
+from contextlib import suppress
+
 from django.contrib import admin
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest
+from django.utils.text import Truncator
 
 from orders.models import Order
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
+from payments.services import process_webhook_event
+
+FAILURE_LENGTH = 80
 
 
 class NeedsRefundFilter(admin.SimpleListFilter):
@@ -83,10 +89,44 @@ class CustomerAdmin(admin.ModelAdmin):
 
 @admin.register(WebhookEvent)
 class WebhookEventAdmin(admin.ModelAdmin):
-    list_display = ["event_id", "provider", "event_type", "received_at", "processed_at"]
-    list_filter = ["provider", "event_type"]
+    list_display = [
+        "event_id",
+        "provider",
+        "event_type",
+        "received_at",
+        "processed_at",
+        "failure",
+    ]
+    list_filter = [
+        ("processed_at", admin.EmptyFieldListFilter),
+        ("error", admin.EmptyFieldListFilter),
+        "provider",
+        "event_type",
+    ]
     search_fields = ["event_id", "event_type"]
     date_hierarchy = "received_at"
+    actions = ["process_again"]
+
+    @admin.display(description="Error")
+    def failure(self, event: WebhookEvent) -> str:
+        return Truncator(event.error).chars(FAILURE_LENGTH)
+
+    def has_process_permission(self, request: HttpRequest) -> bool:
+        return super().has_change_permission(request)
+
+    @admin.action(
+        description="Process again (unprocessed events only)", permissions=["process"]
+    )
+    def process_again(self, request, queryset: QuerySet[WebhookEvent]) -> None:
+        waiting = queryset.filter(processed_at=None).exclude(payload={})
+        applied = 0
+        for event in waiting:
+            with suppress(Exception):
+                process_webhook_event(event=event)
+                applied += 1
+        self.message_user(
+            request, f"Processed {applied} of {len(waiting)} unprocessed events."
+        )
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False

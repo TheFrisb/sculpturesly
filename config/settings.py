@@ -179,7 +179,7 @@ WEBHOOK_PAYLOAD_RETENTION_DAYS = 30
 
 EMAIL_BODY_RETENTION_DAYS = 30
 
-ACCOUNT_LINK_COOLDOWN_MINUTES = 5
+EMAIL_LINK_COOLDOWN_MINUTES = 5
 
 
 # Internationalization
@@ -263,6 +263,9 @@ PINTEREST_ACCESS_TOKEN = config("PINTEREST_ACCESS_TOKEN", default="")
 
 DISCORD_WEBHOOK_URL = config("DISCORD_WEBHOOK_URL", default="")
 
+TURNSTILE_SITE_KEY = config("TURNSTILE_SITE_KEY", default="")
+TURNSTILE_SECRET_KEY = config("TURNSTILE_SECRET_KEY", default="")
+
 TASKS = {
     "default": {"BACKEND": "huey.contrib.djhuey.tasks_backend.HueyBackend"},
 }
@@ -274,6 +277,7 @@ HUEY = {
     "consumer": {"workers": 4, "worker_type": "thread"},
 }
 
+SUPPLIER_FEED_STALE_DAYS = 7
 SUPPLIER_FEED_PARSERS = {"baakman": "suppliers.feeds.baakman.BaakmanParser"}
 
 IMAGEKIT_DEFAULT_CACHEFILE_STRATEGY = "imagekit.cachefiles.strategies.Optimistic"

@@ -7,6 +7,7 @@ from analytics.conversions import Conversion
 from analytics.events import Event, track
 from analytics.pixels import track_conversion
 from common.htmx import render_page
+from common.turnstile import human_required
 from mailer.services import send_email
 from notifications.services import notify_contact_message
 from shop.forms import CONTACT_SUBJECTS, ContactForm
@@ -38,6 +39,7 @@ def llms(request: HttpRequest) -> HttpResponse:
 
 
 @require_http_methods(["GET", "POST"])
+@human_required
 def contact(request: HttpRequest) -> HttpResponse:
     """Render the contact page, and email a posted message to the store's inbox.
 

@@ -408,7 +408,7 @@ def claim_guest_orders(*, user: User) -> int:
     return claimed
 
 
-def cancel_stale_orders() -> int:
+def cancel_stale_orders() -> list[Order]:
     """Cancel every unpaid order that can no longer be paid, releasing its stock.
 
     An order is abandoned once its payment page has closed: it was placed longer
@@ -420,7 +420,7 @@ def cancel_stale_orders() -> int:
     and skipped.
 
     Returns:
-        The number of orders canceled.
+        The orders canceled.
     """
     now = timezone.now()
     stale = (
@@ -435,16 +435,14 @@ def cancel_stale_orders() -> int:
             payments__status=PAYMENT_PENDING,
         )
     )
-    canceled = 0
+    canceled = []
     for order in stale:
         try:
-            cancel_order(order=order, message=STALE_ORDER_MESSAGE)
+            canceled.append(cancel_order(order=order, message=STALE_ORDER_MESSAGE))
         except OrderPaidError:
             continue
         except BusinessError:
             logger.exception("Could not cancel stale order %s", order.pk)
-            continue
-        canceled += 1
     return canceled
 
 

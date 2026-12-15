@@ -1,5 +1,6 @@
 <form method="post"
       action="{% url 'accounts:email-resend' %}"
+      data-human="email-resend"
       hx-post="{% url 'accounts:email-resend' %}"
       hx-target="this"
       hx-swap="innerHTML"

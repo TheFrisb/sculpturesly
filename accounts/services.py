@@ -27,7 +27,6 @@ from accounts.exceptions import (
 )
 from accounts.models import Address, EmailConfirmation, User
 from mailer.services import delete_emails_to, send_email, was_sent_recently
-from notifications.services import notify_account_registered
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +72,6 @@ def register_user(
     with transaction.atomic():
         user.save()
         _issue_email_confirmation(user=user, email=user.email)
-        notify_account_registered(user=user)
     logger.info("User %s registered", user.pk)
     return user
 
@@ -105,7 +103,7 @@ def resend_email_confirmation(*, email: str) -> None:
     """Email the confirmation link again to an address that awaits confirmation.
 
     Nothing is sent when a confirmation link went to the address in the last
-    ACCOUNT_LINK_COOLDOWN_MINUTES. A link that has not expired is sent again
+    EMAIL_LINK_COOLDOWN_MINUTES. A link that has not expired is sent again
     as it is, so an earlier email still works.
 
     Args:
@@ -233,7 +231,7 @@ def request_password_reset(*, email: str) -> None:
     """Email a password reset link to the active account with that address.
 
     Nothing is sent when a reset link went to the address in the last
-    ACCOUNT_LINK_COOLDOWN_MINUTES.
+    EMAIL_LINK_COOLDOWN_MINUTES.
 
     Args:
          email: Address the visitor entered.
@@ -462,7 +460,7 @@ def _link_sent_recently(*, email: str, templates: tuple[str, ...]) -> bool:
         was_sent_recently(
             to=email,
             template=template,
-            minutes=settings.ACCOUNT_LINK_COOLDOWN_MINUTES,
+            minutes=settings.EMAIL_LINK_COOLDOWN_MINUTES,
         )
         for template in templates
     )

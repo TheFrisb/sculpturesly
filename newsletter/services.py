@@ -3,33 +3,28 @@ import secrets
 from datetime import datetime, timedelta
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from mailer.services import count_sent_recently, send_email
+from mailer.services import send_email
 from newsletter.exceptions import (
-    StockAlertLimitError,
     StockAlertLinkInvalidError,
     SubscriptionLinkInvalidError,
 )
 from newsletter.models import StockAlert, Subscriber
-from notifications.services import notify_subscriber_confirmed
 
 logger = logging.getLogger(__name__)
 
-RESEND_INTERVAL = timedelta(minutes=10)
-CONFIRM_STOCK_ALERT_TEMPLATE = "newsletter/emails/confirm_stock_alert"
-STOCK_ALERT_LINKS_PER_HOUR = 3
 STOCK_ALERT_TTL = timedelta(days=365)
 
 
 def subscribe(*, email: str) -> Subscriber:
     """Put the address on the newsletter list, pending until its owner confirms it.
 
-    A confirmation link is emailed, except to an address already confirmed or one sent a
-    link in the last RESEND_INTERVAL, so repeated sign-ups cannot flood an inbox; a link
-    sent again is the same link.
+    A confirmation link is emailed, except to an address already confirmed or one
+    sent a link in the last EMAIL_LINK_COOLDOWN_MINUTES; a link sent again is the
+    same link.
 
     Args:
         email: Address typed into the form; case and surrounding spaces do not
@@ -45,7 +40,7 @@ def subscribe(*, email: str) -> Subscriber:
         )
         if not created:
             if subscriber.confirmed_at is not None or (
-                subscriber.last_updated_at > timezone.now() - RESEND_INTERVAL
+                subscriber.last_updated_at > _cooldown_cutoff()
             ):
                 return subscriber
             subscriber.save(update_fields=["last_updated_at"])
@@ -86,7 +81,6 @@ def confirm_subscription(*, token: str) -> Subscriber:
                 raise SubscriptionLinkInvalidError()
             subscriber.confirmed_at = timezone.now()
             subscriber.save(update_fields=["confirmed_at", "last_updated_at"])
-            notify_subscriber_confirmed(subscriber=subscriber)
             logger.info("Newsletter subscriber %s confirmed", subscriber.pk)
     return subscriber
 
@@ -134,10 +128,8 @@ def request_stock_alert(
 
     The alert waits until its owner confirms it through an emailed link, as a
     newsletter sign-up does, unless the address is the signed-in customer's own.
-    A link is sent again at most once every RESEND_INTERVAL, and an address gets
-    at most STOCK_ALERT_LINKS_PER_HOUR links an hour, whatever the pieces, so the
-    form cannot be used to flood someone's inbox; requests for one address take
-    turns, so that holds for requests sent at once.
+    The link for one piece is sent again at most once every
+    EMAIL_LINK_COOLDOWN_MINUTES.
 
     Args:
         email: Address typed into the form; case and surrounding spaces do not
@@ -147,17 +139,9 @@ def request_stock_alert(
 
     Returns:
         The alert, confirmed or pending.
-
-    Raises:
-        StockAlertLimitError: when the address had its links for the hour; a new
-            alert is not kept.
     """
     email = email.strip().lower()
     with transaction.atomic():
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT pg_advisory_xact_lock(hashtext(%s))", [f"stock-alert:{email}"]
-            )
         alert, created = StockAlert.objects.select_for_update().get_or_create(
             email=email,
             variant_id=variant_id,
@@ -170,22 +154,15 @@ def request_stock_alert(
             alert.save(update_fields=["confirmed_at", "last_updated_at"])
             logger.info("Stock alert %s confirmed on request", alert.pk)
             return alert
-        if not created and alert.last_updated_at > timezone.now() - RESEND_INTERVAL:
+        if not created and alert.last_updated_at > _cooldown_cutoff():
             return alert
-        if (
-            count_sent_recently(
-                to=email, template=CONFIRM_STOCK_ALERT_TEMPLATE, minutes=60
-            )
-            >= STOCK_ALERT_LINKS_PER_HOUR
-        ):
-            raise StockAlertLimitError()
         if created:
             logger.info("Stock alert %s awaits confirmation", alert.pk)
         else:
             alert.save(update_fields=["last_updated_at"])
         send_email(
             to=email,
-            template=CONFIRM_STOCK_ALERT_TEMPLATE,
+            template="newsletter/emails/confirm_stock_alert",
             context={
                 "alert": alert,
                 "product": alert.variant.product,
@@ -261,6 +238,11 @@ def delete_stale_stock_alerts() -> int:
     if deleted:
         logger.info("Deleted %s stale stock alert(s)", deleted)
     return deleted
+
+
+def _cooldown_cutoff() -> datetime:
+    """Return the moment after which a link was sent too recently to send again."""
+    return timezone.now() - timedelta(minutes=settings.EMAIL_LINK_COOLDOWN_MINUTES)
 
 
 def _expiry_cutoff() -> datetime:

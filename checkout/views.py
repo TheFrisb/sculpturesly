@@ -343,15 +343,7 @@ def _place(request: HttpRequest) -> HttpResponse:
         track(response, Event.CHECKOUT_FAILED, reason=exc.code)
         return response
     request.session[ORDER_SESSION_KEY] = str(order.token)
-    if form.cleaned_data["wants_news"]:
-        subscribe(email=order.email)
-    remember_order_visitor(
-        order=order,
-        distinct_id=request.headers.get("X-PostHog-Distinct-Id", ""),
-        session_id=request.headers.get("X-PostHog-Session-Id", ""),
-        person=read_visitor(request),
-        campaign=get_campaign(request),
-    )
+    _keep_extras(request, order=order, wants_news=form.cleaned_data["wants_news"])
     try:
         payment = start_payment(
             order=order,
@@ -371,6 +363,29 @@ def _place(request: HttpRequest) -> HttpResponse:
         return response
     queue_order_placed(order=order)
     return redirect_page(request, payment.checkout_url)
+
+
+def _keep_extras(request: HttpRequest, *, order: Order, wants_news: bool) -> None:
+    """Sign the order's address up for news if asked, and remember its visitor.
+
+    Neither is needed to pay, so a failure of one is logged and the order goes on
+    to its payment page.
+    """
+    try:
+        if wants_news:
+            subscribe(email=order.email)
+    except Exception:
+        logger.exception("Newsletter sign-up of order %s failed", order.pk)
+    try:
+        remember_order_visitor(
+            order=order,
+            distinct_id=request.headers.get("X-PostHog-Distinct-Id", ""),
+            session_id=request.headers.get("X-PostHog-Session-Id", ""),
+            person=read_visitor(request),
+            campaign=get_campaign(request),
+        )
+    except Exception:
+        logger.exception("Visitor of order %s was not remembered", order.pk)
 
 
 def _resume(request: HttpRequest, *, form: CheckoutForm) -> HttpResponse:
@@ -412,16 +427,21 @@ def _settled_status(*, order: Order) -> str | None:
     """Close the order's payment page; return its status if the customer paid on it.
 
     Returns:
-        The payment's status when it is one of SETTLED_STATUSES, else None.
+        The payment's status when it is one of SETTLED_STATUSES, else None: the
+        page is closed for good and the order can be given up.
 
     Raises:
-        PaymentUnavailableError: when the provider cannot be reached, so the
-            order must be left as it is.
+        PaymentUnavailableError: when the provider cannot be reached, or leaves
+            the page open, where the customer could still pay on it; the order
+            must be left as it is.
     """
     payment = Payment.objects.filter(order=order).order_by("-pk").first()
     if payment is None:
         return None
     status = cancel_payment(payment=payment).status
+    if status == Payment.Status.PENDING:
+        logger.warning("Payment %s is still open after closing it", payment.token)
+        raise PaymentUnavailableError()
     return status if status in SETTLED_STATUSES else None
 
 

@@ -30,6 +30,7 @@
                       action="{% url 'accounts:create' %}"
                       novalidate
                       data-validate
+                      data-human="create-account"
                       hx-post="{% url 'accounts:create' %}"
                       hx-target="#account-flow"
                       hx-swap="innerMorph"

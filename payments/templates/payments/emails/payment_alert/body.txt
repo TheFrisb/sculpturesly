@@ -1,0 +1,14 @@
+{% autoescape off %}{% url 'admin:payments_payment_change' payment.pk as payment_path %}{% url 'admin:orders_order_change' order.pk as order_path %}{% if alert == "late" %}Order {{ order }} was paid after it was canceled.
+
+The money arrived, the order stays canceled and nothing will ship. Refund the payment in Stripe.{% elif alert == "mismatch" %}Order {{ order }} was paid, but not its total.
+
+The order is not marked paid and nothing will ship. Look at the payment in Stripe, then refund it or settle the difference with the customer.{% else %}The customer of order {{ order }} disputed the payment with their bank.
+
+Hold any parcel that has not left yet, and answer the dispute in Stripe before its deadline.{% endif %}
+
+Expected: {{ payment.amount }} {{ payment.currency }}
+Received: {{ payment.paid_amount }} {{ payment.currency }}
+
+The payment: {{ site_url }}{{ payment_path }}
+The order: {{ site_url }}{{ order_path }}
+{% endautoescape %}

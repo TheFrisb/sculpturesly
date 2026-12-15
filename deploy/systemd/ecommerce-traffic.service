@@ -1,0 +1,14 @@
+# Install as /etc/systemd/system/ecommerce-traffic.service.
+
+[Unit]
+Description=ecommerce traffic count (yesterday's refused forms and limited requests, to Discord)
+After=network-online.target
+Wants=network-online.target
+OnFailure=ecommerce-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ecommerce-traffic --discord yesterday
+PrivateTmp=yes
+ProtectHome=read-only
+NoNewPrivileges=yes

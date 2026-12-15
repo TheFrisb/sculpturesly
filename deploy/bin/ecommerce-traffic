@@ -1,0 +1,69 @@
+#!/bin/bash
+# Install as /usr/local/sbin/ecommerce-traffic. Run as root.
+# Counts what the human check and nginx's limits turned away on one day:
+#     ecommerce-traffic [--discord] [YYYY-MM-DD | yesterday]
+# Without a day it counts today. --discord posts the counts, without addresses,
+# to the shop's Discord channel, and stays silent on a day with nothing to count.
+set -euo pipefail
+
+app_log=/home/sammy/ecommerce/logs/app.log
+nginx_log=/var/log/nginx/ecommerce.error.log
+env_file=/home/sammy/ecommerce/.env
+
+to_discord=no
+if [ "${1:-}" = --discord ]; then
+    to_discord=yes
+    shift
+fi
+day=$(date -d "${1:-today}" +%F)
+nginx_day=${day//-//}
+
+# A day's lines may be in the live file, in the one logrotate just set aside, or in an older compressed one.
+lines() {
+    zcat -f -- "$1".*.gz 2>/dev/null || true
+    cat -- "$1.1" "$1" 2>/dev/null || true
+}
+tally() {
+    sort | uniq -c | sort -rn
+}
+total() {
+    awk '{ sum += $1 } END { print sum + 0 }'
+}
+
+# Each pattern follows its line from the first character, so text a visitor sends,
+# such as a path or a referrer that ends up later in a line, is never counted or shown.
+refusal="^$day [0-9:,]* | INFO *| common\.turnstile:[a-z_]*:[0-9]* | pid=[0-9]* | Human check refused at \([a-z_:-]*\): .*"
+limit="^$nginx_day [0-9:]* \[[a-z]*\] [0-9#]*: \*[0-9]* limiting requests, excess: [0-9.]* by zone \"\([a-z_]*\)\", client: \([0-9a-fA-F:.]*\),.*"
+
+forms=$(lines "$app_log" | sed -n "s/$refusal/\1/p" | tally)
+limited=$(lines "$nginx_log" | sed -n "s|$limit|\1|p" | tally)
+addresses=$(lines "$nginx_log" | sed -n "s|$limit|\2|p" | tally | head -n 10)
+
+form_count=$(total <<<"$forms")
+limited_count=$(total <<<"$limited")
+
+counts() {
+    echo "Turned away on $day"
+    echo "Forms refused by the human check: $form_count"
+    [ -z "$forms" ] || echo "$forms"
+    echo "Requests nginx limited: $limited_count"
+    [ -z "$limited" ] || echo "$limited"
+}
+
+if [ "$to_discord" = no ]; then
+    counts
+    if [ -n "$addresses" ]; then
+        echo "Addresses nginx limited most:"
+        echo "$addresses"
+    fi
+    exit 0
+fi
+
+[ $((form_count + limited_count)) -gt 0 ] || exit 0
+url=$(sed -n 's/^DISCORD_WEBHOOK_URL=//p' "$env_file")
+[ -n "$url" ] || exit 0
+
+printf '**%s**\n```\n%s\n```' "$(hostname)" "$(counts)" |
+    python3 -c 'import json, sys; print(json.dumps({"content": sys.stdin.read()}))' |
+    curl --fail --silent --show-error --max-time 10 \
+        --header 'Content-Type: application/json' --data @- "$url"

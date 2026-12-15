@@ -304,6 +304,12 @@ PRIVACY = [
                 "companies that receive the data, and the transfer safeguards they "
                 "rely on.</mark>"
             ),
+            (
+                "Cloudflare, which checks that a form is sent by a person and not "
+                "by a program. When you use the newsletter, back-in-stock, contact, "
+                "sign-in or account forms, it receives your IP address and details "
+                "of your browser to make that check."
+            ),
             "We never sell or rent your data.",
             (
                 "<mark>The site’s fonts load from Google Fonts, which receives your "

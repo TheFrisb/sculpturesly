@@ -9,9 +9,9 @@ from analytics.events import Event, track
 from analytics.pixels import track_conversion
 from catalog.models import ProductVariant
 from common.htmx import fragment_target, wants_fragment
+from common.turnstile import human_required
 from discounts.services import issue_welcome_voucher
 from newsletter.exceptions import (
-    StockAlertLimitError,
     StockAlertLinkInvalidError,
     SubscriptionLinkInvalidError,
 )
@@ -34,6 +34,7 @@ FORM_PARTIALS = {
 
 
 @require_POST
+@human_required
 def newsletter(request: HttpRequest) -> HttpResponse:
     """Sign the posted address up for the newsletter and say what happens next.
 
@@ -79,6 +80,7 @@ def newsletter_confirm(request: HttpRequest, token: str) -> HttpResponse:
 
 
 @require_POST
+@human_required
 def stock_alert(request: HttpRequest) -> HttpResponse:
     """Ask for an email when the posted sold-out variant is back.
 
@@ -87,7 +89,7 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
     page. Only a published variant that is sold out takes an alert; one that came
     back meanwhile is answered as such. The signed-in customer's own verified
     address needs no confirmation; any other address is answered alike, so the
-    reply tells nothing about it, unless it had its links for the hour.
+    reply tells nothing about it.
     """
     form = StockAlertForm(request.POST)
     is_valid = form.is_valid()
@@ -104,15 +106,11 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
             and user.email_verified_at is not None
             and user.email.lower() == email.strip().lower()
         )
-        try:
-            alert = request_stock_alert(
-                email=email, variant_id=variant.pk, is_owner=is_owner
-            )
-        except StockAlertLimitError:
-            state = "alert_limited"
-        else:
-            confirmed = is_owner and alert.confirmed_at
-            state = "alert_confirmed" if confirmed else "alert_sent"
+        alert = request_stock_alert(
+            email=email, variant_id=variant.pk, is_owner=is_owner
+        )
+        confirmed = is_owner and alert.confirmed_at
+        state = "alert_confirmed" if confirmed else "alert_sent"
     if not wants_fragment(request):
         return render(request, PAGE_TEMPLATE, {"state": state})
     response = render(

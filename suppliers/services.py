@@ -2,14 +2,16 @@ import logging
 from collections import defaultdict
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
+from datetime import timedelta
 from decimal import Decimal
 from itertools import batched
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef, ProtectedError, QuerySet
+from django.db.models import Exists, Max, OuterRef, ProtectedError, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
@@ -20,7 +22,7 @@ from common.money import quantize
 from common.tasks import enqueue_on_commit
 from newsletter.models import StockAlert
 from newsletter.services import send_stock_alert
-from notifications.services import notify_feed_run
+from notifications.services import notify_feed_run, notify_feed_stale
 from suppliers.exceptions import (
     InsufficientStockError,
     ItemConflictError,
@@ -235,6 +237,31 @@ def fulfill_stock(
         reason=Reason.FULFILL,
         reference=reference,
     )
+
+
+def remind_stale_feeds() -> int:
+    """Tell the Discord channel about each feed that is due for an import.
+
+    A feed is due when it has stock for sale and its last successful import
+    ended more than SUPPLIER_FEED_STALE_DAYS ago, or it never had one. Call it
+    once a day: a feed is named again each day until it is imported.
+
+    Returns:
+        The number of feeds named.
+    """
+    limit = timezone.now() - timedelta(days=settings.SUPPLIER_FEED_STALE_DAYS)
+    for_sale = SupplierStock.objects.filter(feed=OuterRef("pk"), is_active=True)
+    reminded = 0
+    for feed in SupplierFeed.objects.filter(Exists(for_sale)).order_by("pk"):
+        imported_at = SupplierFeedRun.objects.filter(
+            feed=feed, status=SupplierFeedRun.Status.SUCCEEDED
+        ).aggregate(last=Max("finished_at"))["last"]
+        if imported_at is None or imported_at < limit:
+            notify_feed_stale(feed=feed, imported_at=imported_at)
+            reminded += 1
+    if reminded:
+        logger.info("Reminded of %s feed(s) due for an import", reminded)
+    return reminded
 
 
 def send_due_stock_alerts() -> int:

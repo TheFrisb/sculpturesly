@@ -35,12 +35,14 @@ from analytics.pixels import track_conversion
 from cart.session import merge_guest_cart
 from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page, wants_fragment
+from common.turnstile import human_required
 from orders.services import claim_guest_orders
 
 
 @never_cache
 @sensitive_post_parameters("password")
 @require_http_methods(["GET", "POST"])
+@human_required
 def sign_in(request: HttpRequest) -> HttpResponse:
     """Render the sign-in page, and sign in the visitor whose details it posts.
 
@@ -86,6 +88,7 @@ def sign_out(request: HttpRequest) -> HttpResponse:
 @never_cache
 @sensitive_post_parameters("password")
 @require_http_methods(["GET", "POST"])
+@human_required
 def create_account(request: HttpRequest) -> HttpResponse:
     """Render the create-account page, and open the account it posts.
 
@@ -119,6 +122,7 @@ def create_account(request: HttpRequest) -> HttpResponse:
 
 @never_cache
 @require_http_methods(["GET", "POST"])
+@human_required
 def password_forgot(request: HttpRequest) -> HttpResponse:
     """Render the forgot-password page, and email a reset link to the posted address.
 
@@ -192,6 +196,7 @@ def email_verify(request: HttpRequest, token: str) -> HttpResponse:
 
 
 @require_POST
+@human_required
 def email_resend(request: HttpRequest) -> HttpResponse:
     """Email a fresh confirmation link to the posted address, if one is awaited.
 

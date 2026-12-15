@@ -1,0 +1,11 @@
+# Install as /etc/systemd/system/ecommerce-traffic.timer.
+
+[Unit]
+Description=ecommerce traffic count, every morning at 06:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

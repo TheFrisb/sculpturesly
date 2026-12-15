@@ -88,15 +88,18 @@ def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def site(request: HttpRequest) -> dict[str, str | int]:
-    """Expose the site's address, the page's own and the welcome discount.
+    """Expose the site's address, the page's own, the discount and the human check.
 
     site_url is the site's address; canonical, the page's, leaves out the query
     string, so a filtered, sorted or paged grid names its plain page, and a view
     that passes its own canonical replaces it. welcome_percent is what the
-    newsletter's welcome code takes off, 0 when there is none.
+    newsletter's welcome code takes off, 0 when there is none. turnstile_site_key
+    is the key the browser fetches human-check tokens with, "" while the check
+    is off.
     """
     return {
         "site_url": settings.SITE_URL,
         "canonical": absolute_url(request.path),
         "welcome_percent": settings.WELCOME_DISCOUNT_PERCENT,
+        "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
     }

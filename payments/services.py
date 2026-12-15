@@ -4,12 +4,18 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import User
 from common.money import quantize
 from common.tasks import enqueue_on_commit
-from notifications.services import notify_payment_disputed, notify_payment_problem
+from mailer.services import send_email
+from notifications.services import (
+    notify_payment_disputed,
+    notify_payment_problem,
+    notify_webhook_failed,
+)
 from orders.exceptions import OrderCanceledError
 from orders.models import Order, OrderLine
 from orders.services import mark_order_paid, mark_order_refunded, record_order_dispute
@@ -32,7 +38,12 @@ logger = logging.getLogger(__name__)
 DELIVERY_ITEM = "Delivery"
 LOST_WEBHOOK_AFTER = timedelta(minutes=5)
 LOST_WEBHOOK_WINDOW = timedelta(days=3)
+FAILED_WEBHOOK_WINDOW = timedelta(hours=1)
 DISPUTE_LOST = "lost"
+DISPUTE_WON = "won"
+ALERT_LATE = "late"
+ALERT_MISMATCH = "mismatch"
+ALERT_DISPUTE = "dispute"
 OPEN_STATUSES = (Payment.Status.PENDING, Payment.Status.PROCESSING)
 REFUND_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
 REFUNDABLE_STATUSES = {
@@ -67,8 +78,9 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
         The pending payment holding the page's address, reference and expiry.
 
     Raises:
-        PaymentUnavailableError: when the provider fails; the payment is kept as
-            failed and the order stays unpaid.
+        PaymentUnavailableError: when the page cannot be opened, whether the
+            provider fails or anything else does; the payment is kept as failed
+            and the order stays unpaid.
     """
     provider = get_payment_provider()
     with transaction.atomic():
@@ -90,7 +102,7 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
             success_url=success_url,
             cancel_url=cancel_url,
         )
-    except PaymentProviderError as exc:
+    except Exception as exc:
         logger.exception("Could not start payment %s", payment.token)
         _apply_state(payment=payment, state=CheckoutState(status=Payment.Status.FAILED))
         raise PaymentUnavailableError() from exc
@@ -235,7 +247,11 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
             event.error = ""
             event.save(update_fields=["processed_at", "error"])
     except Exception as exc:
-        WebhookEvent.objects.filter(pk=event.pk).update(error=repr(exc))
+        events = WebhookEvent.objects.filter(pk=event.pk)
+        if events.filter(error="").update(error=repr(exc)):
+            notify_webhook_failed(event=event, kind=type(exc).__name__)
+        else:
+            events.update(error=repr(exc))
         raise
     return event
 
@@ -259,25 +275,31 @@ def sync_due_payments() -> int:
 
 
 def requeue_lost_webhooks() -> int:
-    """Queue again the stored webhooks whose processing task never ran.
+    """Queue again the stored webhooks that were never applied.
 
     A webhook is stored before its task is queued, and Stripe is answered either
     way, so an event whose task was lost, as when Redis was down, would otherwise
     never apply. One received more than LOST_WEBHOOK_AFTER ago and at most
     LOST_WEBHOOK_WINDOW ago, unprocessed and without an error, is queued again;
-    processing twice changes nothing. One whose processing failed waits for a
-    person.
+    processing twice changes nothing. One whose processing failed is queued again
+    while it is at most FAILED_WEBHOOK_WINDOW old, which gets it past a failure
+    that passes, such as a database restart; after that it waits for a person,
+    who starts it with the admin's "Process again" action.
 
     Returns:
         The number of events queued.
     """
     now = timezone.now()
-    lost = WebhookEvent.objects.filter(
-        processed_at=None,
-        error="",
-        received_at__lt=now - LOST_WEBHOOK_AFTER,
-        received_at__gte=now - LOST_WEBHOOK_WINDOW,
-    ).values_list("pk", flat=True)
+    lost = (
+        WebhookEvent.objects.filter(
+            processed_at=None, received_at__lt=now - LOST_WEBHOOK_AFTER
+        )
+        .filter(
+            Q(error="", received_at__gte=now - LOST_WEBHOOK_WINDOW)
+            | Q(received_at__gte=now - FAILED_WEBHOOK_WINDOW)
+        )
+        .values_list("pk", flat=True)
+    )
     queued = 0
     with transaction.atomic():
         for event_id in lost:
@@ -286,7 +308,7 @@ def requeue_lost_webhooks() -> int:
             )
             queued += 1
     if queued:
-        logger.warning("Queued %s lost webhook event(s) again", queued)
+        logger.warning("Queued %s unapplied webhook event(s) again", queued)
     return queued
 
 
@@ -355,6 +377,8 @@ def _apply_charge(
         notify_payment_disputed(
             payment=payment, status=charge.dispute, reason=charge.dispute_reason
         )
+        if charge.dispute != DISPUTE_WON:
+            _email_alert(payment=payment, alert=ALERT_DISPUTE)
         logger.info(
             "Payment %s of order %s disputed: %s",
             payment.token,
@@ -483,12 +507,41 @@ def _apply_state(
                     payment.order_id,
                 )
                 notify_payment_problem(payment=payment)
+                _email_alert(payment=payment, alert=ALERT_LATE)
         elif payment.status in (
             Payment.Status.PARTIALLY_PAID,
             Payment.Status.FAILED,
         ):
             notify_payment_problem(payment=payment)
+            if payment.status == Payment.Status.PARTIALLY_PAID:
+                _email_alert(payment=payment, alert=ALERT_MISMATCH)
     return payment
+
+
+def _email_alert(*, payment: Payment, alert: str) -> None:
+    """Email the store about money that needs a person, beside the Discord message.
+
+    A Discord message is given up after a few attempts, and these must not be
+    missed: money for a canceled order, money that is not the order's total, and
+    a dispute that is open or lost. Nothing is sent while STORE_INBOX_EMAIL is
+    empty. An email that cannot be made is logged and never undoes the payment's
+    change.
+
+    Args:
+        payment: The payment, with its order.
+        alert: ALERT_LATE, ALERT_MISMATCH or ALERT_DISPUTE.
+    """
+    if not settings.STORE_INBOX_EMAIL:
+        return
+    try:
+        with transaction.atomic():
+            send_email(
+                to=settings.STORE_INBOX_EMAIL,
+                template="payments/emails/payment_alert",
+                context={"payment": payment, "order": payment.order, "alert": alert},
+            )
+    except Exception:
+        logger.exception("Alert email for payment %s was not queued", payment.token)
 
 
 def _lock_payment(*, payment_id: int) -> Payment:

@@ -1,0 +1,1 @@
+{% if alert == "late" %}Refund needed: order {{ order }} was paid after it was canceled{% elif alert == "mismatch" %}Check a payment: order {{ order }} was not paid its total{% else %}Payment disputed: order {{ order }}{% endif %}

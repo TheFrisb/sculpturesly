@@ -15,7 +15,7 @@ from mailer import tasks
 from mailer.models import OutboundEmail
 from mailer.providers import get_email_provider
 from mailer.providers.base import DeliveryNotice, EmailDeliveryError
-from notifications.services import notify_email_undelivered
+from notifications.services import notify_email_failed, notify_email_undelivered
 
 logger = logging.getLogger(__name__)
 
@@ -119,12 +119,14 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
                 exc,
             )
         else:
+            notify_email_failed(email=email)
             logger.error(
                 "Email %s (%s) not sent on attempt %s: %s",
                 email.pk,
                 email.template,
                 email.attempts,
                 exc,
+                extra={"discord": False},
             )
     else:
         email.status = OutboundEmail.Status.SENT
@@ -161,22 +163,11 @@ def was_sent_recently(*, to: str, template: str, minutes: int) -> bool:
         template: Template directory the email was rendered from.
         minutes: How far back to look.
     """
-    return count_sent_recently(to=to, template=template, minutes=minutes) > 0
-
-
-def count_sent_recently(*, to: str, template: str, minutes: int) -> int:
-    """Count the emails from template that went to the address in the last minutes.
-
-    Args:
-        to: Recipient address, compared without case.
-        template: Template directory the email was rendered from.
-        minutes: How far back to look.
-    """
     return OutboundEmail.objects.filter(
         to__iexact=to,
         template=template,
         created_at__gte=timezone.now() - timedelta(minutes=minutes),
-    ).count()
+    ).exists()
 
 
 def erase_old_email_bodies() -> int:

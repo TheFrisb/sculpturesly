@@ -1,0 +1,43 @@
+{% extends "mailer/base.html" %}
+{% load shop %}
+{% block preheader %}Order {{ order }}: expected {{ payment.amount|money }}, received {{ payment.paid_amount|money }}.{% endblock %}
+{% block eyebrow %}Payment needs you{% endblock %}
+{% block heading %}
+    {% if alert == "late" %}
+        Order {{ order }} was paid <em style="font-style:italic;color:#865725;">after it was canceled.</em>
+    {% elif alert == "mismatch" %}
+        Order {{ order }} was <em style="font-style:italic;color:#865725;">not paid its total.</em>
+    {% else %}
+        The payment of order {{ order }} is <em style="font-style:italic;color:#865725;">disputed.</em>
+    {% endif %}
+{% endblock %}
+{% block lead %}
+    {% if alert == "late" %}
+        The money arrived, the order stays canceled and nothing will ship. Refund the payment in Stripe.
+    {% elif alert == "mismatch" %}
+        The order is not marked paid and nothing will ship. Look at the payment in Stripe, then refund it or settle the difference with the customer.
+    {% else %}
+        The customer disputed it with their bank. Hold any parcel that has not left yet, and answer the dispute in Stripe before its deadline.
+    {% endif %}
+{% endblock %}
+{% block action %}
+    {% url 'admin:payments_payment_change' payment.pk as payment_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:payment_path label="Open the payment" %}
+{% endblock %}
+{% block content %}
+    <div style="height:34px;line-height:34px;font-size:34px;">&zwnj;</div>
+    <table role="presentation"
+           width="100%"
+           cellpadding="0"
+           cellspacing="0"
+           border="0"
+           style="border-top:1px solid #e2ddd5;
+                  border-bottom:1px solid #e2ddd5">
+        <tr>
+            {% include "mailer/partials/fact.html" with label="Order" value=order first=True %}
+            {% include "mailer/partials/fact.html" with label="Expected" value=payment.amount|money %}
+            {% include "mailer/partials/fact.html" with label="Received" value=payment.paid_amount|money %}
+        </tr>
+    </table>
+{% endblock %}
+{% block reason %}Sent to the store when a payment needs a person at sculpturesly.{% endblock %}
