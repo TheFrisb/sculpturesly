@@ -1,9 +1,13 @@
 const locks = new Map();
+const watched = new WeakSet();
 let inerted = [];
 
 export function lockPage(owner, { inert = false, signal } = {}) {
   locks.set(owner, inert);
-  signal?.addEventListener("abort", () => unlockPage(owner));
+  if (signal && !watched.has(owner)) {
+    watched.add(owner);
+    signal.addEventListener("abort", () => unlockPage(owner), { once: true });
+  }
   apply();
 }
 

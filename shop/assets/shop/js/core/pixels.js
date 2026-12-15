@@ -39,6 +39,7 @@ export function reportConversions() {
   const conversion = readJson("conversion");
   let allowed = false;
   let loaded = false;
+  const waiting = [];
 
   const send = (event) => {
     if (config.meta) sendMeta(event);
@@ -58,6 +59,7 @@ export function reportConversions() {
     if (config.tiktok) loadTiktok(config.tiktok, config.match);
     if (config.pinterest) loadPinterest(config.pinterest, config.match);
     if (conversion) send(conversion);
+    for (const tracked of waiting.splice(0)) send(tracked);
   };
 
   const stop = () => {
@@ -65,6 +67,7 @@ export function reportConversions() {
       window.fbq?.("consent", "revoke");
       window.ttq?.revokeConsent();
     }
+    waiting.length = 0;
     forgetCookies();
   };
 
@@ -81,8 +84,13 @@ export function reportConversions() {
 
   document.addEventListener("ads:track", (event) => {
     sync();
-    if (!allowed || !loaded) return;
-    for (const tracked of event.detail.events ?? []) send(tracked);
+    if (!allowed) return;
+    const events = event.detail.events ?? [];
+    if (!loaded) {
+      waiting.push(...events);
+      return;
+    }
+    for (const tracked of events) send(tracked);
   });
   document.addEventListener("consent:change", sync);
   document.addEventListener("visibilitychange", () => {

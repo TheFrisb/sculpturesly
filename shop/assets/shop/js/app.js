@@ -1,5 +1,4 @@
 import { account } from "./components/account.js";
-import { autofocus } from "./components/autofocus.js";
 import { buyBar } from "./components/buy-bar.js";
 import { cart } from "./components/cart.js";
 import { checkout } from "./components/checkout.js";
@@ -26,7 +25,6 @@ import { reportEvents } from "./core/analytics.js";
 import { mount, register } from "./core/mount.js";
 import { reportConversions } from "./core/pixels.js";
 
-register("[data-autofocus]", autofocus);
 register("[data-header]", header);
 register("[data-header]", menu);
 register("[data-reveal]", reveal);

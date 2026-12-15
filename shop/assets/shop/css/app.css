@@ -143,11 +143,6 @@
   /* Text and icons on the primary fill */
   --color-primary-foreground: oklch(0.985 0.003 85);
 
-  /* Lower-emphasis button fill */
-  --color-secondary: oklch(0.94 0.01 85);
-  /* Text and icons on the secondary fill */
-  --color-secondary-foreground: oklch(0.21 0.01 60);
-
   /* Highlights: links, small labels, hover states */
   --color-accent: oklch(0.5 0.09 65);
   /* Text and icons on the accent fill */
