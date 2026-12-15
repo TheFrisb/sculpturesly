@@ -1,6 +1,7 @@
 import json
+from http.client import HTTPException
 from typing import Any
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -113,7 +114,8 @@ def _send(
     """Send an authenticated request and return the decoded JSON response.
 
     Raises:
-        RemoteError: for a status of 300 or above, no response or missing settings.
+        RemoteError: for a status of 300 or above, no response, a body that is not a
+            JSON object or missing settings.
     """
     if not settings.TRANSFER_REMOTE_URL or not settings.TRANSFER_REMOTE_TOKEN:
         raise RemoteError(
@@ -134,7 +136,7 @@ def _send(
     )
     try:
         with _opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-            return json.loads(response.read() or b"{}")
+            status, body = response.status, response.read()
     except HTTPError as exc:
         data = _answer(exc.read())
         raise RemoteError(
@@ -143,8 +145,19 @@ def _send(
             message=data.get("message") or f"{exc.code} {exc.reason}",
             data=data,
         ) from exc
-    except (URLError, TimeoutError, OSError) as exc:
+    except (OSError, HTTPException) as exc:
         raise RemoteError(status=0, code="unreachable", message=str(exc)) from exc
+    try:
+        answer = json.loads(body or b"{}")
+    except ValueError:
+        answer = None
+    if not isinstance(answer, dict):
+        raise RemoteError(
+            status=status,
+            code="bad_response",
+            message=f"{status} with a body that is not a JSON object",
+        )
+    return answer
 
 
 def _answer(body: bytes) -> dict[str, Any]:
