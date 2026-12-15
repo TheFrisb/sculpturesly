@@ -2,21 +2,21 @@ from common.exceptions import BusinessError
 
 
 class ReviewLinkInvalidError(BusinessError):
-    """No invite has the link's token, or the invite is too old to use."""
+    """Unknown or expired review invite token."""
 
     code = "review_link_invalid"
     message = "This link is not valid anymore."
 
 
 class ReviewNotAllowedError(BusinessError):
-    """The line is not in the invite's order, or the order is no longer paid."""
+    """Line not reviewable, or its order unpaid or with a returned parcel."""
 
     code = "review_not_allowed"
     message = "This piece can't be reviewed."
 
 
 class ReviewExistsError(BusinessError):
-    """The order line already has a review."""
+    """Product already reviewed for this order."""
 
     code = "review_exists"
     message = "You already reviewed this piece."

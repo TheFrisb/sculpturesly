@@ -25,10 +25,10 @@ DELAYED_PAYMENT_METHODS = frozenset(
 
 @dataclass(frozen=True, slots=True)
 class PaymentMethodCheck:
-    """The methods the payment page offers, set against what the shop needs.
+    """Payment methods the hosted page offers, compared with the store's requirements.
 
-    offered is every method on the page; missing are the promised ones it lacks;
-    delayed are offered ones whose money arrives days later.
+    missing lists promised methods that are not offered; delayed lists offered methods
+    whose funds arrive days later.
     """
 
     offered: tuple[str, ...]
@@ -37,15 +37,16 @@ class PaymentMethodCheck:
 
     @property
     def is_ready(self) -> bool:
-        """Tell whether nothing is missing and nothing is delayed."""
+        """Whether no method is missing or delayed."""
         return not self.missing and not self.delayed
 
 
 def get_payment_method_check() -> PaymentMethodCheck:
-    """Ask the payment provider which methods its page offers and check them.
+    """Fetch the methods the provider's page offers and check them.
 
-    The checkout, help and legal pages promise card, Apple Pay and Google Pay. A
-    delayed method's money comes after the unpaid-order sweep cancels the order.
+    Card, Apple Pay and Google Pay are required because the checkout, help and legal
+    pages promise them. Delayed methods are flagged because their funds arrive after
+    the unpaid-order sweep cancels the order.
 
     Raises:
         PaymentProviderError: when the provider refuses or cannot be reached.
@@ -59,7 +60,7 @@ def get_payment_method_check() -> PaymentMethodCheck:
 
 
 class PaymentState(StrEnum):
-    """What a customer is told about the money of an order they placed."""
+    """Customer-facing payment state of an order."""
 
     CONFIRMED = "confirmed"
     REFUNDED = "refunded"
@@ -75,25 +76,21 @@ CONFIRMED_ORDER_STATUSES = (
 
 
 def get_latest_payment(*, order: Order) -> Payment | None:
-    """Return the payment the order's customer was last sent to, if any.
-
-    Args:
-        order: Order whose payments to look at.
-    """
+    """Return the order's most recently created payment, if any."""
     return Payment.objects.filter(order=order).order_by("-pk").first()
 
 
 def get_order_payment_state(*, order: Order) -> PaymentState:
-    """Return where the money of an order stands, for the customer's pages.
+    """Return the customer-facing payment state of an order.
 
     Args:
         order: Order with its current payment_status.
 
     Returns:
-        CONFIRMED once paid, a partial refund included; REFUNDED when the money
-        went back; MISMATCH when its latest payment brought a sum other than the
-        total, for a person to settle; else CONFIRMING, while the payment is
-        awaited.
+        CONFIRMED when paid or partially refunded; REFUNDED when the order is
+        refunded or its latest payment was refunded, even partially; MISMATCH when
+        the latest payment's amount differs from the total and needs manual
+        settlement; otherwise CONFIRMING.
     """
     if order.payment_status in CONFIRMED_ORDER_STATUSES:
         return PaymentState.CONFIRMED

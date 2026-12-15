@@ -35,27 +35,25 @@ PARCEL_MAX_WEIGHT_GRAMS = 30_000
 def review_items(
     *, items: Iterable[SupplierItem], status: str, download_photos: bool = True
 ) -> list[SupplierItem]:
-    """Record the decision on supplier items and act on it.
+    """Set the status of supplier items and create or delete their products.
 
-    Accepting gives each item without a stock an unpublished product, a default
-    variant and a stock, or links the stock row that already carries its sku.
-    Rejecting an item that has a product deletes the product, which is only
-    allowed while it is as the import made it; its photo files stay in storage.
+    Accepting an item without a stock links the stock row with its sku, or creates an
+    unpublished product, a default variant and a stock. Rejecting an item deletes its
+    product, which must be unmodified since the import; photo files stay in storage.
 
     Args:
-        items: Items to decide; read again and row-locked inside the call.
-        status: SupplierItem.Status value to give them.
-        download_photos: Queue the download of the feed's photos for the products
-            made.
+        items: Items to decide; re-fetched and row-locked in pk order.
+        status: SupplierItem.Status value to set.
+        download_photos: Queue downloads of the feed's photos for created products.
 
     Returns:
         The locked, re-fetched items, not the passed instances.
 
     Raises:
         ItemHasNoFeedError: when an accepted item has no feed and no stock.
-        ItemHasProductError: when an item with a product goes back to undecided.
+        ItemHasProductError: when a decided item with a product is set to undecided.
         ItemProductInUseError: when a rejected item's product was published,
-            written or given another variant, or something still refers to it.
+            written or given another variant, or a protected row refers to it.
         ItemConflictError: when an accepted item's SKU already belongs to
             another variant or stock row.
     """
@@ -95,20 +93,20 @@ def review_items(
 
 
 def undo_item_decision(*, item: SupplierItem) -> SupplierItem:
-    """Put a decided item back to undecided.
+    """Reset a decided item to undecided.
 
-    An accepted item is rejected on the way, which deletes the product that
-    accepting made, under the rules of rejecting.
+    An accepted item is rejected first, which deletes its product.
 
     Args:
-        item: Item to undo; re-fetched and row-locked inside the call.
+        item: Item to undo; its status is read from the instance, then the row is
+            re-fetched and locked.
 
     Returns:
-        The locked, re-fetched item, undecided.
+        The locked, re-fetched item.
 
     Raises:
         ItemProductInUseError: when the accepted item's product was published,
-            written or given another variant, or something still refers to it.
+            written or given another variant, or a protected row refers to it.
     """
     with transaction.atomic():
         if item.status == Status.ACCEPTED:
@@ -121,12 +119,12 @@ def check_item_status(*, item: SupplierItem, status: str) -> None:
     """Check that an item may be given status.
 
     Args:
-        item: Item to decide, with its feed and stock as they are now.
-        status: SupplierItem.Status value it would get.
+        item: Item to check, with its current status, feed and stock.
+        status: SupplierItem.Status value to check.
 
     Raises:
         ItemHasNoFeedError: when an accepted item has no feed and no stock.
-        ItemHasProductError: when an item with a product goes back to undecided.
+        ItemHasProductError: when a decided item with a product is set to undecided.
         ItemProductInUseError: when a rejected item's product was published,
             written or given another variant.
     """
@@ -155,11 +153,10 @@ def check_item_status(*, item: SupplierItem, status: str) -> None:
 
 
 def link_stocks(*, items: list[SupplierItem]) -> list[SupplierItem]:
-    """Point stock-less items at the unlinked stock rows that carry their sku.
+    """Link stock-less items to the unlinked stock rows with their sku, in memory.
 
     Returns:
-        The items that got a stock, changed in memory only; each stock comes with
-        its feed, variant and product.
+        The items that got a stock, each with its feed, variant and product loaded.
     """
     unlinked = {
         (item.supplier_id, item.sku): item for item in items if item.stock_id is None
@@ -181,10 +178,10 @@ def link_stocks(*, items: list[SupplierItem]) -> list[SupplierItem]:
 
 
 def _create_products(*, items: list[SupplierItem], download_photos: bool) -> None:
-    """Give each item a product, a default variant and a stock, linked in memory.
+    """Create a product, default variant and stock per item and link them in memory.
 
-    An IMPORT movement is written for each non-zero quantity, and the stock is
-    active only while the item is.
+    Writes an IMPORT movement for each non-zero quantity. The stock takes the item's
+    active flag.
 
     Raises:
         ItemConflictError: when the item's variant already has a stock of the
@@ -228,10 +225,10 @@ def _create_products(*, items: list[SupplierItem], download_photos: bool) -> Non
 
 
 def _delete_product(*, item: SupplierItem) -> None:
-    """Delete the product behind the item's stock and unlink the item in memory.
+    """Delete the product of the item's stock and unlink the item in memory.
 
     Raises:
-        ItemProductInUseError: when a protected row still refers to the product.
+        ItemProductInUseError: when a protected row refers to the product.
     """
     try:
         item.stock.variant.product.delete()
@@ -241,7 +238,7 @@ def _delete_product(*, item: SupplierItem) -> None:
 
 
 def _row(*, item: SupplierItem) -> FeedProduct:
-    """Return the item as the feed row it was imported from."""
+    """Return the item as a feed row."""
     return FeedProduct(
         sku=item.sku,
         name=item.name,
@@ -282,7 +279,7 @@ def _create_variants(
 
 
 def _products_for_rows(*, rows: list[FeedProduct], feed: SupplierFeed) -> list[Product]:
-    """Bulk-create one product per row, with a slug made from its name."""
+    """Bulk-create one product per row, with a slug derived from its name."""
     slugs = get_free_product_slugs(names=[row.name for row in rows])
     return Product.objects.bulk_create(
         [
@@ -295,7 +292,7 @@ def _products_for_rows(*, rows: list[FeedProduct], feed: SupplierFeed) -> list[P
 def _variant(
     *, product: Product, row: FeedProduct, feed: SupplierFeed
 ) -> ProductVariant:
-    """Build an unsaved default variant; freight-only without a parcel weight."""
+    """Build an unsaved default variant; freight-only if too heavy or weight unknown."""
     return ProductVariant(
         product=product,
         sku=feed.sku_prefix + row.sku,
@@ -343,7 +340,7 @@ def build_movement(
 
 
 def queue_images(*, product_id: int, urls: tuple[str, ...]) -> None:
-    """Queue a download_product_image_task per URL on commit; position is the index."""
+    """Queue a download task per URL on commit; a URL's index is its photo position."""
     for position, url in enumerate(urls):
         enqueue_on_commit(
             download_product_image_task,

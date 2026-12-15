@@ -6,11 +6,10 @@ SESSION_KEY = "delivery_country"
 
 
 def get_visitor_country(request: HttpRequest) -> str:
-    """Return the country the visitor most likely wants delivery to.
+    """Return the visitor's most likely delivery country.
 
-    The country chosen at checkout comes first, then the one Cloudflare locates
-    the visitor in, then the region of the browser's first language that names
-    one of our countries.
+    Checks, in order, the country chosen at checkout, Cloudflare's CF-IPCountry header
+    and the browser's first language.
 
     Args:
         request: Request with the session middleware applied.
@@ -29,18 +28,18 @@ def get_visitor_country(request: HttpRequest) -> str:
 
 
 def remember_visitor_country(request: HttpRequest, country: str) -> None:
-    """Keep the country a visitor chose at checkout for the next quotes.
+    """Store the visitor's delivery country in the session.
 
     Args:
         request: Request with the session middleware applied.
-        country: Two-letter code; one not in COUNTRIES is ignored.
+        country: Two-letter code; ignored when not in COUNTRIES.
     """
     if country in COUNTRIES and request.session.get(SESSION_KEY) != country:
         request.session[SESSION_KEY] = country
 
 
 def _language_country(header: str) -> str:
-    """Read a country from the first language: de-AT gives AT, a bare de gives DE."""
+    """Return the first language tag's country: AT for de-AT, DE for de, else ""."""
     tag = header.split(",")[0].split(";")[0].strip()
     parts = tag.replace("_", "-").split("-")
     for code in (parts[1] if len(parts) > 1 else "", parts[0]):

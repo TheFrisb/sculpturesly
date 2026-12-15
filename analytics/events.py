@@ -12,7 +12,7 @@ CAPTURE_TRIGGER = "analytics:capture"
 
 
 class Event(StrEnum):
-    """Every custom event the shop reports to PostHog."""
+    """Custom events reported to PostHog."""
 
     PRODUCT_VIEWED = "product_viewed"
     CART_ITEM_ADDED = "cart_item_added"
@@ -31,11 +31,10 @@ class Event(StrEnum):
 
 
 def track(response: HttpResponse, event: Event, **properties: Any) -> None:
-    """Have the visitor's browser report event to PostHog when it gets response.
+    """Add event to the response as an htmx trigger for the browser to report.
 
-    The event rides on the response as an htmx trigger, so the browser's PostHog
-    library sends it under the visitor's own consent choice. Nothing is added
-    while POSTHOG_ENABLED is off.
+    The browser's PostHog library sends it, subject to the visitor's consent. Does
+    nothing while POSTHOG_ENABLED is off.
 
     Args:
         response: Response to an htmx request.
@@ -52,10 +51,10 @@ def track(response: HttpResponse, event: Event, **properties: Any) -> None:
 
 
 def page_events(event: Event, **properties: Any) -> list[dict[str, Any]]:
-    """Return event for a page's context as analytics_events.
+    """Return event in the form the analytics_events context variable takes.
 
-    analytics/posthog.html prints them, and the browser's PostHog library reports
-    them once the page has loaded, under the visitor's own consent choice.
+    The browser's PostHog library sends it after the page loads, subject to the
+    visitor's consent.
 
     Args:
         event: The event to report.
@@ -63,7 +62,7 @@ def page_events(event: Event, **properties: Any) -> list[dict[str, Any]]:
             personal data.
 
     Returns:
-        The event in a list, or an empty list while POSTHOG_ENABLED is off.
+        A one-item list, or an empty list while POSTHOG_ENABLED is off.
     """
     if not settings.POSTHOG_ENABLED:
         return []
@@ -71,7 +70,7 @@ def page_events(event: Event, **properties: Any) -> list[dict[str, Any]]:
 
 
 def piece_properties(variant: ProductVariant) -> dict[str, Any]:
-    """Describe a variant for an event: its SKU, product name, price and currency."""
+    """Return a variant's SKU, product name, price and currency for an event."""
     return {
         "sku": variant.sku,
         "name": variant.product.name,

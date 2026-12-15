@@ -116,7 +116,7 @@ class Command(BaseCommand):
             raise CommandError("Stopped; the local database is as it was.") from None
 
     def _undo(self, *, force: bool) -> None:
-        """Exchange the current database and the one from before the last pull."""
+        """Swap the current database with the one from before the last pull."""
         pull.check_programs("docker")
         self._check_tasks(force=force)
         close_connections()
@@ -128,7 +128,7 @@ class Command(BaseCommand):
         )
 
     def _pull(self, *, file: Path | None, media: bool, force: bool) -> None:
-        """Check, then run every step; the last one puts the new database in place."""
+        """Run every pull step; only the last one replaces the current database."""
         started = time.monotonic()
         with TemporaryDirectory(prefix="pull-") as name:
             folder = Path(name)
@@ -185,10 +185,10 @@ class Command(BaseCommand):
     def _check(
         self, *, server: Server | None, file: Path | None, media: bool, force: bool
     ) -> None:
-        """Refuse a pull that cannot work or would lose work that only exists here.
+        """Check that the pull can run and would not discard unpushed local work.
 
         Raises:
-            PullError: naming what is in the way.
+            PullError: when a check fails.
         """
         if file and not file.is_file():
             raise PullError(f"There is no file {file}.")
@@ -207,12 +207,12 @@ class Command(BaseCommand):
             server.connect(media=media)
 
     def _check_tasks(self, *, force: bool) -> None:
-        """Refuse while tasks wait in Redis, since they name rows by id.
+        """Check that no tasks are queued in Redis, since they refer to rows by id.
 
-        With force they are deleted instead.
+        With force, queued tasks are deleted instead.
 
         Raises:
-            PullError: when tasks wait, or Redis cannot be asked.
+            PullError: when tasks are queued or Redis is unreachable.
         """
         if HUEY is None or HUEY.immediate:
             return
@@ -232,10 +232,10 @@ class Command(BaseCommand):
             )
 
     def _check_work(self) -> None:
-        """Refuse while a push has something to send; name other edits that go.
+        """Check for unpushed supplier items and print a warning about other edits.
 
         Raises:
-            PullError: listing the items, or when a migration was not applied.
+            PullError: when items are unpushed or a migration is not applied.
         """
         executor = MigrationExecutor(connection)
         if executor.migration_plan(executor.loader.graph.leaf_nodes()):
@@ -270,7 +270,7 @@ class Command(BaseCommand):
             )
 
     def _download(self, *, server: Server, steps: "Steps") -> Path:
-        """Fetch a dump to DUMP_ROOT and return the file."""
+        """Download a dump to DUMP_ROOT and return its path."""
         pull.DUMP_ROOT.mkdir(mode=0o700, exist_ok=True)
         target = pull.DUMP_ROOT / "content.tar"
         with steps.step("Dump") as step:
@@ -287,7 +287,7 @@ class Command(BaseCommand):
         return target
 
     def _copy_media(self, *, server: Server, steps: "Steps") -> int:
-        """Fetch new and changed media files and return their number."""
+        """Copy new and changed media files and return their number."""
         with steps.step("Photos") as step:
             step.update("comparing files")
             copied, complete = server.copy_media(
@@ -304,7 +304,7 @@ class Command(BaseCommand):
         return copied
 
     def _restore(self, *, folder: Path, steps: "Steps") -> None:
-        """Restore the dump into the incoming database."""
+        """Restore the dump into the INCOMING database."""
         with steps.step("Restore") as step:
             step.update("creating the database")
             pull.restore_dump(
@@ -320,7 +320,7 @@ class Command(BaseCommand):
     def _summarize(
         self, *, counts: dict[str, int], copied: int, media: bool, seconds: int
     ) -> None:
-        """Print what is here now and what still needs a hand."""
+        """Print row counts, missing media files and the follow-up steps."""
         table = Table(show_header=False, box=None)
         for name, label in SUMMARY.items():
             table.add_row(label, f"{counts[name]:,}")
@@ -341,9 +341,9 @@ class Command(BaseCommand):
 
 
 class Steps:
-    """The steps of a pull on the terminal: one bar each, with messages above.
+    """Terminal progress of a pull: one bar per step, with messages above.
 
-    On anything but a terminal each step is a line when it starts and when it ends.
+    Without a terminal, prints a line at the start and end of each step.
     """
 
     def __init__(self, *, console: Console, total: int) -> None:
@@ -372,7 +372,7 @@ class Steps:
 
     @contextmanager
     def step(self, name: str) -> Generator["Step"]:
-        """Show the next step while the block runs, as complete once it ended well."""
+        """Show the next step during the block; complete it unless the block raises."""
         self.started += 1
         label = f"[{self.started}/{self.total}] {name}"
         if not self.console.is_terminal:
@@ -387,7 +387,7 @@ class Steps:
 
 @dataclass
 class Step:
-    """One bar; it moves back and forth until update is given a total."""
+    """Progress bar of one step, indeterminate until update receives a total."""
 
     progress: Progress
     task: TaskID
@@ -396,13 +396,13 @@ class Step:
     def update(
         self, detail: str, *, done: int | None = None, total: int | None = None
     ) -> None:
-        """Set the text beside the bar and, when given, how far it is."""
+        """Set the text beside the bar and, when given, its progress."""
         self.detail = detail
         shown = f"{Truncator(detail).chars(DETAIL_WIDTH):<{DETAIL_WIDTH}}"
         self.progress.update(self.task, detail=shown, completed=done, total=total)
 
     def speed(self) -> str:
-        """Return the bytes per second so far, once there is a measure."""
+        """Return the formatted bytes per second, or "" before the first measurement."""
         speed = self.progress.tasks[self.task].speed
         return f", {filesizeformat(speed)}/s" if speed else ""
 
@@ -413,10 +413,11 @@ class Step:
 
 
 def read_manifest(*, file: Path, folder: Path) -> dict[str, Any]:
-    """Unpack a dump into folder and return its manifest.
+    """Extract a dump into folder and return its manifest.
 
     Raises:
-        PullError: when the file is no dump, or comes from newer code than is here.
+        PullError: when the file is not a valid dump or contains migrations that
+            this checkout lacks.
     """
     try:
         with tarfile.open(file) as tar:
@@ -439,7 +440,7 @@ def read_manifest(*, file: Path, folder: Path) -> dict[str, Any]:
 
 
 def get_originals() -> dict[str, str]:
-    """Return the photos from before they were enlarged, by the shown photo's name."""
+    """Map the storage name of each enlarged photo to that of its original."""
     if ProductImage._meta.db_table not in connection.introspection.table_names():
         return {}
     photos = ProductImage.objects.exclude(original="")
@@ -447,7 +448,7 @@ def get_originals() -> dict[str, str]:
 
 
 def find_missing_files() -> list[str]:
-    """Return the files that rows of the content models name but media/ lacks."""
+    """Return the files referenced by content models that are missing from storage."""
     names: Counter[str] = Counter()
     for model in get_content_models():
         for field in model._meta.local_concrete_fields:
@@ -458,7 +459,7 @@ def find_missing_files() -> list[str]:
 
 
 def close_connections() -> None:
-    """Close this process's connections, so the databases can be renamed."""
+    """Close this process's connections and pool so that databases can be renamed."""
     database = connections[DEFAULT_DB_ALIAS]
     database.close()
     if isinstance(database, DatabaseWrapper):

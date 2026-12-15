@@ -15,12 +15,10 @@ FEED_CACHE_SECONDS = 15 * 60
 @require_GET
 @cache_control(max_age=FEED_CACHE_SECONDS)
 def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
-    """Serve the catalog as the CSV data feed a platform fetches on a schedule.
+    """Serve a platform's catalog feed as CSV.
 
-    The rows are the same for every platform; the id column's name and a few
-    columns differ, as build_feed describes. Search engines are told not to index
-    the file. Each process keeps one built feed per platform for
-    FEED_CACHE_SECONDS, whatever query string the address carries.
+    The feed is cached per platform for FEED_CACHE_SECONDS, regardless of the query
+    string.
 
     Raises:
         Http404: when platform is not a key of ID_FIELDS.
@@ -36,7 +34,7 @@ def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
 
 
 def _feed_csv(platform: str) -> str:
-    """Build a platform's feed and return it as CSV text."""
+    """Return a platform's feed as CSV text."""
     header, rows = build_feed(platform=platform)
     text = StringIO()
     writer = csv.writer(text)
@@ -47,11 +45,10 @@ def _feed_csv(platform: str) -> str:
 
 @require_POST
 def landing(request: HttpRequest) -> HttpResponse:
-    """Keep where the visit came from, once the visitor says yes in the banner.
+    """Store the visit's campaign after the visitor accepts the consent banner.
 
-    The banner posts the page's address as url and the page that linked to it as
-    referrer, because the visitor answers on the page they landed on, after its
-    request was already served.
+    Reads the landing page's address from url and its referring page from referrer,
+    because the landing request itself precedes consent.
     """
     remember_campaign(
         request,

@@ -10,12 +10,15 @@ from suppliers.services import import_feed, remind_stale_feeds, send_due_stock_a
 
 @task
 def import_supplier_feed_task(feed_id: int, path: str, force: bool = False) -> None:
-    """Load the SupplierFeed, call import_feed on the file at path and delete the file.
+    """Call import_feed on the file at path, then delete the file.
 
-    Arguments must be JSON-serializable, so path is a string. The import records
-    its own failure on its run row; errors, including SupplierFeed.DoesNotExist,
-    are stored on the TaskResult, not raised, and logged by huey with a
+    A failed import is recorded on its run row. Exceptions, including
+    SupplierFeed.DoesNotExist, are stored on the TaskResult and logged by huey with a
     note naming the feed id and path.
+
+    Args:
+        path: File path as a string, since task arguments must be JSON-serializable.
+        force: Passed to import_feed.
     """
     file = Path(path)
     try:
@@ -32,7 +35,7 @@ def import_supplier_feed_task(feed_id: int, path: str, force: bool = False) -> N
 
 @db_periodic_task(crontab(hour="6", minute="5"))
 def remind_stale_feeds_task() -> None:
-    """Call remind_stale_feeds every morning at 06:05 UTC, after the daily summary."""
+    """Call remind_stale_feeds daily at 06:05 UTC."""
     remind_stale_feeds()
 
 

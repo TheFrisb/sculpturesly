@@ -51,7 +51,7 @@ CONTENT_MODELS = (
 
 @dataclass(frozen=True, slots=True)
 class ChangedItem:
-    """A supplier item whose bundle is not the one a push or pull last carried."""
+    """Supplier item with its current bundle and that bundle's digest."""
 
     item: SupplierItem
     bundle: dict[str, Any]
@@ -59,19 +59,20 @@ class ChangedItem:
 
 
 def get_content_models() -> list[type[models.Model]]:
-    """Return the models whose rows a pull copies whole.
+    """Return the models whose rows a pull copies in full.
 
-    Every other table reaches a development machine empty, so a model with data
-    about customers, orders or accounts must never be listed in CONTENT_MODELS.
+    Never list a model with data about customers, orders or accounts in
+    CONTENT_MODELS. Other tables are dumped without rows, apart from the filtered
+    exports of dump_content.
     """
     return [apps.get_model(label) for label in CONTENT_MODELS]
 
 
 def get_content_tables() -> list[str]:
-    """Return the tables a pull copies whole.
+    """Return the tables a pull copies in full.
 
-    They are the tables of get_content_models, those of their many-to-many
-    fields that have no model of their own, and Django's list of migrations.
+    Covers get_content_models, their auto-created many-to-many tables and Django's
+    migration table.
     """
     tables = [MigrationRecorder.Migration._meta.db_table]
     for model in get_content_models():
@@ -84,13 +85,15 @@ def get_content_tables() -> list[str]:
 
 
 def get_edit_counts(*, since: datetime) -> dict[str, int]:
-    """Return how many rows of each content model were saved after since.
+    """Return the number of rows saved after since, per content model with any.
 
-    Models without a last_updated_at are left out, and so are models without
-    such rows.
+    Models without last_updated_at are omitted.
 
     Args:
         since: When the last pull finished.
+
+    Returns:
+        Plural verbose model name to row count.
     """
     counts = {}
     for model in get_content_models():
@@ -104,11 +107,11 @@ def get_edit_counts(*, since: datetime) -> dict[str, int]:
 def get_pushable_items(
     *, skus: Sequence[str] = (), unwritten: bool = False
 ) -> QuerySet[SupplierItem]:
-    """Return the decided items a push considers, oldest first.
+    """Return the decided items eligible for a push, in pk order.
 
     Args:
-        skus: Only the items with these supplier SKUs, described or not.
-        unwritten: Also accepted items whose product has no description yet.
+        skus: Restrict to these supplier SKUs, with or without a description.
+        unwritten: Include accepted items whose product has no description.
     """
     items = get_bundle_items().order_by("pk")
     rejected = Q(status=Status.REJECTED, stock__isnull=True)
@@ -121,10 +124,9 @@ def get_pushable_items(
 
 
 def get_undecided_again_items() -> QuerySet[SupplierItem]:
-    """Return undecided items that a push or pull carried before, oldest first.
+    """Return undecided items that a push or pull carried before, in pk order.
 
-    A push sends decisions only, so one that was taken back here never reaches
-    the other installation.
+    A push sends decisions only, so these reversals never reach the other installation.
     """
     return (
         get_bundle_items()
@@ -137,11 +139,11 @@ def get_undecided_again_items() -> QuerySet[SupplierItem]:
 def iter_changed_items(
     *, items: QuerySet[SupplierItem], unchanged: bool = False
 ) -> Iterator[ChangedItem]:
-    """Yield the items that changed since a push or pull last carried them.
+    """Yield the items whose bundle differs from the last one pushed or pulled.
 
     Args:
-        items: Items from get_bundle_items or a function built on it.
-        unchanged: Also yield the items that did not change.
+        items: Queryset based on get_bundle_items.
+        unchanged: Also yield unchanged items.
     """
     for item in items.iterator(chunk_size=500):
         bundle = get_item_bundle(item=item)
@@ -151,7 +153,7 @@ def iter_changed_items(
 
 
 def get_bundle_items() -> QuerySet[SupplierItem]:
-    """Return supplier items with everything get_item_bundle reads already loaded."""
+    """Return supplier items with the relations get_item_bundle reads preloaded."""
     return SupplierItem.objects.select_related(
         "supplier", "stock__variant__product__category"
     ).prefetch_related(
@@ -161,16 +163,16 @@ def get_bundle_items() -> QuerySet[SupplierItem]:
 
 
 def get_item_bundle(*, item: SupplierItem) -> dict[str, Any]:
-    """Return what a push carries for an item: its decision and its product's copy.
+    """Return an item's decision and its product's copy as JSON-ready data.
 
-    Rows are named by code, slug and file name only, never by id, so the bundle
-    reads the same on another installation.
+    Rows are identified by code, slug and file name, never by id, so bundles are
+    comparable between installations.
 
     Args:
         item: Item from get_bundle_items.
 
     Returns:
-        JSON-ready data; product is None while the item has no stock.
+        The bundle; product is None while the item has no stock.
     """
     stock = item.stock
     return {
@@ -184,17 +186,13 @@ def get_item_bundle(*, item: SupplierItem) -> dict[str, Any]:
 
 
 def get_bundle_digest(*, bundle: dict[str, Any]) -> str:
-    """Return the SHA-256 hex digest of a bundle; equal content gives equal digests.
-
-    Args:
-        bundle: Data from get_item_bundle.
-    """
+    """Return the SHA-256 hex digest of a bundle, independent of key order."""
     text = json.dumps(bundle, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode()).hexdigest()
 
 
 def _product_bundle(*, product: Product) -> dict[str, Any]:
-    """Return a product's copy, attribute values and photos, in a fixed order."""
+    """Return a product's copy, attribute values and photos in a deterministic order."""
     images = sorted(
         product.images.all(),
         key=lambda image: (image.sortable_order, image.image.name),

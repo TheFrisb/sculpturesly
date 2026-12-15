@@ -15,17 +15,17 @@ def send_event(
     timestamp: datetime,
     uuid: UUID,
 ) -> None:
-    """Send one event to PostHog's capture API; nothing while POSTHOG_ENABLED is off.
+    """Send one event to PostHog's capture API.
 
-    PostHog keeps one copy of events that share uuid, event, distinct_id and
-    timestamp, so sending the same event again is harmless.
+    PostHog deduplicates by uuid, event, distinct_id and timestamp. Does nothing while
+    POSTHOG_ENABLED is off.
 
     Args:
         event: Name of the event.
-        distinct_id: PostHog id of the visitor the event belongs to.
+        distinct_id: PostHog id of the visitor.
         properties: Event properties; must be JSON-serializable.
         timestamp: When the event happened.
-        uuid: Identity of the event.
+        uuid: Deduplication id.
 
     Raises:
         OutboundError: when PostHog cannot be reached or refuses the event.

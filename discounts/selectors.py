@@ -20,7 +20,7 @@ from discounts.models import Voucher, VoucherUse
 
 @dataclass(frozen=True, slots=True)
 class VoucherDiscount:
-    """A voucher that holds for an order and what it takes off the pieces."""
+    """A valid voucher and the amount it takes off the subtotal."""
 
     voucher: Voucher
     amount: Decimal
@@ -34,28 +34,27 @@ def get_voucher_discount(
     email: str = "",
     lock: bool = False,
 ) -> VoucherDiscount:
-    """Check a voucher code against its rules and work out its discount.
+    """Validate a voucher code and calculate its discount.
 
     Args:
-        code: Code the customer typed; case and surrounding spaces do not matter.
-        subtotal: VAT-inclusive price of the pieces.
-        user: Signed-in customer, whose own uses count toward the per-customer
-            limit.
-        email: Customer's email; uses on orders placed with it count too. Empty
-            while it is not known.
-        lock: Lock the voucher row, so its uses are counted and recorded one order
-            at a time; needs an open transaction.
+        code: Matched ignoring case and surrounding spaces.
+        subtotal: VAT-inclusive price of the items, excluding delivery.
+        user: Signed-in customer, whose uses count toward the per-customer limit.
+        email: Customer's email; uses on orders with this address also count toward
+            the per-customer limit. Empty when unknown.
+        lock: Lock the voucher row to serialize counting and recording its uses;
+            requires an open transaction.
 
     Returns:
-        The voucher and the amount it takes off: a percentage of the subtotal
-        rounded half-up, or its fixed value capped at the subtotal.
+        The voucher and its discount: a percentage of the subtotal rounded half-up,
+        or the fixed value capped at the subtotal.
 
     Raises:
         VoucherNotFoundError: when no active voucher has the code, or it has not
             started yet.
         VoucherExpiredError: when the voucher's end has passed.
-        VoucherNotYoursError: when the voucher was made for another address
-            than email; checked once email is known.
+        VoucherNotYoursError: when the voucher is restricted to an address other than
+            email; not checked while email is empty.
         VoucherMinimumError: when the subtotal is below the voucher's minimum;
             params carry minimum.
         VoucherUsedUpError: when the voucher reached its usage limit, overall or
@@ -90,7 +89,7 @@ def get_voucher_discount(
 
 
 def _is_used_up(*, voucher: Voucher, user: User | None, email: str) -> bool:
-    """Whether the voucher reached its usage limit, overall or for the customer."""
+    """Return whether the voucher reached its overall or per-customer usage limit."""
     uses = VoucherUse.objects.filter(voucher=voucher)
     if voucher.usage_limit is not None and uses.count() >= voucher.usage_limit:
         return True

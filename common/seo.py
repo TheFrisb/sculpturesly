@@ -12,25 +12,24 @@ JSON_ESCAPES = {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
 
 
 def absolute_url(path: str) -> str:
-    """Return the full address of a path on the site."""
+    """Return the absolute URL of a path on the site."""
     return f"{settings.SITE_URL}{path}"
 
 
 def structured_data(data: dict[str, Any]) -> SafeString:
-    """Return schema.org data as JSON, safe inside a script tag.
+    """Return schema.org data as JSON, escaped for use inside a script tag.
 
     Args:
-        data: The data without its @context; must be JSON-serializable.
+        data: JSON-serializable data without its @context, which is added.
     """
     document = {"@context": "https://schema.org", **data}
     return mark_safe(json.dumps(document).translate(JSON_ESCAPES))
 
 
 class SiteSitemap(Sitemap):
-    """A sitemap whose addresses start with SITE_URL, as the canonical links do.
+    """Sitemap whose URLs use the scheme and host of SITE_URL.
 
-    Without it the addresses follow the request, which is plain http behind a
-    proxy that ends TLS.
+    The request's scheme is unreliable: it is http behind a TLS-terminating proxy.
     """
 
     protocol = urlsplit(settings.SITE_URL).scheme
@@ -40,11 +39,6 @@ class SiteSitemap(Sitemap):
 
 
 def moved_permanently(request: HttpRequest, path: str) -> HttpResponsePermanentRedirect:
-    """Redirect permanently to path, keeping the request's query string.
-
-    Args:
-        request: The request for the old address.
-        path: Path of the new address.
-    """
+    """Redirect permanently to path, keeping the request's query string."""
     query = request.GET.urlencode()
     return HttpResponsePermanentRedirect(f"{path}?{query}" if query else path)

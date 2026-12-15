@@ -80,17 +80,15 @@ UNCHECKED_ERROR = (
 @never_cache
 @require_http_methods(["GET", "POST"])
 def checkout(request: HttpRequest) -> HttpResponse:
-    """Render the checkout page, or place the order it posts and start its payment.
+    """Render the checkout page, or place the posted order and start its payment.
 
-    A visitor who comes back from the payment page without paying, by its back
-    link, the browser's Back button or a new visit, gets the order reopened: the
-    cart, email and addresses return with a notice. That also holds once, for an
-    order the unpaid-order sweep canceled meanwhile. A posted form that breaks a
-    business rule is rendered again with the reason, in a 200. Money that came
-    for a canceled order, or not matching its total, waits for a person, and money
-    a person refunded is not taken for a payment that never happened: the visitor
-    is told, and the session forgets the order. htmx asks the same address for the
-    order summary when the cart or the country changes.
+    A GET first closes the payment page of the session's unpaid order and reopens that
+    order as a cart; one canceled by the unpaid-order sweep is restored once. If it
+    was paid or is being confirmed, redirects to the thank-you page. Late, mismatched
+    or refunded payments render a notice and clear the order from the session.
+
+    htmx GETs receive the "refresh" fragment, quoted for ?shipping_country=. Business
+    rule errors are rendered with status 200.
     """
     if request.method == "POST":
         return _place(request)
@@ -121,11 +119,10 @@ def checkout(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 def discount(request: HttpRequest) -> HttpResponse:
-    """Apply the posted discount code to the visitor's cart, or take it off.
+    """Apply the posted discount code to the visitor's cart; an empty one removes it.
 
-    Answers with the order summary: the code's discount, or the reason the code
-    was refused under the box, and a refused code is not kept. An empty code takes
-    the cart's code off.
+    Renders the checkout's "refresh" fragment for htmx, quoted for the posted
+    shipping_country. A refused code is not stored and its reason is rendered.
     """
     cart = get_request_cart(request)
     form = DiscountForm(request.POST)
@@ -154,15 +151,15 @@ def discount(request: HttpRequest) -> HttpResponse:
 @sensitive_post_parameters("password")
 @require_http_methods(["GET", "POST"])
 def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
-    """Render the page a customer lands on after paying, for the order's token.
+    """Render the thank-you page of the order with the token.
 
-    The payment is checked with the provider once, so the page is right before the
-    webhook arrives. While the payment is still being confirmed the page asks again
-    every few seconds and reloads when that changes. A canceled unpaid order sends
-    the visitor back to checkout; a refunded one, or one whose money did not match
-    its total, says so (get_order_payment_state). A guest can keep the order in
-    an account: the password they post creates one under the order's email, and
-    confirming that email brings the order into it.
+    A full GET syncs the payment with the provider, so the page does not depend on the
+    webhook, and redirects to checkout when the order is canceled and unpaid. An htmx
+    GET polls the stored state: 204 while the payment is being confirmed, HX-Refresh
+    once that changes.
+
+    A POST from a guest creates an account under the order's email with the posted
+    password; htmx receives the "account" fragment.
     """
     order = get_object_or_404(
         Order.objects.select_related("shipping_address"), token=token
@@ -196,13 +193,15 @@ def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
 @never_cache
 @require_http_methods(["GET", "POST"])
 def resume(request: HttpRequest, token: UUID) -> HttpResponse:
-    """Take a customer back to checkout to pay an order they left unpaid.
+    """Return a customer to checkout to pay for an unpaid order.
 
-    The checkout page then closes the order's payment page and reopens the order,
-    as it does for a customer who comes back from the payment page. An order of an
-    account can only be resumed by that account. A GET, the link in the email
-    the unpaid-order sweep sends, asks first, because mail scanners open links
-    and the cart comes back only once; a signed-out owner is sent to sign in.
+    A GET, linked from the unpaid-order email, renders a confirmation page because
+    mail scanners open links and the cart can be restored only once. A POST stores the
+    order in the session and redirects to checkout, which reopens it.
+
+    Raises:
+        Http404: when no order has the token, or it belongs to another account; a
+            signed-out GET is redirected to sign-in instead.
     """
     order = get_object_or_404(Order, token=token)
     if order.user_id is not None and order.user_id != request.user.pk:
@@ -218,11 +217,7 @@ def resume(request: HttpRequest, token: UUID) -> HttpResponse:
 
 
 def _keep_order(request: HttpRequest, *, order: Order) -> HttpResponse:
-    """Create an account under the order's email with the posted password.
-
-    The account box then shows the next step for whichever account now has that
-    email: confirm the address, or sign in.
-    """
+    """Create an account under the order's email, unless it already has one."""
     form = OrderAccountForm(request.POST)
     is_created = False
     if form.is_valid() and not request.user.is_authenticated:
@@ -254,13 +249,12 @@ def _render_thank_you(
     order: Order,
     account_form: OrderAccountForm | None = None,
 ) -> HttpResponse:
-    """Render the thank-you page, or only its account box when htmx asked for it.
+    """Render the thank-you page, or its "account" fragment for htmx.
 
     Args:
         request: The current request.
-        order: Order the page is about, with its shipping address loaded.
-        account_form: Posted password to show again with its error; None for an
-            empty one.
+        order: Order with its shipping address loaded.
+        account_form: Bound form to render with its errors; None for an empty one.
     """
     context: dict[str, Any] = {
         "order": order,
@@ -294,12 +288,10 @@ def _render_thank_you(
 
 
 def _place(request: HttpRequest) -> HttpResponse:
-    """Handle the posted checkout form: place the order and open its payment page.
+    """Place the posted order and redirect to its payment page.
 
-    A second post for a cart that was already ordered goes to the payment page
-    the first one opened. When the provider cannot open one, the order is
-    reopened so the customer keeps their cart. A ticked wants_news signs the
-    order's address up for the newsletter, pending its confirmation.
+    A repeated submit for an ordered cart redirects to the payment page already open.
+    If the provider cannot open one, the order is reopened as a cart.
     """
     cart = get_request_cart(request)
     form = CheckoutForm(request.POST)
@@ -357,10 +349,9 @@ def _place(request: HttpRequest) -> HttpResponse:
 
 
 def _keep_extras(request: HttpRequest, *, order: Order, wants_news: bool) -> None:
-    """Sign the order's address up for news if asked, and remember its visitor.
+    """Subscribe the order's email if asked and store its visitor's attribution.
 
-    Neither is needed to pay, so a failure of one is logged and the order goes on
-    to its payment page.
+    Failures are logged and never block the payment.
     """
     try:
         if wants_news:
@@ -380,7 +371,7 @@ def _keep_extras(request: HttpRequest, *, order: Order, wants_news: bool) -> Non
 
 
 def _resume(request: HttpRequest, *, form: CheckoutForm) -> HttpResponse:
-    """Answer a post without a cart: go to the open payment page, if there is one."""
+    """Redirect a post without a cart to the open payment page, or render the form."""
     order = _waiting_order(request)
     payment = (
         Payment.objects.filter(order=order, status=Payment.Status.PENDING)
@@ -395,11 +386,10 @@ def _resume(request: HttpRequest, *, form: CheckoutForm) -> HttpResponse:
 
 
 def _waiting_order(request: HttpRequest) -> Order | None:
-    """Return the order this visitor placed and has not paid yet, if any.
+    """Return the session's unpaid order, or None.
 
-    A canceled unpaid order is returned too, so a visitor who comes back after the
-    unpaid-order sweep gets its cart back. The session forgets an order that is
-    paid or gone.
+    Canceled orders are included because the unpaid-order sweep's can be restored. An
+    order that is paid or missing is removed from the session.
     """
     token = request.session.get(ORDER_SESSION_KEY)
     if token is None:
@@ -415,7 +405,7 @@ def _waiting_order(request: HttpRequest) -> Order | None:
 
 
 def _reopen(request: HttpRequest, *, order: Order) -> str:
-    """Give the visitor the cart of an unpaid order back; return the notice to show."""
+    """Restore an unpaid order to the visitor's cart and return the notice to show."""
     request.session.pop(ORDER_SESSION_KEY, None)
     try:
         cart = reopen_checkout(order=order)
@@ -438,26 +428,23 @@ def _render(
     is_opening: bool = False,
     partial: str = "refresh",
 ) -> HttpResponse:
-    """Render the checkout page, or the part of it htmx asked for.
+    """Render the checkout page, or one of its fragments for htmx.
 
     Args:
         request: The current request.
-        form: Posted form to show again with its errors; None for a fresh form
-            filled from the cart or the signed-in user, else with the country the
-            visitor most likely wants delivery to.
-        country: Delivery country to quote for; read from the form when empty.
-            It is remembered for the quotes on the product pages and the cart.
-        notice: Name of a notice to show above the form.
-        error: Message about an order that could not be placed.
-        discount_error: Why the discount code just posted was refused.
-        is_changed: Tell the page the cart may differ from what it shows,
-            through the cart:change event.
-        is_opening: The visitor is opening the checkout, which is reported to
-            PostHog and the ad platforms when the cart has pieces; the ad event's
-            id stays the same until the cart's contents change, so a reload
-            counts once.
-        partial: Part of the page an htmx request gets: "refresh" for the order
-            summary and what depends on it, "form" for the posted checkout form.
+        form: Bound form to render with its errors; None for one prefilled from the
+            cart, the signed-in user and the visitor's country.
+        country: Delivery country to quote for, read from the form when empty;
+            stored in the session.
+        notice: Name of the notice to show.
+        error: Why the order could not be placed.
+        discount_error: Why the posted discount code was refused.
+        is_changed: Trigger cart:change on an htmx response.
+        is_opening: Report the start of a checkout to PostHog and the ad platforms
+            when the cart has lines. The ad event's id depends on the cart's
+            contents, so reloads are deduplicated.
+        partial: Fragment for htmx: "refresh" for the order summary and what depends
+            on it, "form" for the checkout form.
     """
     cart = get_request_cart(request)
     if form is None:
@@ -520,7 +507,7 @@ def _render(
 
 
 def _cart_items(*, summary: CartSummary) -> list[Item]:
-    """Describe a cart's lines for an event of the ad platforms."""
+    """Convert a cart's lines to ad platform event items."""
     return [
         Item(
             sku=priced.line.variant.sku,
@@ -533,14 +520,14 @@ def _cart_items(*, summary: CartSummary) -> list[Item]:
 
 
 def _checkout_event_id(*, cart: Cart | None, items: list[Item]) -> str:
-    """Return an id for the cart's InitiateCheckout, the same while it is unchanged."""
+    """Return an InitiateCheckout event id, stable while the cart is unchanged."""
     contents = ",".join(sorted(f"{item.sku}x{item.quantity}" for item in items))
     token = cart.token if cart is not None else ""
     return uuid5(NAMESPACE_URL, f"initiate_checkout:{token}:{contents}").hex
 
 
 def _error_text(error: BusinessError) -> str:
-    """Word an order error for the customer without naming SKUs."""
+    """Return the customer-facing text of an order error, without SKUs."""
     if isinstance(error, (ProductUnavailableError, QuantityUnavailableError)):
         return UNAVAILABLE_ERROR
     if isinstance(error, DeliveryUnavailableError):
@@ -549,5 +536,5 @@ def _error_text(error: BusinessError) -> str:
 
 
 def _absolute_url(name: str, *args: object) -> str:
-    """Return the full address of a named route, as the payment page needs it."""
+    """Return the absolute URL of a named route."""
     return f"{settings.SITE_URL}{reverse(name, args=args)}"

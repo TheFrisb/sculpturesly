@@ -12,10 +12,9 @@ CONTACT_SUBJECTS = (
 
 
 class AddToCartForm(forms.Form):
-    """Posted variant id and optional quantity of an add-to-cart request.
+    """Variant id and optional quantity to add to the cart.
 
-    The variant arrives with its product and product type loaded, as add_to_cart
-    needs them.
+    The variant is loaded with its product and product type, as add_to_cart expects.
     """
 
     variant = forms.ModelChoiceField(
@@ -29,26 +28,26 @@ class AddToCartForm(forms.Form):
 
 
 class CartLineQuantityForm(forms.Form):
-    """Posted absolute quantity of a cart line; 0 removes the line."""
+    """Absolute quantity of a cart line; 0 removes the line."""
 
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY)
 
 
 class NewsletterForm(forms.Form):
-    """Address posted from a newsletter sign-up form."""
+    """Email address for a newsletter sign-up."""
 
     email = forms.EmailField(max_length=254)
 
 
 class StockAlertForm(forms.Form):
-    """Address and sold-out variant posted from a product page's alert form."""
+    """Email address and variant id for a stock alert."""
 
     email = forms.EmailField(max_length=254)
     variant = forms.IntegerField(min_value=1)
 
 
 class ReviewForm(forms.Form):
-    """One piece's review posted from the review page."""
+    """Review of one order line."""
 
     line = forms.IntegerField(min_value=1)
     rating = forms.TypedChoiceField(
@@ -64,7 +63,7 @@ class ReviewForm(forms.Form):
 
 
 class ContactForm(forms.Form):
-    """Message posted from the contact page."""
+    """Message to the store from the contact page."""
 
     name = forms.CharField(max_length=255)
     email = forms.EmailField(max_length=254)

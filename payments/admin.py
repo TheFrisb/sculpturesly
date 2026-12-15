@@ -13,6 +13,8 @@ FAILURE_LENGTH = 80
 
 
 class NeedsRefundFilter(admin.SimpleListFilter):
+    """Filter for paid payments of canceled orders and payments of a wrong amount."""
+
     title = "needs a refund"
     parameter_name = "needs_refund"
 

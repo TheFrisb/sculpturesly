@@ -213,7 +213,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(f"Not published, {sku}: {reason}"))
 
     def _seed_attributes(self) -> dict[str, AttributeValue]:
-        """Create the attributes and their values; return the values by name."""
+        """Create the missing attributes and values; return the values by name."""
         values = {}
         for order, (name, names) in enumerate(ATTRIBUTES.items()):
             attribute, _ = Attribute.objects.get_or_create(
@@ -233,7 +233,7 @@ class Command(BaseCommand):
         return values
 
     def _seed_categories(self) -> tuple[dict[str, Category], int]:
-        """Create the categories, with an image where the seed has one, by slug."""
+        """Create the missing categories; return all by slug and the number created."""
         categories = {}
         created_count = 0
         for order, row in enumerate(CATEGORIES):
@@ -270,8 +270,8 @@ class Command(BaseCommand):
         """Name, categorise, tag and publish the unpublished products of PRODUCTS.
 
         Returns:
-            How many were published, the SKUs not in the catalogue, and the SKU
-            and reason of each product that could not be published.
+            The number published, the SKUs not in the catalogue, and the SKU and reason
+            of each product that could not be published.
         """
         variants = {
             variant.sku: variant
@@ -309,7 +309,7 @@ class Command(BaseCommand):
         return published, [sku for sku in PRODUCTS if sku not in variants], held
 
     def _seed_lead(self, *, categories: dict[str, Category]) -> None:
-        """Give the lead category its piece and photo unless it already has one."""
+        """Set the lead category's product and photo unless it has a lead product."""
         slug, sku, filename = LEAD
         category = categories[slug]
         product = Product.objects.filter(variants__sku=sku).first()
@@ -322,6 +322,6 @@ class Command(BaseCommand):
 
 
 def _attach(instance: Category, field: str, filename: str) -> None:
-    """Store the seed file as the instance's image field without saving the row."""
+    """Store the seed file in the instance's image field without saving the row."""
     with (SEED_DIR / filename).open("rb") as source:
         getattr(instance, field).save(filename, File(source), save=False)

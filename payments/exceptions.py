@@ -9,7 +9,7 @@ class PaymentUnavailableError(BusinessError):
 
 
 class UnmatchedChargeError(BusinessError):
-    """A refund or dispute names a payment that the store does not know."""
+    """A refund or dispute references an unknown payment; params carry reference."""
 
     code = "unmatched_charge"
     message = "No payment has the provider reference %(reference)s."

@@ -19,18 +19,18 @@ def adjust_stock(
     reference: str = "",
     user: User | None = None,
 ) -> SupplierStock:
-    """Apply quantity/allocation deltas to a locked stock row and record the movement.
+    """Apply quantity and allocation deltas to a stock row and record the movement.
 
     Args:
-        stock: Row to change; re-fetched and row-locked inside the call.
+        stock: Row to change; re-fetched and row-locked.
         quantity_delta: Change to the on-hand quantity.
         allocated_delta: Change to the reserved quantity.
-        reason: StockMovement.Reason value stored on the movement.
+        reason: StockMovement.Reason value.
         reference: Movement reference, e.g. "order:42".
         user: Stored as the movement's created_by.
 
     Returns:
-        The locked, re-fetched SupplierStock, not the passed instance.
+        The locked, re-fetched row, not the passed instance.
 
     Raises:
         InsufficientStockError: when quantity or allocated would go
@@ -64,17 +64,17 @@ def set_stock_quantity(
     reference: str = "",
     user: User | None = None,
 ) -> SupplierStock:
-    """Set a stock row's on-hand quantity to an absolute value via adjust_stock.
+    """Set a stock row's on-hand quantity to an absolute value and record the movement.
 
     Args:
-        stock: Row to change; re-fetched and row-locked inside the call.
+        stock: Row to change; re-fetched and row-locked.
         quantity: New on-hand quantity.
-        reason: Movement reason, MANUAL by default.
+        reason: StockMovement.Reason value.
         reference: Movement reference.
         user: Stored as the movement's created_by.
 
     Returns:
-        The locked, re-fetched SupplierStock, not the passed instance.
+        The locked, re-fetched row, not the passed instance.
 
     Raises:
         InsufficientStockError: when quantity is negative or below the
@@ -94,7 +94,7 @@ def set_stock_quantity(
 def allocate_stock(
     *, stock: SupplierStock, quantity: int, reference: str = ""
 ) -> SupplierStock:
-    """Reserve units of a stock row for an order.
+    """Reserve units of a stock row.
 
     Args:
         stock: Row to reserve against; re-fetched and row-locked.
@@ -102,10 +102,10 @@ def allocate_stock(
         reference: Movement reference, e.g. "order:42".
 
     Returns:
-        The locked, re-fetched SupplierStock, not the passed instance.
+        The locked, re-fetched row, not the passed instance.
 
     Raises:
-        InsufficientStockError: if allocated would exceed quantity.
+        InsufficientStockError: when allocated would exceed quantity.
     """
     return adjust_stock(
         stock=stock,
@@ -118,10 +118,10 @@ def allocate_stock(
 def deallocate_stock(
     *, stock: SupplierStock, quantity: int, reference: str = ""
 ) -> SupplierStock:
-    """Release reserved units of a stock row, keeping on-hand within the feed's count.
+    """Release reserved units of a stock row.
 
-    Units the import kept only to cover the reservation go with it; on-hand quantity of
-    a stock without a feed_quantity never changes.
+    Also removes on-hand units above feed_quantity that only covered the reservation.
+    On-hand quantity is unchanged for a stock without a feed_quantity.
 
     Args:
         stock: Row to release on; re-fetched and row-locked.
@@ -129,7 +129,7 @@ def deallocate_stock(
         reference: Movement reference, e.g. "order:42".
 
     Returns:
-        The locked, re-fetched SupplierStock, not the passed instance.
+        The locked, re-fetched row, not the passed instance.
 
     Raises:
         InsufficientStockError: when quantity exceeds the allocated units.
@@ -146,7 +146,7 @@ def deallocate_stock(
 
 
 def _unbacked_units(*, stock: SupplierStock, released: int) -> int:
-    """Return on-hand units left above the feed once released units are unallocated."""
+    """Return on-hand units covered by neither the feed nor the remaining allocation."""
     if stock.feed_quantity is None:
         return 0
     backed = max(stock.feed_quantity, stock.quantity_allocated - released)
@@ -164,7 +164,7 @@ def fulfill_stock(
         reference: Movement reference, e.g. "fulfillment:7".
 
     Returns:
-        The locked, re-fetched SupplierStock, not the passed instance.
+        The locked, re-fetched row, not the passed instance.
 
     Raises:
         InsufficientStockError: when quantity exceeds the allocated units.

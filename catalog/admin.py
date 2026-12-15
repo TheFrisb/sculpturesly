@@ -42,7 +42,7 @@ from catalog.services import (
 
 
 class CategoryForm(ModelForm):
-    """Category whose parent can be neither itself nor one of its subcategories."""
+    """Category form that rejects a parent that would create a cycle."""
 
     def clean_parent(self) -> Category | None:
         parent = self.cleaned_data["parent"]
@@ -51,7 +51,7 @@ class CategoryForm(ModelForm):
 
 
 class ProductImageForm(ModelForm):
-    """Product photo that forgets its enlargement when a new file is uploaded."""
+    """Product photo form that clears the upscale data when the file changes."""
 
     def save(self, commit: bool = True) -> ProductImage:
         if "image" in self.changed_data:
@@ -61,7 +61,7 @@ class ProductImageForm(ModelForm):
 
 
 class ProductAttributeValueFormSet(BaseInlineFormSet):
-    """A product's attribute values, checked as one set before anything is saved."""
+    """Product attribute values, validated as one set."""
 
     def clean(self) -> None:
         super().clean()
@@ -73,7 +73,7 @@ class ProductAttributeValueFormSet(BaseInlineFormSet):
 
 
 class VariantAttributeValueFormSet(BaseInlineFormSet):
-    """A variant's attribute values, checked as one set before anything is saved."""
+    """Variant attribute values, validated as one set."""
 
     def clean(self) -> None:
         super().clean()
@@ -429,7 +429,7 @@ class SlugRedirectAdmin(admin.ModelAdmin):
 
 
 def _kept_values(formset: BaseInlineFormSet) -> list[AttributeValue]:
-    """Return the attribute values of the formset's rows that are not being deleted."""
+    """Return the attribute values of the rows not marked for deletion."""
     return [
         form.instance.value
         for form in formset.forms

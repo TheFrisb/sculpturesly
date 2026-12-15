@@ -14,7 +14,7 @@ FEED_RUN_MINUTES = 30
 
 @dataclass(frozen=True, slots=True)
 class AllocationItem:
-    """One stock row chosen to supply quantity units of a variant."""
+    """Quantity of a variant to take from one stock row."""
 
     variant: ProductVariant
     stock: SupplierStock
@@ -23,7 +23,7 @@ class AllocationItem:
 
 @dataclass(frozen=True, slots=True)
 class AllocationPlan:
-    """Stock picks for a set of lines plus the units no stock could cover."""
+    """Stock picks for a set of lines and the uncovered units per variant pk."""
 
     items: list[AllocationItem] = field(default_factory=list)
     shortages: dict[int, int] = field(default_factory=dict)
@@ -39,19 +39,20 @@ class AllocationPlan:
 def get_allocation_plan(
     *, lines: Sequence[tuple[ProductVariant, int]], lock: bool = False
 ) -> AllocationPlan:
-    """Plan which stock rows supply each shipping-required line; writes nothing.
+    """Plan which stock rows supply each shipping-required line, without writing.
+
+    Candidates are ordered by supplier priority, supplier id and pk. A tracked line
+    takes the first stock that covers it whole, else splits across stocks; an
+    untracked line takes its first stock in full.
 
     Args:
         lines: (variant, quantity) pairs; lines whose product type needs no shipping
             are skipped.
-        lock: Lock the candidate stock rows with select_for_update; needs an open
-            transaction.
+        lock: Lock the candidate stock rows in pk order with select_for_update;
+            requires an open transaction.
 
     Returns:
-        An AllocationPlan: candidates are ordered by supplier priority, supplier id,
-        pk; a tracked line takes the first stock covering it whole, else splits
-        across stocks; an untracked line takes its first stock in full; shortages
-        maps variant pk to the units still missing.
+        The plan; shortages maps variant pk to the units still missing.
     """
     lines = [
         (variant, quantity)
@@ -104,13 +105,13 @@ def get_allocation_plan(
 def get_available_quantities(
     *, variants: Iterable[ProductVariant]
 ) -> dict[int, int | None]:
-    """Return the units each variant can currently be sold in, in one query.
+    """Return the sellable units of each variant, in one query.
 
     Args:
         variants: Variants with product__product_type loaded.
 
     Returns:
-        Variant pk to the unallocated units across active stocks of active suppliers;
+        Variant pk to the unallocated units across active stocks of active suppliers.
         None means no limit: the product type needs no shipping, or the variant does
         not track inventory and has a stock row.
     """
@@ -137,7 +138,7 @@ def get_available_quantities(
 
 
 def is_sellable(quantity: int | None) -> bool:
-    """Tell whether a quantity from get_available_quantities can be bought.
+    """Return whether a quantity from get_available_quantities can be bought.
 
     Args:
         quantity: Units for sale; None means no limit.
@@ -146,14 +147,11 @@ def is_sellable(quantity: int | None) -> bool:
 
 
 def get_sold_out_variant(*, variant_id: int | None) -> ProductVariant | None:
-    """Return the published variant with that id while none of it can be bought.
-
-    Args:
-        variant_id: Id of the variant asked about; None finds nothing.
+    """Return the published variant with the given id if it is sold out.
 
     Returns:
-        The variant with its product and product type, or None when there is no
-        such published variant or it is for sale.
+        The variant with its product and product type, or None when variant_id is
+        None, no such published variant exists or it is for sale.
     """
     if variant_id is None:
         return None
@@ -170,16 +168,11 @@ def get_sold_out_variant(*, variant_id: int | None) -> ProductVariant | None:
 
 
 def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
-    """Annotate each product with is_sold_out: none of its variants can be sold.
+    """Annotate products with is_sold_out: no variant can be sold.
 
-    Args:
-        products: Product queryset to annotate.
-
-    Returns:
-        The queryset with a boolean is_sold_out, following the rule of
-        get_available_quantities: a product type that needs no shipping never sells
-        out, a tracked variant needs unallocated units and an untracked one a stock
-        row, both from active stocks of active suppliers.
+    Applies the rules of get_available_quantities: a product type that needs no
+    shipping never sells out, a tracked variant needs unallocated units and an
+    untracked one a stock row, both from active stocks of active suppliers.
     """
     sellable = SupplierStock.objects.filter(
         Q(quantity_available__gt=0) | Q(variant__track_inventory=False),
@@ -193,13 +186,13 @@ def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
 
 
 def is_feed_import_running(*, feed: SupplierFeed | None = None) -> bool:
-    """Return whether an import is under way.
+    """Return whether a feed import is in progress.
 
-    A run counts while it is marked running and started in the last
-    FEED_RUN_MINUTES minutes; an older one was cut off without being marked.
+    Ignores runs older than FEED_RUN_MINUTES, which were interrupted without being
+    marked as ended.
 
     Args:
-        feed: Look at this feed's runs only; every feed's when None.
+        feed: Restrict the check to this feed; None checks all feeds.
     """
     runs = SupplierFeedRun.objects.filter(
         status=SupplierFeedRun.Status.RUNNING,
@@ -211,5 +204,5 @@ def is_feed_import_running(*, feed: SupplierFeed | None = None) -> bool:
 
 
 def _priority(stock: SupplierStock) -> tuple[int, int, int]:
-    """Sort key: supplier priority, then supplier id, then pk."""
+    """Return the sort key: supplier priority, supplier id, pk."""
     return (stock.supplier.priority, stock.supplier_id, stock.pk)

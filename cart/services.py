@@ -29,9 +29,8 @@ def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> Ca
     """Add quantity units of the variant to the cart, on top of any existing line.
 
     Args:
-        cart: Saved cart to add to.
+        cart: Saved cart.
         variant: Variant to add; load product__product_type to save two queries.
-        quantity: Units to add.
 
     Returns:
         The created or updated line, holding the summed quantity.
@@ -58,10 +57,6 @@ def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> Ca
 def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
     """Set the line to an absolute quantity; 0 removes it.
 
-    Args:
-        line: Line to change.
-        quantity: New quantity.
-
     Returns:
         The updated line, or None when it was removed.
 
@@ -81,21 +76,19 @@ def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
 
 
 def merge_carts(*, source: Cart, target: Cart, keep_addresses: bool = False) -> Cart:
-    """Fold the source cart's lines into the target and delete the source.
+    """Merge the source cart into the target and delete the source.
 
-    An ownerless address the source held goes, unless the target keeps it or an
-    order uses it.
+    Both carts are locked in primary key order. Source addresses without an owner
+    are deleted unless the target keeps them or an order uses them.
 
     Args:
-        source: Cart to empty and delete; its customer note, the one typed last,
-            wins when set.
-        target: Cart that keeps the lines; its email and discount code win when set.
-        keep_addresses: The target takes the source's addresses when it has none,
-            as when the source is the visitor's own reopened order; never on
-            sign-in, where the source may be another person's guest cart.
+        source: Cart to delete; its customer note takes precedence when set.
+        target: Cart to keep; its email and discount code take precedence when set.
+        keep_addresses: Copy the source's addresses to a target that has none. Must
+            be False on sign-in, where the source may be another person's cart.
 
     Returns:
-        The target, with quantities of shared variants summed, each capped at the
+        The target, with quantities of shared variants summed and capped at the
         available stock; unpublished and out-of-stock variants are dropped.
     """
     if source.pk == target.pk:
@@ -160,21 +153,18 @@ def set_checkout_details(
 ) -> Cart:
     """Store the contact email, addresses and note of a checkout on the cart.
 
-    Args:
-        cart: Saved cart being checked out.
-        email: Address the order confirmation goes to.
-        shipping_address: Delivery address; an unsaved one is saved without an
-            owner. None when nothing in the cart ships.
-        billing_address: Billing address, treated the same way; None when it is
-            the delivery address.
-        customer_note: Note the customer left for the store; empty for none.
+    Unsaved addresses are saved without an owner. Replaced ownerless addresses are
+    deleted unless an order uses them.
 
-    Returns:
-        The cart with its email, both addresses and its note set.
+    Args:
+        cart: Saved cart.
+        email: Recipient of the order confirmation.
+        shipping_address: Delivery address; None when nothing in the cart ships.
+        billing_address: Billing address; None when it is the delivery address.
 
     Raises:
-        CartGoneError: when the cart no longer exists, as after a second post
-            of a checkout whose first one placed the order.
+        CartGoneError: when the cart no longer exists, e.g. on a repeated submit
+            after the order was placed.
     """
     with transaction.atomic():
         _lock_cart(cart_id=cart.pk)
@@ -205,14 +195,14 @@ def set_checkout_details(
 
 
 def set_discount_code(*, cart: Cart, code: str) -> Cart:
-    """Apply a discount code to the cart, or take its code off with an empty one.
+    """Apply a discount code to the cart, or remove the current one when empty.
 
-    Only a code that holds for the cart's pieces is stored; it is checked again whenever
-    the cart is priced, and by place_order with its voucher locked.
+    Only a valid code is stored. It is validated again whenever the cart is priced,
+    and by place_order with its voucher locked.
 
     Args:
-        cart: Saved cart being checked out.
-        code: Code the customer typed; case and surrounding spaces do not matter.
+        cart: Saved cart.
+        code: Code as typed; case and surrounding spaces are ignored.
 
     Returns:
         The cart holding the voucher's code as written in the admin, or no code.
@@ -221,7 +211,9 @@ def set_discount_code(*, cart: Cart, code: str) -> Cart:
         VoucherNotFoundError: when no active voucher has the code, or it has not
             started yet.
         VoucherExpiredError: when the voucher's end has passed.
-        VoucherMinimumError: when the pieces cost less than the voucher's minimum;
+        VoucherNotYoursError: when the voucher is bound to an email other than the
+            customer's known one.
+        VoucherMinimumError: when the subtotal is below the voucher's minimum;
             params carry minimum.
         VoucherUsedUpError: when the voucher reached its usage limit, overall or
             for this customer.
@@ -244,10 +236,10 @@ def set_discount_code(*, cart: Cart, code: str) -> Cart:
 
 
 def delete_stale_guest_carts() -> int:
-    """Delete guest carts untouched for GUEST_CART_RETENTION_DAYS, with their addresses.
+    """Delete guest carts not updated for GUEST_CART_RETENTION_DAYS.
 
-    Such a cart outlived the session that could reach it. Its lines go with it, and
-    so do the addresses typed into it, unless an order uses one.
+    Their lines are deleted too, as are their ownerless addresses unless an order
+    uses them.
 
     Returns:
         The number of carts deleted.
@@ -272,10 +264,11 @@ def delete_stale_guest_carts() -> int:
 
 
 def _set_line(*, cart_id: int, variant: ProductVariant, quantity: int) -> CartLine:
-    """Validate and write the variant's line; the caller holds the cart lock.
+    """Validate and upsert the variant's line; the caller holds the cart lock.
 
     Raises:
-        ProductUnavailableError or QuantityUnavailableError.
+        ProductUnavailableError: when the product is not published.
+        QuantityUnavailableError: when quantity exceeds stock.
     """
     if not variant.product.is_published:
         raise ProductUnavailableError(variant=variant)
@@ -302,7 +295,7 @@ def _check_quantity(*, quantity: int, minimum: int) -> None:
 
 
 def _delete_guest_addresses(*, address_ids: Iterable[int | None]) -> None:
-    """Delete the addresses no account owns, leaving those an order still uses."""
+    """Delete the ownerless addresses among address_ids that no order uses."""
     ids = {address_id for address_id in address_ids if address_id is not None}
     for address in Address.objects.filter(pk__in=ids, user=None):
         with suppress(ProtectedError):

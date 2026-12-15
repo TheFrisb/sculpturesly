@@ -62,28 +62,27 @@ def import_feed(
 ) -> SupplierFeedRun:
     """Import a feed: upsert its items, update their stocks, deactivate unseen ones.
 
-    No product is made here; an item gets one when it is accepted. One import
-    runs per supplier at a time: a second one waits until the first has ended.
+    Creates no products. Imports of one supplier are serialized by an advisory lock.
 
     Args:
         feed: Feed to import; a new sku becomes an undecided item. A sku whose
-            active item belongs to a feed of equal or better priority is skipped.
+            active item belongs to another feed of equal or better priority is
+            skipped.
         source: Open binary file; its basename is stored as the run's source.
-        dry_run: Roll everything back at the end, dropping queued image downloads.
-            The whole file is one transaction then, so every stock row it
-            writes stays locked until the end and a checkout that needs one
-            waits; not for the live shop.
+        dry_run: Roll everything back at the end, including queued image downloads.
+            Runs in a single transaction that locks every written stock row until
+            the end and blocks checkouts needing them; do not use in production.
         force: Allow deactivating more than MAX_DEACTIVATED_PERCENT of the feed's
             active items.
 
     Returns:
-        The finished SupplierFeedRun, its counters counting items; after a dry run
-        the row no longer exists in the database.
+        The finished run, its counters counting items. After a dry run the row does
+        not exist in the database.
 
     Raises:
         UnknownFeedParserError: when feed.parser is not configured.
-        TooManyDeactivationsError: when force is off and the feed drops
-            too many active items; what was imported stays, nothing deactivates.
+        TooManyDeactivationsError: when force is off and too many active items are
+            absent from the feed; imported rows are kept and nothing is deactivated.
         BusinessError: raised by the parser, e.g. UnknownStockStatusError.
         ImportError: when the configured parser class cannot be imported.
         xml.etree.ElementTree.ParseError: on malformed XML, raised mid-import.
@@ -100,11 +99,10 @@ def import_feed(
 
 @contextmanager
 def _supplier_import_lock(*, supplier_id: int) -> Generator[None]:
-    """Hold the supplier's import lock, waiting for an import that has it.
+    """Hold a per-supplier advisory lock, blocking until it is free.
 
-    Two imports of one supplier would each miss the items the other makes, so
-    the second waits here and then reads what the first one wrote. The lock
-    belongs to the database session and goes with it if the process dies.
+    Serializes imports so that concurrent runs cannot create duplicate items. The
+    lock is session-scoped, so Postgres releases it if the process dies.
     """
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_lock(%s, %s)", [IMPORT_LOCK, supplier_id])
@@ -120,7 +118,7 @@ def _supplier_import_lock(*, supplier_id: int) -> Generator[None]:
 def _import_feed(
     *, feed: SupplierFeed, source: BinaryIO, force: bool
 ) -> SupplierFeedRun:
-    """Create the run row and import; on any error or interrupt save it as FAILED."""
+    """Create the run row and import; mark the run FAILED on any error or interrupt."""
     run = SupplierFeedRun.objects.create(feed=feed, source=_source_name(source))
     logger.info("Feed run %s started: %s from %s", run.pk, feed.slug, run.source)
     try:
@@ -166,7 +164,7 @@ def _source_name(source: BinaryIO) -> str:
 
 
 def _finish_run(*, run: SupplierFeedRun) -> SupplierFeedRun:
-    """Stamp finished_at, save the run and return it."""
+    """Set finished_at, save the run, send its Discord notification and return it."""
     run.finished_at = timezone.now()
     run.save()
     notify_feed_run(run=run)
@@ -176,11 +174,11 @@ def _finish_run(*, run: SupplierFeedRun) -> SupplierFeedRun:
 def _import_rows(
     *, run: SupplierFeedRun, rows: Iterable[FeedProduct]
 ) -> tuple[set[int], set[int]]:
-    """Import rows in BATCH_SIZE batches, each committed in its own transaction.
+    """Import rows in batches of BATCH_SIZE, one transaction per batch.
 
     Returns:
-        The pks of every item the rows created or updated, and of the stocks
-        updated with them.
+        The pks of the items and of the stocks the run's feed claimed, including
+        unchanged ones.
     """
     existing = _existing_item_ids(supplier=run.feed.supplier)
     item_ids, stock_ids = set(), set()
@@ -216,11 +214,13 @@ def _existing_item_ids(*, supplier: Supplier) -> dict[str, int]:
 def _import_batch(
     *, run: SupplierFeedRun, batch: tuple[FeedProduct, ...], existing: dict[str, int]
 ) -> tuple[list[SupplierItem], list[SupplierStock]]:
-    """Count invalid rows, update known skus and create the rest; last duplicate wins.
+    """Update known skus, create new ones and update their stocks.
+
+    Invalid rows are counted and dropped; the last row of a duplicate sku wins.
+    Adds the created skus to existing.
 
     Returns:
-        The updated then created items, without skipped ones, and the stocks
-        updated from the same rows; existing gains the newly created skus.
+        The claimed and created items, without skipped ones, and their stocks.
     """
     valid = [row for row in batch if _is_valid(row)]
     run.invalid_count += len(batch) - len(valid)
@@ -248,8 +248,8 @@ def _update_items(
     """Lock and bulk-update items from rows, reactivating them under the run's feed.
 
     Returns:
-        Every locked item the run's feed may claim, changed or not; items left to
-        another feed are counted as skipped.
+        Every item the run's feed may claim, changed or not; items of an outranking
+        feed are counted as skipped.
     """
     feed = run.feed
     locked = list(
@@ -274,9 +274,10 @@ def _update_items(
 def _update_item(*, item: SupplierItem, row: FeedProduct, feed: SupplierFeed) -> bool:
     """Apply the row, the active flag and the feed in memory.
 
+    Sets last_updated_at explicitly because bulk_update skips auto_now.
+
     Returns:
-        Whether anything changed; last_updated_at is set by hand because bulk_update
-        skips auto_now.
+        Whether anything changed.
     """
     values = _item_values(row=row)
     if (
@@ -314,7 +315,7 @@ def _create_items(
 
 
 def _item_values(*, row: FeedProduct) -> dict[str, Any]:
-    """Return the item fields a feed row sets, by field name."""
+    """Return the item field values of a feed row, by field name."""
     return {
         "name": row.name,
         "cost_price": quantize(row.cost_price),
@@ -329,10 +330,10 @@ def _item_values(*, row: FeedProduct) -> dict[str, Any]:
 
 
 def _adopt_stocks(*, run: SupplierFeedRun, items: list[SupplierItem]) -> None:
-    """Link items to the stock rows that carried their sku before them, and save.
+    """Link items to existing stock rows with their sku and save them.
 
-    An item whose product was ever published counts as accepted, and one whose
-    stock belongs to a feed that outranks the run's is left to that feed.
+    An undecided item whose product was ever published becomes accepted. An item
+    whose stock belongs to an outranking feed is assigned to that feed.
     """
     linked = link_stocks(items=items)
     now = timezone.now()
@@ -353,12 +354,14 @@ def _update_stocks(
 ) -> list[SupplierStock]:
     """Lock and bulk-update stocks from rows, reactivating them under the run's feed.
 
+    Quantity never drops below quantity_allocated; feed_quantity keeps the feed's own
+    figure. Each quantity change writes an IMPORT movement. Variants still at the last
+    feed price are re-priced unless the price is held, in which case feed_price is
+    kept. Held prices and prices not above cost add a run warning. Image downloads are
+    queued for products without images.
+
     Returns:
-        Every locked stock the run's feed may claim, changed or not. Quantity never
-        drops below quantity_allocated, feed_quantity and feed_price keep the feed's
-        own figures and each quantity change writes an IMPORT movement; variants
-        still at the last feed price are re-priced, prices not above cost add a run
-        warning and image downloads are queued for products without images.
+        Every stock the run's feed may claim, changed or not.
     """
     feed = run.feed
     locked = list(_lock_stocks(ids=list(rows)))
@@ -421,11 +424,10 @@ def _update_stocks(
 
 
 def _lock_stocks(*, ids: Iterable[int]) -> QuerySet[SupplierStock]:
-    """Build a locked queryset of the stocks annotated with has_images.
+    """Return an unevaluated select_for_update queryset of stocks, in pk order.
 
-    Returns:
-        An unevaluated select_for_update queryset in pk order with variant, product
-        and feed joined; evaluate it inside a transaction.
+    Annotates has_images and joins variant, product and feed. Evaluate it inside a
+    transaction.
     """
     has_images = Exists(
         ProductImage.objects.filter(product=OuterRef("variant__product_id"))
@@ -461,9 +463,10 @@ def _update_stock(
 ) -> bool:
     """Apply cost, quantities, feed price, carton size, active flag and feed in memory.
 
+    Sets last_updated_at explicitly because bulk_update skips auto_now.
+
     Returns:
-        Whether anything changed; last_updated_at is set by hand because bulk_update
-        skips auto_now.
+        Whether anything changed.
     """
     current = (
         stock.cost_price,
@@ -499,9 +502,9 @@ def _update_stock(
 def _deactivate_missing(
     *, run: SupplierFeedRun, item_ids: set[int], stock_ids: set[int], force: bool
 ) -> int:
-    """Deactivate the feed's active items and stocks the run did not see.
+    """Deactivate the feed's active items and stocks absent from the run.
 
-    A stock made after the run started is left alone.
+    Stocks created after the run started are skipped.
 
     Returns:
         The number of items deactivated.
@@ -509,7 +512,7 @@ def _deactivate_missing(
     Raises:
         TooManyDeactivationsError: when force is off and more than
             MAX_DEACTIVATED_PERCENT of the active items are absent; nothing is
-            deactivated then.
+            deactivated.
     """
     feed = run.feed
     active = SupplierItem.objects.filter(feed=feed, is_active=True)

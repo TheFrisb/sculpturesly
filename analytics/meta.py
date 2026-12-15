@@ -11,13 +11,12 @@ API_URL = "https://graph.facebook.com/v27.0"
 def send_event(*, event: ConversionEvent) -> None:
     """Send one website event to Meta's Conversions API.
 
-    Meta counts an event once when the browser's pixel reports the same name and
-    id, so sending one again is harmless. While META_TEST_EVENT_CODE is set the
-    event also shows in the Test events tool. Nothing is sent while
-    META_PIXEL_ENABLED is off.
+    Meta deduplicates by event name and id, also against the browser's pixel. Does
+    nothing while META_PIXEL_ENABLED is off. With META_TEST_EVENT_CODE set, the event
+    also shows in the Test events tool.
 
     Args:
-        event: The event; its person holds hashes, never the details themselves.
+        event: The event; its person holds hashed details only.
 
     Raises:
         OutboundError: when Meta cannot be reached or refuses the event.
@@ -61,7 +60,7 @@ def send_event(*, event: ConversionEvent) -> None:
 
 
 def _custom_data(*, event: ConversionEvent) -> dict[str, Any]:
-    """Describe what the event is about: its pieces, value or order."""
+    """Return the event's items, value and order id as Meta's custom_data."""
     data: dict[str, Any] = {}
     if event.items:
         data["content_type"] = "product"

@@ -21,15 +21,13 @@ STOCK_ALERT_TTL = timedelta(days=365)
 
 
 def subscribe(*, email: str) -> Subscriber:
-    """Put the address on the newsletter list, pending until its owner confirms it.
+    """Add an address to the newsletter, pending confirmation by email.
 
-    A confirmation link is emailed, except to an address already confirmed or one
-    sent a link in the last EMAIL_LINK_COOLDOWN_MINUTES; a link sent again is the
-    same link.
+    No email is sent to a confirmed address or within EMAIL_LINK_COOLDOWN_MINUTES of
+    the previous one. A resent link keeps its token and restarts its expiry.
 
     Args:
-        email: Address typed into the form; case and surrounding spaces do not
-            matter.
+        email: Address to add; normalized before use.
 
     Returns:
         The subscriber, confirmed or pending.
@@ -60,17 +58,11 @@ def subscribe(*, email: str) -> Subscriber:
 
 
 def confirm_subscription(*, token: str) -> Subscriber:
-    """Confirm the sign-up a confirmation link points to.
-
-    Args:
-        token: Token from the link.
-
-    Returns:
-        The subscriber, confirmed.
+    """Confirm the subscriber with the token. Idempotent.
 
     Raises:
-        SubscriptionLinkInvalidError: when no sign-up has the token, or an
-            unconfirmed one was last sent its link more than
+        SubscriptionLinkInvalidError: when the token is unknown, or the subscriber is
+            unconfirmed and the link was last sent more than
             EMAIL_CONFIRMATION_TTL_HOURS ago.
     """
     with transaction.atomic():
@@ -87,21 +79,17 @@ def confirm_subscription(*, token: str) -> Subscriber:
 
 
 def unsubscribe(*, token: str) -> None:
-    """Take the address an unsubscribe link points to off the list and delete it.
-
-    Args:
-        token: Token from the link.
-    """
+    """Delete the subscriber with the token; an unknown token is ignored."""
     deleted, _ = Subscriber.objects.filter(token=token).delete()
     if deleted:
         logger.info("A newsletter subscriber unsubscribed")
 
 
 def remove_subscriber(*, email: str) -> None:
-    """Take an address off the list and delete it, as its unsubscribe link would.
+    """Delete the subscriber with the address; an unknown address is ignored.
 
     Args:
-        email: Address to remove; case and surrounding spaces do not matter.
+        email: Address to remove; normalized before use.
     """
     deleted, _ = Subscriber.objects.filter(email=normalize_email(email)).delete()
     if deleted:
@@ -109,10 +97,10 @@ def remove_subscriber(*, email: str) -> None:
 
 
 def delete_unconfirmed_subscribers() -> int:
-    """Delete the sign-ups whose link went unopened for too long.
+    """Delete the unconfirmed subscribers whose link has expired.
 
     Returns:
-        The number of addresses deleted.
+        The number of subscribers deleted.
     """
     deleted, _ = Subscriber.objects.filter(
         confirmed_at=None, last_updated_at__lt=_expiry_cutoff()
@@ -125,18 +113,16 @@ def delete_unconfirmed_subscribers() -> int:
 def request_stock_alert(
     *, email: str, variant_id: int, is_owner: bool = False
 ) -> StockAlert:
-    """Ask for one email when a sold-out variant can be bought again.
+    """Create an alert for one email when a sold-out variant is available again.
 
-    The alert waits until its owner confirms it through an emailed link, as a
-    newsletter sign-up does, unless the address is the signed-in customer's own.
-    The link for one piece is sent again at most once every
-    EMAIL_LINK_COOLDOWN_MINUTES.
+    The alert is pending until confirmed by email, unless is_owner is set. The link is
+    resent at most once every EMAIL_LINK_COOLDOWN_MINUTES per address and variant.
 
     Args:
-        email: Address typed into the form; case and surrounding spaces do not
-            matter.
-        variant_id: The sold-out variant.
-        is_owner: The address is the signed-in customer's own.
+        email: Address to notify; normalized before use.
+        variant_id: The sold-out variant; its stock is not checked.
+        is_owner: Whether the address belongs to the signed-in customer, which
+            confirms the alert immediately.
 
     Returns:
         The alert, confirmed or pending.
@@ -175,17 +161,11 @@ def request_stock_alert(
 
 
 def confirm_stock_alert(*, token: str) -> StockAlert:
-    """Confirm the alert a confirmation link points to.
-
-    Args:
-        token: Token from the link.
-
-    Returns:
-        The alert, confirmed.
+    """Confirm the stock alert with the token. Idempotent.
 
     Raises:
-        StockAlertLinkInvalidError: when no alert has the token, or an
-            unconfirmed one was last sent its link more than
+        StockAlertLinkInvalidError: when the token is unknown, or the alert is
+            unconfirmed and the link was last sent more than
             EMAIL_CONFIRMATION_TTL_HOURS ago.
     """
     with transaction.atomic():
@@ -202,14 +182,17 @@ def confirm_stock_alert(*, token: str) -> StockAlert:
 
 
 def send_stock_alert(*, alert: StockAlert) -> bool:
-    """Email that the alert's variant is back, then delete the alert.
+    """Delete a confirmed alert and queue its back-in-stock email in one transaction.
+
+    The delete guards against concurrent runs sending the email twice.
 
     Args:
-        alert: A confirmed alert whose variant can be bought again; its variant
-            and product loaded.
+        alert: Confirmed alert whose variant is available again, with variant and
+            product loaded.
 
     Returns:
-        Whether the email was sent; False when another run already sent it.
+        Whether the email was queued; False when the alert is already deleted or is
+        unconfirmed.
     """
     with transaction.atomic():
         deleted, _ = StockAlert.objects.filter(
@@ -227,7 +210,7 @@ def send_stock_alert(*, alert: StockAlert) -> bool:
 
 
 def delete_stale_stock_alerts() -> int:
-    """Delete alerts whose link went unopened too long, or that waited a year.
+    """Delete expired unconfirmed alerts and any alert older than STOCK_ALERT_TTL.
 
     Returns:
         The number of alerts deleted.
@@ -242,10 +225,10 @@ def delete_stale_stock_alerts() -> int:
 
 
 def _cooldown_cutoff() -> datetime:
-    """Return the moment after which a link was sent too recently to send again."""
+    """Return the time after which a sent link may not be resent yet."""
     return timezone.now() - timedelta(minutes=settings.EMAIL_LINK_COOLDOWN_MINUTES)
 
 
 def _expiry_cutoff() -> datetime:
-    """Return the moment before which an unconfirmed sign-up's link has expired."""
+    """Return the time before which a sent confirmation link has expired."""
     return timezone.now() - timedelta(hours=settings.EMAIL_CONFIRMATION_TTL_HOURS)

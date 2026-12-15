@@ -46,11 +46,11 @@ from orders.services import claim_guest_orders
 @require_http_methods(["GET", "POST"])
 @human_required
 def sign_in(request: HttpRequest) -> HttpResponse:
-    """Render the sign-in page, and sign in the visitor whose details it posts.
+    """Render the sign-in page and sign the visitor in on POST.
 
-    ?next= names the page to go to afterwards; one on another site is ignored. A
-    visitor who is signed in already goes straight there. A visitor whose email is
-    not confirmed yet is offered the confirmation link again.
+    Redirects to ?next=, ignoring URLs on another host; a signed-in visitor is
+    redirected immediately. An unconfirmed account is offered a new confirmation
+    email.
     """
     next_url = _next_url(request)
     if request.user.is_authenticated:
@@ -82,7 +82,7 @@ def sign_in(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 def sign_out(request: HttpRequest) -> HttpResponse:
-    """Sign the visitor out and go to the home page."""
+    """Sign the visitor out and redirect to the home page."""
     logout(request)
     return redirect("shop:home")
 
@@ -92,12 +92,10 @@ def sign_out(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 @human_required
 def create_account(request: HttpRequest) -> HttpResponse:
-    """Render the create-account page, and open the account it posts.
+    """Render the create-account page and register an account on POST.
 
-    The account can be used once its email is confirmed: the page then says where
-    the link went and offers to send it again. An address that already has an
-    account gets the same page, and its owner an email saying so, so the page
-    never tells a stranger whose address has an account.
+    The account is usable once its email is confirmed. A taken address gets the same
+    response and its owner is emailed instead, which prevents account enumeration.
     """
     if request.user.is_authenticated:
         return redirect_page(request, "accounts:orders")
@@ -129,10 +127,10 @@ def create_account(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 @human_required
 def password_forgot(request: HttpRequest) -> HttpResponse:
-    """Render the forgot-password page, and email a reset link to the posted address.
+    """Render the forgot-password page and email a reset link on POST.
 
-    The page answers the same whether or not an account has the address, so it
-    does not tell who has one.
+    The response is the same whether or not an account has the address, which
+    prevents account enumeration.
     """
     form = EmailForm(request.POST or None)
     sent_to = ""
@@ -149,10 +147,10 @@ def password_forgot(request: HttpRequest) -> HttpResponse:
 @sensitive_post_parameters("password")
 @require_http_methods(["GET", "POST"])
 def password_reset(request: HttpRequest, uidb64: str, token: str) -> HttpResponse:
-    """Render the page a password reset link opens, and save the password it posts.
+    """Render the page of a password reset link and save the new password on POST.
 
-    The visitor is signed in once the password is saved. A link that is malformed,
-    used already or older than PASSWORD_RESET_TIMEOUT shows the expired state.
+    Signs the user in once the password is saved. A link that is malformed, used or
+    older than PASSWORD_RESET_TIMEOUT renders the expired state.
     """
     form = PasswordForm(request.POST or None)
     is_expired = is_done = False
@@ -177,13 +175,11 @@ def password_reset(request: HttpRequest, uidb64: str, token: str) -> HttpRespons
 @never_cache
 @require_http_methods(["GET", "POST"])
 def email_verify(request: HttpRequest, token: str) -> HttpResponse:
-    """Ask to confirm the address a confirmation link was sent to, and confirm it.
+    """Render the page of an email confirmation link and confirm the address on POST.
 
-    The question is a GET and the confirmation a POST, because mail scanners open
-    the links in an email and must not confirm an address for anyone. The account
-    then holds the orders placed as a guest with that address. An expired link
-    offers a new one; a used or unknown link, or an address another account took
-    meanwhile, says why it cannot be confirmed.
+    GET changes nothing, because mail scanners open links. Confirming also claims the
+    guest orders placed with the address. An expired link offers a new one; any other
+    failure renders its reason.
     """
     if request.method == "GET":
         return render(request, "accounts/pages/email_verify.html", {"ask": True})
@@ -203,10 +199,10 @@ def email_verify(request: HttpRequest, token: str) -> HttpResponse:
 @require_POST
 @human_required
 def email_resend(request: HttpRequest) -> HttpResponse:
-    """Email a fresh confirmation link to the posted address, if one is awaited.
+    """Email the confirmation link to the posted address if it awaits confirmation.
 
-    The answer is the same either way, so it does not tell which addresses have an
-    account. htmx gets a short status; a plain form post goes to the sign-in page.
+    The response is the same either way, which prevents account enumeration. Returns
+    a status fragment to htmx and redirects a plain post to the sign-in page.
     """
     form = EmailForm(request.POST)
     if form.is_valid():
@@ -217,14 +213,14 @@ def email_resend(request: HttpRequest) -> HttpResponse:
 
 
 def _sign_in(request: HttpRequest, *, user: User) -> None:
-    """Sign the user in, bring their guest cart along and claim their guest orders."""
+    """Sign the user in, merge their guest cart and claim their guest orders."""
     login(request, user)
     merge_guest_cart(request)
     claim_guest_orders(user=user)
 
 
 def _next_url(request: HttpRequest) -> str:
-    """Return where to go after signing in: ?next= when it is on this site."""
+    """Return the posted or queried next URL if on this site, else the orders page."""
     url = request.POST.get("next") or request.GET.get("next", "")
     if url.startswith("/") and url_has_allowed_host_and_scheme(
         url, allowed_hosts={request.get_host()}, require_https=request.is_secure()

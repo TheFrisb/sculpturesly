@@ -9,14 +9,10 @@ from catalog.services import (
 
 @task(priority=-10)
 def download_product_image_task(product_id: int, url: str, position: int = 0) -> None:
-    """Load the Product and call download_product_image for url at position.
+    """Run download_product_image for a product id; do nothing if the product is gone.
 
-    Enqueue through enqueue_on_commit; arguments must be JSON-serializable. Its low
-    priority lets every other queued task run first, so a feed import never delays
-    emails or payments. A product that is gone by now, as after an accepted item
-    was undone, needs no photo and nothing happens. Errors are stored on the
-    TaskResult, not raised, and logged by huey with a note naming the product id
-    and url.
+    The low priority keeps feed imports from delaying emails and payments. Errors are
+    stored on the TaskResult and logged by huey with the product id and url.
     """
     product = Product.objects.filter(pk=product_id).first()
     if product is None:
@@ -30,11 +26,10 @@ def download_product_image_task(product_id: int, url: str, position: int = 0) ->
 
 @task(priority=-10)
 def generate_product_image_renditions_task(image_id: int) -> None:
-    """Load the ProductImage and call generate_product_image_renditions.
+    """Run generate_product_image_renditions for an image id, at low priority.
 
-    Its low priority matches the image download. Errors, including
-    ProductImage.DoesNotExist, are stored on the TaskResult, not raised, and
-    logged by huey with a note naming the image id.
+    Errors, including ProductImage.DoesNotExist, are stored on the TaskResult and
+    logged by huey with the image id.
     """
     try:
         generate_product_image_renditions(image=ProductImage.objects.get(pk=image_id))

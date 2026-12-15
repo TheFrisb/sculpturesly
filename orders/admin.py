@@ -20,7 +20,7 @@ FULFILLMENT_MOVES = {
 
 
 class FulfillmentForm(forms.ModelForm):
-    """Fulfillment whose status offers only the step its services accept next."""
+    """Fulfillment form limited to the current status and the next allowed one."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -233,14 +233,14 @@ class FulfillmentAdmin(admin.ModelAdmin):
 def _save_fulfillment_fields(
     *, fulfillment: Fulfillment, changed: Sequence[str]
 ) -> None:
-    """Save the changed fields of a fulfillment except status, which services set."""
+    """Save the changed fields except status, which only the services set."""
     fields = [name for name in changed if name != "status"]
     if fields:
         fulfillment.save(update_fields=[*fields, "last_updated_at"])
 
 
 def _move_fulfillment(request, *, fulfillment: Fulfillment, status: str) -> None:
-    """Ship or deliver the fulfillment through its service, reporting a refusal."""
+    """Ship or deliver through the service; show a BusinessError as an admin message."""
     move = FULFILLMENT_MOVES.get(status)
     if move is None:
         return

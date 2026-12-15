@@ -14,14 +14,14 @@ from mailer.providers.base import (
 
 
 class DjangoMailProvider:
-    """Sends through Django's mail framework, so EMAIL_BACKEND picks the transport."""
+    """Email provider using Django's mail framework and the EMAIL_BACKEND transport."""
 
     def send(self, *, email: OutboundEmail) -> str:
         """Send the email from DEFAULT_FROM_EMAIL and return its Message-ID header.
 
         Raises:
-            EmailDeliveryError: when the mail server refuses or cannot be reached;
-                transient unless it refused the recipient.
+            EmailDeliveryError: when the mail server refuses the email or cannot be
+                reached; transient unless the recipient was refused.
         """
         message_id = make_msgid(domain=DNS_NAME)
         message = EmailMultiAlternatives(
@@ -44,7 +44,7 @@ class DjangoMailProvider:
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> DeliveryNotice | None:
-        """Refuse every webhook; a mail server sends none.
+        """Reject every webhook, since mail servers send none.
 
         Raises:
             EmailWebhookError: always.

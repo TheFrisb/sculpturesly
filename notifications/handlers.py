@@ -13,13 +13,12 @@ THROTTLE_SECONDS = 600
 
 
 class DiscordHandler(logging.Handler):
-    """Send logged errors to the Discord channel, each kind once per throttle window.
+    """Logging handler that posts errors to Discord, throttled per kind of error.
 
-    The message names the logger, the exception class, where it was raised, the
-    view or task it came through, and how many of its kind were held back since
-    the last one. The log line's arguments and the traceback stay out, as they can
-    hold customer data. A record logged with extra={"discord": False} is skipped,
-    as is anything this app logs itself.
+    Each process sends a kind at most once per THROTTLE_SECONDS, with a count of the
+    records suppressed since. Log arguments and tracebacks are omitted because they can
+    hold customer data. Skips records logged with extra={"discord": False} and records
+    from the notifications app.
     """
 
     def __init__(self, level: int | str = logging.NOTSET) -> None:
@@ -30,8 +29,7 @@ class DiscordHandler(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         """Queue the record's message unless it is skipped or throttled.
 
-        An unreachable task queue is reported the way logging reports its own
-        failures, so logging an error never raises.
+        A queue connection failure goes to handleError instead of being raised.
         """
         try:
             if self._is_wanted(record):
@@ -40,11 +38,7 @@ class DiscordHandler(logging.Handler):
             self.handleError(record)
 
     def _is_wanted(self, record: logging.LogRecord) -> bool:
-        """Return whether the record should be sent, and note the time when so.
-
-        A record held back by the throttle is counted, for the next message of
-        its kind to tell.
-        """
+        """Return whether to send the record, updating the throttle state."""
         if (
             not settings.DISCORD_WEBHOOK_URL
             or record.name.startswith("notifications")
@@ -60,7 +54,7 @@ class DiscordHandler(logging.Handler):
         return True
 
     def _enqueue(self, record: logging.LogRecord) -> None:
-        """Queue the record as an embed, without waiting for a commit."""
+        """Queue the record as an embed immediately, not on commit."""
         from notifications.tasks import send_discord_message_task
 
         fields: dict[str, Any] = {
@@ -81,15 +75,15 @@ class DiscordHandler(logging.Handler):
 
 
 def _key(record: logging.LogRecord) -> tuple[str, str, str]:
-    """Return what makes two records the same kind of error."""
+    """Return the throttle key that identifies the record's kind of error."""
     return (record.name, _kind(record), _template(record))
 
 
 def _entry(record: logging.LogRecord) -> str:
-    """Return the view or task the error came through, or "" when neither is known.
+    """Return the view or task the error came through, or "" when unknown.
 
-    A request's error names its view, as "checkout:checkout". Any other names the
-    task function of the shop its traceback passes through.
+    A request's error gives the view name, such as "checkout:checkout"; any other gives
+    the first project task function in its traceback.
     """
     match = getattr(getattr(record, "request", None), "resolver_match", None)
     if match is not None:
@@ -112,12 +106,12 @@ def _kind(record: logging.LogRecord) -> str:
 
 
 def _template(record: logging.LogRecord) -> str:
-    """Return the log line before its arguments are filled in."""
+    """Return the log message before argument interpolation."""
     return record.msg if isinstance(record.msg, str) else ""
 
 
 def _location(record: logging.LogRecord) -> str:
-    """Return file:line and function of the raise, or of the log call without one."""
+    """Return file:line and function of the raise, else of the log call."""
     path, line, function = record.pathname, record.lineno, record.funcName
     if record.exc_info and record.exc_info[2]:
         frame = traceback.extract_tb(record.exc_info[2])[-1]

@@ -13,7 +13,7 @@ DEV_BACKENDS = (
 
 
 def check_postmark_token(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start with Postmark as the email provider and no server token."""
+    """Return an error when Postmark is the email provider without a server token."""
     if settings.EMAIL_PROVIDER == POSTMARK_PROVIDER and not (
         settings.POSTMARK_SERVER_TOKEN
     ):
@@ -28,7 +28,7 @@ def check_postmark_token(**kwargs: Any) -> list[CheckMessage]:
 
 
 def check_email_backend(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start outside DEBUG when emails would only be printed or kept."""
+    """Return an error when a development email backend is used outside DEBUG."""
     is_django_mail = settings.EMAIL_PROVIDER == DJANGO_MAIL_PROVIDER
     if not settings.DEBUG and is_django_mail and settings.EMAIL_BACKEND in DEV_BACKENDS:
         return [

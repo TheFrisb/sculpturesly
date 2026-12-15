@@ -243,7 +243,7 @@ class SupplierStockAdmin(admin.ModelAdmin):
 
 
 class SupplierItemForm(ModelForm):
-    """Supplier item whose status change is checked before anything is saved."""
+    """Supplier item form that validates a status change before saving."""
 
     def clean_status(self) -> str:
         status = self.cleaned_data["status"]
@@ -361,7 +361,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
         ]
 
     def review_view(self, request: HttpRequest) -> HttpResponse:
-        """Render the page that shows one item at a time to accept or reject."""
+        """Render the page for accepting or rejecting items one at a time."""
         self._check_review_permission(request)
         feeds = SupplierFeed.objects.order_by("name")
         prices = [(key, band[0]) for key, band in REVIEW_PRICE_BANDS.items()]
@@ -386,9 +386,9 @@ class SupplierItemAdmin(admin.ModelAdmin):
         )
 
     def review_queue_view(self, request: HttpRequest) -> JsonResponse:
-        """Return the next items of the filtered queue and how many are undecided.
+        """Return the next batch of the filtered queue and the undecided count.
 
-        ?after_sku= and ?after_id= name the last item the page already holds.
+        Keyset pagination: ?after_sku= and ?after_id= identify the last item received.
         """
         self._check_review_permission(request)
         queue = self._review_queue(request)
@@ -410,10 +410,10 @@ class SupplierItemAdmin(admin.ModelAdmin):
         )
 
     def review_decide_view(self, request: HttpRequest) -> HttpResponse:
-        """Give one item the posted status and return it, or the refusal with a 409.
+        """Set the posted status on one item and return the item as JSON.
 
-        An accepted item goes back to undecided through undo_item_decision, which
-        deletes the product accepting made.
+        Reverting an accepted item to undecided deletes its product. Responds 400 for
+        an invalid id or status and 409 when a business rule refuses the change.
         """
         self._check_review_permission(request)
         if request.method != "POST":
@@ -432,12 +432,12 @@ class SupplierItemAdmin(admin.ModelAdmin):
         return JsonResponse(self._review_row(item))
 
     def _check_review_permission(self, request: HttpRequest) -> None:
-        """Refuse a user who may not change supplier items."""
+        """Raise PermissionDenied unless the user may change supplier items."""
         if not self.has_change_permission(request):
             raise PermissionDenied
 
     def _review_queue(self, request: HttpRequest) -> QuerySet[SupplierItem]:
-        """Return the active items that match the stock, feed and price filters."""
+        """Return the active items matching the stock, feed and price filters."""
         items = SupplierItem.objects.filter(is_active=True).select_related(
             "feed", "stock__variant"
         )
@@ -457,7 +457,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
         return items
 
     def _review_row(self, item: SupplierItem) -> dict[str, Any]:
-        """Return what the review page shows of an item."""
+        """Return an item's JSON data for the review page."""
         stock = item.stock
         return {
             "id": item.pk,
@@ -548,7 +548,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
     def _review_each(
         self, request, *, queryset: QuerySet[SupplierItem], status: str
     ) -> None:
-        """Give the items that may take status that status, and name the others."""
+        """Review the items that may take status and show an error for each other."""
         allowed = []
         for item in queryset.select_related("feed", "stock__variant__product"):
             try:
@@ -563,7 +563,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
             )
 
     def _review(self, request, *, items: list[SupplierItem], status: str) -> bool:
-        """Review the items; show a refusal as a message and return whether it held."""
+        """Review the items; on a business error show it and return False."""
         try:
             review_items(items=items, status=status)
         except BusinessError as exc:
@@ -573,7 +573,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
 
 
 def _dimensions(item: SupplierItem) -> str:
-    """Return height x width x depth in centimetres, or "" when none is known."""
+    """Return height x width x depth in centimetres, or "" when all are unknown."""
     sides = [item.height_mm, item.width_mm, item.depth_mm]
     if not any(sides):
         return ""

@@ -39,20 +39,16 @@ def send_email(
     context: Mapping[str, Any],
     is_sensitive: bool = False,
 ) -> OutboundEmail:
-    """Render an email, log it as queued and queue its delivery after commit.
+    """Render an email, store it as queued and enqueue its delivery after commit.
 
     Args:
-        to: Recipient address.
         template: Template directory holding subject.txt, body.txt and optionally
             body.html, such as "accounts/emails/confirm_email"; body.html extends
             mailer/base.html.
-        context: Template context shared by the three templates; site_url is
-            added, so links and images can be made absolute.
+        context: Context shared by the templates; site_url is added for absolute
+            links.
         is_sensitive: Whether the email holds a one-time link, such as a password
             reset; its body is erased from the log once it is sent.
-
-    Returns:
-        The queued email.
 
     Raises:
         TemplateDoesNotExist: when subject.txt or body.txt is missing.
@@ -75,22 +71,20 @@ def send_email(
 def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     """Send a logged email through the configured provider and record the outcome.
 
-    Only a queued or failed email is sent, and by one caller at a time, so running
-    it twice does not send twice and a bounced email is not sent again. A failure
-    that may pass, such as a timeout or the provider being down, sets retry_at,
-    when the email is tried again, until MAX_DELIVERY_ATTEMPTS attempts are spent;
-    it is logged as a warning. Any other failure, or the last attempt, is logged
-    as an error and waits for someone to send it again. A sensitive email's body is
-    erased once it is sent, and an email whose body was erased is not sent. An
-    error the provider did not expect counts as one that will not pass. While it
-    is being sent the email's retry_at is STALE_QUEUED_MINUTES ahead, so one whose
-    worker stopped mid-send is picked up by redeliver_due_emails.
+    Only a queued or failed email whose body is not erased is sent; any other is
+    returned unchanged. The email is claimed by a conditional update on its status and
+    attempts, so only one of several callers holding the same attempt sends it. The
+    claim sets retry_at STALE_QUEUED_MINUTES ahead, so redeliver_due_emails recovers
+    an email whose worker stopped mid-send.
 
-    Args:
-        email: Queued or failed email to send.
+    A transient failure sets retry_at with exponential backoff, up to
+    MAX_DELIVERY_ATTEMPTS attempts. A permanent or unexpected failure, or the last
+    attempt, clears retry_at and notifies Discord; the email then needs a manual
+    resend. The body of a sensitive email is erased once it is sent.
 
     Returns:
-        The email, sent with its provider message id, or failed with the error.
+        The email, sent with its provider message id, failed with the error, or
+        unchanged when it was not sent.
     """
     if email.status not in SENDABLE_STATUSES or email.body_text == ERASED_BODY:
         return email
@@ -164,12 +158,14 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
 
 
 def was_sent_recently(*, to: str, template: str, minutes: int) -> bool:
-    """Tell whether an email from template went to the address in the last minutes.
+    """Return whether an email from template to the address was created recently.
+
+    Counts emails of any delivery status, including queued and failed ones.
 
     Args:
-        to: Recipient address, compared without case.
+        to: Recipient address, compared case-insensitively.
         template: Template directory the email was rendered from.
-        minutes: How far back to look.
+        minutes: Length of the window, in minutes before now.
     """
     return OutboundEmail.objects.filter(
         to=normalize_email(to),
@@ -181,8 +177,8 @@ def was_sent_recently(*, to: str, template: str, minutes: int) -> bool:
 def erase_old_email_bodies() -> int:
     """Erase the bodies of emails older than EMAIL_BODY_RETENTION_DAYS.
 
-    Order emails carry names and addresses; the subject, recipient, template and
-    delivery record stay. An erased email is never sent again.
+    Bodies hold personal data such as names and addresses. The subject, recipient,
+    template and delivery record are kept. An erased email is never sent again.
 
     Returns:
         The number of emails erased.
@@ -199,10 +195,10 @@ def erase_old_email_bodies() -> int:
 
 
 def delete_emails_to(*, address: str) -> int:
-    """Delete the log of every email sent to an address, as when its account goes.
+    """Delete the log of every email sent to an address.
 
     Args:
-        address: Recipient address, compared without case.
+        address: Recipient address, compared case-insensitively.
 
     Returns:
         The number of emails deleted.
@@ -212,14 +208,12 @@ def delete_emails_to(*, address: str) -> int:
 
 
 def redeliver_due_emails() -> int:
-    """Send the emails whose delivery task was lost or whose retry is due.
+    """Send emails whose delivery task was lost or whose retry is due.
 
-    A queued email untouched for STALE_QUEUED_MINUTES never reached a worker, such
-    as when Redis was down as it was queued, or its worker stopped mid-send; one
-    made more than STALE_QUEUED_MAX_AGE ago is too old to send, and is marked
-    failed with no retry so a person can send it again from the admin. A failed
-    one past its retry_at missed its retry. At most REDELIVERY_BATCH go per call,
-    oldest first.
+    Covers queued emails not updated for STALE_QUEUED_MINUTES and failed emails past
+    their retry_at, at most REDELIVERY_BATCH per call, oldest first. A stale queued
+    email created more than STALE_QUEUED_MAX_AGE ago is marked failed without a retry
+    instead, and needs a manual resend from the admin.
 
     Returns:
         The number of emails sent.
@@ -254,13 +248,10 @@ def redeliver_due_emails() -> int:
 
 
 def record_delivery_notice(*, notice: DeliveryNotice) -> OutboundEmail | None:
-    """Mark the email a provider's notice is about as bounced or complained about.
+    """Mark the email of a provider's notice as bounced or complained about.
 
-    The provider's reason is stored as the email's error and the Discord channel
-    is told. A notice received again changes nothing.
-
-    Args:
-        notice: Notice read by the provider's parse_webhook.
+    Stores the provider's reason as the email's error and notifies Discord.
+    Idempotent for a repeated notice.
 
     Returns:
         The email, or None when no logged email has the notice's message id.
@@ -295,7 +286,7 @@ def record_delivery_notice(*, notice: DeliveryNotice) -> OutboundEmail | None:
 
 
 def _render_html(*, template: str, context: dict[str, Any]) -> str:
-    """Render the template's body.html, or return "" when it has none."""
+    """Render the template's body.html, or return an empty string if it is missing."""
     try:
         return render_to_string(f"{template}/body.html", context)
     except TemplateDoesNotExist:

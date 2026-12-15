@@ -8,14 +8,11 @@ from analytics.pixels import get_pixel_settings
 
 
 def analytics(request: HttpRequest) -> dict[str, Any]:
-    """Expose is_private_page, PostHog's browser settings and the ad pixels'.
+    """Return the template context for PostHog and the ad pixels.
 
-    A page is private when its address carries a secret token, as order,
-    confirmation and reset links do. posthog and pixels are None, so nothing is
-    loaded, on a private page, for staff, for a request refused before its user
-    was read, and while POSTHOG_ENABLED or every pixel is off. PostHog's settings
-    carry the signed-in customer's id as user, "" for a guest, so the browser can
-    identify them. ad_platforms names the ad platforms that are on, for the banner.
+    posthog and pixels are None when disabled, for staff, for a request without a
+    user, and on a private page, whose address carries a secret token. PostHog's user
+    is the signed-in customer's id, or "" for a guest.
     """
     match = request.resolver_match
     is_private_page = match is not None and "token" in match.kwargs

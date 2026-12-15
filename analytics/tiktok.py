@@ -11,14 +11,13 @@ API_URL = "https://business-api.tiktok.com/open_api/v1.3/event/track/"
 def send_event(*, event: ConversionEvent) -> None:
     """Send one website event to TikTok's Events API.
 
-    TikTok counts an event once when the browser's pixel reports the same name
-    and id, so sending one again is harmless. Of the customer's details only the
-    email, the phone number and the shop's own id are sent. While
-    TIKTOK_TEST_EVENT_CODE is set the event shows in the Test events tool.
-    Nothing is sent while TIKTOK_PIXEL_ENABLED is off.
+    TikTok deduplicates by event name and id, also against the browser's pixel. The only
+    customer details sent are the hashed email, phone number and customer id. Does
+    nothing while TIKTOK_PIXEL_ENABLED is off. With TIKTOK_TEST_EVENT_CODE set, the
+    event shows in the Test events tool.
 
     Args:
-        event: The event; its person holds hashes, never the details themselves.
+        event: The event; its person holds hashed details only.
 
     Raises:
         OutboundError: when TikTok cannot be reached or refuses the event.
@@ -66,7 +65,7 @@ def send_event(*, event: ConversionEvent) -> None:
 
 
 def _properties(*, event: ConversionEvent) -> dict[str, Any]:
-    """Describe what the event is about: its pieces, value or order."""
+    """Return the event's items, value and order id as TikTok's properties."""
     properties: dict[str, Any] = {}
     if event.items:
         properties["content_type"] = "product"

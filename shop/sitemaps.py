@@ -24,7 +24,7 @@ PAGES = [
 
 
 class PageSitemap(SiteSitemap):
-    """The pages that have one fixed address, for sitemap.xml."""
+    """Sitemap of the static pages."""
 
     def items(self) -> list[str]:
         return PAGES
@@ -34,7 +34,7 @@ class PageSitemap(SiteSitemap):
 
 
 class CategorySitemap(SiteSitemap):
-    """Every active category, for sitemap.xml."""
+    """Sitemap of the active categories."""
 
     def items(self) -> QuerySet[Category]:
         return Category.objects.filter(is_active=True).order_by("pk")
@@ -44,7 +44,7 @@ class CategorySitemap(SiteSitemap):
 
 
 class CollectionSitemap(SiteSitemap):
-    """Every published collection, for sitemap.xml."""
+    """Sitemap of the published collections."""
 
     def items(self) -> QuerySet[Collection]:
         return Collection.objects.filter(is_published=True).order_by("pk")
@@ -57,10 +57,9 @@ class CollectionSitemap(SiteSitemap):
 
 
 class ProductSitemap(SiteSitemap):
-    """Every published product, for sitemap.xml.
+    """Sitemap of the published products.
 
-    A product's date is the latest change to it, its variants or its photos, so
-    a new price or picture counts.
+    lastmod is the latest change to the product, its variants or its images.
     """
 
     def items(self) -> QuerySet[Product]:

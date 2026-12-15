@@ -19,14 +19,14 @@ logger = logging.getLogger(__name__)
 
 
 def remind_stale_feeds() -> int:
-    """Tell the Discord channel about each feed that is due for an import.
+    """Send a Discord reminder for each feed that is due for an import.
 
-    A feed is due when it has stock for sale and its last successful import
-    ended more than SUPPLIER_FEED_STALE_DAYS ago, or it never had one. Call it
-    once a day: a feed is named again each day until it is imported.
+    A feed is due when it has an active stock row and its last successful import ended
+    more than SUPPLIER_FEED_STALE_DAYS ago or never happened. Not deduplicated: each
+    call repeats the reminder, so run it once a day.
 
     Returns:
-        The number of feeds named.
+        The number of feeds reminded of.
     """
     limit = timezone.now() - timedelta(days=settings.SUPPLIER_FEED_STALE_DAYS)
     for_sale = SupplierStock.objects.filter(feed=OuterRef("pk"), is_active=True)
@@ -44,11 +44,9 @@ def remind_stale_feeds() -> int:
 
 
 def send_due_stock_alerts() -> int:
-    """Email everyone waiting for a variant that can be bought again.
+    """Email and delete confirmed stock alerts whose variant can be bought again.
 
-    Each confirmed alert whose variant is published and has units for sale gets
-    one email and is deleted, whatever brought the units back: a feed import, a
-    change in the admin or a canceled order.
+    Only variants of published products are considered.
 
     Returns:
         The number of alerts sent.

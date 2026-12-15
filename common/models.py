@@ -24,6 +24,7 @@ class SortableModel(models.Model):
 
 
 def image_upload_to(instance: models.Model, filename: str) -> str:
+    """Return a unique upload path under the model's folder, keeping the file suffix."""
     meta = instance._meta
     suffix = Path(filename).suffix.lower()
     return f"{meta.app_label}/{meta.model_name}/{uuid.uuid4().hex}{suffix}"
@@ -32,13 +33,12 @@ def image_upload_to(instance: models.Model, filename: str) -> str:
 def image_field(
     *, size: int = 2048, blank: bool = False, db_default: str | None = None
 ) -> ProcessedImageField:
-    """Return an image field that shrinks an upload to fit size pixels.
+    """Return an image field that shrinks uploads to fit a square of size pixels.
 
     Args:
-        size: Longest side kept, in pixels; smaller uploads are left as they are.
-        blank: Whether the image is optional.
-        db_default: The column's default in the database, for a field added to a
-            table that older code still writes to; None for none.
+        size: Maximum width and height in pixels; smaller images are not enlarged.
+        db_default: Database default, needed when adding the field to a table that
+            the previous release still writes to.
     """
     extra = {} if db_default is None else {"db_default": db_default}
     return ProcessedImageField(

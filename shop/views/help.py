@@ -45,8 +45,7 @@ def delivery(request: HttpRequest) -> HttpResponse:
 def returns(request: HttpRequest) -> HttpResponse:
     """Render the returns page.
 
-    Used while the wording is a draft: the marked blanks wait for who pays the
-    return journey and how quickly a refund is made.
+    The copy is a draft: the refund period is still a marked blank.
     """
     return render(
         request,

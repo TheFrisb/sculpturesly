@@ -33,14 +33,13 @@ WEBHOOK_GRACE = timedelta(hours=1)
 
 @when_on
 def notify_contact_message(*, subject: str, order_number: str = "") -> None:
-    """Tell the Discord channel that a contact message reached the store's inbox.
+    """Notify Discord that a contact message was received.
 
-    Neither the sender nor the text is included.
+    Never includes the sender or the text.
 
     Args:
-        subject: Label of the subject the sender picked.
-        order_number: Order number the sender typed; shown, linked to the order in
-            the admin, only when an order has that number.
+        subject: Label of the selected subject.
+        order_number: Order number as typed; included only when that order exists.
     """
     number = order_number.strip().lstrip("#")
     order = (
@@ -61,13 +60,7 @@ def notify_contact_message(*, subject: str, order_number: str = "") -> None:
 
 @when_on
 def notify_review_submitted(*, review: Review) -> None:
-    """Tell the Discord channel that a buyer wrote a review that awaits moderation.
-
-    A low rating is coloured orange, so an unhappy buyer is noticed.
-
-    Args:
-        review: The new review; the headline links to it in the admin.
-    """
+    """Notify Discord that a review awaits moderation."""
     send_embed(
         title=f"New {review.rating}/{MAX_RATING} review to moderate",
         color=ORANGE if review.rating <= 2 else BLUE,
@@ -78,16 +71,9 @@ def notify_review_submitted(*, review: Review) -> None:
 
 @when_on
 def notify_daily_summary(*, day: date) -> None:
-    """Tell the Discord channel how a day went and what waits for a person now.
+    """Notify Discord of a day's figures and the work that is pending now.
 
-    The day's figures are the orders paid, what they brought and what is left of
-    that after the supplier's prices, the checkouts canceled unpaid, and the
-    newsletter sign-ups confirmed and accounts opened, each with its total so
-    far. Above them stands what waits: paid orders not yet shipped, emails that
-    failed in the last FAILED_EMAIL_DAYS, webhooks not applied, payments to
-    refund and reviews to moderate. The message is orange when anything waits.
-    It is sent on a day with nothing to tell too, which shows the task worker
-    is running.
+    Sent even when there is nothing to report, which confirms that the worker runs.
 
     Args:
         day: The day to report, in the store's time zone.
@@ -136,7 +122,7 @@ def notify_daily_summary(*, day: date) -> None:
 
 
 def _waiting() -> list[str]:
-    """Return one line, linked to its list in the admin, per kind of work that waits."""
+    """Return one line per kind of pending work, linked to its admin list."""
     now = timezone.now()
     orders = Order.objects.filter(
         status__in=WAITING_STATUSES, payment_status__in=WAITING_PAYMENT_STATUSES

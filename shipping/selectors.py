@@ -15,11 +15,11 @@ from suppliers.selectors import AllocationItem, AllocationPlan
 
 
 class DeliveryProblem(StrEnum):
-    """Why a supplier's items cannot go to a country by parcel, worst first.
+    """Why a supplier's items cannot be delivered to a country, declared worst first.
 
-    FREIGHT: a piece is freight-only or heavier than a parcel may be.
+    FREIGHT: an item is freight-only or exceeds the parcel weight limit.
     NO_RATE: the supplier has no rate for the country.
-    TOO_MANY: the pieces need more parcels than one shipment may hold.
+    TOO_MANY: the items need more parcels than a shipment allows.
     """
 
     FREIGHT = "freight"
@@ -34,12 +34,11 @@ WEEKEND = (5, 6)
 
 @dataclass(frozen=True, slots=True)
 class ShippingOption:
-    """One method's offer to deliver a supplier's items to a country.
+    """One method's price and delivery days for a supplier's items.
 
-    price is what the customer pays, with free-delivery products left out;
-    cost_price is what the supplier charges for every parcel. package_count is
-    the number of parcels: up to max_items_per_package pieces pay the country's
-    rate once, the next ones a second time, and so on.
+    price is charged to the customer and excludes products with free shipping;
+    cost_price is the supplier's charge for every parcel. Each of the package_count
+    parcels pays the rate of its own weight band.
     """
 
     method: ShippingMethod
@@ -52,10 +51,9 @@ class ShippingOption:
 
 @dataclass(frozen=True, slots=True)
 class ShipmentQuote:
-    """The items one supplier ships and the cheapest way to deliver them.
+    """One supplier's items and the cheapest option to deliver them.
 
-    option is None when no method of the supplier can deliver them; problem then
-    says why.
+    option is None when no method can deliver them; problem then holds the reason.
     """
 
     supplier: Supplier
@@ -79,13 +77,13 @@ class ShippingQuote:
 
     @property
     def problem(self) -> DeliveryProblem | None:
-        """The worst reason a shipment cannot be delivered; None when all can."""
+        """The worst problem among the shipments; None when all are deliverable."""
         problems = [s.problem for s in self.shipments if s.problem is not None]
         return min(problems, key=WORST_FIRST.index, default=None)
 
     @property
     def min_delivery_days(self) -> int | None:
-        """Earliest day count by which every shipment arrives; None if none ship."""
+        """Highest minimum delivery days among the shipments; None if none ship."""
         return max(
             (s.option.min_delivery_days for s in self.shipments if s.option),
             default=None,
@@ -93,7 +91,7 @@ class ShippingQuote:
 
     @property
     def max_delivery_days(self) -> int | None:
-        """Latest day count by which every shipment arrives; None if none ship."""
+        """Highest maximum delivery days among the shipments; None if none ship."""
         return max(
             (s.option.max_delivery_days for s in self.shipments if s.option),
             default=None,
@@ -102,10 +100,9 @@ class ShippingQuote:
 
 @dataclass(frozen=True, slots=True)
 class DeliveryEstimate:
-    """What delivery to a country costs and between which days it arrives.
+    """Price and arrival window of a delivery to a country.
 
-    The days count HANDLING_DAYS of packing and the carrier's transit, in working
-    days from today.
+    The window covers HANDLING_DAYS plus the carrier's transit, in working days.
     """
 
     country: str
@@ -117,7 +114,7 @@ class DeliveryEstimate:
 
 @dataclass(frozen=True, slots=True)
 class DeliveryDestination:
-    """A country we deliver to: its delivery days and lowest price across all rates."""
+    """A delivery country with the day range and lowest price across its rates."""
 
     country: str
     name: str
@@ -127,10 +124,9 @@ class DeliveryDestination:
 
 
 def list_rate_weight_limits() -> list[int]:
-    """Return the distinct weight limits of the rates on active methods, smallest first.
+    """Return the distinct weight limits of active methods' rates in grams, ascending.
 
-    The rates that carry a parcel change only at these limits, so parcels whose
-    weights fall under the same smallest limit share their destinations.
+    Parcels whose weights share the same smallest limit have the same destinations.
     """
     return sorted(
         set(
@@ -144,15 +140,14 @@ def list_rate_weight_limits() -> list[int]:
 def list_delivery_destinations(
     *, weight_grams: int | None = None
 ) -> list[DeliveryDestination]:
-    """List the countries that have a rate on an active method, in one query.
+    """Return the countries that have a rate on an active method, in one query.
 
     Args:
-        weight_grams: Count only the rates whose weight band carries a parcel
-            this heavy, so each price is what one such parcel costs.
+        weight_grams: Include only rates whose weight limit covers a parcel of this
+            weight, so each price is that of one such parcel.
 
     Returns:
-        One DeliveryDestination per country, ordered by country name, with the
-        fewest and the most delivery days of its rates and their lowest price.
+        One DeliveryDestination per country, ordered by country name.
     """
     rates = ShippingRate.objects.filter(method__is_active=True)
     if weight_grams is not None:
@@ -187,17 +182,16 @@ def estimate_delivery(
     max_delivery_days: int,
     today: date | None = None,
 ) -> DeliveryEstimate:
-    """Date a delivery: packing in HANDLING_DAYS, then the carrier's transit.
+    """Calculate the arrival window: HANDLING_DAYS, then the carrier's transit.
 
-    Weekends are skipped; public holidays are not known, so the dates are an
-    estimate.
+    Weekends are skipped; public holidays are not.
 
     Args:
         country: Two-letter code of the destination country.
-        price: What the delivery costs the customer.
-        min_delivery_days: Fewest working days the carrier takes.
-        max_delivery_days: Most working days the carrier takes.
-        today: Day to count from; the store's today when None.
+        price: Delivery price charged to the customer.
+        min_delivery_days: Minimum transit in working days.
+        max_delivery_days: Maximum transit in working days.
+        today: Start date; defaults to the current local date.
     """
     start = today or timezone.localdate()
     return DeliveryEstimate(
@@ -210,14 +204,11 @@ def estimate_delivery(
 
 
 def estimate_shipping(*, quote: ShippingQuote) -> DeliveryEstimate | None:
-    """Date and price a shipping quote with estimate_delivery.
-
-    Args:
-        quote: Quote from get_shipping_quote.
+    """Return the price and arrival window of a shipping quote.
 
     Returns:
-        The estimate, or None when the quote has nothing to ship or a shipment
-        cannot be delivered.
+        The estimate, or None when the quote has no shipments or one of them cannot
+        be delivered.
     """
     if not quote.shipments or not quote.is_deliverable:
         return None
@@ -230,7 +221,7 @@ def estimate_shipping(*, quote: ShippingQuote) -> DeliveryEstimate | None:
 
 
 def _add_working_days(start: date, days: int) -> date:
-    """Return the day that many working days after start."""
+    """Return the date the given number of working days after start."""
     day = start
     while days > 0:
         day += timedelta(days=1)
@@ -242,18 +233,18 @@ def _add_working_days(start: date, days: int) -> date:
 def get_shipping_quote(*, plan: AllocationPlan, country: str) -> ShippingQuote:
     """Price the delivery of an allocation plan to a country in one query.
 
+    A parcel holds at most max_items_per_package units and weighs at most the country's
+    heaviest band; each parcel pays the rate of its own weight band. A method is
+    excluded for a freight-only or overweight item, or above max_packages parcels.
+
     Args:
         plan: Stock picks to deliver; their variants need product loaded.
         country: Two-letter code of the destination country.
 
     Returns:
-        A ShippingQuote with one shipment per supplier, each on its cheapest
-        active method. A parcel holds at most max_items_per_package pieces and
-        weighs at most the country's heaviest band; each parcel pays the rate of
-        its own weight band. A method is not offered for a freight-only or
-        overweight piece, or for more parcels than max_packages, and the
-        shipment then carries the problem. Units of products with free shipping
-        count for cost_price and package_count but not for price.
+        One shipment per supplier, each on its cheapest active method or with the
+        problem that prevents delivery. Products with free shipping count toward
+        cost_price and package_count but not price.
     """
     groups = plan.by_supplier()
     if not groups:
@@ -287,7 +278,7 @@ def _quote_shipment(
     items: list[AllocationItem],
     methods: dict[ShippingMethod, list[ShippingRate]],
 ) -> ShipmentQuote:
-    """Quote the items on the supplier's cheapest method, or say why none ships."""
+    """Quote the items on the supplier's cheapest method, or with the worst problem."""
     offers = [
         _offer(method=method, rates=rates, items=items)
         for method, rates in methods.items()
@@ -310,7 +301,7 @@ def _quote_shipment(
 def _offer(
     *, method: ShippingMethod, rates: list[ShippingRate], items: list[AllocationItem]
 ) -> ShippingOption | DeliveryProblem:
-    """Price the items on one method, or name what keeps it from carrying them.
+    """Price the items on one method, or return the problem that excludes it.
 
     rates are one country's bands, lightest first.
     """
@@ -346,10 +337,9 @@ def _offer(
 def _parcel_rates(
     *, method: ShippingMethod, rates: list[ShippingRate], items: list[AllocationItem]
 ) -> list[ShippingRate]:
-    """Pack the items' units into parcels and return the rate each parcel pays.
+    """Pack the items into parcels and return the rate of each parcel.
 
-    rates are one country's bands, lightest first, and no unit is heavier than
-    the heaviest band.
+    rates are one country's bands, lightest first; no unit may exceed the heaviest.
     """
     parcels = _pack_parcels(
         weights=[
@@ -367,12 +357,10 @@ def _parcel_rates(
 
 
 def _pack_parcels(*, weights: list[int], max_items: int, max_weight: int) -> list[int]:
-    """Pack unit weights into parcels and return the weight of each parcel.
+    """Pack units into parcels by first-fit decreasing and return the parcel weights.
 
-    The heaviest unit goes first, each into the first parcel that holds fewer
-    than max_items units and stays within max_weight with it; a unit that fits
-    none opens a new parcel. So three light pieces share one parcel, a fourth
-    opens a second, and two pieces too heavy to travel together get one each.
+    A parcel holds at most max_items units and max_weight grams. A single unit heavier
+    than max_weight still gets its own parcel, so callers must exclude it.
     """
     parcels: list[list[int]] = []
     for weight in sorted(weights, reverse=True):

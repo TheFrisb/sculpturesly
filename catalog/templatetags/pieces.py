@@ -7,21 +7,21 @@ register = template.Library()
 
 @register.filter
 def centimetres(millimetres: int | None) -> int | None:
-    """Convert millimetres to whole centimetres, None staying None."""
+    """Convert millimetres to whole centimetres; None stays None."""
     return None if millimetres is None else round(millimetres / 10)
 
 
 @register.filter
 def kilograms(grams: int | None) -> str:
-    """Format grams as kilograms without trailing zeros, empty for None."""
+    """Format grams as kilograms without trailing zeros; None gives an empty string."""
     return "" if grams is None else f"{grams / 1000:g}"
 
 
 @register.filter
 def specs(product: Product, separator: str = " · ") -> str:
-    """Describe a list_products row by materials and size, such as "Bronze · 93 cm".
+    """Return the materials and size of a list_products row, such as "Bronze · 93 cm".
 
-    A product whose sizes differ shows the range, such as "Bronze · 30–93 cm".
+    Variants of different sizes give a range, such as "Bronze · 30–93 cm".
     """
     smallest = getattr(product, "min_size_mm", None)
     size = (
@@ -36,9 +36,9 @@ def specs(product: Product, separator: str = " · ") -> str:
 
 @register.filter
 def variant_specs(variant: ProductVariant, separator: str = " · ") -> str:
-    """Describe a variant like specs, from its longest side.
+    """Return the materials and longest side of a variant, formatted like specs.
 
-    The product's material values must be loaded as materials, as get_cart_summary
+    Requires the product's material values loaded as materials, as get_cart_summary
     does.
     """
     sides = (variant.height_mm, variant.width_mm, variant.depth_mm)
@@ -48,7 +48,7 @@ def variant_specs(variant: ProductVariant, separator: str = " · ") -> str:
 
 @register.filter
 def dimensions(variant: ProductVariant) -> str:
-    """List the variant's known sizes, such as "62 × 22 × 20 cm (H × W × D)"."""
+    """Return the variant's known sizes, such as "62 × 22 × 20 cm (H × W × D)"."""
     sides = [
         (centimetres(side), letter)
         for side, letter in (
@@ -76,9 +76,9 @@ def names(values: list[AttributeValue]) -> str:
 def _specs(
     materials: list[AttributeValue], size_mm: int | str | None, separator: str
 ) -> str:
-    """Join the material names and the size, leaving out what lacks.
+    """Join the material names and the size, omitting empty parts.
 
-    size_mm in millimetres is written in centimetres; a ready range is kept.
+    An integer size_mm is converted to centimetres; a string is used as is.
     """
     parts = [names(materials)]
     if isinstance(size_mm, str):

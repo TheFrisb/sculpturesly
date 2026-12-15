@@ -35,11 +35,11 @@ FORM_PARTIALS = {
 @require_POST
 @human_required
 def newsletter(request: HttpRequest) -> HttpResponse:
-    """Sign the posted address up for the newsletter and say what happens next.
+    """Subscribe the posted address to the newsletter, pending its confirmation.
 
-    htmx gets the inside of the form that posted, on the home page or in the
-    footer, in a 200 even when the address is malformed, because htmx swaps no
-    error; a plain post gets the newsletter page.
+    htmx receives the content of the form that posted, with status 200 even when the
+    address is malformed, because htmx does not swap errors. A plain post receives the
+    newsletter page.
     """
     form = NewsletterForm(request.POST)
     is_sent = form.is_valid()
@@ -62,11 +62,10 @@ def newsletter(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 @never_cache
 def newsletter_confirm(request: HttpRequest, token: str) -> HttpResponse:
-    """Ask to confirm the sign-up a confirmation link points to, and confirm it.
+    """Render the sign-up confirmation page, or confirm the sign-up on POST.
 
-    The question is a GET and the confirmation a POST, because mail scanners open
-    the links in an email and must not sign anyone up. A new subscriber is
-    emailed a welcome code, once per address.
+    A GET changes nothing because mail scanners open links. Confirming emails a welcome
+    code, at most once per address.
     """
     if request.method == "GET":
         return render(request, PAGE_TEMPLATE, {"state": "confirm"})
@@ -81,14 +80,12 @@ def newsletter_confirm(request: HttpRequest, token: str) -> HttpResponse:
 @require_POST
 @human_required
 def stock_alert(request: HttpRequest) -> HttpResponse:
-    """Ask for an email when the posted sold-out variant is back.
+    """Request an email for when the posted sold-out variant is available again.
 
-    htmx gets the product page's alert form again, saying what happens next, in
-    a 200 even when the address is malformed; a plain post gets the newsletter
-    page. Only a published variant that is sold out takes an alert; one that came
-    back meanwhile is answered as such. The signed-in customer's own verified
-    address needs no confirmation; any other address is answered alike, so the
-    reply tells nothing about it.
+    htmx receives the alert form, with status 200 even when the address is malformed; a
+    plain post receives the newsletter page. A variant that is unpublished or in stock
+    is refused. The signed-in customer's own verified address needs no confirmation;
+    every other address gets the same response, so it reveals nothing about them.
     """
     form = StockAlertForm(request.POST)
     is_valid = form.is_valid()
@@ -125,10 +122,9 @@ def stock_alert(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 @never_cache
 def stock_alert_confirm(request: HttpRequest, token: str) -> HttpResponse:
-    """Ask to confirm the alert a confirmation link points to, and confirm it.
+    """Render the stock alert confirmation page, or confirm the alert on POST.
 
-    The question is a GET and the confirmation a POST, because mail scanners open
-    the links in an email.
+    A GET changes nothing because mail scanners open links.
     """
     if request.method == "GET":
         return render(request, PAGE_TEMPLATE, {"state": "alert_confirm"})
@@ -146,11 +142,10 @@ def stock_alert_confirm(request: HttpRequest, token: str) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 @never_cache
 def newsletter_unsubscribe(request: HttpRequest, token: str) -> HttpResponse:
-    """Ask whether to leave the newsletter, and take the address off when confirmed.
+    """Render the unsubscribe page, or delete the subscriber on POST.
 
-    The question is a GET and the removal a POST, because mail scanners open the
-    links in an email and must not unsubscribe anyone. A link whose address is
-    already gone says so.
+    A GET changes nothing because mail scanners open links. An unknown token renders
+    the unsubscribed state.
     """
     if request.method == "POST":
         unsubscribe(token=token)

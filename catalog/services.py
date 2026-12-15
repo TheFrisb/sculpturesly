@@ -66,8 +66,8 @@ Scope = ProductTypeAttribute.Scope
 class ProductCopy:
     """Written copy for a product and one of its photos.
 
-    values are picks from the values an attribute already has. facts are free text
-    per attribute, stored as a value of that attribute when the copy is applied.
+    values holds existing attribute values. facts holds free text per attribute,
+    stored as a value of that attribute when the copy is applied.
     """
 
     name: str
@@ -80,21 +80,14 @@ class ProductCopy:
 
 
 def publish_product(*, product: Product) -> Product:
-    """Make the product visible and searchable in the store.
+    """Publish the product and index it for search.
 
-    A product page needs something to sell, words, a place in the catalogue and a
-    photo, so a product lacking one stays hidden.
-
-    Args:
-        product: Product to publish; saved in place.
-
-    Returns:
-        The same product instance.
+    published_at keeps the first publication date.
 
     Raises:
         ProductHasNoVariantsError: when the product has no variants.
-        ProductHasNoDescriptionError: when its short description is empty.
-        ProductHasNoCategoryError: when it is in no category.
+        ProductHasNoDescriptionError: when its short description is blank.
+        ProductHasNoCategoryError: when it has no category.
         ProductHasNoPhotoError: when it has no photo.
     """
     if not product.variants.exists():
@@ -115,14 +108,7 @@ def publish_product(*, product: Product) -> Product:
 
 
 def unpublish_product(*, product: Product) -> Product:
-    """Hide the product from the store and make it unavailable to carts.
-
-    Args:
-        product: Product to hide; saved in place.
-
-    Returns:
-        The same product instance.
-    """
+    """Hide the product from the store and make it unavailable to carts."""
     product.is_published = False
     product.save(update_fields=["is_published", "last_updated_at"])
     logger.info("Product %s unpublished", product.pk)
@@ -130,34 +116,27 @@ def unpublish_product(*, product: Product) -> Product:
 
 
 def remember_product_slug(*, product: Product, old_slug: str) -> None:
-    """Send the address a product had before its slug changed on to the product.
+    """Redirect the product's previous slug to the product.
 
     Args:
         product: Product with its new slug saved.
-        old_slug: The slug it had; nothing is kept when empty or unchanged.
+        old_slug: Previous slug; ignored when empty or unchanged.
     """
     _remember_slug(target={"product": product}, old_slug=old_slug, slug=product.slug)
 
 
 def remember_category_slug(*, category: Category, old_slug: str) -> None:
-    """Send the address a category had before its slug changed on to the category.
+    """Redirect the category's previous slug to the category.
 
     Args:
         category: Category with its new slug saved.
-        old_slug: The slug it had; nothing is kept when empty or unchanged.
+        old_slug: Previous slug; ignored when empty or unchanged.
     """
     _remember_slug(target={"category": category}, old_slug=old_slug, slug=category.slug)
 
 
 def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
-    """Make the variant its product's single default.
-
-    Args:
-        variant: Variant to promote; saved in place.
-
-    Returns:
-        The same variant instance.
-    """
+    """Make the variant its product's only default."""
     with transaction.atomic():
         ProductVariant.objects.filter(
             product_id=variant.product_id, is_default=True
@@ -170,16 +149,16 @@ def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
 def check_product_attribute_values(
     *, product_type_id: int, values: Iterable[AttributeValue]
 ) -> None:
-    """Check that values fit the product-scoped attributes of the product type.
+    """Check values against the product-scoped attributes of the product type.
 
     Args:
         product_type_id: Product type whose assignments apply.
-        values: The complete set the product would have.
+        values: The complete set for the product.
 
     Raises:
         AttributeNotAssignedError: when a value's attribute is not a product
             attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute gets several values.
+        SingleValueAttributeError: when a dropdown attribute has several values.
         RequiredAttributeMissingError: when a required attribute has no value.
     """
     _check_values(
@@ -190,19 +169,16 @@ def check_product_attribute_values(
 def set_product_attribute_values(
     *, product: Product, values: Iterable[AttributeValue]
 ) -> Product:
-    """Replace the product's attribute values with values.
+    """Replace the product's attribute values and refresh its search vector.
 
     Args:
-        product: Saved product that gets the values.
+        product: Saved product.
         values: The complete new set; values left out are removed.
-
-    Returns:
-        The same product instance.
 
     Raises:
         AttributeNotAssignedError: when a value's attribute is not a product
             attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute gets several values.
+        SingleValueAttributeError: when a dropdown attribute has several values.
         RequiredAttributeMissingError: when a required attribute has no value.
     """
     values = list(values)
@@ -217,16 +193,16 @@ def set_product_attribute_values(
 def check_variant_attribute_values(
     *, variant: ProductVariant, values: Iterable[AttributeValue]
 ) -> None:
-    """Check that values fit the variant attributes and no sibling has them.
+    """Check values against the variant attributes and the sibling variants.
 
     Args:
-        variant: Variant with its product set; unsaved for a new one.
-        values: The complete set the variant would have.
+        variant: Variant with its product set; may be unsaved.
+        values: The complete set for the variant.
 
     Raises:
         AttributeNotAssignedError: when a value's attribute is not a variant
             attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute gets several values.
+        SingleValueAttributeError: when a dropdown attribute has several values.
         RequiredAttributeMissingError: when a required or variant-selection
             attribute has no value.
         DuplicateVariantError: when a sibling variant has the same
@@ -244,19 +220,16 @@ def check_variant_attribute_values(
 def set_variant_attribute_values(
     *, variant: ProductVariant, values: Iterable[AttributeValue]
 ) -> ProductVariant:
-    """Replace the variant's attribute values with values.
+    """Replace the variant's attribute values.
 
     Args:
-        variant: Saved variant that gets the values.
+        variant: Saved variant.
         values: The complete new set; values left out are removed.
-
-    Returns:
-        The same variant instance.
 
     Raises:
         AttributeNotAssignedError: when a value's attribute is not a variant
             attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute gets several values.
+        SingleValueAttributeError: when a dropdown attribute has several values.
         RequiredAttributeMissingError: when a required or variant-selection
             attribute has no value.
         DuplicateVariantError: when a sibling variant has the same
@@ -269,28 +242,25 @@ def set_variant_attribute_values(
 
 
 def check_category_parent(*, category: Category, parent: Category | None) -> None:
-    """Check that parent is neither the category nor one of its subcategories.
+    """Check that parent is neither the category nor one of its descendants.
 
     Args:
-        category: Category that would move; a new, unsaved one always may.
-        parent: Proposed parent; None, the top level, is always allowed.
+        category: Category to move; may be unsaved.
+        parent: Proposed parent; None is the top level.
 
     Raises:
-        CategoryCycleError: when the move would put the category inside itself.
+        CategoryCycleError: when the move would create a cycle.
     """
     if parent is not None and category in get_category_path(category=parent):
         raise CategoryCycleError(category=category)
 
 
 def move_category(*, category: Category, parent: Category | None) -> Category:
-    """Put the category under parent.
+    """Move the category under parent and refresh the affected search vectors.
 
     Args:
         category: Category to move; saved in place.
-        parent: New parent; None moves the category to the top level.
-
-    Returns:
-        The same category instance.
+        parent: New parent; None is the top level.
 
     Raises:
         CategoryCycleError: when parent is the category itself or one of its
@@ -310,19 +280,19 @@ def update_search_vectors_of(
     attribute: Attribute | None = None,
     value: AttributeValue | None = None,
 ) -> int:
-    """Rewrite the search text of the published products that carry a row's name.
+    """Refresh the search vectors of the published products indexed under a row's name.
 
-    Call it after the name changed, so the whole catalogue is not rewritten for
-    an edit that reaches a few products.
+    Call after the name is saved. Arguments combine with AND; without any, every
+    published product is refreshed.
 
     Args:
-        category: Its own products and those of its direct subcategories, which
-            are indexed under their parent's name too.
-        attribute: The products that have one of its values.
-        value: The products that have it.
+        category: Selects its products and those of its direct subcategories, which
+            are also indexed under the parent's name.
+        attribute: Selects the products with any value of it.
+        value: Selects the products with this value.
 
     Returns:
-        The number of products written.
+        The number of products updated.
     """
     products = Product.objects.filter(is_published=True)
     if category is not None:
@@ -338,16 +308,17 @@ def update_search_vectors_of(
 
 
 def update_search_vectors(*, products: QuerySet[Product]) -> int:
-    """Rewrite the search_vector and search_words of products from their text.
+    """Rebuild search_vector and search_words for products.
 
-    The name weighs most, then the category with its parent and the filterable attribute
-    values, then the description. search_words holds the vector's words as text.
+    Weights: A for the name, B for the category, its parent and the filterable
+    attribute values, C for the description. search_words holds the vector's lexemes
+    as space-separated text.
 
     Args:
-        products: Plain Product queryset to index.
+        products: Plain Product queryset, without annotations.
 
     Returns:
-        The number of products written.
+        The number of products updated.
     """
     category = Category.objects.filter(pk=OuterRef("category_id"))
     values = (
@@ -387,21 +358,21 @@ def update_search_vectors(*, products: QuerySet[Product]) -> int:
 def download_product_image(
     *, product: Product, url: str, position: int = 0
 ) -> ProductImage:
-    """Fetch url with a blocking 30 s urlopen and store it as the image at position.
+    """Download url and store it as the product's image at position.
+
+    Returns the existing image without a download when position is taken. The check is
+    repeated under a row lock on the product, so concurrent runs store one image.
 
     Args:
         product: Owner; its name becomes the alt text.
-        url: Image URL; the stored file keeps the URL path's basename.
+        url: Image URL, kept as source_url.
         position: sortable_order of the image.
 
-    Returns:
-        The existing or newly saved ProductImage, its file run through imagekit and
-        url kept as source_url.
-
     Raises:
-        urllib.error.URLError: including HTTPError, when the fetch fails.
-        TimeoutError: when the fetch exceeds 30 seconds.
-        ValueError: for a URL that is not http or https, or a file over 50 MB.
+        urllib.error.URLError: including HTTPError, when the request fails.
+        TimeoutError: when the server stalls for 30 seconds.
+        ValueError: when the URL is not http or https, or the file exceeds
+            IMAGE_MAX_BYTES.
         PIL.UnidentifiedImageError: when the content is not an image.
     """
     existing = product.images.filter(sortable_order=position).first()
@@ -428,20 +399,16 @@ def download_product_image(
 def replace_product_image(
     *, image: ProductImage, photo: Image.Image, upscaler: str
 ) -> ProductImage:
-    """Swap a product photo for an enlarged copy and keep the first photo as original.
+    """Replace a product photo with an enlarged copy, keeping the first as original.
 
-    Nothing is deleted: the replaced file and its renditions stay in storage, so
-    links to them keep working. A failure while the renditions are made leaves the
-    image on the photo it had.
+    The replaced file and its renditions stay in storage, so existing URLs keep
+    working. If generating a rendition fails, the database row is left unchanged.
 
     Args:
-        image: Product photo to replace.
-        photo: Enlarged photo; stored as a JPEG through the image field, which
-            shrinks one that is over its size limit.
-        upscaler: Name of what enlarged the photo, kept on the image.
-
-    Returns:
-        The image on its new file, with every rendition made.
+        image: Product photo to replace; saved in place.
+        photo: Enlarged photo; stored as JPEG and shrunk to the image field's size
+            limit.
+        upscaler: Name of the upscaler, stored on the image.
     """
     content = BytesIO()
     photo.convert("RGB").save(content, "JPEG", quality=100, subsampling=0)
@@ -455,13 +422,7 @@ def replace_product_image(
 
 
 def generate_product_image_renditions(*, image: ProductImage) -> ProductImage:
-    """Make every rendition of a product photo that storage does not have yet.
-
-    Args:
-        image: Product photo whose file is in storage.
-
-    Returns:
-        The same image instance.
+    """Generate the renditions of a product photo that are missing from storage.
 
     Raises:
         OSError: when the stored file is missing or is not an image.
@@ -474,7 +435,7 @@ def generate_product_image_renditions(*, image: ProductImage) -> ProductImage:
 
 
 def get_free_product_slugs(*, names: list[str]) -> list[str]:
-    """Return an unused product slug per name: the name slugified, numbered when taken.
+    """Return an unused product slug per name, numbered when the plain slug is taken.
 
     Args:
         names: Product names; equal names get different slugs.
@@ -508,31 +469,30 @@ def replace_product_copy(
     writer: str,
     force: bool = False,
 ) -> Product:
-    """Give a product written copy and keep what was written by hand.
+    """Apply written copy to a product without overwriting manual edits.
 
-    The name and slug change only on a product that was never published: while its
-    name is still the one its slug was made from and nothing wrote it before, or
-    with force. The supplier's name is kept as original_name. Both descriptions,
-    the category and each attribute are filled where empty, and the photo's alt
-    text is replaced while it is still a name of the product; force replaces them
-    all. A copy without a category never clears one.
+    The name and slug change only on a never-published product, and only with force or
+    while its slug still derives from its name and writer is empty. The supplier's name
+    is kept as original_name. Descriptions, category and attributes are filled only
+    where empty, and the alt text is replaced only while empty or a name of the product;
+    force replaces all of these. A copy without a category keeps the current one.
 
     Args:
-        product: Product to write; read again and row-locked inside the call.
-        image: Photo of the product that copy.alt describes; None leaves every
-            alt text alone.
-        copy: What to write.
-        writer: Name of what wrote the copy, kept on the product.
+        product: Product to update; reloaded and row-locked inside the call.
+        image: Photo of the product that copy.alt describes; None leaves every alt
+            text unchanged.
+        copy: Copy to apply.
+        writer: Name of the copy's author, stored on the product.
         force: Replace fields that already have a value.
 
     Returns:
-        The product as saved.
+        The reloaded product, as saved.
 
     Raises:
-        Product.DoesNotExist: when the product was deleted meanwhile.
+        Product.DoesNotExist: when the product no longer exists.
         AttributeNotAssignedError: when a value's attribute is not a product
             attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute gets several values.
+        SingleValueAttributeError: when a dropdown attribute has several values.
         RequiredAttributeMissingError: when a required attribute has no value.
         IntegrityError: when another product has the new slug.
     """
@@ -587,11 +547,7 @@ def replace_product_copy(
 def _remember_slug(
     *, target: dict[str, Product | Category], old_slug: str, slug: str
 ) -> None:
-    """Point old_slug at the target, the one row keyed by its field name.
-
-    The newest owner of an old slug wins, and a redirect from slug is dropped,
-    since the target now answers there itself.
-    """
+    """Redirect old_slug to target and delete any redirect from slug."""
     if not old_slug or old_slug == slug:
         return
     ((field, row),) = target.items()
@@ -605,12 +561,12 @@ def _remember_slug(
 
 
 def _name_slug(*, name: str) -> str:
-    """Return the slug a product name gives before any numbering."""
+    """Return the unnumbered slug of a product name."""
     return slugify(name) or EMPTY_NAME_SLUG
 
 
 def _is_slug_of_name(*, slug: str, name: str) -> bool:
-    """Tell whether the slug is the name's own, numbered or not."""
+    """Return whether slug derives from name, numbered or not."""
     base = _name_slug(name=name)
     return slug == base or (
         slug.startswith(f"{base}-") and slug[len(base) + 1 :].isdecimal()
@@ -618,7 +574,7 @@ def _is_slug_of_name(*, slug: str, name: str) -> bool:
 
 
 def _fact_values(*, facts: dict[Attribute, str]) -> list[AttributeValue]:
-    """Return one value per fact, found by the slug of its text or created."""
+    """Return one attribute value per fact, matched by slug or created."""
     values = []
     for attribute, text in facts.items():
         value, _ = AttributeValue.objects.get_or_create(
@@ -631,15 +587,7 @@ def _fact_values(*, facts: dict[Attribute, str]) -> list[AttributeValue]:
 def _check_values(
     *, product_type_id: int, scope: str, values: list[AttributeValue]
 ) -> dict[int, ProductTypeAttribute]:
-    """Check values against the product type's attribute assignments for scope.
-
-    Returns:
-        The scope's ProductTypeAttribute rows keyed by attribute id.
-
-    Raises:
-        AttributeNotAssignedError, SingleValueAttributeError or
-            RequiredAttributeMissingError.
-    """
+    """Check values against the scope's assignments and return them by attribute id."""
     assignments = {
         assignment.attribute_id: assignment
         for assignment in ProductTypeAttribute.objects.filter(

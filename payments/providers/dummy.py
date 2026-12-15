@@ -18,10 +18,10 @@ from payments.providers.base import (
 
 
 class DummyProvider:
-    """Stand-in for development without provider keys: every payment is paid.
+    """Development provider that reports every payment as paid in full.
 
-    The payment page is the success page itself, so the customer never leaves the
-    site. It refuses to load unless DEBUG is on.
+    Uses the success page as the payment page. Raises ImproperlyConfigured unless DEBUG
+    is on.
     """
 
     name = "dummy"
@@ -33,7 +33,7 @@ class DummyProvider:
             )
 
     def save_customer(self, *, customer: Customer) -> str:
-        """Return the customer's id, made up on first use."""
+        """Return the customer's reference, generating one if it is empty."""
         return customer.provider_reference or f"dummy-{uuid.uuid4()}"
 
     def start_checkout(
@@ -45,13 +45,13 @@ class DummyProvider:
         success_url: str,
         cancel_url: str,
     ) -> CheckoutSession:
-        """Return the success page as the payment page."""
+        """Return a session whose URL is the success page."""
         return CheckoutSession(
             reference=f"dummy-{payment.token}", url=success_url, expires_at=None
         )
 
     def get_checkout(self, *, payment: Payment) -> CheckoutState:
-        """Report the payment as paid in full."""
+        """Return the payment as paid in full."""
         return CheckoutState(
             status=Payment.Status.PAID,
             amount=payment.amount,
@@ -60,23 +60,23 @@ class DummyProvider:
         )
 
     def expire_checkout(self, *, payment: Payment) -> CheckoutState:
-        """Report the payment as paid; there is no page to close."""
+        """Return the payment as paid in full; there is no page to close."""
         return self.get_checkout(payment=payment)
 
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> WebhookNotice:
-        """Refuse every request; this provider sends no webhooks."""
+        """Raise WebhookSignatureError; this provider sends no webhooks."""
         raise WebhookSignatureError("The dummy provider sends no webhooks.")
 
     def checkout_update(self, *, payload: Mapping[str, Any]) -> CheckoutUpdate | None:
-        """Return None; there are no webhook payloads to read."""
+        """Return None; this provider sends no webhooks."""
         return None
 
     def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
-        """Return None; there are no webhook payloads to read."""
+        """Return None; this provider sends no webhooks."""
         return None
 
     def offered_payment_methods(self) -> frozenset[str]:
-        """Return no methods; the dummy page takes no payment at all."""
+        """Return an empty set; this provider has no payment methods."""
         return frozenset()

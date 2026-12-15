@@ -17,12 +17,11 @@ RATINGS = (5, 4, 3, 2, 1)
 @require_http_methods(["GET", "POST"])
 @never_cache
 def review(request: HttpRequest, token: str) -> HttpResponse:
-    """Show the pieces of an invited order with a review form each, and take one.
+    """Render the review forms of an invited order, or submit one review on POST.
 
-    A posted review answers htmx with that piece's card, saying thank you or
-    showing what to fix, in a 200; a plain post gets the whole page. An order
-    refunded, or with a parcel that came back, gets a page saying it takes no
-    reviews.
+    htmx receives the posted line's card, with status 200 even when the review is
+    refused; a plain post receives the whole page. A GET for an order that no longer
+    takes reviews renders the closed state.
     """
     try:
         detail = get_invite_detail(token=token)
@@ -55,10 +54,9 @@ def review(request: HttpRequest, token: str) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 @never_cache
 def review_stop(request: HttpRequest, token: str) -> HttpResponse:
-    """Ask, then stop inviting the order's address to write reviews.
+    """Render the opt-out page, or stop review invites to the order's email on POST.
 
-    The question is a GET and the answer a POST, because mail scanners open the
-    links in an email.
+    A GET changes nothing because mail scanners open links.
     """
     try:
         detail = get_invite_detail(token=token)
@@ -77,7 +75,7 @@ def _render(
     line_id: int | str = "",
     form: ReviewForm | None = None,
 ) -> HttpResponse:
-    """Render the review page, or for htmx only the card of the posted piece."""
+    """Render the review page, or the posted line's card for htmx."""
     posted = next(
         (item for item in detail.lines if str(item.line.pk) == str(line_id)), None
     )

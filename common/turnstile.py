@@ -28,13 +28,12 @@ REFUSAL = (
 def human_required(
     view: Callable[..., HttpResponse],
 ) -> Callable[..., HttpResponse]:
-    """Refuse a POST that carries no Turnstile token Cloudflare accepts.
+    """Reject a POST without a valid Cloudflare Turnstile token with a 403.
 
-    The form that posts needs data-human, which has the browser fetch the token
-    and send it as the human field. A refused post is answered 403 before the
-    view runs, so it sends no email and reports no event, and is logged with the
-    view's name and Cloudflare's reasons. Other methods pass, as does every post
-    while TURNSTILE_SITE_KEY is empty.
+    The view does not run for a rejected post, which is logged with the view name and
+    Cloudflare's error codes. The form needs data-human, which adds the token as the
+    human field. Other methods pass, as does every POST while TURNSTILE_SITE_KEY is
+    empty.
     """
 
     @wraps(view)
@@ -57,10 +56,10 @@ def human_required(
 
 
 def _refusal_reasons(*, token: str) -> list[str]:
-    """Return why Cloudflare refuses the token, or an empty list when it passes.
+    """Return Cloudflare's reasons for refusing the token, or an empty list if valid.
 
-    A post also passes when Cloudflare cannot be asked or rejects the secret
-    key: that is logged as an error, and no customer is kept out by it.
+    Fails open: when Cloudflare is unreachable or rejects the secret key, the token
+    passes and an error is logged.
     """
     if not token or len(token) > TOKEN_MAX_LENGTH:
         return [MISSING]
@@ -85,7 +84,7 @@ def _refusal_reasons(*, token: str) -> list[str]:
 
 
 def _answer(request: Request) -> bytes:
-    """Return what Cloudflare answers, which comes with a 400 for a wrong secret."""
+    """Return Cloudflare's response body, including that of an HTTP error status."""
     try:
         with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
             return response.read()

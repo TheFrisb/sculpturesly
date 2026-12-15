@@ -32,11 +32,11 @@ CHUNK_BYTES = 64 * 1024
 
 
 def token_required(view: Callable[..., JsonResponse]) -> Callable[..., JsonResponse]:
-    """Let a request through only when it carries settings.TRANSFER_TOKEN.
+    """Require settings.TRANSFER_TOKEN as a bearer token.
 
-    The wrapped view answers 404 while no token is set, 400 over plain HTTP
-    outside DEBUG and 401 for a missing or wrong token. It is exempt from CSRF,
-    because it is never called with a session.
+    The wrapped view responds 404 while no token is configured, 400 over plain HTTP
+    outside DEBUG and 401 for a missing or wrong token. It is CSRF-exempt because it
+    does not use session authentication.
     """
 
     @wraps(view)
@@ -62,13 +62,12 @@ def token_required(view: Callable[..., JsonResponse]) -> Callable[..., JsonRespo
 @token_required
 @require_POST
 def item(request: HttpRequest) -> JsonResponse:
-    """Apply one pushed item bundle; ?force replaces copy changed on this side.
+    """Apply one pushed item bundle; ?force overwrites copy changed locally.
 
     Returns:
-        200 with the result, whether it was complete, notes and the digest of this
-        side's copy; 400 for a body that is not JSON; 404 for an item this side
-        does not have; 409 with the photo names to send first; 422 for a bundle
-        that breaks a rule.
+        200 with the result, complete, notes and digest; 400 for invalid JSON; 404 for
+        an unknown item; 409 with the names of photos to send first; 422 for a
+        bundle that breaks a rule or conflicts with another row.
     """
     try:
         bundle = json.loads(request.body)
@@ -97,12 +96,12 @@ def item(request: HttpRequest) -> JsonResponse:
 @token_required
 @require_http_methods(["PUT"])
 def photo(request: HttpRequest, name: str) -> JsonResponse:
-    """Store one product photo file, sent as the raw body, under name.
+    """Store one product photo, sent as the raw body, under name.
 
     Returns:
-        201 when the file was written and 200 when storage already had it; 400
-        without a Content-Length up to PHOTO_MAX_BYTES or when the body stops
-        short of it; 422 for a name or content that is refused.
+        201 when the file was written; 200 when it already existed; 400 unless
+        Content-Length is 1 to PHOTO_MAX_BYTES and matched by the body; 422 for a
+        refused name or content.
     """
     content = _body(request, limit=PHOTO_MAX_BYTES)
     if content is None:
@@ -117,12 +116,14 @@ def photo(request: HttpRequest, name: str) -> JsonResponse:
 @token_required
 @require_http_methods(["PUT"])
 def feed(request: HttpRequest, slug: str) -> JsonResponse:
-    """Take a feed file, sent as the raw body, and queue its import.
+    """Store a feed file, sent as the raw body, and queue its import.
+
+    ?force allows deactivating a large share of the feed's items.
 
     Returns:
-        202 once the import is queued; 404 for a feed this side does not have;
-        400 without a Content-Length up to FEED_MAX_BYTES or when the body stops
-        short of it; 409 while an import of the feed is running.
+        202 once the import is queued; 404 for an unknown feed; 400 unless
+        Content-Length is 1 to FEED_MAX_BYTES and matched by the body; 409 while an
+        import of the feed is in progress.
     """
     supplier_feed = SupplierFeed.objects.filter(slug=slug).first()
     if supplier_feed is None:
@@ -140,7 +141,7 @@ def feed(request: HttpRequest, slug: str) -> JsonResponse:
 
 
 def _body(request: HttpRequest, *, limit: int) -> bytes | None:
-    """Return the raw body read from the stream, past Django's own size limit.
+    """Return the raw body read from the stream, bypassing Django's size limit.
 
     Returns:
         None unless Content-Length is between 1 and limit and that many bytes
@@ -161,12 +162,12 @@ def _body(request: HttpRequest, *, limit: int) -> bytes | None:
 
 
 def _refusal(status: int, exc: ValidationError) -> JsonResponse:
-    """Return a business error as its code and message."""
+    """Return a business error's code and message as a JSON error response."""
     return _error(
         status, getattr(exc, "code", None) or "invalid", " ".join(exc.messages)
     )
 
 
 def _error(status: int, code: str, message: str) -> JsonResponse:
-    """Return an error answer the sending side can read."""
+    """Return a JSON error response with a code and message."""
     return JsonResponse({"error": code, "message": message}, status=status)

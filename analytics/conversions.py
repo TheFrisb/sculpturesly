@@ -21,7 +21,7 @@ PLATFORM_NAMES = {
 
 
 class Conversion(StrEnum):
-    """Every event the shop reports to the ad platforms, under Meta's name for it."""
+    """Events reported to the ad platforms, under Meta's names."""
 
     VIEW_CONTENT = "ViewContent"
     SEARCH = "Search"
@@ -48,7 +48,7 @@ PINTEREST_NAMES = {
 
 @dataclass(frozen=True, slots=True)
 class Item:
-    """One piece an event is about, known to the catalog feeds by its SKU."""
+    """One product in an event, identified by SKU as in the catalog feeds."""
 
     sku: str
     name: str
@@ -58,13 +58,12 @@ class Item:
 
 @dataclass(frozen=True, slots=True)
 class Person:
-    """Who an event is about, as the ad platforms match them to an account.
+    """Visitor data the ad platforms match to an account.
 
-    The browser's address, name and pixel cookies are kept as they came. Every
-    personal detail is a SHA-256 hash from hash_details, never the detail itself.
-    phone hashes the digits alone, as Meta and Pinterest match them, and
-    phone_plus the same digits after a plus sign, as TikTok does. epik is
-    Pinterest's click id.
+    The IP address, user agent and cookie values are stored raw; every personal detail
+    is a SHA-256 hash from hash_details. phone hashes the international digits alone
+    (Meta, Pinterest) and phone_plus the same digits after a plus sign (TikTok). epik
+    is Pinterest's click id.
     """
 
     ip: str = ""
@@ -87,10 +86,10 @@ class Person:
 
 @dataclass(frozen=True, slots=True)
 class ConversionEvent:
-    """One event for the ad platforms, the same whichever platform receives it.
+    """Platform-independent event for the ad platforms.
 
-    id is shared with the copy the visitor's browser reports, so a platform that
-    gets both counts the event once. time is in seconds since 1970.
+    id is shared with the browser's copy so that a platform counts the event once.
+    time is in Unix seconds.
     """
 
     name: str
@@ -104,12 +103,12 @@ class ConversionEvent:
     order_id: str = ""
 
     def to_payload(self) -> dict[str, Any]:
-        """Return the event as JSON-serializable data, for a task to carry."""
+        """Return the event as JSON-serializable data for a task argument."""
         return json.loads(json.dumps(asdict(self), default=str))
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> Self:
-        """Return the event to_payload described."""
+        """Rebuild an event from the output of to_payload."""
         value = payload["value"]
         return cls(
             name=payload["name"],
@@ -133,7 +132,7 @@ class ConversionEvent:
 
 
 def platforms() -> tuple[str, ...]:
-    """Return the ad platforms whose pixel or tag is switched on."""
+    """Return the ad platforms whose pixel or tag is enabled."""
     enabled = {
         META: settings.META_PIXEL_ENABLED,
         TIKTOK: settings.TIKTOK_PIXEL_ENABLED,
@@ -143,13 +142,13 @@ def platforms() -> tuple[str, ...]:
 
 
 def platform_names() -> str:
-    """Name the ad platforms that are switched on, as "TikTok and Pinterest"."""
+    """Return the enabled ad platforms as text, such as "TikTok and Pinterest"."""
     names = [PLATFORM_NAMES[platform] for platform in platforms()]
     return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
 
 
 def hash_value(value: str) -> str:
-    """Return the SHA-256 of value as hex digits; an empty value stays empty."""
+    """Return the SHA-256 hex digest of value, or "" when it is empty."""
     return sha256(value.encode()).hexdigest() if value else ""
 
 
@@ -164,25 +163,19 @@ def hash_details(
     country: str = "",
     external_id: str = "",
 ) -> dict[str, str]:
-    """Hash a customer's details the way the ad platforms hash their own.
+    """Normalize and hash a customer's details as the ad platforms require.
 
-    Each detail is first written the way the platforms expect it: lowercase,
-    names and cities as letters only, the postcode without spaces or dashes, the
-    phone number in international form. A phone number written without its
-    country code takes the country's; one that is not a valid number is left out.
+    Values are lowercased, names and cities reduced to letters, and postcodes to
+    letters and digits. Phone numbers are converted to international form.
 
     Args:
-        email: Email address.
-        phone: Phone number as the customer typed it.
-        first_name: First name.
-        last_name: Last name.
-        city: City.
-        postal_code: Postcode.
+        phone: Phone number as typed. Without a country code it is read as a number of
+            country; an invalid number is left out.
         country: Two-letter country code.
-        external_id: The shop's own id of the customer.
+        external_id: The shop's own customer id.
 
     Returns:
-        The personal fields of a Person; a detail that was empty stays empty.
+        The hashed fields of a Person; an empty detail stays empty.
     """
     digits = _international_digits(phone=phone, country=country)
     return {
@@ -201,16 +194,12 @@ def hash_details(
 
 
 def _letters(text: str) -> str:
-    """Return the letters of text in lowercase, without spaces or punctuation."""
+    """Return only the letters of text, in lowercase."""
     return "".join(char for char in text.lower() if char.isalpha())
 
 
 def _international_digits(*, phone: str, country: str) -> str:
-    """Return the digits of phone in international form without +, or "".
-
-    A number without its country code is read as one of country, a two-letter
-    code; one that cannot be read or is not a valid number gives "".
-    """
+    """Return phone in E.164 form without the plus sign, or "" when invalid."""
     phone = phone.strip()
     if phone.startswith("00"):
         phone = f"+{phone[2:]}"

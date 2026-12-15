@@ -34,9 +34,9 @@ SUGGESTION_LIMIT = 3
 
 @dataclass(frozen=True, slots=True)
 class CartSummaryLine:
-    """One cart line priced at the variant's current price.
+    """Cart line priced at the variant's current price.
 
-    available is the sellable units, None for no limit and 0 when unpublished.
+    available is the sellable units: None for no limit, 0 when unpublished.
     """
 
     line: CartLine
@@ -54,11 +54,10 @@ class CartSummaryLine:
 
 @dataclass(frozen=True, slots=True)
 class CartDiscount:
-    """The cart's discount code, checked against its pieces.
+    """The cart's discount code, validated against its lines.
 
-    amount is what the voucher takes off the subtotal. error is the rule the code
-    breaks now, such as an end that passed or a subtotal under the minimum; the
-    code then takes nothing off, and the order cannot be placed with it.
+    amount is deducted from the subtotal. error is the rule the code currently
+    breaks; amount is then zero and place_order refuses the cart.
     """
 
     code: str
@@ -69,7 +68,7 @@ class CartDiscount:
 
 @dataclass(frozen=True, slots=True)
 class CartSummary:
-    """Priced lines of a cart: unit count, VAT-inclusive subtotal and discount."""
+    """Priced lines of a cart with unit count, VAT-inclusive subtotal and discount."""
 
     lines: list[CartSummaryLine] = field(default_factory=list)
     quantity: int = 0
@@ -83,13 +82,13 @@ class CartSummary:
 
     @property
     def discounted_subtotal(self) -> Decimal:
-        """The subtotal less the discount: what the pieces cost before delivery."""
+        """The subtotal less the discount, before delivery."""
         return self.subtotal - (self.discount.amount if self.discount else ZERO)
 
 
 @dataclass(frozen=True, slots=True)
 class CartTotals:
-    """A cart's stock plan, its delivery quote and the total the customer pays."""
+    """Stock allocation plan, delivery quote and payable total of a cart."""
 
     plan: AllocationPlan
     shipping: ShippingQuote
@@ -97,16 +96,14 @@ class CartTotals:
 
 
 def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
-    """Price the cart's lines, check them against stock and check its discount code.
+    """Price the cart's lines and validate them against stock and its discount code.
 
     Args:
-        cart: Cart to summarise; None, a visitor without a cart, gives an empty
-            summary.
-        lock: Lock the row of the code's voucher; place_order passes True inside
-            its transaction.
+        cart: Cart to summarise; None gives an empty summary.
+        lock: Lock the voucher row of the code; needs an open transaction.
 
     Returns:
-        A CartSummary with lines in the order they were added; each line's variant,
+        A CartSummary with lines in the order they were added. Each line's variant,
         product, product type and product images are loaded, and the product's
         material values are loaded as materials. discount is None when the cart
         has no lines or no code.
@@ -154,17 +151,16 @@ def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
 def get_cart_totals(
     *, summary: CartSummary, country: str, lock: bool = False
 ) -> CartTotals:
-    """Plan the cart's stock, quote its delivery to a country and total it.
+    """Allocate the cart's stock, quote its delivery to a country and total it.
 
     Args:
-        summary: Summary from get_cart_summary of the cart to total.
+        summary: Summary from get_cart_summary.
         country: Two-letter code of the destination country.
         lock: Lock the candidate stock rows; needs an open transaction.
 
     Returns:
-        A CartTotals whose total is the summary's subtotal less its discount plus
-        the delivery price; check shipping.is_deliverable before showing it as
-        payable.
+        A CartTotals whose total is the discounted subtotal plus the delivery price.
+        The total is payable only when shipping.is_deliverable.
     """
     plan = get_allocation_plan(
         lines=[(priced.line.variant, priced.line.quantity) for priced in summary.lines],
@@ -179,15 +175,15 @@ def get_cart_totals(
 
 
 def get_cart_delivery(*, summary: CartSummary, country: str) -> DeliveryEstimate | None:
-    """Price and date the delivery of a cart to a country, as checkout would.
+    """Estimate the price and dates of delivering a cart to a country.
 
     Args:
-        summary: Summary from get_cart_summary of the cart to deliver.
+        summary: Summary from get_cart_summary.
         country: Two-letter code of the destination country; "" for none.
 
     Returns:
-        The estimate, or None when the cart is empty, no country is given, or a
-        piece cannot reach the country by parcel.
+        The estimate, or None when the cart is empty, has nothing to ship or cannot
+        be delivered, or when no country is given.
     """
     if not summary.lines or not country:
         return None
@@ -199,17 +195,16 @@ def get_cart_delivery(*, summary: CartSummary, country: str) -> DeliveryEstimate
 def list_cart_suggestions(
     *, summary: CartSummary, limit: int = SUGGESTION_LIMIT
 ) -> QuerySet[Product]:
-    """Pick pieces to show under a cart's lines, from the theme of its latest one.
+    """Return products to suggest alongside a cart.
 
     Args:
-        summary: Summary from get_cart_summary of the cart.
-        limit: Most pieces to return.
+        summary: Summary from get_cart_summary.
+        limit: Maximum number of products.
 
     Returns:
-        Up to limit published pieces in stock from the top-level category of the
-        piece added last, newest first, leaving out those already in the cart,
-        with list_products' annotations. Empty when no piece in the cart has an
-        active category.
+        Published, in-stock products that are not in the cart, newest first, with
+        list_products' annotations. They come from the top-level active category of
+        the latest line whose product has a category; empty when there is none.
     """
     products = [priced.line.variant.product for priced in summary.lines]
     latest = next(
@@ -237,7 +232,7 @@ def list_cart_suggestions(
 
 
 def _cart_discount(*, cart: Cart, subtotal: Decimal, lock: bool) -> CartDiscount:
-    """Check the cart's code against its subtotal, keeping the rule it breaks."""
+    """Validate the cart's code against its subtotal, capturing the broken rule."""
     user = cart.user
     try:
         discount = get_voucher_discount(

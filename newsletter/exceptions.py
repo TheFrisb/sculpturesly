@@ -2,14 +2,14 @@ from common.exceptions import BusinessError
 
 
 class SubscriptionLinkInvalidError(BusinessError):
-    """No sign-up has the link's token, or an unconfirmed one's link expired."""
+    """Unknown subscription token, or an expired unconfirmed sign-up."""
 
     code = "subscription_link_invalid"
     message = "This link is not valid anymore."
 
 
 class StockAlertLinkInvalidError(BusinessError):
-    """No alert has the link's token, or an unconfirmed one's link expired."""
+    """Unknown stock alert token, or an expired unconfirmed alert."""
 
     code = "stock_alert_link_invalid"
     message = "This link is not valid anymore."

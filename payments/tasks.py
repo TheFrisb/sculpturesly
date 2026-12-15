@@ -8,10 +8,10 @@ from payments.models import WebhookEvent
 
 @task
 def process_webhook_event_task(webhook_event_id: int) -> None:
-    """Load the WebhookEvent and call process_webhook_event.
+    """Call process_webhook_event for a WebhookEvent id.
 
-    Enqueue through enqueue_on_commit. A failure is stored on the event by the
-    service and on the TaskResult, with a note naming the event id.
+    Enqueue through enqueue_on_commit. A failure is stored on the event and on the
+    TaskResult, with a note naming the event id.
     """
     try:
         services.process_webhook_event(
@@ -36,5 +36,5 @@ def requeue_lost_webhooks_task() -> None:
 
 @db_periodic_task(crontab(hour="4", minute="45"))
 def strip_old_webhook_payloads_task() -> None:
-    """Call strip_old_webhook_payloads every night at 04:45 UTC."""
+    """Call strip_old_webhook_payloads daily at 04:45 UTC."""
     services.strip_old_webhook_payloads()

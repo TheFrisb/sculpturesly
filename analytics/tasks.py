@@ -19,11 +19,10 @@ MAX_ATTEMPTS = 8
 
 @task
 def capture_purchase_task(order_id: int, attempt: int = 1) -> None:
-    """Load the Order and call capture_purchase, trying again if PostHog fails.
+    """Call capture_purchase for the order with this id.
 
-    Enqueue through enqueue_on_commit. An unreachable PostHog is tried again with
-    a growing wait, up to MAX_ATTEMPTS. Any other failure is stored on the
-    TaskResult and logged by huey with a note naming the order id.
+    Retries timeouts, connection errors, rate limits and server errors with
+    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
     """
     try:
         services.capture_purchase(order=Order.objects.get(pk=order_id))
@@ -36,11 +35,10 @@ def capture_purchase_task(order_id: int, attempt: int = 1) -> None:
 
 @task
 def capture_order_placed_task(order_id: int, attempt: int = 1) -> None:
-    """Load the Order and call capture_order_placed, trying again if PostHog fails.
+    """Call capture_order_placed for the order with this id.
 
-    Enqueue through enqueue_on_commit. An unreachable PostHog is tried again with
-    a growing wait, up to MAX_ATTEMPTS. Any other failure is stored on the
-    TaskResult and logged by huey with a note naming the order id.
+    Retries timeouts, connection errors, rate limits and server errors with
+    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
     """
     try:
         services.capture_order_placed(order=Order.objects.get(pk=order_id))
@@ -53,11 +51,10 @@ def capture_order_placed_task(order_id: int, attempt: int = 1) -> None:
 
 @task
 def report_purchase_task(order_id: int, platform: str, attempt: int = 1) -> None:
-    """Load the Order and call report_purchase for one platform, trying again.
+    """Call report_purchase for the order with this id and one platform.
 
-    Enqueue through enqueue_on_commit. An unreachable platform is tried again with
-    a growing wait, up to MAX_ATTEMPTS. Any other failure is stored on the
-    TaskResult and logged by huey with a note naming the order and platform.
+    Retries timeouts, connection errors, rate limits and server errors with
+    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
     """
     try:
         services.report_purchase(
@@ -80,11 +77,14 @@ def report_purchase_task(order_id: int, platform: str, attempt: int = 1) -> None
 def capture_refund_task(
     order_id: int, amount: str, total_refunded: str, attempt: int = 1
 ) -> None:
-    """Load the Order and call capture_refund with the amounts as Decimals.
+    """Call capture_refund for the order with this id.
 
-    Enqueue through enqueue_on_commit. An unreachable PostHog is tried again with
-    a growing wait, up to MAX_ATTEMPTS. Any other failure is stored on the
-    TaskResult and logged by huey with a note naming the order id.
+    Retries timeouts, connection errors, rate limits and server errors with
+    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
+
+    Args:
+        amount: Decimal as a string.
+        total_refunded: Decimal as a string.
     """
     try:
         services.capture_refund(
@@ -108,11 +108,11 @@ def capture_refund_task(
 
 @task
 def send_conversion_task(platform: str, event: dict[str, Any]) -> None:
-    """Rebuild the ConversionEvent and call send_conversion.
+    """Rebuild the ConversionEvent and call send_conversion, without retries.
 
-    The event travels whole, as ConversionEvent.to_payload wrote it, because a
-    page view or a cart change has no row to load. A failure is stored on the
-    TaskResult and logged by huey with a note naming the platform and the event.
+    Args:
+        platform: A key of services.SENDERS.
+        event: Output of ConversionEvent.to_payload; the event has no database row.
     """
     try:
         services.send_conversion(
@@ -125,16 +125,14 @@ def send_conversion_task(platform: str, event: dict[str, Any]) -> None:
 
 @db_periodic_task(crontab(minute="40"))
 def report_due_purchases_task() -> None:
-    """Call report_due_purchases every hour at :40."""
+    """Call report_due_purchases hourly at minute 40."""
     services.report_due_purchases()
 
 
 def _retry(task_: Task, *, exc: OSError, attempt: int, **kwargs: Any) -> None:
-    """Queue task_ again with a growing wait, or log it as dropped.
+    """Requeue task_ with backoff, or log it as dropped.
 
-    A refusal that sending again cannot change, such as a rejected token or
-    event, is not tried again; a rate limit, a server error or an unreachable
-    service is.
+    Drops a non-transient OutboundError and a task on its last attempt.
     """
     is_refused = isinstance(exc, OutboundError) and not exc.is_transient
     ids = " ".join(f"{key}={value}" for key, value in kwargs.items() if key != "amount")

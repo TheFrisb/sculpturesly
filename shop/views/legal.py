@@ -17,8 +17,8 @@ from shop.copy.legal import (
 def terms(request: HttpRequest) -> HttpResponse:
     """Render the terms and conditions page.
 
-    Used while the wording is a draft: the marked blanks wait for the company
-    details, the governing law and the return costs.
+    The copy is a draft: the company details, the refund period and the governing law
+    are still marked blanks.
     """
     return render(
         request,
@@ -48,9 +48,8 @@ def terms(request: HttpRequest) -> HttpResponse:
 def privacy(request: HttpRequest) -> HttpResponse:
     """Render the privacy policy page.
 
-    Used while the wording is a draft: the marked blanks wait for the company
-    details, the providers we use, the ad platforms' companies and how long data
-    is kept.
+    The copy is a draft: the company details, service providers, ad platform companies,
+    font hosting, retention periods and data protection authority are still marked.
     """
     return render(
         request,
@@ -72,8 +71,8 @@ def privacy(request: HttpRequest) -> HttpResponse:
 def cookies(request: HttpRequest) -> HttpResponse:
     """Render the cookie policy page.
 
-    Used while the wording is a draft: the marked sentences wait for the fonts to
-    be hosted on our own server and for the ad cookies' lifetimes.
+    The copy is a draft: the font hosting and the ad cookies' lifetimes are still
+    marked.
     """
     return render(
         request,

@@ -424,7 +424,7 @@ class ProductImage(ImageModel):
 
 
 class SlugRedirect(TimestampedModel):
-    """An address a product or category had, sent on to where it is now."""
+    """Former slug of a product or category, redirected to its current URL."""
 
     old_slug = models.SlugField(max_length=255)
     product = models.ForeignKey(

@@ -6,11 +6,10 @@ from mailer.models import OutboundEmail
 
 
 class EmailDeliveryError(Exception):
-    """A provider could not send an email; its text is stored on the email.
+    """Failure to send an email; its text is stored on the email.
 
-    is_transient says the failure may pass, such as a timeout or the provider
-    being down, so the email is tried again later; otherwise the provider refused
-    the email itself.
+    is_transient marks a failure worth retrying, such as a timeout or a provider
+    outage. Otherwise the failure is permanent.
     """
 
     def __init__(self, message: str, *, is_transient: bool = False) -> None:
@@ -19,15 +18,15 @@ class EmailDeliveryError(Exception):
 
 
 class EmailWebhookError(Exception):
-    """A webhook does not carry the provider's secret, or cannot be read."""
+    """Webhook with a missing or wrong secret, or an unreadable body."""
 
 
 @dataclass(frozen=True, slots=True)
 class DeliveryNotice:
-    """What a provider reports about an email after accepting it.
+    """Provider report about an email it had accepted.
 
-    status is OutboundEmail.Status.BOUNCED or COMPLAINED. is_address_lost says
-    the provider stopped sending to the address.
+    status is OutboundEmail.Status.BOUNCED or COMPLAINED. is_address_lost is set when
+    the provider has stopped sending to the address.
     """
 
     message_id: str
@@ -40,31 +39,27 @@ class EmailProvider(Protocol):
     """Email provider contract; get_email_provider instantiates it with no arguments."""
 
     def send(self, *, email: OutboundEmail) -> str:
-        """Hand the email to the provider for delivery.
-
-        Args:
-            email: Rendered email to send as it is stored.
+        """Submit the stored email to the provider for delivery.
 
         Returns:
-            The provider's id for the message, kept for tracing a delivery.
+            The provider's message id, which later delivery notices refer to.
 
         Raises:
-            EmailDeliveryError: when the provider refuses or cannot be reached;
-                deliver_email stores it on the email.
+            EmailDeliveryError: when the provider refuses the email or cannot be
+                reached.
         """
         ...
 
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> DeliveryNotice | None:
-        """Check a webhook's secret and read the notice it carries.
+        """Verify a webhook's secret and parse the notice it carries.
 
         Args:
             payload: Raw request body.
-            headers: Request headers.
 
         Returns:
-            The notice, or None for an event that changes nothing, such as a
+            The notice, or None for an event that needs no action, such as a
             delayed delivery or an automatic reply.
 
         Raises:

@@ -53,7 +53,7 @@ JOURNAL_LIMIT = 3
 
 
 def home(request: HttpRequest) -> HttpResponse:
-    """Render the home page from its content rows."""
+    """Render the home page from its stored content."""
     home_url = absolute_url(reverse("shop:home"))
     site = {
         "@type": "WebSite",
@@ -73,15 +73,11 @@ def home(request: HttpRequest) -> HttpResponse:
 
 
 def product(request: HttpRequest, slug: str) -> HttpResponse:
-    """Render a published product with the variant picked by ?variant=.
+    """Render a published product with the variant selected by ?variant=.
 
-    The page shows the variant's photos, facts and stock, what delivery to the
-    visitor's country costs and when it would arrive, the written parts the
-    product and its material have, a drawing of its size, its published reviews,
-    the newest journal stories that feature it, and four related pieces from its
-    top-level category, those of its own category first. A slug the
-    product had before leads permanently to its current one, and a product taken
-    off sale leads to its category.
+    Delivery is quoted to the visitor's country. A former slug redirects permanently to
+    the current one, and an unpublished product redirects to its nearest active
+    category.
     """
     product = (
         Product.objects.select_related("category", "product_type")
@@ -173,14 +169,14 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
 def _moved_product(
     request: HttpRequest, *, slug: str, product: Product | None
 ) -> HttpResponse:
-    """Send a visitor from a product address that shows nothing to where it went.
+    """Redirect from a product URL that has no published product.
 
-    An old slug leads permanently to the product's current one, keeping the query.
-    A product taken off sale leads to the nearest active category above it; only
-    for now, since it may come back.
+    A former slug redirects permanently, keeping the query string. An unpublished
+    product redirects temporarily to its nearest active category, since it may be
+    published again.
 
     Raises:
-        Http404: when the address leads nowhere.
+        Http404: when there is no redirect target.
     """
     if product is None:
         moved = (
@@ -204,7 +200,7 @@ def _moved_product(
 
 
 def _summary(*, name: str, material: str, variant: ProductVariant | None) -> str:
-    """Describe a product that has no written description, from its facts."""
+    """Build a fallback description from the product's facts."""
     facts = name
     if material:
         facts += f" in {material.lower()}"
@@ -219,7 +215,7 @@ def _summary(*, name: str, material: str, variant: ProductVariant | None) -> str
 def _units_left(
     variant: ProductVariant | None, quantities: Mapping[int, int | None]
 ) -> int | None:
-    """Return how many units of variant are left when LOW_STOCK_UNITS or fewer."""
+    """Return the variant's available units when LOW_STOCK_UNITS or fewer, else None."""
     if variant is None:
         return None
     quantity = quantities[variant.pk]
@@ -229,18 +225,14 @@ def _units_left(
 
 
 def _is_in_stock(variant: ProductVariant, quantities: Mapping[int, int | None]) -> bool:
-    """Tell whether a variant can be bought, from get_available_quantities."""
+    """Return whether the variant is sellable, from get_available_quantities."""
     return is_sellable(quantities[variant.pk])
 
 
 def _delivery(
     request: HttpRequest, *, product: Product, variant: ProductVariant | None
 ) -> DeliveryEstimate | None:
-    """Quote one unit of the variant to the visitor's country, as the cart would.
-
-    None when the country is unknown, the variant travels by freight, or no
-    stock or rate can deliver it there.
-    """
+    """Estimate delivery of one unit to the visitor's country; None when unavailable."""
     country = get_visitor_country(request)
     if variant is None or variant.is_freight_only or not country:
         return None
@@ -250,7 +242,7 @@ def _delivery(
 
 
 def _variant_id(request: HttpRequest) -> int | None:
-    """Read the variant query parameter; None when it is missing or no number."""
+    """Return ?variant= as an integer; None when missing or malformed."""
     try:
         return int(request.GET["variant"])
     except (KeyError, ValueError):

@@ -23,10 +23,9 @@ SHIPPABLE_PAYMENT_STATUSES = frozenset(
 
 
 def abandoned_after() -> timedelta:
-    """Return how long after placing it an unpaid order is held for its customer.
+    """Return the minimum age at which an unpaid order can be canceled as abandoned.
 
-    That is the life of its payment page plus ORDER_ABANDONED_GRACE_MINUTES; the
-    unpaid-order sweep cancels it once its payment page has closed.
+    Equals PAYMENT_CHECKOUT_TTL_MINUTES plus ORDER_ABANDONED_GRACE_MINUTES.
     """
     return timedelta(
         minutes=settings.PAYMENT_CHECKOUT_TTL_MINUTES
@@ -35,7 +34,7 @@ def abandoned_after() -> timedelta:
 
 
 class OrderStage(StrEnum):
-    """Where an order stands for the customer following it."""
+    """Customer-facing progress of an order."""
 
     AWAITING_PAYMENT = "awaiting_payment"
     PREPARING = "preparing"
@@ -47,7 +46,7 @@ class OrderStage(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ParcelItem:
-    """Units of one order line that travel in a parcel, and what they cost."""
+    """Units of one order line in a parcel, with their total price."""
 
     line: OrderLine
     quantity: int
@@ -56,7 +55,7 @@ class ParcelItem:
 
 @dataclass(frozen=True, slots=True)
 class Parcel:
-    """A fulfillment that is not canceled, with the order lines it carries."""
+    """A fulfillment that is not canceled, with its order lines."""
 
     fulfillment: Fulfillment
     items: list[ParcelItem]
@@ -64,13 +63,13 @@ class Parcel:
 
 @dataclass(frozen=True, slots=True)
 class OrderDetail:
-    """What an order page shows: lines, parcels, progress, deadline and delivery.
+    """Order page data: lines, parcels, progress, payment deadline and delivery days.
 
-    payment_due_at is when an unpaid order is canceled and its stock released; None
-    once the order is paid or canceled. paid_at, shipped_at and delivered_at are
-    when the payment came in, the first parcel left and the last one arrived; None
-    until then. The delivery days are those of the slowest shipment to the order's
-    country; None when nothing ships or its rates are gone.
+    payment_due_at is the earliest time the unpaid-order sweep may cancel the order;
+    None unless it is unconfirmed and unpaid. shipped_at is when the first parcel
+    shipped; delivered_at is the last delivery, None until every parcel has arrived.
+    The delivery days are those of the slowest shipment to the order's country; None
+    when nothing ships or no rate exists.
     """
 
     order: Order
@@ -89,13 +88,10 @@ class OrderDetail:
 
 
 def list_account_orders(*, user: User) -> QuerySet[Order]:
-    """Return the orders a customer's account shows, newest first.
-
-    Args:
-        user: Signed-in customer.
+    """Return the user's orders, newest first, without those canceled unpaid.
 
     Returns:
-        An unevaluated queryset with each order's shipping address loaded.
+        An unevaluated queryset with shipping_address loaded.
     """
     return (
         Order.objects.filter(user=user)
@@ -107,25 +103,25 @@ def list_account_orders(*, user: User) -> QuerySet[Order]:
 
 
 def get_order_detail(*, order: Order) -> OrderDetail:
-    """Collect what one order page shows, as get_order_details does for several.
+    """Return the OrderDetail of one order; see get_order_details.
 
     Args:
-        order: Order to show; load shipping_address to save a query.
+        order: Load shipping_address to save a query.
     """
     return get_order_details(orders=[order])[0]
 
 
 def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
-    """Collect the lines, parcels, progress and delivery days of several orders.
+    """Return the lines, parcels, progress and delivery days of several orders.
 
     Args:
-        orders: Orders to show.
+        orders: Load shipping_address to save a query per order.
 
     Returns:
-        One OrderDetail per order, in the same order. Lines have their variant and
-        product loaded, with the product's images and its material values as
-        materials; a line whose variant was deleted has none. Parcels hold the
-        fulfillments that are not canceled, each item pointing at one of the lines.
+        One OrderDetail per order, in the same order. Lines have their variant,
+        product and product images loaded, and the product's material values as
+        materials; the variant is None if it was deleted. Parcels exclude canceled
+        fulfillments, and their items reference the same line instances.
     """
     if not orders:
         return []
@@ -222,13 +218,14 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
 
 
 def next_fulfillment_status(*, fulfillment: Fulfillment) -> str | None:
-    """Return the status a fulfillment can move to next, if any.
+    """Return the next status a fulfillment can move to, if any.
 
     Args:
-        fulfillment: Fulfillment with its order; the order is queried unless loaded.
+        fulfillment: Load order to save a query.
 
     Returns:
-        SHIPPED or DELIVERED, or None when the fulfillment cannot move on.
+        DELIVERED for a shipped fulfillment, SHIPPED for a pending one whose order is
+        paid and not canceled, else None.
     """
     if fulfillment.status == Fulfillment.Status.SHIPPED:
         return Fulfillment.Status.DELIVERED
@@ -249,7 +246,7 @@ def _parcels(
     fulfillments: list[Fulfillment],
     items: Mapping[int, list[FulfillmentLine]],
 ) -> list[Parcel]:
-    """Pair each fulfillment with the loaded order lines it carries."""
+    """Pair each fulfillment with its already loaded order lines."""
     lines_by_id = {line.pk: line for line in lines}
     return [
         Parcel(
@@ -268,7 +265,7 @@ def _parcels(
 
 
 def _stage(*, order: Order, parcels: list[Parcel]) -> OrderStage:
-    """Return where the order stands, judged by its status and its parcels."""
+    """Derive the order's stage from its status and its parcels' statuses."""
     if order.status == Order.Status.CANCELED:
         return OrderStage.CANCELED
     if order.status == Order.Status.UNCONFIRMED:

@@ -9,7 +9,7 @@ from common.emails import normalize_email
 
 
 class EmailOrUsernameBackend(ModelBackend):
-    """Authenticates with either the account's email or its username."""
+    """Authentication backend accepting either the account's email or its username."""
 
     def authenticate(
         self,
@@ -20,9 +20,8 @@ class EmailOrUsernameBackend(ModelBackend):
     ) -> User | None:
         """Return the active user whose email or username and password match.
 
-        Called by django.contrib.auth.authenticate with the sign-in name as
-        username. An email match wins over a username match, and an unknown name
-        still costs one password hash, so timing does not reveal which names exist.
+        An email match takes precedence over a username match. An unknown name still
+        costs one password hash, so response time does not reveal which names exist.
         """
         if username is None or password is None:
             return None

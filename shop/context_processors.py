@@ -14,10 +14,9 @@ POPULAR_SEARCH_LIMIT = 5
 
 
 def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the active top-level categories to every template as categories.
+    """Expose the active top-level categories to templates as categories.
 
-    The list is lazy and loaded once, so the header menu, the search panel, the
-    footer and the page share one query, and a page that reads none runs none.
+    Lazy and evaluated at most once per request.
     """
     return {
         "categories": SimpleLazyObject(
@@ -27,9 +26,9 @@ def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def collections(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the published collections to every template as collections.
+    """Expose the published collections to templates as collections.
 
-    Lazy like categories, for the header menu and the footer.
+    Lazy and evaluated at most once per request.
     """
     return {
         "collections": SimpleLazyObject(
@@ -41,14 +40,11 @@ def collections(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the visitor's CartSummary, its delivery and suggestions to templates.
+    """Expose the visitor's cart summary, delivery and suggestions to templates.
 
-    cart_summary is the CartSummary; cart_delivery is the DeliveryEstimate of
-    its pieces to the visitor's country, or None; cart_suggestions are pieces
-    from list_cart_suggestions. All are lazy, so a page that never reads them
-    runs no query, and a view that passes its own replaces them. A request
-    refused before its user was read, as one for a host the shop does not serve
-    is, gets an empty summary.
+    cart_summary is a CartSummary, cart_delivery the DeliveryEstimate to the visitor's
+    country or None, and cart_suggestions the products from list_cart_suggestions. All
+    are lazy, and a view's own context overrides them.
     """
     summary = SimpleLazyObject(lambda: get_cart_summary(cart=_visitor_cart(request)))
     return {
@@ -65,16 +61,16 @@ def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def _visitor_cart(request: HttpRequest) -> Cart | None:
-    """Return the visitor's cart; None for a request refused before auth ran."""
+    """Return the visitor's cart; None when the request was refused before auth ran."""
     if not hasattr(request, "user"):
         return None
     return get_request_cart(request)
 
 
 def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the editors' popular search terms to every template as popular_searches.
+    """Expose the first popular search terms to templates as popular_searches.
 
-    The list is lazy, so only a page that renders the search panel queries it.
+    Lazy and evaluated at most once per request.
     """
     return {
         "popular_searches": SimpleLazyObject(
@@ -88,14 +84,11 @@ def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def site(request: HttpRequest) -> dict[str, str | int]:
-    """Expose the site's address, the page's own, the discount and the human check.
+    """Expose site-wide settings and the page's canonical URL to templates.
 
-    site_url is the site's address; canonical, the page's, leaves out the query
-    string, so a filtered, sorted or paged grid names its plain page, and a view
-    that passes its own canonical replaces it. welcome_percent is what the
-    newsletter's welcome code takes off, 0 when there is none. turnstile_site_key
-    is the key the browser fetches human-check tokens with, "" while the check
-    is off.
+    canonical omits the query string, so filtered, sorted and paged listings share one
+    URL; a view's own context overrides it. welcome_percent is 0 when there is no
+    welcome discount, and turnstile_site_key is "" while the human check is off.
     """
     return {
         "site_url": settings.SITE_URL,

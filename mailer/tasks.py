@@ -12,12 +12,11 @@ logger = logging.getLogger(__name__)
 
 @task
 def deliver_email_task(email_id: int) -> None:
-    """Load the OutboundEmail, call deliver_email, and queue it again if due.
+    """Deliver an email by id and enqueue its retry when one is due.
 
-    Enqueue through enqueue_on_commit. A provider failure is stored on the email,
-    not raised; one that may pass is queued again for the email's retry_at. An
-    email deleted with its account is skipped. Any other failure is stored on the
-    TaskResult and logged by huey with a note naming the email id.
+    Enqueue through enqueue_on_commit. A provider failure is stored on the email, not
+    raised; a transient one is retried at the email's retry_at. A deleted email is
+    skipped. Any other exception is raised with a note naming the email id.
     """
     email = OutboundEmail.objects.filter(pk=email_id).first()
     if email is None:

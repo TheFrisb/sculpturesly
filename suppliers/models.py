@@ -24,6 +24,7 @@ class Supplier(TimestampedModel):
 
 
 def feed_parser_choices() -> list[tuple[str, str]]:
+    """Return the parser keys in SUPPLIER_FEED_PARSERS as field choices."""
     return [(key, key) for key in settings.SUPPLIER_FEED_PARSERS]
 
 

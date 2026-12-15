@@ -50,14 +50,9 @@ def register_user(
     """Create an unconfirmed account and email its confirmation link.
 
     Args:
-        email: Address to sign in with; stored lowercased.
+        email: Sign-in address; stored trimmed and lowercased.
         password: Raw password, checked against AUTH_PASSWORD_VALIDATORS.
-        first_name: Given name.
-        last_name: Family name.
         username: Sign-in name; a random one is generated when omitted.
-
-    Returns:
-        The saved user, with email_verified_at still empty.
 
     Raises:
         EmailTakenError: when another account uses the email.
@@ -80,16 +75,12 @@ def register_user(
 
 
 def remind_account_owner(*, email: str) -> None:
-    """Tell the owner of an address that someone tried to open an account with it.
+    """Email the owner of an address that a sign-up was attempted with it.
 
-    The create-account page answers the same whether or not the address has an
-    account, so it gives none away; this email is how the owner learns what
-    happened. An account that awaits confirmation gets its link again instead.
-    Nothing is sent to an inactive account, or when this email went to the
-    address in the last EMAIL_LINK_COOLDOWN_MINUTES.
-
-    Args:
-        email: Address the visitor entered.
+    Lets the create-account page respond identically for taken addresses, which
+    prevents account enumeration. An unconfirmed account is sent its confirmation
+    link instead. Sends nothing to an inactive or unknown account, or within
+    EMAIL_LINK_COOLDOWN_MINUTES of the previous email.
     """
     user = User.objects.filter(email=_normalize_email(email=email)).first()
     if user is None or not user.is_active:
@@ -112,11 +103,10 @@ def remind_account_owner(*, email: str) -> None:
 
 
 def delete_unconfirmed_users() -> int:
-    """Delete the accounts whose confirmation link went unopened for too long.
+    """Delete stale unconfirmed accounts and the email log of their addresses.
 
-    An account goes once it is UNCONFIRMED_MARGIN older than its link's life, with
-    the emails sent to its address. Staff accounts, which are made without a link,
-    and an account that has an order are kept.
+    An account is stale EMAIL_CONFIRMATION_TTL_HOURS plus UNCONFIRMED_MARGIN after
+    its creation. Staff, superusers and accounts with orders are kept.
 
     Returns:
         The number of accounts deleted.
@@ -148,12 +138,11 @@ def authenticate_user(*, identifier: str, password: str) -> User:
 
     Args:
         identifier: The account's email or username.
-        password: Raw password.
 
     Raises:
         InvalidCredentialsError: when nothing matches or the account is inactive.
         EmailNotVerifiedError: when the password is right but the email is not
-            confirmed yet; params carry email.
+            confirmed; params carry email.
     """
     user = authenticate(username=identifier, password=password)
     if not isinstance(user, User):
@@ -167,14 +156,10 @@ def authenticate_user(*, identifier: str, password: str) -> User:
 
 
 def resend_email_confirmation(*, email: str) -> None:
-    """Email the confirmation link again to an address that awaits confirmation.
+    """Email the confirmation link to an address with a pending confirmation.
 
-    Nothing is sent when a confirmation link went to the address in the last
-    EMAIL_LINK_COOLDOWN_MINUTES. A link that has not expired is sent again
-    as it is, so an earlier email still works.
-
-    Args:
-        email: Address the link was, or should have been, sent to.
+    Sends nothing to an unknown address, or within EMAIL_LINK_COOLDOWN_MINUTES of
+    the previous link. An unexpired link is reused, so earlier emails stay valid.
     """
     email = _normalize_email(email=email)
     if _link_sent_recently(
@@ -197,18 +182,14 @@ def resend_email_confirmation(*, email: str) -> None:
 
 
 def confirm_email(*, token: str) -> User:
-    """Confirm the address a confirmation link was sent to and make it the email.
+    """Set the address a confirmation link was sent to as the user's confirmed email.
 
-    Args:
-        token: Token from the link.
-
-    Returns:
-        The user, with the confirmed email and email_verified_at set.
+    Deletes the confirmation, and notifies the previous address when it differs.
 
     Raises:
         EmailConfirmationInvalidError: when no pending confirmation has the token.
-        EmailConfirmationExpiredError: when the link is too old; params carry email.
-        EmailTakenError: when another account took the address in the meantime.
+        EmailConfirmationExpiredError: when the link has expired; params carry email.
+        EmailTakenError: when another account has taken the address since.
     """
     now = timezone.now()
     with transaction.atomic():
@@ -246,15 +227,12 @@ def confirm_email(*, token: str) -> User:
 def request_email_change(
     *, user: User, email: str, current_password: str
 ) -> EmailConfirmation:
-    """Store a new email as pending and send its confirmation link to it.
+    """Store a new email as pending and send a confirmation link to it.
+
+    The account keeps its current email until the link is confirmed.
 
     Args:
-        user: Signed-in user asking for the change.
-        email: New address; stored lowercased.
-        current_password: Raw current password, proving who is asking.
-
-    Returns:
-        The pending confirmation.
+        email: New address; stored trimmed and lowercased.
 
     Raises:
         WrongPasswordError: when current_password is wrong.
@@ -273,16 +251,14 @@ def request_email_change(
 
 
 def change_password(*, user: User, current_password: str, new_password: str) -> User:
-    """Replace the password of a signed-in user.
+    """Replace the user's password and delete their pending email confirmation.
 
     Args:
-         user: Signed-in user.
-         current_password: Raw current password.
-         new_password: Raw new password, checked against AUTH_PASSWORD_VALIDATORS.
+        new_password: Raw password, checked against AUTH_PASSWORD_VALIDATORS.
 
-     Raises:
-         WrongPasswordError: when current_password is wrong.
-         ValidationError: when new_password fails a validator.
+    Raises:
+        WrongPasswordError: when current_password is wrong.
+        ValidationError: when new_password fails a validator.
     """
     _check_password(user=user, password=current_password)
     validate_password(new_password, user)
@@ -297,11 +273,8 @@ def change_password(*, user: User, current_password: str, new_password: str) -> 
 def request_password_reset(*, email: str) -> None:
     """Email a password reset link to the active account with that address.
 
-    Nothing is sent when a reset link went to the address in the last
-    EMAIL_LINK_COOLDOWN_MINUTES.
-
-    Args:
-         email: Address the visitor entered.
+    Sends nothing to an unknown address, or within EMAIL_LINK_COOLDOWN_MINUTES of
+    the previous link.
     """
     user = User.objects.filter(
         email=_normalize_email(email=email), is_active=True
@@ -328,14 +301,13 @@ def request_password_reset(*, email: str) -> None:
 
 
 def get_password_reset_user(*, uidb64: str, token: str) -> User:
-    """Return the user a password reset link belongs to.
+    """Return the active user a password reset link belongs to.
 
     Args:
-         uidb64: Encoded user id from the link.
-         token: Token from the link.
+        uidb64: Base64-encoded user id from the link.
 
-     Raises:
-         PasswordResetLinkInvalidError: when the link is malformed, expired or used.
+    Raises:
+        PasswordResetLinkInvalidError: when the link is malformed, expired or used.
     """
     try:
         user_id = int(urlsafe_base64_decode(uidb64))
@@ -350,14 +322,16 @@ def get_password_reset_user(*, uidb64: str, token: str) -> User:
 def reset_password(*, uidb64: str, token: str, password: str) -> User:
     """Set a new password through a password reset link.
 
-    Args:
-         uidb64: Encoded user id from the link.
-         token: Token from the link.
-         password: Raw new password, checked against AUTH_PASSWORD_VALIDATORS.
+    Also confirms the account's email, since the link proves access to it, and
+    deletes any pending email confirmation.
 
-     Raises:
-         PasswordResetLinkInvalidError: when the link is malformed, expired or used.
-         ValidationError: when the password fails a validator.
+    Args:
+        uidb64: Base64-encoded user id from the link.
+        password: Raw password, checked against AUTH_PASSWORD_VALIDATORS.
+
+    Raises:
+        PasswordResetLinkInvalidError: when the link is malformed, expired or used.
+        ValidationError: when the password fails a validator.
     """
     user = get_password_reset_user(uidb64=uidb64, token=token)
     validate_password(password, user)
@@ -373,16 +347,11 @@ def reset_password(*, uidb64: str, token: str, password: str) -> User:
 def delete_account(*, user: User, current_password: str) -> None:
     """Delete the user with their addresses, cart, confirmation and email log.
 
-    The log of emails sent to the account's address, and to an address it was
-    confirming, goes too.
-
-    Args:
-        user: User to delete.
-        current_password: Raw current password, proving who is asking.
+    The email log covers the account's address and any address pending confirmation.
 
     Raises:
         WrongPasswordError: when current_password is wrong.
-        ProtectedError: when an order points at one of the user's saved addresses
+        ProtectedError: when an order references one of the user's saved addresses
             instead of a copy from copy_address.
     """
     _check_password(user=user, password=current_password)
@@ -399,10 +368,10 @@ def delete_account(*, user: User, current_password: str) -> None:
 
 
 def save_address(*, address: Address) -> Address:
-    """Save a new or edited address and keep the owner's defaults consistent.
+    """Save an address and keep at most one default of each kind per user.
 
-    Args:
-         address: Address to save; its user decides whose defaults are touched.
+    A user's only address becomes the default for both delivery and billing. Locks
+    the user row to serialize changes to the defaults.
     """
     with transaction.atomic():
         if address.user_id is not None:
@@ -420,16 +389,13 @@ def save_address(*, address: Address) -> Address:
 
 
 def delete_address(*, address: Address) -> None:
-    """Delete a saved address; another one takes over the defaults it held.
+    """Delete a saved address and reassign the defaults it held.
 
-    The owner's most recently changed remaining address becomes the default in its
-    place.
-
-    Args:
-        address: Address to delete.
+    They move to the user's most recently updated remaining address. Locks the user
+    row to serialize changes to the defaults.
 
     Raises:
-        ProtectedError: when an order points at the address instead of a copy
+        ProtectedError: when an order references the address instead of a copy
             from copy_address.
     """
     with transaction.atomic():
@@ -452,20 +418,12 @@ def delete_address(*, address: Address) -> None:
 
 
 def copy_address(*, address: Address) -> Address:
-    """Save an ownerless copy of an address that is the default for nothing.
-
-    Args:
-         address: Address to copy; left untouched.
-    """
+    """Save a copy of an address with no owner and no default flags."""
     return Address.objects.create(**_address_fields(address=address))
 
 
 def save_first_address(*, user: User, address: Address) -> Address | None:
-    """Save a copy of an address as the user's default when they have none saved.
-
-    Args:
-        user: User whose address book may receive the copy.
-        address: Address to copy; left untouched.
+    """Save a copy of an address as the user's default if they have none saved.
 
     Returns:
         The saved copy, default for delivery and billing, or None when the user
@@ -481,16 +439,12 @@ def save_first_address(*, user: User, address: Address) -> Address | None:
 
 
 def _address_fields(*, address: Address) -> dict[str, Any]:
-    """Return the address's own field values, without id, owner and default flags."""
+    """Return the address's field values without id, owner and default flags."""
     return model_to_dict(address, exclude=["id", "user", *DEFAULT_FLAGS])
 
 
 def _issue_email_confirmation(*, user: User, email: str) -> EmailConfirmation:
-    """Email the link of the user's pending confirmation for email.
-
-    A pending confirmation for the same address that has not expired keeps its
-    token, so an earlier email still works; otherwise a new token replaces it.
-    """
+    """Email a confirmation link, reusing the user's unexpired token for that email."""
     confirmation = EmailConfirmation.objects.filter(
         user=user, email=email, expires_at__gt=timezone.now()
     ).first()
@@ -522,7 +476,7 @@ def _issue_email_confirmation(*, user: User, email: str) -> EmailConfirmation:
 
 
 def _link_sent_recently(*, email: str, templates: tuple[str, ...]) -> bool:
-    """Tell whether an email from one of templates went to email within the cooldown."""
+    """Return whether any of templates was emailed to email within the cooldown."""
     return any(
         was_sent_recently(
             to=email,
@@ -554,10 +508,10 @@ def _lock_user(*, user_id: int) -> None:
 
 
 def _normalize_email(*, email: str) -> str:
-    """Return the email trimmed and lowercased, the form it is stored in."""
+    """Return the email trimmed and lowercased, as stored."""
     return normalize_email(email)
 
 
 def _absolute_url(name: str, *args: str) -> str:
-    """Return the full URL of a named route, for links that leave the site."""
+    """Return the absolute URL of a named route."""
     return f"{settings.SITE_URL}{reverse(name, args=args)}"

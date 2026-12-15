@@ -2,7 +2,7 @@ from common.exceptions import BusinessError
 
 
 class VoucherNotFoundError(BusinessError):
-    """No active voucher has the code, or its start has not come yet."""
+    """No active voucher has the code, or it has not started yet."""
 
     code = "voucher_not_found"
     message = "That code isn't valid."
@@ -23,14 +23,14 @@ class VoucherUsedUpError(BusinessError):
 
 
 class VoucherNotYoursError(BusinessError):
-    """The voucher was made for another email address than the order's."""
+    """The voucher is restricted to an email address other than the order's."""
 
     code = "voucher_not_yours"
     message = "That code belongs to another email address."
 
 
 class VoucherMinimumError(BusinessError):
-    """The pieces cost less than the voucher's minimum; params carry minimum."""
+    """The subtotal is below the voucher's minimum; params carry minimum."""
 
     code = "voucher_minimum"
     message = "That code needs a subtotal of at least %(minimum)s."

@@ -67,7 +67,7 @@ SEARCH_SORTS = {
 
 @dataclass(frozen=True, slots=True)
 class ProductAttribute:
-    """One attribute of a product with the values it has."""
+    """An attribute with the values a product has for it."""
 
     attribute: Attribute
     values: list[AttributeValue]
@@ -75,10 +75,10 @@ class ProductAttribute:
 
 @dataclass(frozen=True, slots=True)
 class ProductDetail:
-    """What a product page shows: the variants, the one shown, its images and facts.
+    """Product page data: variants, the selected variant, images and attributes.
 
-    variant is None only when the product has no variants left. attributes holds
-    the product's values and the shown variant's, grouped per attribute.
+    variant is None only when the product has no variants. attributes merges the values
+    of the product and the selected variant, grouped by attribute.
     """
 
     product: Product
@@ -89,17 +89,17 @@ class ProductDetail:
 
     @property
     def gallery(self) -> list[ProductImage]:
-        """The styled photos, or every photo when none is styled."""
+        """Return the styled photos, or every photo when none is styled."""
         return [image for image in self.images if image.is_styled] or self.images
 
     @property
     def cutout(self) -> ProductImage | None:
-        """The first photo on a plain background, if there is one."""
+        """Return the first photo on a plain background, or None."""
         return next((image for image in self.images if not image.is_styled), None)
 
     @property
     def materials(self) -> list[AttributeValue]:
-        """The values of the material attribute."""
+        """Return the values of the material attribute."""
         return next(
             (
                 row.values
@@ -112,7 +112,7 @@ class ProductDetail:
 
 @dataclass(frozen=True, slots=True)
 class FacetOption:
-    """One choice of a facet and how many products picking it would show."""
+    """A facet choice with the number of products it would show."""
 
     value: str
     label: str
@@ -122,7 +122,7 @@ class FacetOption:
 
 @dataclass(frozen=True, slots=True)
 class Facet:
-    """One filter of a product grid: an attribute, the size or the price."""
+    """A product grid filter: an attribute, the size or the price."""
 
     key: str
     label: str
@@ -130,13 +130,13 @@ class Facet:
 
     @property
     def selected_count(self) -> int:
-        """Number of selected options."""
+        """Return the number of selected options."""
         return sum(option.is_selected for option in self.options)
 
 
 @dataclass(frozen=True, slots=True)
 class CategoryLink:
-    """A category in a branch bar with the number of published products in it."""
+    """A category with the number of published products in its branch."""
 
     category: Category
     count: int
@@ -145,7 +145,7 @@ class CategoryLink:
 
 @dataclass(frozen=True, slots=True)
 class CategoryBranches:
-    """A top-level category, its subcategories and its product count.
+    """A top-level category with links to its subcategories and its product count.
 
     root is None for the whole catalogue, whose links are the top-level categories.
     """
@@ -157,11 +157,11 @@ class CategoryBranches:
 
 @dataclass(frozen=True, slots=True)
 class ProductSearch:
-    """The published products found for a query.
+    """Published products matching a query.
 
     products is a list_products queryset with rank as an alias, so SEARCH_SORTS can
-    order it while counts and facets never compute rank. is_close is True when no
-    product matched every word and similar-looking products came instead.
+    order by it while counts and facets do not compute it. is_close is True when no
+    product matched every word and products holds trigram matches instead.
     """
 
     products: QuerySet[Product]
@@ -170,7 +170,7 @@ class ProductSearch:
 
 @dataclass(frozen=True, slots=True)
 class _Choice:
-    """One option of a facet with the product filter it stands for."""
+    """A facet option with its product filter."""
 
     value: str
     label: str
@@ -179,7 +179,7 @@ class _Choice:
 
 @dataclass(frozen=True, slots=True)
 class _Definition:
-    """A facet before counting: its key, label and choices."""
+    """A facet before counting."""
 
     key: str
     label: str
@@ -192,14 +192,14 @@ def list_products(
     """Return the published products for product cards as an unevaluated queryset.
 
     Args:
-        category: Limit to this category and its active subcategories.
+        category: Limit to this category and its active descendants.
         sort: A key of SORTS.
 
     Returns:
-        Products annotated with min_price and max_price, their lowest and highest
-        variant prices, size_mm, their largest dimension, and min_size_mm, the
-        longest side of their smallest variant, with images prefetched and the
-        material values prefetched as materials.
+        Products annotated with min_price and max_price over their variants, size_mm
+        (largest dimension of any variant) and min_size_mm (longest side of the
+        smallest variant). Images are prefetched, and material values are prefetched
+        as materials.
 
     Raises:
         KeyError: when sort is not a key of SORTS.
@@ -241,17 +241,17 @@ def list_products(
 def filter_products(
     *, products: QuerySet[Product], selected: Mapping[str, Sequence[str]]
 ) -> QuerySet[Product]:
-    """Narrow products to those matching the selected facet values.
+    """Filter products by the selected facet values.
 
-    Keys that are no facet are ignored.
+    Values of one facet combine with OR, facets with AND. Unknown keys are ignored.
 
     Args:
         products: Queryset from list_products.
-        selected: Facet key to the chosen values: an attribute slug to value slugs,
-            or size and price to range values such as "40-70" and "2500-".
+        selected: Chosen values by facet key: value slugs by attribute slug, or ranges
+            such as "40-70" and "2500-" for size and price.
 
     Returns:
-        The filtered queryset, still unevaluated.
+        The filtered queryset, unevaluated.
     """
     ranges = {definition.key: definition for definition in _range_definitions()}
     slugs = [key for key in selected if key not in RESERVED_KEYS]
@@ -285,17 +285,16 @@ def get_product_facets(
 ) -> list[Facet]:
     """Return the facets of a product grid with a count for every option.
 
-    A count tells how many products the option would show with the other facets applied,
-    so the options of a facet stay comparable while some of them are selected.
+    A count applies the selections of the other facets but not those of its own. Only
+    product-level attribute values are read, not variant-level ones.
 
     Args:
         products: Unfiltered queryset from list_products.
-        selected: Facet key to the chosen values, as for filter_products.
+        selected: Chosen values by facet key, as for filter_products.
 
     Returns:
-        A facet per filterable attribute with values on these products, then size
-        and price. Only product-level attribute values are read; variant-level ones
-        would join in _attribute_definitions.
+        A facet per filterable attribute with values on these products, then size and
+        price.
     """
     definitions = [
         *_attribute_definitions(products=products, selected=selected),
@@ -351,16 +350,13 @@ def get_product_facets(
 
 
 def get_category_branches(*, category: Category | None) -> CategoryBranches:
-    """Return the top-level category above category with its subcategory bar.
+    """Return the top-level category above category with links to its subcategories.
+
+    Counts cover published products in the category and its active descendants.
 
     Args:
-        category: Category the page shows; None for the whole catalogue.
-
-    Returns:
-        The root, a link per active subcategory of the root counting the published
-        products in its branch, and the count of the whole root. The link leading
-        to category is current. Without a category the links are the top-level
-        categories and the total counts every published product.
+        category: Current category; None for the whole catalogue, which links the
+            top-level categories and counts every published product.
     """
     categories = {row.pk: row for row in Category.objects.filter(is_active=True)}
     children = defaultdict(list)
@@ -403,17 +399,17 @@ def get_category_branches(*, category: Category | None) -> CategoryBranches:
 def get_product_detail(
     *, product: Product, variant_id: int | None = None
 ) -> ProductDetail:
-    """Collect a product's variants, the one to show, its images and attributes.
+    """Return a product's variants, selected variant, images and attributes.
 
     Args:
         product: Product to show.
-        variant_id: Variant the visitor picked; None or an id of another product
-            falls back to the default variant, then to the first one.
+        variant_id: Requested variant; None or an id of another product selects the
+            default variant, or the first one without a default.
 
     Returns:
         A ProductDetail whose variants have product and product type loaded, as
-        get_available_quantities needs; images are those tied to the shown variant
-        or to no variant at all, and attributes follow the attribute order.
+        get_available_quantities requires. Images are those of the selected variant
+        or of no variant.
     """
     variants = list(
         ProductVariant.objects.filter(product=product).select_related(
@@ -461,15 +457,15 @@ def get_product_detail(
 def get_product_title(
     *, name: str, materials: Sequence[AttributeValue], path: Sequence[Category]
 ) -> str:
-    """Name a product the way people search for it, such as "Diana · Bronze statue".
+    """Return the name with material and noun, such as "Diana · Bronze statue".
 
-    The materials and the noun of the nearest category on path that has one follow
-    the name, each left out when the name already says it.
+    The noun is that of the nearest category on path that has one. The material and the
+    noun are each omitted when the name already contains them.
 
     Args:
-        name: The product's name.
-        materials: Its material values.
-        path: Its category's path from the root down, as get_category_path returns.
+        name: Product name.
+        materials: Material values of the product.
+        path: Category path from the root down, as get_category_path returns.
     """
     words = name.lower()
     material = " and ".join(value.name.lower() for value in materials)
@@ -479,11 +475,7 @@ def get_product_title(
 
 
 def get_category_path(*, category: Category) -> list[Category]:
-    """Return the category's ancestors from the root down, ending with itself.
-
-    Args:
-        category: Category the path leads to.
-    """
+    """Return the category's ancestors from the root down, ending with itself."""
     categories = Category.objects.in_bulk()
     path = [category]
     parent = categories.get(category.parent_id)
@@ -494,20 +486,21 @@ def get_category_path(*, category: Category) -> list[Category]:
 
 
 def search_products(*, query: str) -> ProductSearch:
-    """Find the published products that match query.
+    """Return the published products that match query.
 
-    Every word must start a word of a product's name, category, parent category,
-    material, subject or description; the last one, still being typed, may also start a
-    stop word. When nothing matches, products whose name or indexed words look like the
-    query, such as "bronse" for bronze, come back as close matches.
+    Every word must prefix-match the search vector: name, category, parent category,
+    filterable attribute values or description. The last word also matches unstemmed,
+    so a partial word that equals a stop word still matches. Without a match, products
+    whose name or search_words are trigram-similar to the query are returned as close
+    matches.
 
     Args:
-        query: What the visitor typed.
+        query: Raw search text.
 
     Returns:
         A ProductSearch over list_products, empty when query has no words. Close
-        matches are looked up once, here: products holds only those found and rank
-        is their place, best first.
+        matches are evaluated here: products is limited to their ids, and rank is
+        their position, best first.
     """
     products = list_products()
     words = search_words(query)
@@ -560,11 +553,11 @@ def search_products(*, query: str) -> ProductSearch:
 def search_categories(*, query: str, limit: int) -> list[Category]:
     """Return the active categories whose name matches query, with parents loaded.
 
-    The few category names are matched without an index.
+    The vector is computed per row, without an index, as there are few categories.
 
     Args:
-        query: What the visitor typed.
-        limit: Most categories to return.
+        query: Raw search text.
+        limit: Maximum number of categories.
     """
     words = search_words(query)
     if not words:
@@ -594,10 +587,9 @@ def _category_branch_ids(*, category: Category) -> list[int]:
 def _attribute_definitions(
     *, products: QuerySet[Product], selected: Mapping[str, Sequence[str]]
 ) -> list[_Definition]:
-    """Return a definition per filterable attribute used by products.
+    """Return a definition per filterable attribute used by products or selected.
 
-    A selected value stays a choice even when no product here has it, so it can
-    still be removed.
+    Selected values are always included, so they can be deselected.
     """
     wanted = Q(
         pk__in=ProductAttributeValue.objects.filter(product__in=products).values(
@@ -667,7 +659,7 @@ def _range_choices(
     scale: int,
     unit: str,
 ) -> list[_Choice]:
-    """Turn (low, high) pairs into choices on field; low counts in, high does not."""
+    """Return a choice on field per (low, high) range, high exclusive."""
     choices = []
     for low, high in ranges:
         condition = Q(**{f"{field}__gte": low * scale})
@@ -708,7 +700,7 @@ def _count_choices(
 def _shown_variant(
     *, variants: list[ProductVariant], variant_id: int | None
 ) -> ProductVariant | None:
-    """Pick the variant with that id, else the default one, else the first."""
+    """Return the variant with variant_id, else the default, else the first."""
     for variant in variants:
         if variant.pk == variant_id:
             return variant
@@ -719,5 +711,5 @@ def _shown_variant(
 
 
 def _no_products(*, products: QuerySet[Product]) -> QuerySet[Product]:
-    """Return an empty products queryset that can still be ordered by rank."""
+    """Return an empty queryset that can still be ordered by rank."""
     return products.alias(rank=Value(0.0)).none()

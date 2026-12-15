@@ -35,16 +35,16 @@ for shared in (
 
 @register.filter
 def accent(text: str) -> SafeString:
-    """Escape text and turn each *starred* run of words into an em element."""
+    """Escape text and wrap each *starred* run in an em element."""
     return mark_safe(re.sub(r"\*(.+?)\*", r"<em>\1</em>", escape(text)))
 
 
 @register.filter
 def highlight(text: str, query: str) -> SafeString:
-    """Escape text and mark where its words start the way the query's words do.
+    """Escape text and wrap the word starts that match the query in mark elements.
 
-    The shared start is marked both ways: "her" marks the start of "Heron", and
-    "fountains" marks all of "Fountain". One-letter query words mark nothing.
+    Matches in both directions: "her" marks the start of "Heron", and "fountains"
+    marks all of "Fountain". One-letter query words are ignored.
     """
     words = [word for word in search_words(query) if len(word) > 1]
     runs = WORD_RUNS.split(text)
@@ -63,7 +63,7 @@ def highlight(text: str, query: str) -> SafeString:
 
 @register.filter
 def price(product: Product) -> str:
-    """Format a list_products row's price, as "From 120.00 EUR" when sizes differ."""
+    """Format a list_products row's price; "From 120.00 EUR" when variants differ."""
     lowest = getattr(product, "min_price", None)
     if lowest is None:
         return ""
@@ -74,7 +74,7 @@ def price(product: Product) -> str:
 
 @register.filter
 def arrival(estimate: DeliveryEstimate) -> str:
-    """Write a delivery's arrival days as "18–24 Dec", or "29 Dec – 4 Jan"."""
+    """Format a delivery's arrival dates, as "18–24 Dec" or "29 Dec – 4 Jan"."""
     earliest, latest = estimate.earliest, estimate.latest
     if earliest == latest:
         return f"{latest.day} {latest:%b}"
@@ -84,7 +84,7 @@ def arrival(estimate: DeliveryEstimate) -> str:
 
 
 def _shared_start(run: str, word: str) -> int:
-    """Return how much of run to mark: word's length, or all of a 3+ letter run."""
+    """Return the length of run to mark: word's length, or all of a 3+ letter run."""
     if run.startswith(word):
         return len(word)
     return len(run) if len(run) > 2 and word.startswith(run) else 0

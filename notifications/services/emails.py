@@ -20,15 +20,12 @@ EMAIL_FAILURE_QUIET = timedelta(hours=1)
 
 @when_on
 def notify_email_undelivered(*, email: OutboundEmail) -> None:
-    """Tell the Discord channel that an email bounced or was reported as spam.
+    """Notify Discord that an email bounced or was reported as spam.
 
-    The message names the kind of email and the provider's reason, never the
-    recipient. An order's email also links to the order, whose customer did not
-    get it.
+    Includes the template name and the provider's reason, never the recipient.
 
     Args:
-        email: A bounced or complained-about email; the headline links to it in
-            the admin.
+        email: A bounced or complained-about email.
     """
     is_complaint = email.status == OutboundEmail.Status.COMPLAINED
     send_embed(
@@ -45,18 +42,13 @@ def notify_email_undelivered(*, email: OutboundEmail) -> None:
 
 @when_on
 def notify_email_failed(*, email: OutboundEmail) -> None:
-    """Tell the Discord channel that an email will not be sent without a person.
+    """Notify Discord that an email failed and will not be retried.
 
-    The message names the kind of email and how often it was tried, never the
-    recipient or the provider's words, which can hold the address. An order's
-    email also links to the order. One kind of email is told once per
-    EMAIL_FAILURE_QUIET: when the provider refuses every email, the others are
-    in the admin's list of failed emails, which the message links to, and in the
-    daily summary's count.
+    Never includes the recipient or the provider's error, which can hold the address.
+    Skipped when another email of the same template failed within EMAIL_FAILURE_QUIET.
 
     Args:
-        email: An email that failed with no retry left; the headline links to it
-            in the admin, where its reason is and "Send again" sends it.
+        email: A failed email with no retry left.
     """
     told = OutboundEmail.objects.filter(
         status=OutboundEmail.Status.FAILED,
@@ -90,8 +82,7 @@ def notify_email_failed(*, email: OutboundEmail) -> None:
 def _email_order(*, email: OutboundEmail) -> str:
     """Return a link to the order an order email was about, or "".
 
-    The email log does not keep the order, so it is the latest order of the
-    recipient's address.
+    The email log does not store the order, so this is the recipient's latest order.
     """
     if not email.template.startswith(ORDER_EMAILS):
         return ""

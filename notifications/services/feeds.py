@@ -18,13 +18,11 @@ LISTED_STOCKS = 10
 
 @when_on
 def notify_feed_run(*, run: SupplierFeedRun) -> None:
-    """Tell the Discord channel how a supplier feed import ended.
+    """Notify Discord of the result of a supplier feed import.
 
-    Next to the run's counts it says how long the run took, how many stocks it
-    left with none to sell and how many it brought back, and how many of the
-    feed's items wait for a decision. A run that succeeded turns orange when
-    orders hold more of a piece than the supplier still has, and lists the first
-    LISTED_STOCKS of those pieces.
+    Includes the run's counts, the stocks that sold out or came back, and the items to
+    review. A successful run lists up to LISTED_STOCKS stocks on which orders hold more
+    than the supplier has.
 
     Args:
         run: A finished run, succeeded or failed.
@@ -89,16 +87,11 @@ def notify_feed_run(*, run: SupplierFeedRun) -> None:
 
 @when_on
 def notify_feed_stale(*, feed: SupplierFeed, imported_at: datetime | None) -> None:
-    """Tell the Discord channel that a feed's stock and prices have grown old.
-
-    The headline says how many days passed since the feed's last successful
-    import and links to the feed in the admin; the message says how many stocks
-    for sale hang on it.
+    """Notify Discord that a feed's stock and prices are out of date.
 
     Args:
         feed: A feed with stock for sale.
-        imported_at: When its last successful import ended; None when it never
-            had one.
+        imported_at: When its last successful import ended; None when it has none.
     """
     days = (timezone.now() - imported_at).days if imported_at else None
     send_embed(
@@ -121,7 +114,7 @@ def notify_feed_stale(*, feed: SupplierFeed, imported_at: datetime | None) -> No
 
 
 def _short_stocks(*, feed: SupplierFeed) -> list[str]:
-    """Return a line per stock of the feed that orders hold more of than it has."""
+    """Return a line per stock on which orders hold more than the feed has."""
     stocks = (
         SupplierStock.objects.filter(feed=feed, quantity_allocated__gt=0)
         .filter(Q(is_active=False) | Q(feed_quantity__lt=F("quantity_allocated")))

@@ -6,10 +6,10 @@ from analytics.campaigns import TAGS, remember_campaign
 
 
 class CampaignMiddleware:
-    """Keep the UTM tags and referring site of a consenting visitor's landing.
+    """Store the UTM tags and referring site of a consenting visitor's landing.
 
-    Only whole-page GETs that carry a UTM tag or come from another site are read;
-    htmx requests never are. Place it after the session middleware.
+    Reads GET requests with a UTM tag or a Referer header, except htmx requests. Must
+    follow the session middleware.
     """
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:

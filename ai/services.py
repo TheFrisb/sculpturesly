@@ -19,10 +19,10 @@ LONG_TEXT_LIMIT = 1500
 
 @dataclass(frozen=True, slots=True)
 class WrittenCopy:
-    """Copy a provider wrote for a product, what it found missing and its cost.
+    """Validated product copy with its token cost.
 
-    missing names the categories and list values the piece needed and was not
-    offered, as the provider put it; empty when it had what it needed.
+    missing is the provider's own text naming the categories and list values it
+    needed but was not offered; empty when there were none.
     """
 
     copy: ProductCopy
@@ -34,16 +34,15 @@ class WrittenCopy:
 def upscale_product_image(*, image: ProductImage, force: bool = False) -> ProductImage:
     """Enlarge a product photo with the configured provider and store the result.
 
-    The photo is enlarged from its original, so repeating it never stacks one
-    enlargement on another. An image this provider already enlarged, or one whose
-    longer side is settings.UPSCALE_LONG_EDGE or more, is left alone.
+    Always starts from the original file, so enlargements never compound. Skips an
+    image whose source's longer side is at least settings.UPSCALE_LONG_EDGE.
 
     Args:
         image: Product photo to enlarge.
-        force: Enlarge again an image this provider already enlarged.
+        force: Also process an image this provider already enlarged.
 
     Returns:
-        The image, on its enlarged file when one was made.
+        The image, unchanged when skipped.
 
     Raises:
         UpscaleProviderError: when the provider fails.
@@ -64,11 +63,8 @@ def upscale_product_image(*, image: ProductImage, force: bool = False) -> Produc
 def ask_for_copy(*, request: CopyRequest) -> TextAnswer:
     """Send a copy request to the configured text provider.
 
-    Args:
-        request: Request built by get_copy_request.
-
     Returns:
-        The provider's answer, not yet checked.
+        The provider's answer, not validated.
 
     Raises:
         TextRefusalError: when the provider declines to answer.
@@ -83,17 +79,14 @@ def ask_for_copy(*, request: CopyRequest) -> TextAnswer:
 
 
 def read_product_copy(*, request: CopyRequest, answer: TextAnswer) -> WrittenCopy:
-    """Check a provider's answer and turn it into copy for the request's product.
+    """Validate a provider's answer and convert it to product copy.
 
-    Slugs are matched without regard to case. A category or list value that was
-    not offered is dropped; a text that is empty or too long fails the whole answer.
+    Slugs match case-insensitively. Categories and list values that were not offered
+    are dropped.
 
     Args:
         request: Request the answer belongs to.
-        answer: What the provider returned.
-
-    Returns:
-        The copy with the rows its slugs stand for, and the tokens it cost.
+        answer: Unvalidated provider answer.
 
     Raises:
         UnusableCopyError: when the name, a description or the alt text is
@@ -136,10 +129,9 @@ def read_product_copy(*, request: CopyRequest, answer: TextAnswer) -> WrittenCop
 
 
 def _text(value: Any, *, paragraphs: bool = False) -> str:
-    """Return value as tidy text, or "" when it is not a string.
+    """Return value with whitespace collapsed, or "" when it is not a string.
 
-    The text is one line, or with paragraphs its non-empty lines as paragraphs
-    with an empty line between them.
+    With paragraphs, non-empty lines are kept and separated by a blank line.
     """
     if not isinstance(value, str):
         return ""
@@ -152,7 +144,7 @@ def _text(value: Any, *, paragraphs: bool = False) -> str:
 def _required(
     data: dict[str, Any], field: str, *, limit: int, paragraphs: bool = False
 ) -> str:
-    """Return the text of a field that must be there and fit limit characters."""
+    """Return a field's text; raise UnusableCopyError if it is empty or over limit."""
     text = _text(data.get(field), paragraphs=paragraphs)
     if not text:
         raise UnusableCopyError(field=field, reason="it is empty")

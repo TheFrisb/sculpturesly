@@ -19,7 +19,7 @@ def our_story(request: HttpRequest) -> HttpResponse:
 
 
 def robots(request: HttpRequest) -> HttpResponse:
-    """Render robots.txt, which keeps crawlers out of the private pages."""
+    """Render robots.txt."""
     return render(
         request,
         "shop/robots.txt",
@@ -41,11 +41,10 @@ def llms(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 @human_required
 def contact(request: HttpRequest) -> HttpResponse:
-    """Render the contact page, and email a posted message to the store's inbox.
+    """Render the contact page, or email the posted message to the store's inbox.
 
-    ?subject= picks the subject in advance, as the checkout does for a delivery
-    quote. A sent message empties the form and shows a confirmation; a malformed
-    one is rendered again with its errors.
+    ?subject= preselects the subject. A sent message also notifies Discord, by subject
+    and order number only. htmx receives the "form" fragment.
     """
     is_sent = False
     subject_key = sender = ""

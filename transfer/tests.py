@@ -96,7 +96,7 @@ class RsyncProgressTests(SimpleTestCase):
 
 
 class StoreTestCase(TestCase):
-    """A supplier with one feed, and helpers to fill the store."""
+    """Base case with a supplier, one feed and object factories."""
 
     def setUp(self) -> None:
         self.product_type = ProductType.objects.create(name="Piece", slug="piece")
@@ -300,7 +300,7 @@ class SettlePulledContentTests(StoreTestCase):
 
 
 class ApplyItemBundleTests(StoreTestCase):
-    """The receiving side of a push, for a sender that pulled before."""
+    """Tests of apply_item_bundle for a sender with a known base digest."""
 
     def setUp(self) -> None:
         super().setUp()

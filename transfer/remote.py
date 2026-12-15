@@ -11,10 +11,10 @@ USER_AGENT = "shop-transfer/1.0"
 
 
 class RemoteError(Exception):
-    """The other installation refused a request or could not be reached.
+    """Request refused by the other installation, or a failure to reach it.
 
-    status is the HTTP status, 0 when no answer came. code and data are the
-    error code and the whole answer the other side gave.
+    status is the HTTP status, or 0 without a response. code is the error code and
+    data the decoded JSON body.
     """
 
     def __init__(
@@ -32,7 +32,7 @@ class RemoteError(Exception):
 
 
 class _NoRedirects(HTTPRedirectHandler):
-    """Redirect handler that follows nothing, so the token is never sent on."""
+    """Redirect handler that follows none, so the token is never forwarded."""
 
     def redirect_request(self, *args: Any, **kwargs: Any) -> None:
         return None
@@ -48,17 +48,17 @@ def send_item(
 
     Args:
         bundle: Data from get_item_bundle.
-        base: Digest of the other side's copy this one started from, which the
-            other side then holds its copy to; empty when it is not known.
-        force: Replace copy and photos that were changed on the other side.
+        base: Digest of the remote copy this one is based on, used by the remote side
+            to detect its own changes; empty when unknown.
+        force: Overwrite copy and photos changed on the remote side.
 
     Returns:
-        The other side's answer: result, complete, notes and digest.
+        The decoded response: result, complete, notes and digest.
 
     Raises:
-        RemoteError: when the other side refuses or cannot be reached; code is
-            missing_photos, with the names under data["missing"], when photo
-            files have to be sent first.
+        RemoteError: when the request is refused or the remote side is unreachable.
+            code is missing_photos, with the names under data["missing"], when photo
+            files must be sent first.
     """
     return _send(
         method="POST",
@@ -73,11 +73,11 @@ def send_photo(*, name: str, content: bytes) -> None:
     """Send one product photo file to the other installation.
 
     Args:
-        name: Storage name of the photo, kept on the other side.
+        name: Storage name of the photo, identical on both sides.
         content: The whole file.
 
     Raises:
-        RemoteError: when the other side refuses or cannot be reached.
+        RemoteError: when the request is refused or the remote side is unreachable.
     """
     _send(
         method="PUT",
@@ -91,12 +91,12 @@ def send_feed(*, slug: str, content: bytes, force: bool = False) -> None:
     """Send a feed file to the other installation, which queues its import.
 
     Args:
-        slug: Slug of the feed, the same on both sides.
+        slug: Slug of the feed, identical on both sides.
         content: The whole feed file.
-        force: Passed to the other side's import.
+        force: Passed to the remote import.
 
     Raises:
-        RemoteError: when the other side refuses or cannot be reached.
+        RemoteError: when the request is refused or the remote side is unreachable.
     """
     _send(
         method="PUT",
@@ -110,10 +110,10 @@ def send_feed(*, slug: str, content: bytes, force: bool = False) -> None:
 def _send(
     *, method: str, path: str, body: bytes, content_type: str, force: bool = False
 ) -> dict[str, Any]:
-    """Send an authenticated request and return the JSON answer.
+    """Send an authenticated request and return the decoded JSON response.
 
     Raises:
-        RemoteError: for an answer of 300 or above, no answer, or no settings.
+        RemoteError: for a status of 300 or above, no response or missing settings.
     """
     if not settings.TRANSFER_REMOTE_URL or not settings.TRANSFER_REMOTE_TOKEN:
         raise RemoteError(
@@ -148,7 +148,7 @@ def _send(
 
 
 def _answer(body: bytes) -> dict[str, Any]:
-    """Return an error body as data, or nothing when it is not a JSON object."""
+    """Return an error body as a dict, empty when it is not a JSON object."""
     try:
         data = json.loads(body)
     except ValueError:

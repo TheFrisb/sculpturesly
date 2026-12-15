@@ -66,31 +66,32 @@ LEFT_STATUSES = (
 
 
 def place_order(*, cart: Cart) -> Order:
-    """Turn the cart into an unpaid order and reserve its stock, in one transaction.
+    """Convert the cart into an unpaid order and reserve its stock.
+
+    Runs in one transaction that locks the cart, then the voucher, then the stock
+    rows. The cart is deleted.
 
     Args:
-        cart: Cart to order; it needs an email, its own or its user's, and a
-            shipping address when a line needs shipping. It is deleted; its own
-            addresses and its customer note move to the order, a user's saved
+        cart: Needs an email, its own or its user's, and a shipping address when a
+            line needs shipping. Its own addresses move to the order; a user's saved
             address is copied.
 
     Returns:
-        The order, unconfirmed and unpaid, with its lines and one pending
-        fulfillment per supplier holding its delivery method and price; total is
-        the subtotal less the discount plus delivery, and a discount code's use
-        is recorded. A signed-in customer without a saved address gets the
-        delivery address as their default.
+        The order, unconfirmed and unpaid, with its lines, its voucher use and one
+        pending fulfillment per supplier. total is the subtotal less the discount
+        plus delivery. A user without a saved address gets the delivery address as
+        their default.
 
     Raises:
         EmptyCartError: when the cart has no lines.
-        CartGoneError: when the cart was already ordered.
+        CartGoneError: when the cart no longer exists, such as after it was ordered.
         EmailRequiredError: when neither the cart nor its user has an email.
-        VoucherNotFoundError: when the cart's discount code no longer matches an
-            active voucher.
-        VoucherExpiredError: when the code's voucher has ended.
-        VoucherMinimumError: when the pieces cost less than the voucher's
-            minimum; params carry minimum.
-        VoucherUsedUpError: when the voucher's uses ran out.
+        VoucherNotFoundError: when the discount code matches no active voucher.
+        VoucherExpiredError: when the voucher has ended.
+        VoucherNotYoursError: when the voucher is restricted to another address.
+        VoucherMinimumError: when the subtotal is below the voucher's minimum;
+            params carry minimum.
+        VoucherUsedUpError: when the voucher reached its usage limit.
         ProductUnavailableError: when a product is not published.
         QuantityUnavailableError: when a line exceeds stock; params carry
             available.
@@ -159,21 +160,21 @@ def place_order(*, cart: Cart) -> Order:
 
 
 def mark_order_paid(*, order: Order) -> Order:
-    """Record the order's payment, email its confirmation and tell the store.
+    """Mark the order paid and queue its emails, notification and purchase reports.
 
-    The store's copy goes to NEW_ORDER_EMAIL, and none is sent while that setting is
-    empty. The purchase is reported to analytics and the ad platforms by tasks.
+    Idempotent: an order already paid is returned unchanged. The store's email goes
+    to NEW_ORDER_EMAIL and is skipped while that setting is empty.
 
     Args:
-        order: Order that was paid; re-fetched and row-locked inside the call.
+        order: Re-fetched and row-locked inside the call.
 
     Returns:
-        The locked, re-fetched order, paid and unfulfilled, or fulfilled when it
-        has nothing to ship.
+        The locked, re-fetched order, unfulfilled, or fulfilled when it has nothing
+        to ship.
 
     Raises:
-        OrderCanceledError: when the order was canceled before the payment came
-            in, so a person has to refund the payment; params carry order.
+        OrderCanceledError: when the order is already canceled, so the payment must
+            be refunded manually; params carry order.
     """
     with transaction.atomic():
         order = _lock_order(order_id=order.pk)
@@ -207,17 +208,17 @@ def cancel_order(
 ) -> Order:
     """Cancel an unpaid order, release its stock and voucher use, email the customer.
 
-    An order the unpaid-order sweep cancels gets an email with a link back to
-    checkout, which gives the customer their cart back once. No email goes when a
-    payment of the order took money, as one a person refunded after it did not
-    match the total: the email would say nothing was charged.
+    Idempotent: an order already canceled is returned unchanged. No email is sent when
+    one of its payments took money, even if refunded, because the email states that
+    nothing was charged.
 
     Args:
-        order: Order to cancel; re-fetched and row-locked inside the call.
-        user: Who canceled it, stored on the event; None for the sweep.
-        message: Reason stored on the event, for the people reading the timeline.
-        reason: Why it was canceled, stored on the order when the code acts on
-            it later; None when a person canceled it.
+        order: Re-fetched and row-locked inside the call.
+        user: User stored on the event; None for the sweep.
+        message: Text stored on the event for staff.
+        reason: Stored on the order; UNPAID adds a link back to checkout to the email
+            and lets reopen_checkout restore the cart once. None for a manual
+            cancellation.
 
     Returns:
         The locked, re-fetched order, canceled together with its fulfillments.
@@ -247,30 +248,28 @@ def cancel_order(
 
 
 def reopen_checkout(*, order: Order) -> Cart:
-    """Cancel an unpaid order and put its pieces and details back in a cart.
+    """Cancel an unpaid order and restore its lines and details to a cart.
 
-    An order the unpaid-order sweep already canceled is not canceled again: its
-    pieces and details come back once, for a customer who returns late.
+    An order already canceled by the unpaid-order sweep is restored once, without
+    being canceled again. Locks the order, then the user's cart, then the stock rows;
+    place_order also locks the cart before stock, which prevents a deadlock.
 
     Args:
-        order: Order to reopen; re-fetched and row-locked inside the call.
+        order: Re-fetched and row-locked inside the call.
 
     Returns:
-        The cart holding the order's email, copies of its addresses, its note,
-        its discount code and its lines: the user's cart, with quantities added to
-        lines already in it, or a new guest cart whose token the caller keeps in
-        the session. A line whose product is no longer published or in stock is
-        left out.
+        The cart with the order's email, note, discount code, lines and copies of its
+        addresses: the user's cart, with quantities added to existing lines, or a new
+        guest cart whose token the caller must store in the session. A line is
+        skipped when its variant was deleted, its product is unpublished or the
+        summed quantity exceeds stock.
 
     Raises:
-        OrderCanceledError: when the order is already canceled, other than by
-            the sweep, or its cart was already given back; params carry order.
+        OrderCanceledError: when the order was canceled other than by the sweep, or
+            its cart was already restored; params carry order.
         OrderPaidError: when the order is no longer unpaid; params carry order.
         InsufficientStockError: when a stock row holds fewer reserved units than
             the order reserved on it.
-
-    The user's cart is locked before any stock row, the order place_order locks
-    them in, so the two cannot wait on each other.
     """
     with transaction.atomic():
         order = _lock_order(order_id=order.pk)
@@ -333,21 +332,20 @@ def reopen_checkout(*, order: Order) -> Cart:
 def mark_order_refunded(
     *, order: Order, amount: Decimal, total_refunded: Decimal
 ) -> Order:
-    """Record money of a paid order that went back to the customer.
+    """Record a refund on a paid order and queue its analytics event.
 
-    A refund of the whole total makes the order refunded: its parcels that have
-    not left are canceled and their stock released, and the order is canceled
-    when nothing had left. A smaller total makes it partially refunded and changes
-    nothing else, so it can still ship. The refund is reported to analytics.
+    A full refund cancels the pending fulfillments and releases their stock; the order
+    is canceled too when nothing has shipped. A partial refund changes only the payment
+    status, so the order can still ship.
 
     Args:
-        order: Paid order; re-fetched and row-locked inside the call.
-        amount: What this refund gave back.
-        total_refunded: Everything given back on the order so far, this refund
-            included.
+        order: Re-fetched and row-locked inside the call.
+        amount: Amount of this refund.
+        total_refunded: Cumulative refunds on the order, including this one.
 
     Returns:
-        The locked, re-fetched order; unchanged when it was not paid.
+        The locked, re-fetched order; unchanged when it is not paid or partially
+        refunded.
     """
     with transaction.atomic():
         order = _lock_order(order_id=order.pk)
@@ -392,16 +390,12 @@ def mark_order_refunded(
 
 
 def record_order_dispute(*, order: Order, status: str, reason: str = "") -> Order:
-    """Note on the order that its customer disputed the payment with their bank.
+    """Record a payment dispute as an event on the order.
 
     Args:
         order: Order whose payment is disputed.
-        status: The dispute's status at the provider, such as needs_response,
-            won or lost.
-        reason: The reason the bank gave, if any.
-
-    Returns:
-        The order, with the event added.
+        status: Dispute status at the provider, such as needs_response, won or lost.
+        reason: Reason given by the bank, if any.
     """
     OrderEvent.objects.create(
         order=order,
@@ -413,12 +407,9 @@ def record_order_dispute(*, order: Order, status: str, reason: str = "") -> Orde
 
 
 def claim_guest_orders(*, user: User) -> int:
-    """Give the user the orders placed as a guest with the user's email address.
+    """Assign guest orders placed with the user's email address to the user.
 
-    A user whose email is not confirmed claims nothing.
-
-    Args:
-        user: User to give the orders to.
+    Does nothing while the user's email is unconfirmed.
 
     Returns:
         The number of orders claimed.
@@ -434,15 +425,13 @@ def claim_guest_orders(*, user: User) -> int:
 
 
 def cancel_stale_orders() -> list[Order]:
-    """Cancel every unpaid order that can no longer be paid, releasing its stock.
+    """Cancel abandoned unpaid orders and release their stock.
 
-    An order is abandoned once its payment page has closed: it was placed longer
-    ago than abandoned_after() and has no payment page still open. Past
-    ORDER_UNPAID_TTL_HOURS it goes even while a page was never seen to close,
-    such as when the provider could not be asked. An order whose payment is being
-    processed, or brought money in, is always left alone: its money may yet
-    arrive, or a person has to settle it. One that cannot be canceled is logged
-    and skipped.
+    An order is abandoned when it is older than abandoned_after() and has no pending
+    payment; past ORDER_UNPAID_TTL_HOURS a pending payment no longer protects it. Orders
+    with a payment that is processing, or that holds money not fully refunded, are
+    excluded. An order that cannot be canceled is skipped, and logged unless it was paid
+    meanwhile.
 
     Returns:
         The orders canceled.
@@ -488,16 +477,14 @@ def ship_fulfillment(
     """Mark a pending fulfillment as shipped, consume its stock and email tracking.
 
     Args:
-        fulfillment: Fulfillment that left; refreshed inside the call.
-        carrier: Carrier name; an empty value keeps the one already stored.
-        tracking_number: Tracking number; an empty value keeps the stored one.
-        tracking_url: Carrier page following the parcels; an empty value keeps
-            the stored one.
-        user: Staff member who recorded it, stored on the event.
+        fulfillment: Refreshed inside the call, under the order's row lock.
+        carrier: Carrier name; empty keeps the stored value.
+        tracking_number: Empty keeps the stored value.
+        tracking_url: Carrier's tracking page; empty keeps the stored value.
+        user: Staff member stored on the event.
 
     Returns:
-        The fulfillment, shipped; its order becomes partially fulfilled or
-        fulfilled.
+        The shipped fulfillment; its order becomes partially fulfilled or fulfilled.
 
     Raises:
         OrderCanceledError: when the order is canceled; params carry order.
@@ -575,15 +562,12 @@ def deliver_fulfillment(
     """Mark a shipped fulfillment as delivered.
 
     Args:
-        fulfillment: Fulfillment that arrived; refreshed inside the call.
-        user: Staff member who recorded it, stored on the event.
-
-    Returns:
-        The fulfillment, delivered.
+        fulfillment: Refreshed inside the call, under the order's row lock.
+        user: Staff member stored on the event.
 
     Raises:
-        FulfillmentNotShippedError: when it is not shipped, or already delivered;
-            params carry fulfillment.
+        FulfillmentNotShippedError: when its status is not shipped; params carry
+            fulfillment.
     """
     with transaction.atomic():
         order = _lock_order(order_id=fulfillment.order_id)
@@ -600,7 +584,7 @@ def deliver_fulfillment(
 
 
 def _lock_cart(*, cart_id: int) -> Cart:
-    """Return the cart re-fetched and row-locked; CartGoneError when it is gone."""
+    """Return the cart re-fetched and row-locked; raise CartGoneError if deleted."""
     cart = Cart.objects.select_for_update().filter(pk=cart_id).first()
     if cart is None:
         raise CartGoneError()
@@ -613,7 +597,7 @@ def _lock_order(*, order_id: int) -> Order:
 
 
 def _order_address(*, address: Address | None) -> Address | None:
-    """Return the cart's own address row as is, or a copy of a user's saved one."""
+    """Return the cart's own address unchanged, or a copy of a user's saved one."""
     if address is None or address.user_id is None:
         return address
     return copy_address(address=address)
@@ -626,7 +610,7 @@ def _cancel_order(
     message: str,
     reason: Order.CancelReason | None = None,
 ) -> None:
-    """Cancel the locked unpaid order and fulfillments; free its stock and voucher."""
+    """Cancel the locked order and its fulfillments; release stock and voucher use."""
     _release_pending_fulfillments(order=order)
     VoucherUse.objects.filter(order=order).delete()
     forget_order_visitor(order=order)
@@ -640,7 +624,7 @@ def _cancel_order(
 
 
 def _release_pending_fulfillments(*, order: Order) -> None:
-    """Cancel the locked order's fulfillments that have not left; free their stock."""
+    """Cancel the locked order's pending fulfillments and release their stock."""
     lines = (
         FulfillmentLine.objects.filter(
             fulfillment__order=order, fulfillment__status=Fulfillment.Status.PENDING
@@ -661,7 +645,7 @@ def _release_pending_fulfillments(*, order: Order) -> None:
 
 
 def _is_restorable(*, order: Order) -> bool:
-    """Tell whether the sweep canceled the order and its cart was not given back."""
+    """Return whether the sweep canceled the order and its cart is not yet restored."""
     return (
         order.payment_status == Order.PaymentStatus.UNPAID
         and order.cancel_reason == Order.CancelReason.UNPAID
@@ -689,7 +673,7 @@ def _price_cart(*, summary: CartSummary, country: str) -> CartTotals:
 
 
 def _create_order_lines(*, order: Order, summary: CartSummary) -> list[OrderLine]:
-    """Write one order line per cart line, copying names, sku and current price."""
+    """Create one order line per cart line, copying names, SKU and current price."""
     return OrderLine.objects.bulk_create(
         [
             OrderLine(
@@ -712,10 +696,10 @@ def _create_order_lines(*, order: Order, summary: CartSummary) -> list[OrderLine
 def _create_fulfillments(
     *, order: Order, order_lines: list[OrderLine], shipping: ShippingQuote
 ) -> None:
-    """Write a pending fulfillment per quoted shipment and reserve its stock.
+    """Create a pending fulfillment per quoted shipment and reserve its stock.
 
     Raises:
-        DeliveryUnavailableError: when a shipment has no method to deliver it.
+        DeliveryUnavailableError: when no method can deliver a shipment.
     """
     lines_by_variant = {line.variant_id: line for line in order_lines}
     for shipment in shipping.shipments:
@@ -754,7 +738,7 @@ def _create_fulfillments(
 
 
 def _fulfillment_status(*, order: Order) -> str:
-    """Return the status a paid order has, judged by its uncanceled fulfillments."""
+    """Derive a paid order's status from its fulfillments that are not canceled."""
     statuses = set(
         Fulfillment.objects.filter(order=order)
         .exclude(status=Fulfillment.Status.CANCELED)
@@ -768,7 +752,7 @@ def _fulfillment_status(*, order: Order) -> str:
 
 
 def _send_order_email(*, order: Order, template: str, **context: Any) -> None:
-    """Queue one of the orders/emails templates to the order's email address."""
+    """Queue an orders/emails template to the order's email address."""
     send_email(
         to=order.email,
         template=f"orders/emails/{template}",

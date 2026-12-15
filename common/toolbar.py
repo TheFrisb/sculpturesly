@@ -4,9 +4,9 @@ from django.http import HttpRequest
 
 
 def show_toolbar(request: HttpRequest) -> bool:
-    """Show the debug toolbar on local requests, except those for media files.
+    """Return whether to show the debug toolbar: local requests, except for media.
 
-    The profiling panel fails on requests that overlap, as a page's images do.
+    Media is excluded because the profiling panel fails on overlapping requests.
     """
     if request.path.startswith(settings.MEDIA_URL):
         return False

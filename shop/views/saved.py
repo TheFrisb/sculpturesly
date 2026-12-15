@@ -10,12 +10,12 @@ VIEWED_LIMIT = 12
 
 
 def saved(request: HttpRequest) -> HttpResponse:
-    """Render the pieces the visitor saved and those they looked at last.
+    """Render the visitor's saved and recently viewed products.
 
-    Both lists live in the visitor's browser, so the page arrives without them
-    and asks for its cards with ?saved= and ?viewed=, product ids most recent
-    first. A piece taken off sale is left out, and a saved one is not repeated
-    under recently viewed.
+    Both lists are stored in the browser, so the full page is rendered without them and
+    htmx requests the "lists" fragment with ?saved= and ?viewed=, comma-separated
+    product ids, most recent first. Unpublished products are omitted, and saved ones
+    are not repeated under viewed.
     """
     context: dict[str, object] = {"is_loaded": wants_fragment(request)}
     if context["is_loaded"]:
@@ -35,7 +35,7 @@ def saved(request: HttpRequest) -> HttpResponse:
 
 
 def _ids(value: str, *, limit: int) -> list[int]:
-    """Read up to limit distinct product ids from a comma-separated list."""
+    """Return up to limit distinct product ids from a comma-separated list."""
     ids: list[int] = []
     for part in value.split(","):
         part = part.strip()
@@ -45,5 +45,5 @@ def _ids(value: str, *, limit: int) -> list[int]:
 
 
 def _in_order(products: dict[int, Product], *, ids: list[int]) -> list[Product]:
-    """Return the products of ids that were found, in the order of ids."""
+    """Return the products found for ids, in the order of ids."""
     return [products[pk] for pk in ids if pk in products]

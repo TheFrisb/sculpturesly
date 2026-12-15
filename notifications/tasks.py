@@ -25,13 +25,11 @@ SERVER_ERROR = 500
 
 @task
 def send_discord_message_task(payload: dict[str, Any], attempt: int = 1) -> None:
-    """Call send_message, and queue the message again when it could not go out.
+    """Send a Discord message, requeueing it on rate limits and transient failures.
 
-    While Discord's rate limit is in force, from a 429 or a spent allowance, this
-    message and those behind it wait until the limit resets, without using up an
-    attempt. An unreachable Discord or a server error is tried again after
-    RETRY_SECONDS times the attempt, up to MAX_ATTEMPTS. A message Discord rejects,
-    or one out of attempts, is logged as a warning and dropped.
+    A rate limit pauses all messages until it resets and does not count as an attempt.
+    Connection and server errors are retried after RETRY_SECONDS times the attempt, up
+    to MAX_ATTEMPTS. A rejected message, or one out of attempts, is logged and dropped.
     """
     paused_until = cache.get(PAUSE_KEY)
     if paused_until and paused_until > timezone.now():
@@ -84,12 +82,12 @@ def post_payment_disputed_task(payment_id: int, status: str, reason: str) -> Non
 
 @db_periodic_task(crontab(hour="6", minute="0"))
 def send_daily_summary_task() -> None:
-    """Call notify_daily_summary for yesterday every morning at 06:00 UTC."""
+    """Call notify_daily_summary for the previous day, daily at 06:00 UTC."""
     services.notify_daily_summary(day=timezone.localdate() - timedelta(days=1))
 
 
 def _pause(*, seconds: float) -> datetime:
-    """Hold every Discord message for seconds, and return when the hold ends."""
+    """Pause all Discord messages for seconds and return when the pause ends."""
     seconds = max(seconds, MIN_PAUSE_SECONDS)
     until = timezone.now() + timedelta(seconds=seconds)
     cache.set(PAUSE_KEY, until, timeout=seconds)
@@ -99,7 +97,7 @@ def _pause(*, seconds: float) -> datetime:
 def _enqueue_later(
     *, payload: dict[str, Any], attempt: int, run_after: datetime
 ) -> None:
-    """Queue the message to be sent at run_after."""
+    """Queue the message to run at run_after."""
     send_discord_message_task.using(run_after=run_after).enqueue(
         payload=payload, attempt=attempt
     )

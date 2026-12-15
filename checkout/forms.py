@@ -19,7 +19,7 @@ COUNTRY_CHOICES = list(COUNTRIES.items())
 
 
 class CheckoutForm(forms.Form):
-    """Contact and address details, and an optional note, posted from the checkout.
+    """Contact details, addresses and optional note of a checkout.
 
     The billing fields are required only when billing_same is not ticked.
     """
@@ -78,23 +78,22 @@ class CheckoutForm(forms.Form):
 
 
 class DiscountForm(forms.Form):
-    """Code posted from the checkout's discount box; an empty one takes it off."""
+    """Discount code for the cart; an empty one removes the current code."""
 
     discount_code = forms.CharField(required=False)
 
 
 class OrderAccountForm(forms.Form):
-    """Password a guest picks on the thank-you page to keep the order in an account."""
+    """Password for creating an account from a guest order."""
 
     password = forms.CharField(strip=False, max_length=4096)
 
 
 def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
-    """Return what the checkout form starts with for a visitor.
+    """Return the checkout form's initial data.
 
-    A cart that went through checkout before, such as one reopened after an unpaid visit
-    to the payment page, gives its email, addresses and note back; otherwise a signed-in
-    user gets their email and default delivery address.
+    The cart's stored email, addresses and note take precedence over the user's email
+    and default delivery address.
 
     Args:
         cart: The visitor's cart, if any.

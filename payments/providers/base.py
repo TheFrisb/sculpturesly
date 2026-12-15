@@ -13,12 +13,12 @@ class PaymentProviderError(Exception):
 
 
 class WebhookSignatureError(Exception):
-    """A webhook request was not signed by the provider or could not be read."""
+    """A webhook request has an invalid signature or an unreadable body."""
 
 
 @dataclass(frozen=True, slots=True)
 class CheckoutItem:
-    """One line of the payment page: what is paid for, its unit price and count."""
+    """One line of the payment page."""
 
     name: str
     unit_amount: Decimal
@@ -27,7 +27,7 @@ class CheckoutItem:
 
 @dataclass(frozen=True, slots=True)
 class CheckoutDiscount:
-    """A discount the payment page takes off the items, shown with its code."""
+    """A discount on the payment page's items, displayed with its code."""
 
     code: str
     amount: Decimal
@@ -35,9 +35,9 @@ class CheckoutDiscount:
 
 @dataclass(frozen=True, slots=True)
 class CheckoutContents:
-    """What the payment page lists: the items, delivery apart, and a discount.
+    """Contents of the payment page: items, delivery and discount.
 
-    The discount comes off the items only, never off delivery.
+    The discount applies to the items only, never to delivery.
     """
 
     items: list[CheckoutItem]
@@ -46,7 +46,7 @@ class CheckoutContents:
 
     @property
     def total(self) -> Decimal:
-        """What the page charges: the items, less the discount, plus delivery."""
+        """Amount charged: the items, less the discount, plus delivery."""
         items = sum((item.unit_amount * item.quantity for item in self.items), ZERO)
         delivery = self.delivery.unit_amount if self.delivery else ZERO
         discount = self.discount.amount if self.discount else ZERO
@@ -55,7 +55,7 @@ class CheckoutContents:
 
 @dataclass(frozen=True, slots=True)
 class CheckoutSession:
-    """A payment page the provider opened: its id, its address and when it closes."""
+    """A payment page opened by the provider: its id, URL and expiry."""
 
     reference: str
     url: str
@@ -64,10 +64,11 @@ class CheckoutSession:
 
 @dataclass(frozen=True, slots=True)
 class CheckoutState:
-    """Where a payment page stands, as a Payment.Status.
+    """State of a payment page, as a Payment.Status.
 
-    amount and currency are what the customer paid, and payment_reference is the
-    provider's id of that charge; all three are set only for a paid page.
+    For a paid page, amount and currency are what was paid and payment_reference is the
+    provider's id of the charge. For a refund, amount is the cumulative amount refunded.
+    Otherwise all three are empty.
     """
 
     status: str
@@ -78,7 +79,7 @@ class CheckoutState:
 
 @dataclass(frozen=True, slots=True)
 class WebhookNotice:
-    """A verified webhook: the provider's event id and type with its full payload."""
+    """A verified webhook event with its full payload."""
 
     event_id: str
     event_type: str
@@ -87,7 +88,7 @@ class WebhookNotice:
 
 @dataclass(frozen=True, slots=True)
 class CheckoutUpdate:
-    """The payment page a webhook is about and the state it reports."""
+    """State of a payment page as reported by a webhook."""
 
     reference: str
     state: CheckoutState
@@ -95,14 +96,12 @@ class CheckoutUpdate:
 
 @dataclass(frozen=True, slots=True)
 class ChargeUpdate:
-    """What a webhook reports about a charge after its payment page was paid.
+    """A refund or dispute reported by a webhook for a paid charge.
 
-    payment_reference is the provider's id of the charge, as
-    CheckoutState.payment_reference gave it. For a refund, refunded_share is the
-    part of the charge given back so far, from 0 to 1, so it holds whatever
-    currency the customer paid in. For a dispute, dispute is its status at the
-    provider, such as needs_response, won or lost, and dispute_reason the reason
-    the bank gave.
+    payment_reference matches CheckoutState.payment_reference. refunded_share is the
+    cumulative refunded part of the charge, from 0 to 1, which makes it independent of
+    the currency paid in; None for a dispute. dispute is the dispute's status at the
+    provider, such as needs_response, won or lost, and dispute_reason the bank's reason.
     """
 
     payment_reference: str
@@ -112,22 +111,21 @@ class ChargeUpdate:
 
 
 class PaymentProvider(Protocol):
-    """Payment provider contract; get_payment_provider builds it with no arguments.
+    """Payment provider contract; get_payment_provider calls it with no arguments.
 
-    Every method that talks to the provider raises PaymentProviderError when the
-    provider refuses or cannot be reached, so call them outside transactions. The
-    contract has no way to give money back: refunds are made by hand at the
-    provider, and its webhooks report them.
+    Methods that call the provider raise PaymentProviderError when it refuses or cannot
+    be reached; call them outside transactions. Refunds are deliberately not part of the
+    contract: they are made manually at the provider and reported by its webhooks.
     """
 
     name: str
 
     def save_customer(self, *, customer: Customer) -> str:
-        """Create the customer at the provider, or update the one it already has.
+        """Create the customer at the provider, or update the existing one.
 
         Args:
-            customer: Customer whose email and user are sent; an empty
-                provider_reference means it does not exist there yet.
+            customer: Its email and user are sent; an empty provider_reference means it
+                does not exist at the provider yet.
 
         Returns:
             The provider's id for the customer.
@@ -146,32 +144,32 @@ class PaymentProvider(Protocol):
         """Open a hosted payment page for the payment.
 
         Args:
-            payment: Pending payment, with its order loaded; its currency prices
+            payment: Pending payment with its order loaded; its currency applies to
                 the contents.
-            customer: Customer that pays, already saved at the provider.
-            contents: What the page lists; its total is the payment's amount.
-            success_url: Where the customer lands after paying.
-            cancel_url: Where a customer who backs out lands.
+            customer: Customer already saved at the provider.
+            contents: Page contents; their total must equal the payment's amount.
+            success_url: Redirect target after payment.
+            cancel_url: Redirect target when the customer cancels.
         """
         ...
 
     def get_checkout(self, *, payment: Payment) -> CheckoutState:
-        """Return where the payment's page stands right now."""
+        """Return the current state of the payment's page."""
         ...
 
     def expire_checkout(self, *, payment: Payment) -> CheckoutState:
         """Close the payment's page so it can no longer be paid.
 
         Returns:
-            The state after closing; a page the customer already completed keeps
-            its paid or processing state instead of raising.
+            The state after closing; an already completed page returns its paid or
+            processing state instead of raising.
         """
         ...
 
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> WebhookNotice:
-        """Check a webhook request's signature and read its event.
+        """Verify a webhook request's signature and parse its event.
 
         Args:
             payload: Raw request body, exactly as received.
@@ -184,17 +182,17 @@ class PaymentProvider(Protocol):
         ...
 
     def checkout_update(self, *, payload: Mapping[str, Any]) -> CheckoutUpdate | None:
-        """Read a stored webhook payload; None when it is not about a payment page."""
+        """Parse a stored payload about a payment page; None for other events."""
         ...
 
     def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
-        """Read a stored webhook payload about a refund or a dispute; else None."""
+        """Parse a stored payload about a refund or dispute; None for other events."""
         ...
 
     def offered_payment_methods(self) -> frozenset[str]:
-        """Return the payment methods the hosted page offers, by Stripe's type names.
+        """Return the methods the hosted page offers, as Stripe type names.
 
-        Names are such as card, apple_pay or sepa_debit; a method is offered when
-        the account may take it and it is switched on.
+        A method, such as card, apple_pay or sepa_debit, is offered when it is
+        switched on and the account is eligible for it.
         """
         ...

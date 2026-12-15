@@ -65,10 +65,12 @@ SUGGESTED_PRODUCTS = 4
 def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     """Render a category's product grid, or the whole catalogue without a slug.
 
-    A plain request for page n shows pages 1 to n, so a reloaded or shared link
-    restores what was loaded. htmx gets the listing fragment for a filter, sort or
-    subcategory change, and only the next cards when "show more" targets the grid.
-    A slug the category had before leads permanently to its current one.
+    Reads ?sort=, ?page= and the facet filters. A full page n contains pages 1 to n, up
+    to MAX_RESTORED_PAGES. htmx receives the listing fragment, or only page n's cards
+    when it targets the grid. A former slug redirects permanently to the current one.
+
+    Raises:
+        Http404: when no active category has or had the slug.
     """
     category = None
     if slug:
@@ -127,10 +129,12 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
 
 
 def collection(request: HttpRequest, slug: str) -> HttpResponse:
-    """Render a published collection's product grid, in the order editors gave it.
+    """Render a published collection's product grid, by default in the editors' order.
 
-    The grid has a category's filters, sorts and paging, with the editors' order
-    as the default sort. A collection that is not published is not found.
+    Query parameters and htmx fragments are those of category.
+
+    Raises:
+        Http404: when no published collection has the slug.
     """
     collection = Collection.objects.filter(slug=slug, is_published=True).first()
     if collection is None:
@@ -161,12 +165,11 @@ def collection(request: HttpRequest, slug: str) -> HttpResponse:
 
 
 def search(request: HttpRequest) -> HttpResponse:
-    """Render the products matching ?q= with the filters and sort of a category grid.
+    """Render the products matching ?q=, by default best match first.
 
-    Products come best match first. When none matches every word, similar-looking
-    ones are shown as close matches; a query too short to search goes to the whole
-    catalogue. The page header counts the matches before any filter and names the
-    categories the query matches too.
+    Other query parameters and the htmx fragments are those of category. Close matches
+    are shown when no product matches every word. A query shorter than
+    MIN_QUERY_LENGTH redirects to the catalogue.
     """
     query = _search_query(request)
     if len(query) < MIN_QUERY_LENGTH:
@@ -196,11 +199,10 @@ def search(request: HttpRequest) -> HttpResponse:
 
 
 def search_suggestions(request: HttpRequest) -> HttpResponse:
-    """Render the search panel's results for ?q= while the visitor types.
+    """Render the header search panel's results for ?q=, for htmx.
 
-    htmx asks for it from the header search. The answer is always 200, because
-    htmx swaps no error, and holds nothing while the query is too short; a plain
-    request goes to the search page.
+    The results are empty when the query is shorter than MIN_QUERY_LENGTH. A plain
+    request redirects to the search page.
     """
     query = _search_query(request)
     if not wants_fragment(request):
@@ -221,7 +223,7 @@ def search_suggestions(request: HttpRequest) -> HttpResponse:
 
 
 def _moved_category(request: HttpRequest, *, slug: str) -> HttpResponse:
-    """Send a visitor from a category's old slug on to its current one.
+    """Redirect permanently from a category's former slug to its current one.
 
     Raises:
         Http404: when no active category had the slug.
@@ -249,8 +251,9 @@ def _listing(
 ) -> dict[str, Any]:
     """Filter, sort and page products from the query string into grid context.
 
-    A plain request for page n holds pages 1 to n; "show more" holds only the next
-    cards. kept are parameters every link of the grid carries, such as q.
+    A request that targets the grid gets only page n and no facets; any other gets
+    pages 1 to n, up to MAX_RESTORED_PAGES. kept holds parameters to carry in every
+    grid URL, such as q.
     """
     sort = request.GET.get("sort", "")
     if sort not in labels:
@@ -318,7 +321,7 @@ def _listing(
 def _render_listing(
     request: HttpRequest, template_name: str, context: dict[str, Any]
 ) -> HttpResponse:
-    """Render a grid page, or for htmx its listing or next cards with their URL."""
+    """Render a grid page, or for htmx its listing or next cards with a URL header."""
     partial_name = "more" if context["is_more"] else "fragment"
     if not wants_fragment(request):
         return render_page(request, template_name, context, partial=partial_name)
@@ -329,12 +332,12 @@ def _render_listing(
 
 
 def _search_query(request: HttpRequest) -> str:
-    """Read ?q= with its spaces collapsed, cut to MAX_QUERY_LENGTH characters."""
+    """Return ?q= with whitespace collapsed, truncated to MAX_QUERY_LENGTH."""
     return " ".join(request.GET.get("q", "").split())[:MAX_QUERY_LENGTH]
 
 
 def _page_number(request: HttpRequest, *, total: int) -> int:
-    """Read the page query parameter, kept between 1 and the last page."""
+    """Return ?page= clamped to the existing pages; 1 when malformed."""
     last = max(-(-total // PAGE_SIZE), 1)
     try:
         return min(max(int(request.GET.get("page", 1)), 1), last)
@@ -351,7 +354,7 @@ def _listing_url(
     kept: Mapping[str, str],
     page: int = 1,
 ) -> str:
-    """Return path with the query of that selection, leaving out the defaults."""
+    """Return path with the selection as its query string, omitting defaults."""
     query = QueryDict(mutable=True)
     for key, value in kept.items():
         query[key] = value

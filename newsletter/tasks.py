@@ -9,6 +9,6 @@ from newsletter.services import (
 
 @db_periodic_task(crontab(hour="4", minute="15"))
 def delete_unconfirmed_subscribers_task() -> None:
-    """Delete unconfirmed sign-ups and stale stock alerts every night at 04:15 UTC."""
+    """Delete unconfirmed sign-ups and stale stock alerts daily at 04:15 UTC."""
     delete_unconfirmed_subscribers()
     delete_stale_stock_alerts()

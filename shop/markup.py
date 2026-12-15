@@ -29,7 +29,7 @@ LOGO = "shop/favicon.svg"
 
 
 def store_id() -> str:
-    """Return the @id the shop's OnlineStore node carries on every page."""
+    """Return the @id of the shop's OnlineStore node, the same on every page."""
     return absolute_url("/#store")
 
 
@@ -37,7 +37,7 @@ def store(*, countries: Sequence[str]) -> dict[str, Any]:
     """Return the shop as a schema.org OnlineStore with its return policy.
 
     Args:
-        countries: Codes of the countries we deliver to.
+        countries: Codes of the countries delivered to.
     """
     return {
         "@type": "OnlineStore",
@@ -50,13 +50,13 @@ def store(*, countries: Sequence[str]) -> dict[str, Any]:
 
 
 def return_policy(*, countries: Sequence[str]) -> dict[str, Any]:
-    """Return the returns page's promise as a schema.org MerchantReturnPolicy.
+    """Return the return policy as a schema.org MerchantReturnPolicy.
 
-    RETURN_DAYS from delivery, sent back by post to RETURN_COUNTRY at the
-    customer's cost, for a full refund.
+    Returns are accepted within RETURN_DAYS of delivery, by post to RETURN_COUNTRY at
+    the customer's cost, for a full refund. Must match the returns page.
 
     Args:
-        countries: Codes of the countries we deliver to.
+        countries: Codes of the countries delivered to.
     """
     return {
         "@type": "MerchantReturnPolicy",
@@ -74,15 +74,15 @@ def return_policy(*, countries: Sequence[str]) -> dict[str, Any]:
 def shipping_details(
     *, destinations: Sequence[DeliveryDestination], is_free: bool
 ) -> list[dict[str, Any]]:
-    """Return a piece's delivery as schema.org OfferShippingDetails.
+    """Return a product's delivery as schema.org OfferShippingDetails.
 
     Countries with the same price and delivery days share one entry, because an
     entry holds one rate.
 
     Args:
-        destinations: The piece's rate per country, from list_delivery_destinations
-            with its weight.
-        is_free: Whether the piece travels at our cost.
+        destinations: Rates per country, from list_delivery_destinations with the
+            variant's weight.
+        is_free: Whether delivery is free; every rate is then 0.
     """
     groups: dict[tuple[Decimal, int, int], list[str]] = defaultdict(list)
     for destination in destinations:
@@ -112,12 +112,9 @@ def shipping_details(
 
 
 def ratings(*, reviews: ProductReviews) -> dict[str, Any]:
-    """Return a product's published reviews as schema.org aggregateRating and review.
+    """Return published reviews as schema.org aggregateRating and review.
 
-    Empty when there are none, so a product without reviews claims no rating.
-
-    Args:
-        reviews: The product's reviews, as the page shows them.
+    Empty when there are no reviews.
     """
     if not reviews.count:
         return {}
@@ -156,7 +153,7 @@ def breadcrumbs(*, crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:
     """Return a page's trail from the home page as a schema.org BreadcrumbList.
 
     Args:
-        crumbs: Label and path of each page on the way, the page itself last.
+        crumbs: Label and path of each page below the home page, the current one last.
     """
     return {
         "@type": "BreadcrumbList",
@@ -175,11 +172,11 @@ def breadcrumbs(*, crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:
 
 
 def measure(*, value: int | None, unit: str) -> dict[str, Any] | None:
-    """Return a size or weight as a schema.org QuantitativeValue, None staying None.
+    """Return a size or weight as a schema.org QuantitativeValue; None for None.
 
     Args:
         value: The amount.
-        unit: Its UN/CEFACT code, such as MMT for millimetres or GRM for grams.
+        unit: UN/CEFACT code, e.g. MMT for millimetres or GRM for grams.
     """
     if value is None:
         return None
@@ -198,17 +195,15 @@ def product_data(
 ) -> SafeString:
     """Return the product, its offers and its breadcrumb trail as schema.org JSON.
 
-    variant is the one shown; every variant of the product is listed as an offer
-    with the return policy and, unless it travels by freight, what its delivery
-    costs and how long it takes in each country. The published reviews the page
-    shows come with their average rating.
+    Every variant is listed as an offer with the return policy and, when it has a
+    weight and is not freight-only, its delivery rates and times per country.
 
     Args:
         product: Product the page shows.
         detail: Its gallery, variants and materials.
-        variant: The variant shown.
+        variant: The selected variant.
         path: Categories from the root down to the product's own.
-        quantities: Units for sale per variant pk, from get_available_quantities.
+        quantities: Available units per variant pk, from get_available_quantities.
         description: The page's meta description.
         reviews: The published reviews the page shows.
     """
@@ -262,7 +257,7 @@ def product_data(
 
 
 def category_crumbs(*, path: Sequence[Category]) -> list[tuple[str, str]]:
-    """Return a label and path per category on path, for breadcrumbs.
+    """Return the label and path of each category, for breadcrumbs.
 
     Args:
         path: Categories from the root down.
@@ -282,7 +277,7 @@ def _offer(
     destinations: Sequence[DeliveryDestination],
     is_in_stock: bool,
 ) -> dict[str, Any]:
-    """Return one variant as a schema.org Offer sold by the shop."""
+    """Return a variant as a schema.org Offer."""
     offer = {
         "@type": "Offer",
         "url": url,

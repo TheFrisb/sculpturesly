@@ -22,12 +22,11 @@ INVITE_WINDOW = timedelta(days=30)
 
 
 def send_due_review_invites() -> int:
-    """Invite the buyers of orders shipped a week ago to review their pieces.
+    """Send review invites for recently shipped orders.
 
-    An order is due once it is paid in full, all its pieces have shipped, and
-    the last parcel left between INVITE_DELAY and INVITE_WINDOW ago, so an order
-    from before reviews existed is never asked. Orders with a returned parcel,
-    an invite already, or an address that asked not to be invited are skipped.
+    An order is due when it is fulfilled, paid in full and last shipped between
+    INVITE_WINDOW and INVITE_DELAY ago. Orders with a returned parcel, an existing
+    invite or an opted-out address are skipped.
 
     Returns:
         The number of invites sent.
@@ -52,14 +51,14 @@ def send_due_review_invites() -> int:
 
 
 def send_review_invite(*, order: Order) -> ReviewInvite | None:
-    """Email the order's buyer a link to review the order's pieces, once.
+    """Create the order's review invite and queue its email, at most once per order.
 
     Args:
-        order: A paid order whose pieces arrived; row-locked inside the call.
+        order: A paid, shipped order; row-locked inside the call. Neither the state
+            nor the opt-out is checked.
 
     Returns:
-        The invite, or None when the order already has one or none of its
-        pieces is still on sale.
+        The invite, or None when the order already has one or has no reviewable line.
     """
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
@@ -89,23 +88,21 @@ def submit_review(
     body: str,
     author_name: str,
 ) -> Review:
-    """Store a buyer's review of one piece of their order, pending moderation.
+    """Create a review of an order line, pending moderation.
+
+    Locks the order row, so concurrent submissions cannot review a product twice.
 
     Args:
-        invite: The invite whose link the buyer opened.
-        order_line_id: The order line the review is about.
+        invite: Invite whose order contains the line.
+        order_line_id: Reviewed line, one of list_reviewable_lines.
         rating: Whole stars from 1 to 5.
-        title: Optional headline.
-        body: Optional text.
+        title: Headline; may be empty.
+        body: Text; may be empty.
         author_name: Name shown with the review.
 
-    Returns:
-        The new review, pending.
-
     Raises:
-        ReviewNotAllowedError: when the line is not one of the invite's order's
-            reviewable lines, the order is no longer paid in full, or a parcel of
-            it came back.
+        ReviewNotAllowedError: when the line is not a reviewable line of the order,
+            or the order is not paid in full or has a returned parcel.
         ReviewExistsError: when the order already has a review of that product.
     """
     with transaction.atomic():
@@ -138,11 +135,7 @@ def submit_review(
 
 
 def publish_review(*, review: Review) -> Review:
-    """Show a review on its product's page.
-
-    Args:
-        review: The review; keeps its first publication date if it had one.
-    """
+    """Publish a review, keeping published_at if it is already set."""
     review.status = Review.Status.PUBLISHED
     review.published_at = review.published_at or timezone.now()
     review.save(update_fields=["status", "published_at", "last_updated_at"])
@@ -151,11 +144,7 @@ def publish_review(*, review: Review) -> Review:
 
 
 def reject_review(*, review: Review) -> Review:
-    """Keep a review off its product's page.
-
-    Args:
-        review: The review, pending or published.
-    """
+    """Reject a pending or published review and clear published_at."""
     review.status = Review.Status.REJECTED
     review.published_at = None
     review.save(update_fields=["status", "published_at", "last_updated_at"])
@@ -164,10 +153,10 @@ def reject_review(*, review: Review) -> Review:
 
 
 def opt_out_of_review_invites(*, email: str) -> ReviewOptOut:
-    """Never invite this address to review an order again.
+    """Exclude an address from future review invites. Idempotent.
 
     Args:
-        email: The buyer's address; case and surrounding spaces do not matter.
+        email: Address to exclude; normalized before use.
     """
     opt_out, created = ReviewOptOut.objects.get_or_create(email=normalize_email(email))
     if created:

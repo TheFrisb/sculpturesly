@@ -5,7 +5,7 @@ from django.core.checks import CheckMessage, Error
 
 
 def check_turnstile_keys(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start with only one of the two Turnstile keys set."""
+    """Return an error when only one of the two Turnstile keys is set."""
     if bool(settings.TURNSTILE_SITE_KEY) != bool(settings.TURNSTILE_SECRET_KEY):
         return [
             Error(

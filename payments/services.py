@@ -68,20 +68,19 @@ ADVANCES = {
 
 
 def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment:
-    """Open the provider's payment page for an unpaid order.
+    """Create a payment for an unpaid order and open the provider's payment page.
 
     Args:
         order: Order to pay.
-        success_url: Where the provider sends the customer after paying.
-        cancel_url: Where it sends a customer who backs out.
+        success_url: Redirect target after payment.
+        cancel_url: Redirect target when the customer cancels.
 
     Returns:
-        The pending payment holding the page's address, reference and expiry.
+        The pending payment with the page's URL, reference and expiry.
 
     Raises:
-        PaymentUnavailableError: when the page cannot be opened, whether the
-            provider fails or anything else does; the payment is kept as failed
-            and the order stays unpaid.
+        PaymentUnavailableError: when the page cannot be opened for any reason; the
+            payment is marked failed and the order stays unpaid.
     """
     provider = get_payment_provider()
     with transaction.atomic():
@@ -131,16 +130,17 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
 
 
 def sync_payment(*, payment: Payment) -> Payment:
-    """Ask the provider where an open payment stands and record the answer.
+    """Fetch an open payment's state from the provider and apply it.
 
-    Args:
-        payment: Payment to check.
+    A payment that is not open is returned unchanged; one without a provider reference
+    is marked failed.
 
     Returns:
-        The payment in its current state; a paid one has marked its order paid.
+        The payment in its current state; its order is marked paid if it was paid in
+        full.
 
     Raises:
-        PaymentUnavailableError: when the provider cannot be reached.
+        PaymentUnavailableError: when the provider refuses or cannot be reached.
     """
     if payment.status not in OPEN_STATUSES:
         return payment
@@ -159,15 +159,15 @@ def sync_payment(*, payment: Payment) -> Payment:
 def cancel_payment(*, payment: Payment) -> Payment:
     """Close an open payment's page so it can no longer be paid.
 
-    Args:
-        payment: Payment whose page to close.
+    A payment that is not open is returned unchanged; one without a provider reference
+    is marked failed.
 
     Returns:
-        The payment in its current state; check it is not paid or processing
-        before giving the order up.
+        The payment in its current state; the caller must check that it is not paid
+        or processing before canceling the order.
 
     Raises:
-        PaymentUnavailableError: when the provider cannot be reached.
+        PaymentUnavailableError: when the provider refuses or cannot be reached.
     """
     if payment.status not in OPEN_STATUSES:
         return payment
@@ -184,21 +184,18 @@ def cancel_payment(*, payment: Payment) -> Payment:
 
 
 def close_order_payment(*, order: Order) -> PaymentState | None:
-    """Close the payment page of an order its customer came back from.
-
-    Args:
-        order: Order whose latest payment to close.
+    """Close the payment page of the order's latest payment.
 
     Returns:
-        None when the page is closed for good and nothing was paid on it, so the
-        order can be given up. Else what the customer did on it: REFUNDED when
-        the money went back, MISMATCH when a sum other than the total came, and
-        CONFIRMED or CONFIRMING when the payment went through or is under way.
+        None when there is no payment, or the page is closed and nothing was paid, so
+        the order can be canceled. Otherwise REFUNDED when money was returned,
+        MISMATCH when the amount paid differs from the total, CONFIRMED when paid,
+        or CONFIRMING when processing.
 
     Raises:
-        PaymentUnavailableError: when the provider cannot be reached, or leaves
-            the page open, where the customer could still pay on it; the order
-            must be left as it is.
+        PaymentUnavailableError: when the provider refuses, cannot be reached or
+            leaves the page open; the order must not be canceled, since it can still
+            be paid.
     """
     payment = get_latest_payment(order=order)
     if payment is None:
@@ -219,14 +216,14 @@ def close_order_payment(*, order: Order) -> PaymentState | None:
 
 
 def sync_order_payment(*, order: Order) -> Order:
-    """Ask the provider about the latest payment of an order that shows unpaid.
+    """Sync the latest payment of an unpaid order with the provider.
 
     Args:
-        order: Order to check; refreshed in place with what the provider said.
+        order: Its status and payment_status are refreshed in place.
 
     Returns:
-        The same order. One that is paid already, or has no payment, is left
-        alone, as is one the provider cannot answer for.
+        The same order; unchanged when it is not unpaid, has no payment or the
+        provider is unavailable.
     """
     if order.payment_status != Order.PaymentStatus.UNPAID:
         return order
@@ -242,10 +239,13 @@ def sync_order_payment(*, order: Order) -> Order:
 
 
 def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
-    """Store a verified webhook and queue its processing.
+    """Store a verified webhook and queue its processing on commit.
+
+    Idempotent per provider event id; a repeated event is queued again only while it is
+    unprocessed.
 
     Args:
-        notice: Event read by the provider's parse_webhook.
+        notice: Event returned by the provider's parse_webhook.
     """
     event, created = WebhookEvent.objects.get_or_create(
         provider=get_payment_provider().name,
@@ -264,19 +264,23 @@ def record_webhook(*, notice: WebhookNotice) -> WebhookEvent:
 
 
 def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
-    """Apply the payment state a stored webhook carries.
+    """Apply the payment state carried by a stored webhook.
+
+    Idempotent: a processed event is returned unchanged. A checkout event that matches
+    no payment is logged and stamped as processed. On any failure the transaction rolls
+    back, the error is stored on the event and re-raised, and the first failure is
+    reported to Discord.
 
     Args:
-        event: Stored event; re-fetched and row-locked inside the call.
+        event: Re-fetched and row-locked inside the call.
 
     Returns:
-        The event, stamped as processed. When applying it fails, the error is
-        stored on the event and raised.
+        The event, stamped as processed.
 
     Raises:
-        UnmatchedChargeError: when a refund or dispute names a payment the store
-            does not know, as when its paid event has not been applied yet; the
-            event stays unprocessed and is tried again like any failed one.
+        UnmatchedChargeError: when a refund or dispute references an unknown payment,
+            such as one whose paid event is not applied yet; the event stays
+            unprocessed and is retried.
     """
     try:
         with transaction.atomic():
@@ -329,11 +333,10 @@ def process_webhook_event(*, event: WebhookEvent) -> WebhookEvent:
 
 
 def sync_due_payments() -> int:
-    """Re-check payments left open past their expiry.
+    """Sync open payments that are past their expiry.
 
     Returns:
-        The number of payments checked; one the provider could not answer for is
-        left for the next run.
+        The number of payments synced; failed ones are skipped until the next run.
     """
     overdue = Payment.objects.filter(
         status__in=OPEN_STATUSES, expires_at__lt=timezone.now()
@@ -352,16 +355,13 @@ def sync_due_payments() -> int:
 
 
 def requeue_lost_webhooks() -> int:
-    """Queue again the stored webhooks that were never applied.
+    """Requeue stored webhooks that were never applied.
 
-    A webhook is stored before its task is queued, and Stripe is answered either
-    way, so an event whose task was lost, as when Redis was down, would otherwise
-    never apply. One received more than LOST_WEBHOOK_AFTER ago and at most
-    LOST_WEBHOOK_WINDOW ago, unprocessed and without an error, is queued again;
-    processing twice changes nothing. One whose processing failed is queued again
-    while it is at most FAILED_WEBHOOK_WINDOW old, which gets it past a failure
-    that passes, such as a database restart; after that it waits for a person,
-    who starts it with the admin's "Process again" action.
+    Covers tasks lost after the webhook was stored and acknowledged, such as when Redis
+    is down. Events older than LOST_WEBHOOK_AFTER are requeued up to LOST_WEBHOOK_WINDOW
+    when they have no error, and up to FAILED_WEBHOOK_WINDOW when processing failed;
+    older failures need the admin's "Process again" action. Safe to repeat because
+    processing is idempotent.
 
     Returns:
         The number of events queued.
@@ -390,11 +390,10 @@ def requeue_lost_webhooks() -> int:
 
 
 def strip_old_webhook_payloads() -> int:
-    """Blank the payloads of webhook events older than WEBHOOK_PAYLOAD_RETENTION_DAYS.
+    """Blank webhook payloads older than WEBHOOK_PAYLOAD_RETENTION_DAYS.
 
-    A provider's event carries the customer's name, email and address; once it is
-    this old it will not be processed again, so only its id, type, times and error
-    are kept.
+    Payloads contain the customer's name, email and address. The event's id, type, times
+    and error are kept; a blanked event can no longer be processed.
 
     Returns:
         The number of events blanked.
@@ -413,12 +412,12 @@ def strip_old_webhook_payloads() -> int:
 def _apply_charge(
     *, payment: Payment, charge: ChargeUpdate, webhook: WebhookEvent
 ) -> Payment:
-    """Apply a refund or a dispute that the provider reports on a paid payment.
+    """Apply a refund or dispute reported by the provider to a payment.
 
-    A refund moves the payment to refunded or partially refunded through
-    _apply_state, for the same share of what was paid. A dispute is noted on the
-    payment and its order and told to the Discord channel; a lost one counts as a
-    full refund, since the bank took the money back.
+    A refund goes through _apply_state, as the refunded share of paid_amount. A dispute
+    is recorded on the payment and order and reported to Discord, and by email unless
+    won; a lost dispute is applied as a full refund because the bank has taken the money
+    back.
     """
     if charge.refunded_share is not None:
         is_full = charge.refunded_share >= 1
@@ -478,10 +477,7 @@ def _apply_charge(
 def _apply_refund(
     *, payment: Payment, state: CheckoutState, webhook: WebhookEvent | None
 ) -> Payment:
-    """Record on the locked payment the refunded total state carries, if it grew.
-
-    The order is told what came back, and the Discord channel too.
-    """
+    """Apply a cumulative refund to the locked payment and its order, if it grew."""
     refunded = min(state.amount, payment.paid_amount)
     if refunded <= payment.refunded_amount:
         return payment
@@ -514,15 +510,16 @@ def _apply_refund(
 def _apply_state(
     *, payment: Payment, state: CheckoutState, webhook: WebhookEvent | None = None
 ) -> Payment:
-    """Move a payment to the state its provider reports, once per state.
+    """Move a payment to the state reported by its provider, under a row lock.
 
-    A state the payment cannot advance to, such as a repeat or a late event,
-    changes nothing. A payment of the full amount marks its order paid; when that
-    order was canceled meanwhile, it stays paid and the Discord channel is told,
-    for a person to refund it at the provider. Any other amount is kept as
-    partially paid for a person to settle. A refund, which only a person makes at
-    the provider, carries the total given back so far, and is applied only when
-    that total grew.
+    The only place a payment changes status. Idempotent: a state not allowed by
+    ADVANCES, such as a repeated or late event, changes nothing. Locks the payment, then
+    its order.
+
+    A payment of the exact amount and currency marks its order paid; if the order was
+    canceled meanwhile, the payment stays paid and the store is alerted to refund it
+    manually. Any other amount becomes partially paid, for manual settlement. A refund
+    state carries the cumulative refunded amount and applies only when that grew.
     """
     with transaction.atomic():
         payment = _lock_payment(payment_id=payment.pk)
@@ -596,17 +593,11 @@ def _apply_state(
 
 
 def _email_alert(*, payment: Payment, alert: str) -> None:
-    """Email the store about money that needs a person, beside the Discord message.
+    """Email STORE_INBOX_EMAIL about a payment that needs manual action.
 
-    A Discord message is given up after a few attempts, and these must not be
-    missed: money for a canceled order, money that is not the order's total, and
-    a dispute that is open or lost. Nothing is sent while STORE_INBOX_EMAIL is
-    empty. An email that cannot be made is logged and never undoes the payment's
-    change.
-
-    Args:
-        payment: The payment, with its order.
-        alert: ALERT_LATE, ALERT_MISMATCH or ALERT_DISPUTE.
+    Backs up the Discord message, which is dropped after a few attempts. Skipped while
+    the setting is empty. Runs in a savepoint, so a failure is logged without rolling
+    back the payment's change.
     """
     if not settings.STORE_INBOX_EMAIL:
         return
@@ -622,7 +613,7 @@ def _email_alert(*, payment: Payment, alert: str) -> None:
 
 
 def _lock_payment(*, payment_id: int) -> Payment:
-    """Return the payment re-fetched with its order, its own row locked until commit."""
+    """Return the payment re-fetched with its order; only the payment row is locked."""
     return (
         Payment.objects.select_for_update(of=("self",))
         .select_related("order")
@@ -631,10 +622,10 @@ def _lock_payment(*, payment_id: int) -> Payment:
 
 
 def _checkout_contents(*, order: Order) -> CheckoutContents:
-    """List what the payment page shows: the order's lines, delivery and discount.
+    """Build the payment page's contents: order lines, delivery and discount.
 
-    When those do not add up to the order's total, the page shows the whole order
-    as one item, so the amount charged is always the total.
+    Falls back to a single item for the whole order when these do not add up to the
+    order's total, so the amount charged always equals the total.
     """
     contents = CheckoutContents(
         items=[
@@ -668,15 +659,14 @@ def _checkout_contents(*, order: Order) -> CheckoutContents:
 
 
 def _ensure_customer(*, order: Order) -> Customer:
-    """Return the provider customer of the order's buyer, saved at the provider.
+    """Return the buyer's customer, created or updated at the provider if needed.
 
-    A guest has one customer per email. A signed-in buyer has one for the account:
-    the first time they pay, the guest customer of their confirmed email becomes
-    theirs, and a changed account email is sent along. Nothing is stored unless
-    the provider accepted it.
+    Guests have one customer per email, accounts one per user; an account with a
+    confirmed email takes over the guest customer of that email. Changes to an account's
+    customer are stored only after the provider accepts them.
 
     Raises:
-        PaymentProviderError: when the provider fails.
+        PaymentProviderError: when the provider refuses or cannot be reached.
     """
     provider = get_payment_provider()
     if order.user is None:
@@ -693,7 +683,7 @@ def _ensure_customer(*, order: Order) -> Customer:
 
 
 def _user_customer(*, provider: str, user: User) -> tuple[Customer, bool]:
-    """Return the user's customer, unsaved where it changed, and whether it did."""
+    """Return the user's customer and whether it has unsaved changes."""
     email = normalize_email(user.email)
     customer = Customer.objects.filter(provider=provider, user=user).first()
     if customer is None and user.email_verified_at is not None:

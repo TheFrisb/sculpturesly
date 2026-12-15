@@ -22,27 +22,21 @@ from shop.forms import AddToCartForm, CartLineQuantityForm
 @require_GET
 @never_cache
 def cart_drawer(request: HttpRequest) -> HttpResponse:
-    """Render the cart region, or for a plain request the cart page.
-
-    The drawer asks for the region when the browser restores a page from its
-    back/forward cache. The page is where the header's cart link and the cart
-    forms lead while the page's scripts are not running.
-    """
+    """Render the cart page, or the cart region for htmx."""
     return _render_cart(request, cart=get_request_cart(request))
 
 
 @require_POST
 @never_cache
 def cart_add(request: HttpRequest) -> HttpResponse:
-    """Add the posted variant to the visitor's cart and render the cart region.
+    """Add the posted variant to the visitor's cart, creating the cart if needed.
 
-    The cart is created on the first add. The response asks the page to open the
-    drawer, where a broken business rule shows its message in place of the
-    "added" notice. A plain post is sent on to the cart page once added, or shown
-    the cart page with the message.
+    htmx receives the cart region with a cart:open event, and cart:change on success.
+    A plain post redirects to the cart page. Business rule errors are rendered with
+    status 200.
 
     Returns:
-        The cart region, or 400 when the posted variant or quantity is malformed.
+        The response, or 400 when the posted variant or quantity is malformed.
     """
     form = AddToCartForm(request.POST)
     if not form.is_valid():
@@ -84,14 +78,14 @@ def cart_add(request: HttpRequest) -> HttpResponse:
 @require_POST
 @never_cache
 def cart_line_update(request: HttpRequest, pk: int) -> HttpResponse:
-    """Set the quantity of one of the visitor's cart lines and render the cart region.
+    """Set the quantity of one of the visitor's cart lines; 0 removes it.
 
-    A quantity of 0 removes the line and offers to undo that while its piece can
-    still be bought. A line that is already gone or belongs to another cart
-    changes nothing, so repeated requests are harmless.
+    Renders the cart page, or the cart region for htmx. A removed line is passed to the
+    template for undo while its product is published. A line that is missing or in
+    another cart is ignored, so repeated requests are idempotent.
 
     Returns:
-        The cart region, or 400 when the posted quantity is malformed.
+        The response, or 400 when the posted quantity is malformed.
     """
     form = CartLineQuantityForm(request.POST)
     if not form.is_valid():
@@ -134,18 +128,16 @@ def _render_cart(
     is_changed: bool = False,
     opens: bool = False,
 ) -> HttpResponse:
-    """Render the cart region with the header's cart button and the piece count.
-
-    A plain request gets the whole cart page instead.
+    """Render the cart page, or the cart region for htmx.
 
     Args:
         request: The current request.
-        cart: Cart to show; None shows the empty state.
-        error: Message for the customer about a change that was refused.
+        cart: Cart to show; None for the empty state.
+        error: Customer-facing reason a change was refused.
         is_added: Show the "added" notice.
         removed: Deleted line to offer an undo for.
-        is_changed: Tell the page the cart changed, through the cart:change event.
-        opens: Ask the page to open the drawer, through the cart:open event.
+        is_changed: Trigger cart:change on an htmx response.
+        opens: Trigger cart:open on an htmx response.
     """
     summary = get_cart_summary(cart=cart)
     context = {
@@ -169,7 +161,7 @@ def _render_cart(
 
 
 def _error_text(error: BusinessError, *, product: Product) -> str:
-    """Word a cart error for the customer, naming the piece instead of its SKU."""
+    """Return the customer-facing text of a cart error, with the product's name."""
     name = without_article(product.name)
     if isinstance(error, QuantityUnavailableError):
         available = (error.params or {}).get("available")

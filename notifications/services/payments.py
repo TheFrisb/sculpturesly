@@ -22,10 +22,10 @@ STRIPE_PAYMENT_URL = "https://dashboard.stripe.com/{mode}payments/{reference}"
 
 @when_on
 def notify_payment_problem(*, payment: Payment) -> None:
-    """Queue post_payment_problem for the payment once the transaction commits.
+    """Queue post_payment_problem for the payment on commit.
 
     Args:
-        payment: Payment that is partially paid, failed, refunded, partly
+        payment: Payment that is partially paid, failed, refunded, partially
             refunded, or paid while its order is canceled.
     """
     enqueue_on_commit(
@@ -35,13 +35,12 @@ def notify_payment_problem(*, payment: Payment) -> None:
 
 @when_on
 def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> None:
-    """Queue post_payment_disputed for the payment once the transaction commits.
+    """Queue post_payment_disputed for the payment on commit.
 
     Args:
         payment: The disputed payment.
-        status: The dispute's status at the provider, such as needs_response,
-            won or lost.
-        reason: The reason the bank gave, if any.
+        status: The provider's dispute status, such as needs_response, won or lost.
+        reason: The bank's reason; may be empty.
     """
     enqueue_on_commit(
         tasks.post_payment_disputed_task,
@@ -52,17 +51,13 @@ def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> No
 
 
 def post_payment_problem(*, payment: Payment, status: str) -> None:
-    """Tell the Discord channel about a payment that needs a person's attention.
+    """Notify Discord of a payment that needs attention.
 
-    The headline follows status: partially paid, failed, refunded, partly
-    refunded, or paid while its order is canceled. It links to the payment in the
-    admin, and the message links to the order and to the payment in Stripe's
-    dashboard. A refund also says where the order stands now and how many of its
-    parcels had left.
+    A refund also includes the order's current status and its shipped parcels.
 
     Args:
-        payment: The payment, with its amounts as they are now.
-        status: The payment's status as the problem arose.
+        payment: The payment, with its current amounts.
+        status: Status when the problem occurred, a key of PAYMENT_TITLES.
     """
     is_refund = status in REFUNDED_STATUSES
     send_embed(
@@ -87,17 +82,12 @@ def post_payment_problem(*, payment: Payment, status: str) -> None:
 
 
 def post_payment_disputed(*, payment: Payment, status: str, reason: str) -> None:
-    """Tell the Discord channel that a customer disputed a payment with their bank.
-
-    A dispute that is open or lost is red, one that was won is grey. The message
-    links to the order in the admin and to the payment in Stripe's dashboard,
-    where the dispute is answered.
+    """Notify Discord that a customer disputed a payment with their bank.
 
     Args:
         payment: The disputed payment, with its order.
-        status: The dispute's status at the provider, such as needs_response,
-            won or lost.
-        reason: The reason the bank gave, if any.
+        status: The provider's dispute status, such as needs_response, won or lost.
+        reason: The bank's reason; may be empty.
     """
     send_embed(
         title=f"Payment disputed ({status}): order {payment.order}",
@@ -118,15 +108,11 @@ def post_payment_disputed(*, payment: Payment, status: str, reason: str) -> None
 
 @when_on
 def notify_webhook_failed(*, event: WebhookEvent, kind: str) -> None:
-    """Tell the Discord channel that a payment webhook could not be applied.
-
-    Sent the first time an event fails. The sweep tries it again for an hour,
-    which gets it past a failure that passes; one still failing then waits for
-    the admin's "Process again" action.
+    """Notify Discord that a payment webhook could not be applied.
 
     Args:
-        event: The stored event; the headline links to it in the admin.
-        kind: Class name of the error that stopped it.
+        event: The stored event.
+        kind: Class name of the error.
     """
     send_embed(
         title=f"Webhook not applied: {event.event_type}",
@@ -139,20 +125,20 @@ def notify_webhook_failed(*, event: WebhookEvent, kind: str) -> None:
 
 
 def _standing(*, order_id: int) -> str:
-    """Return the order's status and payment status as they are stored now."""
+    """Return the order's stored status and payment status."""
     order = Order.objects.get(pk=order_id)
     return f"{order.get_status_display()}, {order.get_payment_status_display()}"
 
 
 def _shipped(*, order_id: int) -> str:
-    """Return how many of the order's parcels have left, such as "1 of 2"."""
+    """Return how many of the order's parcels have shipped, such as "1 of 2"."""
     parcels = Fulfillment.objects.filter(order_id=order_id)
     shipped = parcels.filter(status__in=SHIPPED_STATUSES).count()
     return f"{shipped} of {parcels.count()}"
 
 
 def _stripe_url(*, payment: Payment) -> str:
-    """Return the payment's page in Stripe's dashboard, or "" when it has none."""
+    """Return the payment's Stripe dashboard URL, or "" when it has none."""
     reference = payment.provider_data.get("payment_intent")
     if payment.provider != "stripe" or not reference:
         return ""

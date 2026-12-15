@@ -23,7 +23,7 @@ class CreateAccountForm(forms.Form):
 
 
 class EmailForm(forms.Form):
-    """Email address a reset or confirmation link is asked for."""
+    """Email address to send a reset or confirmation link to."""
 
     email = forms.EmailField(max_length=254)
 
@@ -64,7 +64,7 @@ class NameForm(forms.ModelForm):
 
 
 class AddressForm(forms.ModelForm):
-    """A saved delivery address; the carrier needs the phone number."""
+    """Saved address; phone is required because the carrier needs it."""
 
     country = forms.ChoiceField(choices=COUNTRIES)
     phone = forms.CharField(max_length=32)

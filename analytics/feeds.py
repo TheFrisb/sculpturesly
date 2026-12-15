@@ -45,21 +45,17 @@ EXTRA_IMAGES = 10
 
 
 def list_feed_rows() -> list[dict[str, Any]]:
-    """Return the catalog as the ad platforms list it, one row per variant.
+    """Return the platform-independent feed rows, one per variant.
 
-    A row is keyed by the variant's SKU, the id the pixels and the server events
-    report, so a platform can tie an event to its row. Every variant of a
-    published product is listed that has a photo and does not travel by freight,
-    which the checkout cannot sell; one that is sold out stays, as out of stock.
+    Includes every variant of a published product that has a photo and is not
+    freight-only; sold-out variants are listed as out of stock. The id is the SKU, which
+    the pixels and server events also report.
 
     Returns:
-        Rows with the keys of FEED_FIELDS and of every EXTRA_FIELDS, default
-        variants first within a product, and under shipping the delivery of one
-        such parcel by country, as Google's shipping column takes it, and under
-        adult whether the piece is marked adult.
-        item_group_id is empty for a product with one listed variant. The title
-        names the piece as the product page's title does, with the size after it
-        when the product has several.
+        Rows with the keys of FEED_FIELDS and EXTRA_FIELDS, default variants first
+        within a product. shipping maps each country to a value for Google's shipping
+        column, and adult is a bool. item_group_id is empty unless the product has
+        several variants that are not freight-only, with or without a photo.
     """
     variants = list(
         ProductVariant.objects.filter(product__is_published=True, is_freight_only=False)
@@ -142,10 +138,9 @@ def list_feed_rows() -> list[dict[str, Any]]:
 def build_feed(*, platform: str) -> tuple[list[str], list[list[str]]]:
     """Return one platform's catalog feed as a header and rows of cells.
 
-    Every platform gets the columns of FEED_FIELDS, its id column named as it
-    expects, and its EXTRA_FIELDS. Google's availability is written in_stock and
-    out_of_stock, and its feed carries one shipping column per country we deliver
-    to, empty where a piece's weight has no rate.
+    Columns are FEED_FIELDS, with the platform's own id column name, and its
+    EXTRA_FIELDS. Google's feed writes availability with underscores and adds one
+    shipping column per delivery country, empty where no rate covers the weight.
 
     Args:
         platform: A key of ID_FIELDS.
@@ -180,7 +175,7 @@ def build_feed(*, platform: str) -> tuple[list[str], list[list[str]]]:
 
 
 def _shipping(*, place: DeliveryDestination, is_free: bool) -> str:
-    """Write a country's delivery as Google's shipping column takes it."""
+    """Return a country's delivery in the format of Google's shipping column."""
     price = Decimal(0) if is_free else place.price
     return ":".join(
         [
@@ -193,10 +188,9 @@ def _shipping(*, place: DeliveryDestination, is_free: bool) -> str:
 
 
 def _photos(*, variant: ProductVariant) -> list[str]:
-    """Return the addresses of the photos a variant's product page shows.
+    """Return the photo URLs of a variant, only the styled ones when any exist.
 
-    The variant needs product__images__variants loaded. The styled photos come
-    alone when there are any, as on the page.
+    Requires product__images__variants to be prefetched.
     """
     images: list[ProductImage] = [
         image

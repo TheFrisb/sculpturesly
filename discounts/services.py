@@ -17,18 +17,15 @@ WELCOME_PREFIX = "WELCOME-"
 
 
 def issue_welcome_voucher(*, email: str) -> Voucher | None:
-    """Email a newly confirmed subscriber a one-use code for their next order.
+    """Create and email a single-use welcome voucher for a confirmed subscriber.
 
-    The code takes WELCOME_DISCOUNT_PERCENT off the pieces, holds only for orders
-    placed with the address and ends after WELCOME_DISCOUNT_DAYS. An address gets
-    one welcome code ever, so leaving the list and joining again gives none.
-
-    Args:
-        email: The subscriber's address.
+    The voucher takes WELCOME_DISCOUNT_PERCENT off the subtotal, is restricted to the
+    address and expires after WELCOME_DISCOUNT_DAYS. Each address gets at most one,
+    even after resubscribing; the subscriber row is locked to enforce this.
 
     Returns:
-        The new voucher, or None when the discount is switched off, the address
-        is not a confirmed subscriber's, or it already had a welcome code.
+        The new voucher, or None when the discount is disabled, the address is not a
+        confirmed subscriber's, or it already had a welcome voucher.
     """
     percent = settings.WELCOME_DISCOUNT_PERCENT
     email = normalize_email(email)

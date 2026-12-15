@@ -17,12 +17,11 @@ RETRY_BASE_SECONDS = 60
 def enqueue_on_commit(task: Task, /, **kwargs: Any) -> None:
     """Enqueue task with kwargs once the current transaction commits.
 
-    An enqueue that fails, such as while Redis is down, is logged with the task's
-    name alone, never its arguments, and the other callbacks of the transaction
-    still run. The work it carried is left to the sweep that covers it.
+    A failed enqueue, such as when Redis is down, is logged by task name only, never
+    with its arguments, and is not raised, so other on-commit callbacks still run.
+    Recovering the lost work is left to the periodic sweeps.
 
     Args:
-        task: A django.tasks Task.
         **kwargs: Passed to task.enqueue; must be JSON-serializable, so pass ids.
     """
 
@@ -36,10 +35,10 @@ def enqueue_on_commit(task: Task, /, **kwargs: Any) -> None:
 
 
 def retry_at(*, attempt: int) -> datetime:
-    """Return when to try again after attempt failed: 1, 2, 4, 8… minutes from now.
+    """Return when to retry: RETRY_BASE_SECONDS from now, doubled per prior attempt.
 
     Args:
-        attempt: The attempt that just failed, counted from 1.
+        attempt: The attempt that failed, counted from 1.
     """
     return timezone.now() + timedelta(seconds=RETRY_BASE_SECONDS * 2 ** (attempt - 1))
 
@@ -47,16 +46,16 @@ def retry_at(*, attempt: int) -> datetime:
 def enqueue_retry(
     task: Task, /, *, attempt: int, max_attempts: int, **kwargs: Any
 ) -> bool:
-    """Queue task again as attempt + 1 at retry_at(attempt=attempt), if one is left.
+    """Enqueue the next attempt of task at retry_at, unless attempts are exhausted.
 
     Args:
         task: A django.tasks Task that takes an attempt argument.
-        attempt: The attempt that just failed, counted from 1.
-        max_attempts: How many attempts there are in all.
+        attempt: The attempt that failed, counted from 1.
+        max_attempts: Total number of attempts, including the first.
         **kwargs: Passed to task.enqueue with attempt; must be JSON-serializable.
 
     Returns:
-        Whether it was queued; False when attempt was the last.
+        Whether a retry was enqueued.
     """
     if attempt >= max_attempts:
         return False

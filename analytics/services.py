@@ -50,22 +50,18 @@ def remember_order_visitor(
     person: Person | None = None,
     campaign: Mapping[str, str] | None = None,
 ) -> None:
-    """Keep what ties order to the browser that placed it, for its purchase events.
+    """Store the browser data needed to report the order's purchase.
 
-    The PostHog ids are kept when there is a distinct id, which is the case once
-    the visitor accepts statistics, and only while POSTHOG_ENABLED is on. The
-    browser's address, name and pixel cookies are kept when person is given, with
-    the ad platforms on now, which are the ones the visitor's answer named; and
-    the visit's UTM tags and referring site when campaign holds them. Nothing is
-    stored when none applies.
+    PostHog ids are stored only with a distinct_id and while POSTHOG_ENABLED is on; ad
+    data only with person, along with the platforms enabled now, which the consent
+    covers. Creates no row when there is nothing to store.
 
     Args:
         order: The order just placed.
-        distinct_id: The browser's PostHog visitor id; empty when unknown.
-        session_id: The browser's PostHog session id; empty when unknown.
-        person: The visitor as the ad platforms match them; None unless they
-            allowed ad measurement.
-        campaign: What analytics.campaigns.get_campaign returned for the visit.
+        distinct_id: PostHog visitor id; empty when unknown.
+        session_id: PostHog session id; empty when unknown.
+        person: Visitor data from read_visitor; None without ads consent.
+        campaign: Result of analytics.campaigns.get_campaign.
     """
     kept: dict[str, object] = {}
     if settings.POSTHOG_ENABLED and distinct_id:
@@ -92,22 +88,18 @@ def remember_order_visitor(
 
 
 def forget_order_visitor(*, order: Order) -> None:
-    """Erase what was kept about the browser that placed order for the ad platforms.
+    """Erase the order's ad data and its permission to report the purchase.
 
-    The browser's address, name and pixel cookies go, and with them the leave to
-    report the order's purchase. The PostHog ids stay.
-
-    Args:
-        order: Order whose purchase was reported, or that will not be paid.
+    The PostHog ids and campaign fields are kept.
     """
     _forget(OrderVisitor.objects.filter(order=order))
 
 
 def queue_purchase_reports(*, order: Order) -> None:
-    """Queue the paid order's purchase for PostHog and each ad platform on commit.
+    """Queue the order's purchase for PostHog and each ad platform on commit.
 
-    Each goes in its own task, so a platform that is down holds up no other. Only
-    the platforms the visitor allowed, and that are still on, get the purchase.
+    Uses one task per service so that failures are independent. Includes only enabled
+    platforms that the visitor allowed.
 
     Args:
         order: An order just marked paid.
@@ -121,14 +113,11 @@ def queue_purchase_reports(*, order: Order) -> None:
 
 
 def report_due_purchases() -> int:
-    """Forget visitors past REPORT_WINDOW and queue purchases a platform still lacks.
+    """Erase expired ad data and requeue purchases that platforms still lack.
 
-    The ad platforms take events up to seven days old, so what was kept for one
-    older than that goes. A paid order's purchase that a platform still lacks after
-    REPORT_RETRY_AFTER, as when its task was lost or ran out of attempts, is queued
-    for that platform again, once: the visitor's report_retried_at records it, so
-    one a platform refuses is not sent every hour, and a sweep that did not run
-    on time is made up by the next.
+    Ad data is erased REPORT_WINDOW after it was stored, the oldest event the platforms
+    accept. A paid order whose data is older than REPORT_RETRY_AFTER is requeued once,
+    tracked by report_retried_at.
 
     Returns:
         The number of reports queued.
@@ -173,11 +162,7 @@ def report_due_purchases() -> int:
 def queue_order_placed(*, order: Order) -> None:
     """Queue the order_placed event for PostHog on commit.
 
-    Call it once the visitor's PostHog ids are remembered, so the event joins
-    their visit.
-
-    Args:
-        order: An order just placed.
+    Call after remember_order_visitor, so the event has the visitor's PostHog ids.
     """
     enqueue_on_commit(tasks.capture_order_placed_task, order_id=order.pk)
 
@@ -185,13 +170,8 @@ def queue_order_placed(*, order: Order) -> None:
 def capture_order_placed(*, order: Order) -> None:
     """Report a placed order to PostHog as an order_placed event.
 
-    It is sent from the server, as the browser leaves for the payment page at
-    once, under the same visitor as the order's purchase. It carries amounts and
-    counts only. Reporting it again does not count it twice. Nothing is sent
-    while POSTHOG_ENABLED is off.
-
-    Args:
-        order: A placed order.
+    Carries amounts and counts, no personal data. Idempotent through a uuid derived from
+    the order token. Does nothing while POSTHOG_ENABLED is off.
 
     Raises:
         OSError: when PostHog cannot be reached or refuses the event.
@@ -220,11 +200,9 @@ def capture_order_placed(*, order: Order) -> None:
 def capture_purchase(*, order: Order) -> None:
     """Report a paid order to PostHog as a purchase_completed event.
 
-    The event joins the visitor who placed the order when their PostHog ids were
-    kept; otherwise it is anonymous, under an id derived from the order. It
-    carries amounts and the pieces bought, and no name, email or address. Reporting
-    the same order again does not count it twice. Nothing is sent while
-    POSTHOG_ENABLED is off.
+    Uses the visitor's stored PostHog id, else an anonymous id derived from the order.
+    Carries amounts and products, no name, email or address. Idempotent through a uuid
+    derived from the order token. Does nothing while POSTHOG_ENABLED is off.
 
     Args:
         order: A paid order.
@@ -267,18 +245,17 @@ def capture_purchase(*, order: Order) -> None:
 
 
 def capture_refund(*, order: Order, amount: Decimal, total_refunded: Decimal) -> None:
-    """Report money given back on order to PostHog as an order_refunded event.
+    """Report a refund to PostHog as an order_refunded event.
 
-    The event carries the refund as negative revenue, so revenue in PostHog nets
-    out returns, under the same visitor as the order's purchase. Reporting the
-    same refund again does not count it twice. Nothing is sent while
+    The amount is sent as negative revenue, so PostHog's revenue is net of refunds. The
+    uuid derives from the order token and total_refunded. Does nothing while
     POSTHOG_ENABLED is off.
 
     Args:
         order: A refunded or partially refunded order.
-        amount: What this refund gave back.
-        total_refunded: Everything given back on the order so far, which tells
-            this refund apart from the order's others.
+        amount: Amount of this refund.
+        total_refunded: Cumulative amount refunded on the order, this refund included;
+            distinguishes the order's refunds from each other.
 
     Raises:
         OSError: when PostHog cannot be reached or refuses the event.
@@ -309,7 +286,7 @@ def capture_refund(*, order: Order, amount: Decimal, total_refunded: Decimal) ->
 
 
 def send_conversion(*, platform: str, event: ConversionEvent) -> None:
-    """Send one event to one ad platform; nothing while its pixel is off.
+    """Send one event to one ad platform; does nothing while its pixel is off.
 
     Args:
         platform: A key of SENDERS.
@@ -325,20 +302,18 @@ def send_conversion(*, platform: str, event: ConversionEvent) -> None:
 def report_purchase(*, order: Order, platform: str) -> None:
     """Report a paid order to one ad platform as a Purchase event.
 
-    Only the order of a visitor who allowed ad measurement is reported, to a
-    platform their answer named, whose pixel is on and that does not have it yet.
-    The event carries the total paid, the pieces by SKU, and the customer's email,
-    phone, name, city, postcode and country as hashes, with the browser's address,
-    name and pixel cookies kept at checkout. Those are erased once every platform
-    has the event. The page named is the checkout, never the order's own address.
+    Does nothing unless the visitor allowed the platform, its pixel is on and it lacks
+    the purchase. Customer details are sent as hashes; the IP address, user agent and
+    cookie values are sent raw and erased once every allowed platform has the event. The
+    event URL is the checkout, because the order's own address carries a secret token.
 
     Args:
         order: A paid order.
         platform: A key of SENDERS.
 
     Raises:
-        OSError: when the platform cannot be reached or refuses the event; what
-            was kept stays, and the platform counts a repeated event once.
+        OSError: when the platform cannot be reached or refuses the event. The stored
+            data is kept, and the fixed event id makes a retry safe.
     """
     visitor = OrderVisitor.objects.filter(order=order, has_ads_consent=True).first()
     if visitor is None or platform not in _report_platforms(visitor=visitor):
@@ -396,11 +371,10 @@ def report_purchase(*, order: Order, platform: str) -> None:
 
 
 def _order_visitor(*, order: Order) -> tuple[str, dict[str, Any]]:
-    """Return the PostHog distinct id an order's events go under, and properties.
+    """Return the PostHog distinct id and shared properties of an order's events.
 
-    That is the visitor who placed it when their PostHog ids were kept, with their
-    session; otherwise an anonymous id derived from the order, without a person
-    profile. The properties also carry the visit's UTM tags and referring site.
+    Without a stored PostHog id, the distinct id is derived from the order and person
+    profiles are disabled.
     """
     visitor = OrderVisitor.objects.filter(order=order).first()
     properties: dict[str, Any] = {
@@ -417,11 +391,7 @@ def _order_visitor(*, order: Order) -> tuple[str, dict[str, Any]]:
 
 
 def _report_platforms(*, visitor: OrderVisitor | None) -> set[str]:
-    """Return the platforms still to get the visitor's purchase: allowed, on, lacking.
-
-    Args:
-        visitor: The order's visitor with leave to report; None gives none.
-    """
+    """Return the enabled platforms the visitor allowed that lack the purchase."""
     if visitor is None:
         return set()
     allowed = set(visitor.ads_platforms) & set(platforms())
@@ -429,7 +399,7 @@ def _report_platforms(*, visitor: OrderVisitor | None) -> set[str]:
 
 
 def _forget(visitors: QuerySet[OrderVisitor]) -> int:
-    """Erase the ad details of visitors and their leave to report; return how many."""
+    """Erase the visitors' ad data and reporting permission; return the count."""
     return visitors.update(
         has_ads_consent=False,
         ip_address=None,

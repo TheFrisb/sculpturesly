@@ -40,32 +40,30 @@ SEARCH_PARAMETER = "q"
 
 
 def ads_purpose() -> str:
-    """Return the banner's name for the ads choice: ads, then the platforms on.
+    """Return the consent purpose for ads, such as "ads-meta-pinterest".
 
-    Such as ads-meta-pinterest. An answer holds for the platforms it named, so
-    switching another platform on asks every visitor again.
+    It names the enabled platforms, so enabling another one invalidates earlier consent.
     """
     return "-".join([ADS_PURPOSE, *sorted(platforms())])
 
 
 def has_ads_consent(request: HttpRequest) -> bool:
-    """Tell whether the visitor allowed ad measurement by the platforms now on."""
+    """Return whether the visitor allowed ads for the enabled platforms."""
     return has_consent(request, ads_purpose())
 
 
 def has_consent(request: HttpRequest, purpose: str) -> bool:
-    """Tell whether the visitor allowed purpose, such as "ads", in the banner."""
+    """Return whether the consent cookie allows purpose, such as "statistics"."""
     return purpose in request.COOKIES.get(CONSENT_COOKIE, "").split(".")
 
 
 def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
-    """Return what the browser needs to run the ad pixels on a public page.
+    """Return the browser's ad pixel settings for a public page.
 
     Returns:
-        The id of each pixel or tag that is on, under meta, tiktok and pinterest,
-        the banner's name for the ads choice under purpose, and for a signed-in
-        customer match, the hashes of their email and of their id. None for
-        staff, for a request refused before its user was read, and while every
+        The id of each enabled pixel under meta, tiktok and pinterest, the consent
+        purpose under purpose and, for a signed-in customer, the hashed email and id
+        under match. None for staff, for a request without a user, and while every
         pixel is off.
     """
     enabled = platforms()
@@ -89,17 +87,16 @@ def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
 
 
 def read_visitor(request: HttpRequest, *, email: str = "") -> Person | None:
-    """Describe the visitor behind request the way the ad platforms match them.
+    """Return the visitor's data for ad platform matching.
 
     Args:
         request: The current request.
-        email: Address the visitor just gave, such as in a form; a signed-in
-            customer's own address is used when empty.
+        email: Address the visitor just entered; defaults to a signed-in customer's own.
 
     Returns:
-        The browser's address, name and pixel cookies, with the email, the name
-        and the id of a signed-in customer as hashes. None for staff, while both
-        pixels are off, and unless the visitor allowed ad measurement.
+        The raw IP address, user agent and cookie values, with the email, name and
+        customer id hashed. None for staff, for a request without a user, while every
+        pixel is off, and without ads consent.
     """
     user = getattr(request, "user", None)
     if not platforms() or user is None or user.is_staff:
@@ -127,7 +124,7 @@ def read_visitor(request: HttpRequest, *, email: str = "") -> Person | None:
 
 
 def piece(variant: ProductVariant, *, quantity: int = 1) -> Item:
-    """Describe a variant for an event; the variant needs its product loaded."""
+    """Return a variant as an event Item; requires its product to be loaded."""
     return Item(
         sku=variant.sku,
         name=variant.product.name,
@@ -145,27 +142,23 @@ def page_conversion(
     email: str = "",
     event_id: str = "",
 ) -> dict[str, Any] | None:
-    """Report an event that happens as a page opens, such as a product viewed.
+    """Report an event that occurs on a full page load, such as a product view.
 
-    The server's copy goes to each ad platform by a task, only for a visitor who
-    allowed ad measurement. The browser's copy is returned for the page's
-    context, where base.html prints it and the pixels report it under the same
-    id once the visitor allows them, so each platform counts the event once. A
-    page the browser only prefetches sends no server copy, since the visitor
-    may never open it.
+    With ads consent, queues the server's copy for each enabled platform on commit,
+    except for a prefetch. The browser's copy has the same id, so each platform counts
+    the event once.
 
     Args:
         request: Request for a whole page.
         conversion: The event.
-        items: Pieces the event is about.
-        value: Amount the event is worth; the items' total when None.
-        email: Address the visitor just gave; never put in the page.
-        event_id: Id for the event, so the platforms count a repeat of it once;
-            a new random one when empty.
+        items: Products the event is about.
+        value: Value of the event; defaults to the items' total.
+        email: Address the visitor just entered; sent hashed and only by the server.
+        event_id: Deduplication id; random when empty.
 
     Returns:
-        The event for the template context as conversion. None for staff, on a
-        page whose address carries a secret token, and while every pixel is off.
+        The browser's copy, for the template context as conversion. None for staff,
+        while every pixel is off, and on a page whose address carries a secret token.
     """
     return _report(
         request,
@@ -187,21 +180,20 @@ def track_conversion(
     value: Decimal | None = None,
     email: str = "",
 ) -> None:
-    """Report an event that happens on a page already open, such as a cart add.
+    """Report an event that occurs in an htmx request, such as a cart add.
 
-    The server's copy goes to each ad platform by a task, only for a visitor who
-    allowed ad measurement. The browser's copy rides on the response as an htmx
-    trigger and the pixels report it under the same id, so each platform counts
-    the event once. Nothing is added for staff, on a page whose address carries
-    a secret token, and while every pixel is off.
+    With ads consent, queues the server's copy for each enabled platform on commit. Adds
+    the browser's copy to the response as an htmx trigger under the same id, so each
+    platform counts the event once. The response is unchanged for staff, while every
+    pixel is off, and on a page whose address carries a secret token.
 
     Args:
         request: The htmx request.
-        response: Response to it.
+        response: Response to it; modified in place.
         conversion: The event.
-        items: Pieces the event is about.
-        value: Amount the event is worth; the items' total when None.
-        email: Address the visitor just gave; never put on the response.
+        items: Products the event is about.
+        value: Value of the event; defaults to the items' total.
+        email: Address the visitor just entered; sent hashed and only by the server.
     """
     event = _report(
         request, conversion, items=items, value=value, email=email, event_id=""
@@ -214,7 +206,7 @@ def track_conversion(
 
 
 def _is_prefetch(request: HttpRequest) -> bool:
-    """Tell whether the browser fetches the page ahead of a possible visit."""
+    """Return whether the browser is prefetching the page."""
     return request.headers.get("Sec-Purpose", "").startswith("prefetch")
 
 
@@ -228,7 +220,7 @@ def _report(
     event_id: str,
     is_sent: bool = True,
 ) -> dict[str, Any] | None:
-    """Enqueue the server's copy of an event when is_sent; return the browser's."""
+    """Queue the server's copy if is_sent and consented; return the browser's."""
     enabled = platforms()
     user = getattr(request, "user", None)
     if not enabled or user is None or user.is_staff:
@@ -275,10 +267,9 @@ def _report(
 
 
 def _page_path(request: HttpRequest) -> str:
-    """Return the path and query of the page the visitor is on, without search text.
+    """Return the current page's path and query without the search text.
 
-    For an htmx request that is the page that made it, not the address asked for.
-    The q parameter, what a visitor searched for, is left out.
+    An htmx request resolves to the page that made it, not to the requested address.
     """
     parts = urlsplit(request.headers.get("HX-Current-URL") or request.get_full_path())
     query = urlencode(
@@ -292,7 +283,7 @@ def _page_path(request: HttpRequest) -> str:
 
 
 def _is_private(path: str) -> bool:
-    """Tell whether a page's address carries a secret token, or is none of ours."""
+    """Return whether path carries a secret token or matches no URL pattern."""
     try:
         match = resolve(urlsplit(path).path)
     except Resolver404:
@@ -301,7 +292,7 @@ def _is_private(path: str) -> bool:
 
 
 def _client_ip(request: HttpRequest) -> str:
-    """Return the visitor's address as the proxy reports it, or "" when malformed."""
+    """Return the client IP address from the proxy header, or "" when malformed."""
     forwarded = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
     address = forwarded or request.META.get("REMOTE_ADDR", "")
     try:
@@ -311,7 +302,7 @@ def _client_ip(request: HttpRequest) -> str:
 
 
 def _click_id(request: HttpRequest) -> str:
-    """Return Meta's click id: the pixel's cookie, else one made from ?fbclid=."""
+    """Return Meta's click id from the _fbc cookie, else built from ?fbclid=."""
     cookie = request.COOKIES.get("_fbc", "")
     click = request.GET.get("fbclid", "")
     if cookie or not click:

@@ -5,11 +5,11 @@ from common.emails import normalize_email
 
 
 def owns_email(*, user: Any, email: str) -> bool:
-    """Tell whether email is the confirmed address of a signed-in user.
+    """Return whether email is the confirmed address of a signed-in user.
 
     Args:
         user: request.user, signed in or anonymous.
-        email: Address as typed; case and surrounding spaces do not matter.
+        email: Address to compare; case and surrounding whitespace are ignored.
     """
     return (
         isinstance(user, User)

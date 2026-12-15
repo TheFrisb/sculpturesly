@@ -41,24 +41,23 @@ RESTORE_ITEM = re.compile(r"pg_restore: (creating|processing data for|executing)
 
 
 class PullError(Exception):
-    """A step of a pull failed; the message is meant for the person running it."""
+    """Failure of a pull step, with a message for the operator."""
 
 
 class Server:
-    """The installation to pull from, reached over one SSH connection.
+    """Remote installation to pull from, reached over one shared SSH connection.
 
-    connect opens the connection, which may ask for a passphrase on the terminal;
-    the other methods share it and never ask anything. Call close at the end.
+    Call connect first: only it may prompt for a passphrase. Call close when done.
     """
 
     def __init__(self, *, host: str, path: str, folder: Path) -> None:
-        """Remember where the server is.
+        """Store the connection settings without connecting.
 
         Args:
-            host: Destination as ssh takes it, such as sammy@192.0.2.1.
-            path: The project's folder there.
-            folder: Private local folder for the connection's socket. Its path
-                must be short, since a socket's may have about 100 characters.
+            host: SSH destination, e.g. sammy@192.0.2.1.
+            path: Project folder on the server.
+            folder: Private local folder for the control socket. Keep its path short:
+                socket paths are limited to about 100 characters.
         """
         self.host = host
         self.path = path
@@ -76,7 +75,7 @@ class Server:
         ]
 
     def close(self) -> None:
-        """Close the connection, if one is open."""
+        """Close the connection if one is open."""
         subprocess.run(
             ["ssh", *self.options, "-O", "exit", "--", self.host],
             stdin=subprocess.DEVNULL,
@@ -85,14 +84,14 @@ class Server:
         )
 
     def connect(self, *, media: bool) -> None:
-        """Open the connection and check that the server can be pulled from.
+        """Open the connection and check the server's prerequisites.
 
         Args:
-            media: Whether copy_media will be called, which needs rsync there.
+            media: Also require rsync on the server, for copy_media.
 
         Raises:
             PullError: when ssh cannot sign in, or the project, its dump_content
-                command or rsync is missing there.
+                command or rsync is missing on the server.
         """
         checks = (
             f"cd {shlex.quote(self.path)} 2>/dev/null || exit {NO_PROJECT}; "
@@ -120,19 +119,19 @@ class Server:
     def download_dump(
         self, *, target: Path, on_progress: Callable[[int, int], None]
     ) -> int:
-        """Have the server dump its content and save it as target.
+        """Run dump_content on the server and save its output as target.
 
-        target is replaced only once the whole file has arrived.
+        target is replaced only after the whole file has arrived.
 
         Args:
-            target: File to write.
-            on_progress: Called with the bytes received and the file's size.
+            target: File to write, readable by the owner only.
+            on_progress: Called with the bytes received and the total size.
 
         Returns:
             The size in bytes.
 
         Raises:
-            PullError: when the dump fails there or the connection breaks.
+            PullError: when the dump fails or the transfer is incomplete.
         """
         command = (
             f"cd {shlex.quote(self.path)} && "
@@ -168,21 +167,18 @@ class Server:
     def copy_media(
         self, *, target: Path, on_progress: Callable[[int, int, str], None]
     ) -> tuple[int, bool]:
-        """Copy the server's media files that are missing or different in target.
-
-        Nothing in target is deleted.
+        """Copy media files that are missing or different in target, deleting nothing.
 
         Args:
             target: Local media folder.
-            on_progress: Called with the files looked at, their total and the
-                speed, whenever a file has arrived.
+            on_progress: Called with the files checked, their total and the speed.
 
         Returns:
-            How many files were copied, and whether all could be: False when some
-            were deleted on the server in the meantime.
+            The number of files copied, and False when some were deleted on the server
+            during the copy, else True.
 
         Raises:
-            PullError: when rsync is missing here or fails.
+            PullError: when rsync is missing locally or fails.
         """
         target.mkdir(parents=True, exist_ok=True)
         command = [
@@ -213,7 +209,7 @@ class Server:
 
 
 class _Output:
-    """The standard output of a running command, and its exit code once it ended."""
+    """Standard output and exit code of a running command."""
 
     def __init__(self, process: subprocess.Popen[bytes]) -> None:
         self._process = process
@@ -224,11 +220,11 @@ class _Output:
         self.readline = stream.readline
 
     def read_some(self) -> bytes:
-        """Return what has arrived, waiting only while there is nothing."""
+        """Return the available output, blocking only while there is none."""
         return os.read(self._stream.fileno(), CHUNK_BYTES)
 
     def code(self) -> int:
-        """Wait for the command to end and return its exit code."""
+        """Wait for the command to exit and return its exit code."""
         return self._process.wait()
 
 
@@ -242,19 +238,19 @@ def _running(
     environment: dict[str, str] | None = None,
     merge: bool = False,
 ) -> Generator[_Output]:
-    """Run a command and give its standard output; stop it when the block fails.
+    """Run a command and yield its output; kill it if the block raises.
 
     Args:
         command: Program and arguments.
-        step: What failed, to start an error message with.
-        stdin: File the command reads; it gets an empty input without one.
-        accept: Exit codes besides 0 that are no failure.
-        environment: Variables to add to this process's own.
-        merge: Give standard error together with standard output.
+        step: Subject of the error message.
+        stdin: File the command reads; defaults to empty input.
+        accept: Exit codes besides 0 that count as success.
+        environment: Variables added to the current environment.
+        merge: Redirect standard error to standard output.
 
     Raises:
-        PullError: when the program is missing or ends with another exit code; the
-            message carries what it wrote to standard error.
+        PullError: when the program is missing or exits with another code; the
+            message includes standard error unless merge is set.
     """
     with TemporaryFile() as errors:
         try:
@@ -285,7 +281,7 @@ def _running(
 
 
 def _split_lines(source: _Output) -> Iterator[bytes]:
-    """Yield the lines of an output whose progress lines end with a return."""
+    """Yield lines of output, split at both newlines and carriage returns."""
     rest = b""
     while chunk := source.read_some():
         *lines, rest = re.split(rb"[\r\n]", rest + chunk)
@@ -298,7 +294,7 @@ def check_programs(*names: str) -> None:
     """Check that programs are installed on this machine.
 
     Raises:
-        PullError: naming the ones that are missing.
+        PullError: naming the missing programs.
     """
     missing = [name for name in names if shutil.which(name) is None]
     if missing:
@@ -306,7 +302,7 @@ def check_programs(*names: str) -> None:
 
 
 def check_database() -> None:
-    """Check that the compose database runs and can restore a dump.
+    """Check that the compose database container runs and has pg_restore.
 
     Raises:
         PullError: when it does not.
@@ -323,15 +319,15 @@ def check_database() -> None:
 
 
 def restore_dump(*, path: Path, on_progress: Callable[[int, int, str], None]) -> None:
-    """Restore a dump into a new, empty INCOMING database.
+    """Restore a dump into a newly created INCOMING database, replacing an existing one.
 
     Args:
-        path: File made by pg_dump in its custom format.
-        on_progress: Called with the objects restored, their total and what the
-            last one was.
+        path: File in pg_dump's custom format.
+        on_progress: Called with the objects restored, their total and the name of
+            the current one.
 
     Raises:
-        PullError: when PostgreSQL refuses any part of the dump.
+        PullError: when any part of the restore fails.
     """
     drop_database(INCOMING)
     with _administration() as connection:
@@ -374,11 +370,11 @@ def restore_dump(*, path: Path, on_progress: Callable[[int, int, str], None]) ->
 
 
 def finish_restore(*, folder: Path, on_line: Callable[[str], None]) -> None:
-    """Run finish_content_load on the INCOMING database, in its own process.
+    """Run finish_content_load on the INCOMING database in a subprocess.
 
     Args:
-        folder: Unpacked dump.
-        on_line: Called with each line the command prints.
+        folder: Extracted dump.
+        on_line: Called with each non-empty output line.
 
     Raises:
         PullError: when the command fails.
@@ -401,16 +397,15 @@ def finish_restore(*, folder: Path, on_line: Callable[[str], None]) -> None:
 
 
 def swap_in(*, pulled_at: datetime) -> None:
-    """Put the INCOMING database in place of the current one, kept as PREVIOUS.
+    """Make INCOMING the current database and keep the current one as PREVIOUS.
 
-    Either every rename happens or none does. The PREVIOUS database of an earlier
-    pull is deleted.
+    The renames are atomic. An existing PREVIOUS database is deleted afterwards.
 
     Args:
-        pulled_at: Kept with the database, for get_pulled_at.
+        pulled_at: Stored as the database's comment, read by get_pulled_at.
 
     Raises:
-        PullError: when other programs keep the databases busy.
+        PullError: when other programs keep connecting to the databases.
     """
     drop_database(SPARE)
     with _administration() as connection:
@@ -427,11 +422,11 @@ def swap_in(*, pulled_at: datetime) -> None:
 
 
 def swap_back() -> None:
-    """Exchange the current database and PREVIOUS.
+    """Swap the current database and PREVIOUS atomically.
 
     Raises:
-        PullError: when there is no PREVIOUS, or other programs keep the databases
-            busy.
+        PullError: when PREVIOUS does not exist or other programs keep connecting to
+            the databases.
     """
     if not database_exists(PREVIOUS):
         raise PullError("There is no earlier database to go back to.")
@@ -440,7 +435,7 @@ def swap_back() -> None:
 
 
 def get_pulled_at() -> datetime | None:
-    """Return when the current database was pulled; None for one that was not."""
+    """Return when the current database was pulled, or None if it was not."""
     with _administration() as connection:
         row = connection.execute(
             "SELECT shobj_description(oid, 'pg_database') FROM pg_database "
@@ -454,14 +449,14 @@ def get_pulled_at() -> datetime | None:
 
 
 def database_exists(name: str) -> bool:
-    """Return whether the development server has a database with the name."""
+    """Return whether the development server has a database with this name."""
     with _administration() as connection:
         query = "SELECT 1 FROM pg_database WHERE datname = %s"
         return connection.execute(query, [name]).fetchone() is not None
 
 
 def drop_database(name: str) -> None:
-    """Delete a database and whatever is connected to it; nothing when it is gone."""
+    """Drop a database if it exists, terminating its connections."""
     with _administration() as connection:
         connection.execute(
             sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(
@@ -471,10 +466,10 @@ def drop_database(name: str) -> None:
 
 
 def _rename(renames: list[tuple[str, str]]) -> None:
-    """Rename databases in one transaction, closing the connections to them.
+    """Rename databases in one transaction after terminating their connections.
 
-    A program with a connection pool may connect again before the rename, so it is
-    tried SWAP_ATTEMPTS times.
+    Retries up to SWAP_ATTEMPTS times, since a connection pool may reconnect before the
+    rename.
     """
     names = [old for old, _ in renames]
     with _administration() as connection:
@@ -503,7 +498,7 @@ def _rename(renames: list[tuple[str, str]]) -> None:
 
 
 def _administration() -> psycopg.Connection[Any]:
-    """Connect to the server's own database, from which others can be renamed."""
+    """Connect to the postgres database in autocommit, to manage other databases."""
     database = settings.DATABASES["default"]
     try:
         return psycopg.connect(
@@ -520,5 +515,5 @@ def _administration() -> psycopg.Connection[Any]:
 
 
 def _in_database() -> list[str]:
-    """Return the start of a command that runs in the compose database container."""
+    """Return the command prefix that runs a program in the database container."""
     return ["docker", "compose", "exec", "-T", "db"]

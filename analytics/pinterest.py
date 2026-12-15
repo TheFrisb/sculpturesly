@@ -11,12 +11,11 @@ API_URL = "https://api.pinterest.com/v5"
 def send_event(*, event: ConversionEvent) -> None:
     """Send one website event to Pinterest's Conversions API.
 
-    Pinterest counts an event once when the browser's tag reports the same name
-    and id, so sending one again is harmless. Nothing is sent while
-    PINTEREST_TAG_ENABLED is off.
+    Pinterest deduplicates by event name and id, also against the browser's tag. Does
+    nothing while PINTEREST_TAG_ENABLED is off.
 
     Args:
-        event: The event; its person holds hashes, never the details themselves.
+        event: The event; its person holds hashed details only.
 
     Raises:
         OutboundError: when Pinterest cannot be reached or refuses the event.
@@ -74,7 +73,7 @@ def send_event(*, event: ConversionEvent) -> None:
 
 
 def _custom_data(*, event: ConversionEvent) -> dict[str, Any]:
-    """Describe what the event is about: its pieces, value or order."""
+    """Return the event's items, value and order id as Pinterest's custom_data."""
     data: dict[str, Any] = {}
     if event.items:
         data["content_ids"] = [item.sku for item in event.items]

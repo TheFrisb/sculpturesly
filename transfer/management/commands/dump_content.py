@@ -98,7 +98,7 @@ class Command(BaseCommand):
         )
 
     def _dump(self, *, folder: Path) -> dict[str, int]:
-        """Write every file of the archive to folder, all read in one snapshot.
+        """Write every archive file to folder, all read from one database snapshot.
 
         Returns:
             The number of rows written per table.
@@ -135,12 +135,11 @@ class Command(BaseCommand):
 
 
 def get_filtered_rows() -> dict[str, tuple[type[models.Model], str]]:
-    """Return the query behind each file that holds part of a table, with its model.
+    """Return the model and SELECT query of each partially exported table, by file name.
 
-    Stock movements leave out those of orders and the account behind a manual one,
-    vouchers those made for one address, and reviews the buyer's name and order.
-    Each file names its columns, so a column added to one of these tables stays
-    out until it is listed here.
+    Excludes customer data: order stock movements and the user of manual ones, vouchers
+    bound to an email address, and the author name and order of reviews. Columns are
+    listed explicitly, so a new column is not exported until it is added here.
     """
     movement = _columns(StockMovement, MOVEMENT_FIELDS)
     voucher = _columns(Voucher, VOUCHER_FIELDS)
@@ -179,11 +178,11 @@ def copy_rows(*, query: str, target: Path) -> int:
 
 
 def run_pg_dump(*, snapshot: str, empty: list[str], target: Path) -> None:
-    """Write the database to target, with no rows for the tables in empty.
+    """Dump the database to target, omitting the rows of the tables in empty.
 
     Args:
-        snapshot: Exported snapshot of an open transaction to read in.
-        empty: Tables that keep their structure only.
+        snapshot: Snapshot exported by a transaction that is still open.
+        empty: Tables dumped without rows.
         target: File to write, in PostgreSQL's custom format.
 
     Raises:
@@ -224,7 +223,7 @@ def run_pg_dump(*, snapshot: str, empty: list[str], target: Path) -> None:
 
 
 def _columns(model: type[models.Model], fields: tuple[str, ...]) -> str:
-    """Return the columns of the model's named fields for a SELECT."""
+    """Return the quoted, comma-separated column names of the model's fields."""
     return ", ".join(
         connection.ops.quote_name(str(model._meta.get_field(name).column))
         for name in fields
@@ -232,5 +231,5 @@ def _columns(model: type[models.Model], fields: tuple[str, ...]) -> str:
 
 
 def _table(model: type[models.Model]) -> str:
-    """Return the model's table name, quoted."""
+    """Return the model's quoted table name."""
     return connection.ops.quote_name(model._meta.db_table)

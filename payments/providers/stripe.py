@@ -38,7 +38,7 @@ CONFIGURATION_PAGE_SIZE = 100
 class StripeProvider:
     """Stripe's hosted Checkout page.
 
-    The payment methods offered are the ones switched on in the Stripe Dashboard.
+    The payment methods offered are those enabled in the Stripe Dashboard.
     """
 
     name = "stripe"
@@ -53,7 +53,7 @@ class StripeProvider:
         )
 
     def save_customer(self, *, customer: Customer) -> str:
-        """Create or update the Stripe Customer; return its id."""
+        """Create or update the Stripe Customer and return its id."""
         metadata = {"user_id": str(customer.user_id)} if customer.user_id else {}
         with _provider_errors():
             if customer.provider_reference:
@@ -75,11 +75,10 @@ class StripeProvider:
         success_url: str,
         cancel_url: str,
     ) -> CheckoutSession:
-        """Create a Checkout Session that closes after PAYMENT_CHECKOUT_TTL_MINUTES.
+        """Create a Checkout Session that expires after PAYMENT_CHECKOUT_TTL_MINUTES.
 
-        Delivery is the session's shipping charge. A discount is a one-off coupon
-        of its exact amount, made first, so Stripe takes it off the items only and
-        charges the payment's amount.
+        Delivery is sent as a shipping option and the discount as a single-use coupon of
+        its exact amount, so Stripe applies the discount to the items only.
         """
         currency = payment.currency.lower()
         references = {"order": str(payment.order.token), "payment": str(payment.token)}
@@ -140,7 +139,7 @@ class StripeProvider:
         )
 
     def get_checkout(self, *, payment: Payment) -> CheckoutState:
-        """Retrieve the payment's Checkout Session and read its state."""
+        """Retrieve the payment's Checkout Session and return its state."""
         with _provider_errors():
             session = self._client.v1.checkout.sessions.retrieve(
                 payment.provider_reference
@@ -148,7 +147,7 @@ class StripeProvider:
         return _state(session=session.to_dict())
 
     def expire_checkout(self, *, payment: Payment) -> CheckoutState:
-        """Expire the payment's Checkout Session; one Stripe refuses is read instead."""
+        """Expire the Checkout Session; return its current state if Stripe refuses."""
         try:
             session = self._client.v1.checkout.sessions.expire(
                 payment.provider_reference
@@ -162,7 +161,7 @@ class StripeProvider:
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> WebhookNotice:
-        """Verify the Stripe-Signature header and read the event from the body."""
+        """Verify the Stripe-Signature header and parse the event."""
         try:
             self._client.construct_event(
                 payload,
@@ -177,7 +176,7 @@ class StripeProvider:
         )
 
     def checkout_update(self, *, payload: Mapping[str, Any]) -> CheckoutUpdate | None:
-        """Read the Checkout Session a checkout.session event carries."""
+        """Parse the Checkout Session of a checkout.session event."""
         if not payload["type"].startswith(CHECKOUT_EVENT_PREFIX):
             return None
         session = payload["data"]["object"]
@@ -188,10 +187,10 @@ class StripeProvider:
         return CheckoutUpdate(reference=session["id"], state=state)
 
     def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
-        """Read a charge.refunded event or a dispute's created or closed event.
+        """Parse a charge.refunded, dispute.created or dispute.closed event.
 
-        The refunded share is the charge's refunded amount over what it captured,
-        so a charge paid in another currency is read the same way.
+        The refunded share is amount_refunded over amount_captured, which makes it
+        independent of the charge's currency.
         """
         charge = payload["data"]["object"]
         reference = charge.get("payment_intent") or ""
@@ -214,10 +213,10 @@ class StripeProvider:
         return None
 
     def offered_payment_methods(self) -> frozenset[str]:
-        """Read the methods available in the account's default configuration.
+        """Return the methods available in the account's default configuration.
 
-        Checkout Sessions name no configuration, so Stripe uses the default one.
-        Hosted Checkout shows Apple Pay and Google Pay with no domain setup.
+        Checkout Sessions are created without a configuration, so Stripe uses the
+        default one. Hosted Checkout needs no domain setup for Apple Pay and Google Pay.
         """
         with _provider_errors():
             configurations = self._client.v1.payment_method_configurations.list(
@@ -230,7 +229,7 @@ class StripeProvider:
 
 @contextmanager
 def _provider_errors() -> Generator[None]:
-    """Raise PaymentProviderError for any error the Stripe client raises."""
+    """Convert any Stripe client error into PaymentProviderError."""
     try:
         yield
     except stripe.StripeError as exc:
@@ -238,12 +237,11 @@ def _provider_errors() -> Generator[None]:
 
 
 def _state(*, session: Mapping[str, Any]) -> CheckoutState:
-    """Read a Checkout Session, from the API or a webhook, into a CheckoutState.
+    """Convert a Checkout Session, from the API or a webhook, into a CheckoutState.
 
-    A completed session that is not paid yet is processing: its money arrives
-    later, or an async_payment_failed event reports that it never will. A customer
-    who chose to pay in their own currency is read in the currency the session
-    was created in, which is what the store receives.
+    A completed but unpaid session is processing: the funds arrive later, or an
+    async_payment_failed event reports the failure. If the customer paid in a converted
+    currency, the amount is read in the session's source currency.
     """
     if session["status"] == "open":
         return CheckoutState(status=Payment.Status.PENDING)
@@ -265,10 +263,10 @@ def _state(*, session: Mapping[str, Any]) -> CheckoutState:
 
 
 def _available_methods(*, configurations: list[Mapping[str, Any]]) -> frozenset[str]:
-    """Return the available methods of the default configuration among configurations.
+    """Return the available methods of the default configuration.
 
     Raises:
-        PaymentProviderError: when none of them is the default.
+        PaymentProviderError: when no configuration is the default.
     """
     default = next((item for item in configurations if item.get("is_default")), None)
     if default is None:

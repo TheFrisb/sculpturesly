@@ -27,18 +27,18 @@ HARMLESS_BOUNCES = frozenset(
 
 
 class PostmarkProvider:
-    """Sends through Postmark's email API with the server's token."""
+    """Email provider using Postmark's email API."""
 
     def send(self, *, email: OutboundEmail) -> str:
         """Send the email from DEFAULT_FROM_EMAIL and return Postmark's MessageID.
 
-        The email goes out on POSTMARK_MESSAGE_STREAM, tagged with the last part of
-        its template name, such as order_confirmation.
+        Uses POSTMARK_MESSAGE_STREAM and tags the email with the last segment of its
+        template name, such as order_confirmation.
 
         Raises:
-            EmailDeliveryError: when Postmark refuses the email, answers with
-                something unreadable or cannot be reached; transient for a rate
-                limit, a server error or no connection.
+            EmailDeliveryError: when Postmark refuses the email, returns an
+                unreadable response or cannot be reached; transient for a rate
+                limit, a server error or a connection failure.
         """
         message = {
             "From": settings.DEFAULT_FROM_EMAIL,
@@ -77,10 +77,11 @@ class PostmarkProvider:
     def parse_webhook(
         self, *, payload: bytes, headers: Mapping[str, str]
     ) -> DeliveryNotice | None:
-        """Read a bounce or spam complaint Postmark posts with Basic authentication.
+        """Parse a Postmark bounce or spam complaint sent with Basic authentication.
 
-        The password must be POSTMARK_WEBHOOK_SECRET; the user name is ignored. A
-        delayed delivery, an automatic reply and any other kind of event give None.
+        The password must be POSTMARK_WEBHOOK_SECRET; the user name is ignored.
+        Returns None for harmless bounces, such as delays and automatic replies, and
+        for other event types.
 
         Raises:
             EmailWebhookError: when the password is missing or wrong, no secret is
@@ -110,7 +111,7 @@ class PostmarkProvider:
 
 
 def _is_authorized(headers: Mapping[str, str]) -> bool:
-    """Tell whether the Basic authentication password is the webhook secret."""
+    """Return whether the Basic authentication password is the webhook secret."""
     secret = settings.POSTMARK_WEBHOOK_SECRET
     scheme, _, encoded = headers.get("Authorization", "").partition(" ")
     if not secret or scheme.lower() != "basic":
@@ -123,7 +124,7 @@ def _is_authorized(headers: Mapping[str, str]) -> bool:
 
 
 def _refusal(error: HTTPError) -> str:
-    """Return Postmark's error code and message, or the HTTP status without them."""
+    """Return Postmark's error code and message, or the HTTP status if unreadable."""
     try:
         answer = json.loads(error.read())
         return f"Postmark error {answer['ErrorCode']}: {answer['Message']}"

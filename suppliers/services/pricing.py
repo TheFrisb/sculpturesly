@@ -13,20 +13,12 @@ MAX_PRICE_JUMP_PERCENT = 50
 
 
 def retail_price(*, cost_price: Decimal, feed: SupplierFeed) -> Decimal:
-    """Return the shop price a feed gives a cost price.
-
-    Args:
-        cost_price: What the supplier charges.
-        feed: Feed whose price_multiplier applies.
-
-    Returns:
-        cost_price times the multiplier, quantized to 2 places.
-    """
+    """Return cost_price times the feed's price_multiplier, quantized to 2 places."""
     return quantize(cost_price * feed.price_multiplier)
 
 
 def _follows_feed(*, stock: SupplierStock) -> bool:
-    """Tell whether the stock's variant still has the last feed price and no sale."""
+    """Return whether the variant is at the last feed price and not on sale."""
     variant = stock.variant
     return variant.compare_at_price is None and variant.price == stock.feed_price
 
@@ -34,13 +26,12 @@ def _follows_feed(*, stock: SupplierStock) -> bool:
 def is_price_held(
     *, stock: SupplierStock, feed_price: Decimal, feed: SupplierFeed
 ) -> bool:
-    """Tell whether a feed price that moved too far is kept off the variant.
+    """Return whether a feed price jump is too large to apply to the variant.
 
-    A variant that follows the feed is held when the new feed price is more than
-    MAX_PRICE_JUMP_PERCENT away from the last one the same feed gave. The stock
-    keeps that last feed price while held, so every import warns again and the
-    variant still follows the feed: a feed that comes back re-prices it, and
-    editing the price by hand ends the hold.
+    Applies to a variant at the last feed price when the same feed's new price differs
+    by more than MAX_PRICE_JUMP_PERCENT. The caller must keep stock.feed_price
+    unchanged while held, so that the variant still follows the feed and later imports
+    compare against the same price.
     """
     old = stock.feed_price
     return (
@@ -55,7 +46,7 @@ def is_price_held(
 def reprice_variant(
     *, stock: SupplierStock, feed_price: Decimal
 ) -> ProductVariant | None:
-    """Re-price the stock's variant in memory while it still has the last feed price.
+    """Set the feed price on the stock's variant in memory if it follows the feed.
 
     Returns:
         The variant with price and last_updated_at set, or None when the price was

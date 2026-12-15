@@ -11,11 +11,10 @@ SERVER_ERROR = 500
 
 
 class OutboundError(OSError):
-    """An outside service could not be reached, or refused what it was sent.
+    """Failure to reach an outside service, or an unusable or error response from it.
 
-    is_transient says whether sending the same thing again may work: a timeout,
-    a broken connection, a rate limit or a server error may pass; any other
-    refusal will not.
+    is_transient marks failures worth retrying: timeouts, broken connections, rate
+    limits, server errors and non-JSON responses. Other refusals are permanent.
     """
 
     def __init__(self, message: str, *, is_transient: bool) -> None:
@@ -31,21 +30,19 @@ def post_json(
     headers: dict[str, str] | None = None,
     timeout: float = TIMEOUT_SECONDS,
 ) -> bytes:
-    """Post payload as JSON to an outside service and return the answer's body.
+    """Post payload as JSON to an outside service and return the response body.
 
-    Call it outside a database transaction.
+    Call outside a database transaction.
 
     Args:
-        url: Address to post to.
-        payload: Body; must be JSON-serializable.
-        service: Name of the service, for the error's message.
-        headers: Headers beside Content-Type.
-        timeout: Seconds to wait for the service.
+        service: Name of the service, used in error messages.
+        headers: Headers in addition to Content-Type.
+        timeout: Socket timeout in seconds.
 
     Raises:
-        OutboundError: when the service cannot be reached or answers with an
-            error status; the message carries the status and the start of the
-            answer, never the payload.
+        OutboundError: when the service cannot be reached or returns an error
+            status; the message holds the status and the first REFUSAL_LENGTH
+            characters of the response, never the payload.
     """
     request = Request(
         url,
@@ -69,15 +66,14 @@ def post_json(
 
 
 def read_json(body: bytes, *, service: str) -> Any:
-    """Return the JSON an outside service answered with.
+    """Return the parsed JSON body of an outside service's response.
 
     Args:
-        body: The answer's body, from post_json.
-        service: Name of the service, for the error's message.
+        service: Name of the service, used in error messages.
 
     Raises:
-        OutboundError: when the body is not JSON, as a gateway's error page is;
-            sending again may work.
+        OutboundError: when the body is not JSON, such as a gateway's error page;
+            transient.
     """
     try:
         return json.loads(body)

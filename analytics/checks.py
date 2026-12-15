@@ -5,7 +5,7 @@ from django.core.checks import CheckMessage, Error
 
 
 def check_posthog_token(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start with PostHog switched on and no project token to send to."""
+    """Return an error when PostHog is enabled without a project token."""
     if settings.POSTHOG_ENABLED and not settings.POSTHOG_PROJECT_TOKEN:
         return [
             Error(
@@ -18,7 +18,7 @@ def check_posthog_token(**kwargs: Any) -> list[CheckMessage]:
 
 
 def check_meta_pixel(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start with the Meta pixel switched on and its id or token missing."""
+    """Return an error when the Meta pixel is enabled without its id or token."""
     if settings.META_PIXEL_ENABLED and not (
         settings.META_PIXEL_ID and settings.META_ACCESS_TOKEN
     ):
@@ -34,7 +34,7 @@ def check_meta_pixel(**kwargs: Any) -> list[CheckMessage]:
 
 
 def check_tiktok_pixel(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start with the TikTok pixel switched on and its id or token missing."""
+    """Return an error when the TikTok pixel is enabled without its id or token."""
     if settings.TIKTOK_PIXEL_ENABLED and not (
         settings.TIKTOK_PIXEL_ID and settings.TIKTOK_ACCESS_TOKEN
     ):
@@ -50,7 +50,7 @@ def check_tiktok_pixel(**kwargs: Any) -> list[CheckMessage]:
 
 
 def check_pinterest_tag(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start with the Pinterest tag switched on and a setting missing."""
+    """Return an error when the Pinterest tag is enabled with a setting missing."""
     if settings.PINTEREST_TAG_ENABLED and not (
         settings.PINTEREST_TAG_ID
         and settings.PINTEREST_AD_ACCOUNT_ID

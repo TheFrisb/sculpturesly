@@ -74,14 +74,11 @@ class Command(BaseCommand):
 
 
 def load_rows(*, model: type[models.Model], source: Path) -> int:
-    """Load a CSV file into the model's table, into the columns its header names.
+    """Load a CSV file into the model's table and return the number of rows.
 
     Args:
-        model: Model whose table the rows came from.
-        source: File written by copy_rows.
-
-    Returns:
-        The number of rows.
+        model: Model whose table is loaded.
+        source: File written by copy_rows; its header names the columns.
     """
     with source.open("rb") as file, connection.cursor() as cursor:
         header = next(csv.reader([file.readline().decode()]))
@@ -94,13 +91,13 @@ def load_rows(*, model: type[models.Model], source: Path) -> int:
 
 
 def load_reviews(*, source: Path) -> int:
-    """Create the reviews of a CSV file under made-up names.
+    """Create reviews from a CSV file under invented author names.
 
-    A review belongs to a piece someone ordered, so all of them hang on one
-    canceled order without an address, a payment or a parcel.
+    A review requires an order line, so all of them are attached to one canceled
+    placeholder order without an address, payment or parcel.
 
     Args:
-        source: File with the columns that dump_content gives a review.
+        source: Reviews file written by dump_content.
 
     Returns:
         The number of reviews.

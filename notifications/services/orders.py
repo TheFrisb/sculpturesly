@@ -24,10 +24,9 @@ LISTED_ORDERS = 15
 
 @when_on
 def notify_order_paid(*, order: Order) -> None:
-    """Queue post_order_paid for the order once the current transaction commits.
+    """Queue post_order_paid for the order on commit.
 
-    Nothing is read or built here, so a message that cannot be made never
-    undoes the payment that called this.
+    Runs no queries, so a failure to build the message cannot roll back the payment.
 
     Args:
         order: A paid order.
@@ -36,15 +35,11 @@ def notify_order_paid(*, order: Order) -> None:
 
 
 def post_order_paid(*, order: Order) -> None:
-    """Tell the Discord channel that an order was paid.
+    """Notify Discord that an order was paid.
 
-    The message carries the pieces, each linked to its page in the shop and
-    marked when the order took the last one, the amounts, what the pieces and
-    their delivery cost at the supplier and what is left of the total after
-    that, the parcels per supplier, the delivery country, the discount, whether
-    the customer has an account and which of their orders this is, and where the
-    visit came from; no name, email or address. Its headline links to the order
-    in the admin.
+    Includes the products, amounts, supplier cost and margin, parcels, delivery country,
+    discount, order count and traffic source. Never includes a name, email, address or
+    the text of the customer's note.
 
     Args:
         order: A paid order.
@@ -89,10 +84,9 @@ def post_order_paid(*, order: Order) -> None:
 
 @when_on
 def notify_orders_canceled(*, orders: Sequence[Order]) -> None:
-    """Tell the Discord channel which unpaid orders the sweep canceled.
+    """Notify Discord of the unpaid orders canceled by a sweep.
 
-    The first LISTED_ORDERS are listed, each linked to its page in the admin with
-    its total, above what they were worth together.
+    Lists up to LISTED_ORDERS orders and the total value of all of them.
 
     Args:
         orders: Orders canceled in one sweep.
@@ -117,9 +111,9 @@ def notify_orders_canceled(*, orders: Sequence[Order]) -> None:
 
 
 def get_costs(*, order_ids: Iterable[int]) -> Decimal | None:
-    """Return what the orders' pieces and delivery cost at the supplier.
+    """Return the supplier cost of the orders' products and delivery.
 
-    None when a piece's cost was not known as its order was placed.
+    None when the cost price of any product is unknown.
     """
     pieces = FulfillmentLine.objects.filter(fulfillment__order_id__in=order_ids)
     if pieces.filter(unit_cost_price=None).exists():
@@ -134,11 +128,11 @@ def get_costs(*, order_ids: Iterable[int]) -> Decimal | None:
 
 
 def _sold_out(*, variant_ids: set[int]) -> set[int]:
-    """Return those of the variants that have nothing left to sell.
+    """Return the variants that have nothing left to sell.
 
-    The rule is that of suppliers.selectors.annotate_sold_out: a tracked variant
-    needs unallocated units and an untracked one a stock row, from active stocks
-    of active suppliers.
+    Must match suppliers.selectors.annotate_sold_out: a tracked variant needs
+    unallocated units and an untracked one a stock row, from active stocks of active
+    suppliers.
     """
     sellable = SupplierStock.objects.filter(
         Q(quantity_available__gt=0) | Q(variant__track_inventory=False),
@@ -150,7 +144,7 @@ def _sold_out(*, variant_ids: set[int]) -> set[int]:
 
 
 def _discount(*, order: Order) -> str:
-    """Return the order's discount with its code, or "" without one."""
+    """Return the discount amount with its code, or only the code when it is zero."""
     if not order.discount_amount:
         return order.discount_code
     code = f" ({order.discount_code})" if order.discount_code else ""
@@ -158,7 +152,7 @@ def _discount(*, order: Order) -> str:
 
 
 def _parcels(*, order: Order) -> str:
-    """Return the order's parcels per supplier, such as "2 from Baakman"."""
+    """Return the parcel count per supplier, such as "2 from Baakman"."""
     parcels = (
         Fulfillment.objects.filter(order=order)
         .values("supplier__name")
@@ -169,7 +163,7 @@ def _parcels(*, order: Order) -> str:
 
 
 def _customer(*, order: Order) -> str:
-    """Return whether the buyer has an account and which paid order of theirs it is."""
+    """Return the customer's account type and number of paid orders."""
     kind = "Account" if order.user_id else "Guest"
     count = Order.objects.filter(
         email=normalize_email(order.email), payment_status__in=PAID_ORDER_STATUSES
@@ -178,7 +172,7 @@ def _customer(*, order: Order) -> str:
 
 
 def _source(*, order: Order) -> str:
-    """Return the UTM tags of the order's visit, else its referring site, or ""."""
+    """Return the visit's UTM tags, else its referring site, or ""."""
     visitor = getattr(order, "visitor", None)
     if visitor is None:
         return ""
@@ -187,7 +181,7 @@ def _source(*, order: Order) -> str:
 
 
 def _piece(*, line: OrderLine) -> str:
-    """Return the line's product name, linked to its shop page while it exists."""
+    """Return the product name, linked to its shop page if the variant exists."""
     if line.variant is None:
         return line.product_name
     path = reverse("shop:product", args=[line.variant.product.slug])

@@ -15,15 +15,15 @@ UNSAFE = re.compile(r"[^\w.\- ]")
 
 
 def remember_campaign(request: HttpRequest, *, url: str, referrer: str) -> None:
-    """Keep where a consenting visitor's visit came from, for the order it leads to.
+    """Store the campaign of a consenting visitor's landing in the session.
 
-    A landing with UTM tags or from another site replaces what was kept before.
-    Nothing is kept for a visitor who allowed neither statistics nor ads.
+    Replaces the stored campaign when the landing has UTM tags or an external
+    referrer. Requires consent to statistics or ads; otherwise stores nothing.
 
     Args:
         request: Request with session middleware applied.
-        url: Address of the page the visitor landed on.
-        referrer: Address of the page that sent them; empty when unknown.
+        url: Address of the landing page.
+        referrer: Address of the referring page; empty when unknown.
     """
     if not (has_consent(request, STATISTICS_PURPOSE) or has_ads_consent(request)):
         return
@@ -33,14 +33,14 @@ def remember_campaign(request: HttpRequest, *, url: str, referrer: str) -> None:
 
 
 def read_campaign(*, url: str, referrer: str, host: str) -> dict[str, str]:
-    """Return the UTM tags of url and the site referrer is on, when it is another.
+    """Return the UTM tags of url and the external site of referrer.
 
-    Tags keep letters, digits, spaces, dots, dashes and underscores only. The
-    payment provider's pages and the shop's own are not counted as referrers.
+    Tags keep only letters, digits, spaces, dots, dashes and underscores. The payment
+    provider's pages and the shop's own do not count as referrers.
 
     Args:
-        url: Address of the page landed on.
-        referrer: Address of the page that linked to it.
+        url: Address of the landing page.
+        referrer: Address of the referring page.
         host: The shop's own host, with or without a port.
 
     Returns:
@@ -60,5 +60,5 @@ def read_campaign(*, url: str, referrer: str, host: str) -> dict[str, str]:
 
 
 def get_campaign(request: HttpRequest) -> dict[str, str]:
-    """Return what remember_campaign kept for the visitor; empty when nothing."""
+    """Return the campaign stored by remember_campaign, or an empty dict."""
     return dict(request.session.get(SESSION_KEY, {}))

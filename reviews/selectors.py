@@ -17,9 +17,9 @@ AUTHOR_NAME_LENGTH = 60
 
 @dataclass(frozen=True, slots=True)
 class ProductReviews:
-    """A product's published reviews: how many, their mean and the latest few.
+    """Count, mean rating and latest published reviews of a product.
 
-    stars is the mean rounded to whole stars, for drawing them.
+    stars is the mean rounded to whole stars.
     """
 
     count: int
@@ -30,7 +30,7 @@ class ProductReviews:
 
 @dataclass(frozen=True, slots=True)
 class InviteLine:
-    """A piece of an invited order, with the review written for it, if any."""
+    """A reviewable order line with its product and existing review, if any."""
 
     line: OrderLine
     product: Product
@@ -39,9 +39,9 @@ class InviteLine:
 
 @dataclass(frozen=True, slots=True)
 class InviteDetail:
-    """An invite with its order's pieces and the name to sign reviews with.
+    """A review invite with its order's reviewable lines and a default author name.
 
-    is_open tells whether the order still takes reviews.
+    is_open is whether the order still accepts reviews.
     """
 
     invite: ReviewInvite
@@ -57,8 +57,8 @@ def get_product_reviews(
     """Return the product's published reviews, newest first.
 
     Args:
-        product: The product, over all its variants.
-        limit: How many reviews to return; count and average cover them all.
+        product: The product; reviews of all its variants are included.
+        limit: Maximum number of reviews; count and average cover all of them.
     """
     published = Review.objects.filter(product=product, status=Review.Status.PUBLISHED)
     summary = published.aggregate(count=Count("pk"), average=Avg("rating"))
@@ -80,17 +80,11 @@ def get_product_reviews(
 
 
 def get_invite_detail(*, token: str) -> InviteDetail:
-    """Return the invite a review link points to, with the pieces to review.
-
-    A piece is listed once per order, at its first line, while its product is
-    published; a line whose variant was deleted is left out.
-
-    Args:
-        token: Token from the link.
+    """Return the review invite with the token and its order's reviewable lines.
 
     Raises:
-        ReviewLinkInvalidError: when no invite has the token, or it was sent more
-            than INVITE_TTL ago.
+        ReviewLinkInvalidError: when the token is unknown or the invite is older than
+            INVITE_TTL.
     """
     invite = (
         ReviewInvite.objects.select_related("order__shipping_address")
@@ -126,11 +120,7 @@ def get_invite_detail(*, token: str) -> InviteDetail:
 
 
 def order_takes_reviews(*, order: Order) -> bool:
-    """Tell whether the order can be reviewed: paid in full, and no parcel came back.
-
-    Args:
-        order: The order.
-    """
+    """Return whether the order is paid in full and has no returned parcel."""
     return (
         order.payment_status == Order.PaymentStatus.PAID
         and not Fulfillment.objects.filter(
@@ -140,10 +130,9 @@ def order_takes_reviews(*, order: Order) -> bool:
 
 
 def list_reviewable_lines(*, order: Order) -> list[OrderLine]:
-    """Return the order's lines that can be reviewed, one per published product.
+    """Return the order's first line of each published product.
 
-    Args:
-        order: The order.
+    Lines whose variant was deleted are excluded.
     """
     lines = (
         OrderLine.objects.filter(
