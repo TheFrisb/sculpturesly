@@ -33,6 +33,11 @@ class OutboundEmail(TimestampedModel):
         blank=True,
         help_text="When a delivery that failed for a passing reason is tried again.",
     )
+    failure_alerted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When Discord was told that this email was given up on.",
+    )
 
     class Meta:
         ordering = ["-created_at", "-pk"]

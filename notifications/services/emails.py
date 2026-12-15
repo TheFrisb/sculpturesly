@@ -1,7 +1,3 @@
-from datetime import timedelta
-
-from django.utils import timezone
-
 from common.emails import normalize_email
 from mailer.models import OutboundEmail
 from notifications.discord import ORANGE, RED, link
@@ -15,7 +11,6 @@ from notifications.services.base import (
 from orders.models import Order
 
 ORDER_EMAILS = "orders/emails/"
-EMAIL_FAILURE_QUIET = timedelta(hours=1)
 
 
 @when_on
@@ -45,19 +40,11 @@ def notify_email_failed(*, email: OutboundEmail) -> None:
     """Notify Discord that an email failed and will not be retried.
 
     Never includes the recipient or the provider's error, which can hold the address.
-    Skipped when another email of the same template failed within EMAIL_FAILURE_QUIET.
+    The caller limits how often a template is alerted.
 
     Args:
         email: A failed email with no retry left.
     """
-    told = OutboundEmail.objects.filter(
-        status=OutboundEmail.Status.FAILED,
-        retry_at=None,
-        template=email.template,
-        last_updated_at__gte=timezone.now() - EMAIL_FAILURE_QUIET,
-    ).exclude(pk=email.pk)
-    if told.exists():
-        return
     send_embed(
         title=f"Email not sent: {email.template.rpartition('/')[2]}",
         color=RED,

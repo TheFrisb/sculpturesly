@@ -28,6 +28,7 @@ TOO_OLD_ERROR = (
     "Not sent within a day of being made; send it again if it still matters."
 )
 REDELIVERY_BATCH = 100
+FAILURE_ALERT_QUIET = timedelta(hours=1)
 SENDABLE_STATUSES = (OutboundEmail.Status.QUEUED, OutboundEmail.Status.FAILED)
 ERASED_BODY = "Erased."
 
@@ -72,15 +73,16 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     """Send a logged email through the configured provider and record the outcome.
 
     Only a queued or failed email whose body is not erased is sent; any other is
-    returned unchanged. The email is claimed by a conditional update on its status and
-    attempts, so only one of several callers holding the same attempt sends it. The
-    claim sets retry_at STALE_QUEUED_MINUTES ahead, so redeliver_due_emails recovers
-    an email whose worker stopped mid-send.
+    returned unchanged. A conditional update claims the email by marking it queued with
+    retry_at STALE_QUEUED_MINUTES ahead; until then no other caller can claim it, which
+    prevents a double send. redeliver_due_emails recovers an email whose worker stopped
+    mid-send.
 
     A transient failure sets retry_at with exponential backoff, up to
     MAX_DELIVERY_ATTEMPTS attempts. A permanent or unexpected failure, or the last
-    attempt, clears retry_at and notifies Discord; the email then needs a manual
-    resend. The body of a sensitive email is erased once it is sent.
+    attempt, clears retry_at and notifies Discord, at most once per template every
+    FAILURE_ALERT_QUIET; the email then needs a manual resend. The body of a sensitive
+    email is erased once it is sent.
 
     Returns:
         The email, sent with its provider message id, failed with the error, or
@@ -89,12 +91,17 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
     if email.status not in SENDABLE_STATUSES or email.body_text == ERASED_BODY:
         return email
     now = timezone.now()
-    claimed = OutboundEmail.objects.filter(
-        pk=email.pk, status__in=SENDABLE_STATUSES, attempts=email.attempts
-    ).update(
-        attempts=F("attempts") + 1,
-        retry_at=now + timedelta(minutes=STALE_QUEUED_MINUTES),
-        last_updated_at=now,
+    claimed = (
+        OutboundEmail.objects.filter(
+            pk=email.pk, status__in=SENDABLE_STATUSES, attempts=email.attempts
+        )
+        .exclude(status=OutboundEmail.Status.QUEUED, retry_at__gt=now)
+        .update(
+            status=OutboundEmail.Status.QUEUED,
+            attempts=F("attempts") + 1,
+            retry_at=now + timedelta(minutes=STALE_QUEUED_MINUTES),
+            last_updated_at=now,
+        )
     )
     if not claimed:
         return email
@@ -121,7 +128,9 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
                 exc,
             )
         else:
-            notify_email_failed(email=email)
+            if not _was_failure_alerted(template=email.template):
+                notify_email_failed(email=email)
+                email.failure_alerted_at = timezone.now()
             logger.error(
                 "Email %s (%s) not sent on attempt %s: %s",
                 email.pk,
@@ -149,6 +158,7 @@ def deliver_email(*, email: OutboundEmail) -> OutboundEmail:
             "error",
             "sent_at",
             "retry_at",
+            "failure_alerted_at",
             "body_text",
             "body_html",
             "last_updated_at",
@@ -291,3 +301,11 @@ def _render_html(*, template: str, context: dict[str, Any]) -> str:
         return render_to_string(f"{template}/body.html", context)
     except TemplateDoesNotExist:
         return ""
+
+
+def _was_failure_alerted(*, template: str) -> bool:
+    """Return whether a failure of the template was alerted in FAILURE_ALERT_QUIET."""
+    return OutboundEmail.objects.filter(
+        template=template,
+        failure_alerted_at__gte=timezone.now() - FAILURE_ALERT_QUIET,
+    ).exists()

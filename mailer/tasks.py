@@ -27,7 +27,7 @@ def deliver_email_task(email_id: int) -> None:
     except Exception as exc:
         exc.add_note(f"email_id={email_id}")
         raise
-    if email.retry_at is not None:
+    if email.status == OutboundEmail.Status.FAILED and email.retry_at is not None:
         deliver_email_task.using(run_after=email.retry_at).enqueue(email_id=email.pk)
 
 
