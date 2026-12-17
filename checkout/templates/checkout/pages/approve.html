@@ -1,0 +1,45 @@
+{% extends "checkout/base.html" %}
+{% load shop %}
+{% block title %}Finish approving your payment · sculpturesly{% endblock %}
+{% block indexing %}
+    <meta name="robots" content="noindex">
+{% endblock %}
+{% block content %}
+    <section class="mx-auto max-w-2xl px-6 py-14 md:px-12 lg:py-24">
+        <p class="eyebrow text-accent">Order #{{ order.pk }}</p>
+        <h1 class="mt-4 font-display text-5xl leading-none lg:text-6xl">Finish approving your payment</h1>
+        <p class="mt-5 leading-relaxed text-muted-foreground">
+            Your bank still needs your approval for <span class="text-foreground lining-nums">{{ order.total|money }}</span>. Nothing has been charged yet, and your pieces are held for you meanwhile.
+        </p>
+        <div data-payment-resume
+             data-payment-script="{{ payment.script }}"
+             data-payment-key="{{ payment.key }}"
+             data-payment-secret="{{ secret }}"
+             data-payment-done="{{ done_url }}"
+             data-payment-failed="{{ failed_url }}"
+             data-payment-failure="We couldn't load your bank's approval step. Check your connection, allow js.stripe.com in any content blocker, then press the button again."
+             class="ph-no-capture mt-8">
+            <button type="button"
+                    data-payment-resume-start
+                    class="btn btn-xl btn-action flex w-full justify-between">
+                Continue with your bank
+                <span aria-hidden="true">→</span>
+            </button>
+            <p data-payment-resume-error
+               hidden
+               role="alert"
+               class="notice notice-destructive mt-5 font-medium"></p>
+            <noscript>
+                <p class="notice notice-warning mt-5">
+                    Approving a payment needs JavaScript. Turn it on in your browser, then reload the page, or cancel below and nothing is charged.
+                </p>
+            </noscript>
+        </div>
+        <form method="post"
+              action="{% url 'checkout:cancel' %}"
+              class="mt-6 text-sm">
+            {% csrf_token %}
+            <button type="submit" class="link text-muted-foreground">Cancel and return to my cart</button>
+        </form>
+    </section>
+{% endblock %}

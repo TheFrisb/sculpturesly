@@ -1,10 +1,12 @@
 {% load static %}
 <div id="checkout-payment"
      data-payment
+     data-payment-script="{{ payment.script }}"
      data-payment-key="{{ payment.key }}"
      data-payment-currency="{{ payment.currency }}"
      data-payment-font="{% static 'shop/fonts/inter-latin.woff2' %}"
-     data-payment-failure="We couldn't load the payment form. Check your connection, allow js.stripe.com in any content blocker, then reload the page."
+     data-payment-failure="We couldn't load the payment form. Check your connection, allow js.stripe.com in any content blocker, then press the pay button again."
+     data-payment-error-text="We couldn't start your payment and nothing has been charged. Press the pay button again, or reload the page if it keeps happening."
      class="ph-no-capture">
     <div data-payment-mount hx-morph-skip class="peer"></div>
     <div data-payment-loading

@@ -25,7 +25,7 @@
                     {% endif %}
                 </p>
                 <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
-                    Thank you{% if order.shipping_address %}, <em class="text-inverse-accent">{{ order.shipping_address.first_name }}.</em>{% else %}.{% endif %}
+                    Thank you{% if order.shipping_address %}, <em class="ph-no-capture text-inverse-accent">{{ order.shipping_address.first_name }}.</em>{% else %}.{% endif %}
                 </h1>
                 <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                     {% if is_paid %}
@@ -39,13 +39,13 @@
                             {% endif %}
                             {{ line.product_name|without_article }}
                         {% endfor %}
-                        {{ detail.piece_count|pluralize:"is,are" }} yours. We've sent the confirmation to {{ order.email }}.
+                        {{ detail.piece_count|pluralize:"is,are" }} yours. We've sent the confirmation to <span class="ph-no-capture">{{ order.email }}</span>.
                     {% elif is_refunded %}
                         This order was refunded in full to the way you paid. Banks take a few working days to show it.
                     {% elif is_mismatch %}
                         Your payment didn't match the order, so we're looking into it and will refund what was charged. You don't need to do anything.
                     {% else %}
-                        We're confirming your payment with your bank. The confirmation goes to {{ order.email }} as soon as it's through.
+                        We're confirming your payment with your bank. The confirmation goes to <span class="ph-no-capture">{{ order.email }}</span> as soon as it's through.
                     {% endif %}
                 </p>
                 <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
@@ -218,7 +218,7 @@
                         {% if address %}
                             <div class="mt-8 border-t border-line-strong pt-6">
                                 <h3 class="font-display text-2xl leading-none">Going to</h3>
-                                <p class="mt-4 text-sm leading-relaxed">
+                                <p class="ph-no-capture mt-4 text-sm leading-relaxed">
                                     {{ address.first_name }} {{ address.last_name }}
                                     <br>
                                     {{ address.street_address_1 }}
@@ -236,7 +236,7 @@
                     {% endwith %}
                 </div>
             </div>
-            <div class="mt-5 grid gap-5 {% if is_own or not user.is_authenticated %}lg:grid-cols-2{% endif %}">
+            <div class="mt-5 grid gap-5 {% if is_own or shows_account %}lg:grid-cols-2{% endif %}">
                 {% if is_own %}
                     <section class="panel flex flex-col justify-center p-6 lg:p-8">
                         <h3 class="font-display text-3xl leading-none">
@@ -250,7 +250,7 @@
                                class="link-draw">Go to your orders <span aria-hidden="true">→</span></a>
                         </p>
                     </section>
-                {% elif not user.is_authenticated %}
+                {% elif shows_account %}
                     <section id="order-account"
                              data-account
                              class="panel flex flex-col justify-center p-6 lg:p-8">
@@ -260,7 +260,7 @@
                                     Keep this order <em class="text-accent">at hand.</em>
                                 </h3>
                                 <p class="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-                                    Choose a password and order #{{ order.pk }} moves into an account under {{ order.email }}, where you can follow each parcel.
+                                    Choose a password and order #{{ order.pk }} moves into an account under <span class="ph-no-capture">{{ order.email }}</span>, where you can follow each parcel.
                                 </p>
                                 <form method="post"
                                       action="{% url 'checkout:thank-you' order.token %}"
@@ -284,7 +284,7 @@
                                         Check your <em class="text-accent">email.</em>
                                     </h3>
                                     <p class="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-                                        We've sent a link to <span class="text-foreground">{{ order_account.email }}</span>. Open it to confirm your account, and order #{{ order.pk }} moves into it.
+                                        We've sent a link to <span class="ph-no-capture text-foreground">{{ order_account.email }}</span>. Open it to confirm your account, and order #{{ order.pk }} moves into it.
                                     </p>
                                 </div>
                                 <div class="mt-5 text-sm text-muted-foreground">
@@ -296,7 +296,7 @@
                                     Keep this order <em class="text-accent">at hand.</em>
                                 </h3>
                                 <p class="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-                                    You already have an account under {{ order.email }}. Sign in to follow order #{{ order.pk }} with your other orders.
+                                    You already have an account under <span class="ph-no-capture">{{ order.email }}</span>. Sign in to follow order #{{ order.pk }} with your other orders.
                                 </p>
                                 <p class="mt-5 font-display text-xl leading-none">
                                     <a href="{% url 'accounts:sign-in' %}?next={% url 'accounts:orders' %}"

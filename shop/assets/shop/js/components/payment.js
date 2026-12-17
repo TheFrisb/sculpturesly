@@ -1,9 +1,11 @@
+import { lockPage, unlockPage } from "../core/page-lock.js";
 import { tokenColors, tokenValue } from "../core/tokens.js";
 
 const ACTION = "payment:action";
 const TOKEN_FIELD = "confirmation_token";
 const LOAD_TIMEOUT = 20000;
 const SETTLED = ["succeeded", "processing", "requires_capture"];
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LAYOUT = {
   type: "accordion",
   radios: "always",
@@ -22,28 +24,49 @@ const COLORS = [
 
 let library;
 
-function load() {
+function load(url) {
   library ??= new Promise((resolve, reject) => {
-    const script = document.querySelector("[data-payment-script]");
-
     if (window.Stripe) {
       resolve(window.Stripe);
       return;
     }
-    if (!script) {
-      reject(new Error("The payment script is missing from the page."));
-      return;
-    }
-    script.addEventListener("load", () => resolve(window.Stripe), {
-      once: true,
-    });
-    script.addEventListener("error", reject, { once: true });
-    setTimeout(
-      () => (window.Stripe ? resolve(window.Stripe) : reject(new Error())),
+    const script = document.createElement("script");
+    let timer = 0;
+    let isSettled = false;
+    const settle = (problem) => {
+      if (isSettled) return;
+      isSettled = true;
+      clearTimeout(timer);
+      if (!problem && window.Stripe) {
+        resolve(window.Stripe);
+        return;
+      }
+      script.remove();
+      library = undefined;
+      reject(new Error(problem ?? "The payment script did not start."));
+    };
+
+    script.src = url;
+    script.async = true;
+    script.addEventListener("load", () => settle(), { once: true });
+    script.addEventListener(
+      "error",
+      () => settle("The payment script did not load."),
+      { once: true },
+    );
+    timer = setTimeout(
+      () => settle("The payment script took too long."),
       LOAD_TIMEOUT,
     );
+    document.head.append(script);
   });
   return library;
+}
+
+function destination(outcome, { done, failed }) {
+  return !outcome?.error && SETTLED.includes(outcome?.paymentIntent?.status)
+    ? done
+    : failed;
 }
 
 function appearance(root) {
@@ -145,8 +168,10 @@ export function payment(root, { signal }) {
   let element = null;
   let amount = 0;
   let token = "";
-  let isStarting = false;
-  let isHeld = false;
+  let starting = null;
+  let isPaying = false;
+  let isSent = false;
+  let isApproving = false;
 
   const due = () =>
     Number(form.querySelector("[data-payment-amount]")?.value) || 0;
@@ -175,15 +200,18 @@ export function payment(root, { signal }) {
     });
   };
 
-  const showError = (message) => {
+  const showError = (message, { focus = false } = {}) => {
     const error = root.querySelector("[data-payment-error]");
 
     error.textContent = message;
     error.hidden = message === "";
-    if (message) error.focus();
+    if (message && focus) error.focus();
   };
 
   const fail = () => {
+    element?.destroy();
+    element = null;
+    elements = null;
     mountNode.toggleAttribute("data-ready", true);
     showError(root.dataset.paymentFailure);
   };
@@ -196,11 +224,9 @@ export function payment(root, { signal }) {
     }
   };
 
-  const start = async () => {
-    if (elements || isStarting || due() === 0) return;
-    isStarting = true;
+  const open = async () => {
     try {
-      const Stripe = await load();
+      const Stripe = await load(root.dataset.paymentScript);
 
       if (signal.aborted || due() === 0) return;
       amount = due();
@@ -228,15 +254,20 @@ export function payment(root, { signal }) {
       element.on("loaderror", fail);
       element.mount(mountNode);
     } catch (error) {
-      elements = null;
       fail();
       reportError(error);
-    } finally {
-      isStarting = false;
     }
   };
 
-  const sync = async () => {
+  const start = () => {
+    if (elements || due() === 0) return Promise.resolve();
+    starting ??= open().finally(() => {
+      starting = null;
+    });
+    return starting;
+  };
+
+  const update = async () => {
     const next = due();
 
     if (section) section.hidden = next === 0;
@@ -246,31 +277,81 @@ export function payment(root, { signal }) {
       return;
     }
     if (next === amount) return;
+    await elements.update({ amount: next });
     amount = next;
-    await elements.update({ amount });
   };
 
-  const release = (submitter) => {
-    isHeld = false;
-    if (!form.isConnected) return;
-    if (!token) {
-      form.classList.remove("htmx-request");
+  const sync = async () => {
+    try {
+      await update();
+    } catch (error) {
+      showError(root.dataset.paymentErrorText);
+      reportError(error);
+    }
+  };
+
+  const buttons = () => form.querySelectorAll("[data-checkout-submit]");
+
+  const begin = () => {
+    isPaying = true;
+    lockPage(root, { inert: true, signal });
+    form.classList.add("htmx-request");
+    for (const button of buttons()) {
+      if (button.disabled) continue;
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    }
+  };
+
+  const settle = () => {
+    if (!isPaying) return;
+    isPaying = false;
+    token = "";
+    unlockPage(root);
+    form.classList.remove("htmx-request");
+    for (const button of buttons()) {
+      if (button.getAttribute("aria-busy") !== "true") continue;
+      button.removeAttribute("aria-busy");
+      button.disabled = false;
+      if (document.activeElement === document.body) {
+        button.focus({ preventScroll: true });
+      }
+    }
+  };
+
+  const release = () => {
+    if (signal.aborted || !form.isConnected || !token) {
+      settle();
       return;
     }
-    form.requestSubmit(submitter?.form === form ? submitter : undefined);
+    isSent = false;
+    form.requestSubmit();
+    if (!isSent) settle();
   };
 
-  const hold = async (submitter) => {
-    isHeld = true;
-    form.classList.add("htmx-request");
+  const hold = async () => {
+    begin();
     showError("");
     try {
-      if (!elements) throw new Error("The payment form has not loaded.");
-      if (due() !== amount) await sync();
+      await start();
+      if (!elements) {
+        showError(root.dataset.paymentFailure, { focus: true });
+        return;
+      }
+      if (due() !== amount) await update();
       const { error: invalid } = await elements.submit();
 
       if (invalid) {
-        mountNode.scrollIntoView({ block: "center", behavior: "smooth" });
+        if (invalid.type === "validation_error") {
+          mountNode.scrollIntoView({
+            block: "center",
+            behavior: REDUCED_MOTION.matches ? "auto" : "smooth",
+          });
+        } else {
+          showError(invalid.message ?? root.dataset.paymentErrorText, {
+            focus: true,
+          });
+        }
         return;
       }
       const { error, confirmationToken } = await stripe.createConfirmationToken(
@@ -281,58 +362,134 @@ export function payment(root, { signal }) {
       );
 
       if (error) {
-        showError(error.message ?? root.dataset.paymentFailure);
+        showError(error.message ?? root.dataset.paymentErrorText, {
+          focus: true,
+        });
         return;
       }
       token = confirmationToken.id;
     } catch (error) {
-      showError(root.dataset.paymentFailure);
+      showError(root.dataset.paymentErrorText, { focus: true });
       reportError(error);
     } finally {
-      release(submitter);
+      release();
     }
   };
 
   const approve = async (event) => {
-    const { secret, done, failed } = event.detail;
-    const button = form.querySelector("[data-checkout-submit]");
     let outcome;
 
+    if (isApproving) return;
+    isApproving = true;
+    isPaying = true;
+    unlockPage(root);
     form.classList.add("htmx-request");
-    if (button) button.disabled = true;
+    for (const button of buttons()) button.disabled = true;
     try {
-      outcome = await stripe.handleNextAction({ clientSecret: secret });
+      outcome = await stripe.handleNextAction({
+        clientSecret: event.detail.secret,
+      });
     } catch {
-      outcome = {};
+      outcome = null;
     }
-    window.location.assign(
-      !outcome.error && SETTLED.includes(outcome.paymentIntent?.status)
-        ? done
-        : failed,
-    );
+    window.location.assign(destination(outcome, event.detail));
   };
 
-  form.addEventListener(
+  const isLeaving = ({ hx }) =>
+    Boolean(
+      hx?.redirect ||
+      hx?.refresh ||
+      hx?.location ||
+      hx?.trigger?.includes(ACTION),
+    );
+
+  const finish = (event) => {
+    const { ctx } = event.detail;
+
+    if (ctx?.sourceElement !== form || isApproving || isLeaving(ctx)) return;
+    settle();
+  };
+
+  document.addEventListener(
     "htmx:config:request",
     (event) => {
       const { ctx } = event.detail;
 
-      if (ctx.sourceElement !== form || event.defaultPrevented) return;
-      if (due() === 0) return;
+      if (ctx.sourceElement !== form) return;
+      if (isPaying && !token) {
+        event.preventDefault();
+        return;
+      }
+      if (event.defaultPrevented || due() === 0) return;
       if (token) {
         ctx.request.body.set(TOKEN_FIELD, token);
         token = "";
         return;
       }
       event.preventDefault();
-      if (!isHeld) hold(ctx.request.submitter);
+      hold();
     },
     { signal },
   );
 
+  form.addEventListener(
+    "htmx:before:request",
+    (event) => {
+      if (event.detail.ctx.sourceElement === form) isSent = true;
+    },
+    { signal },
+  );
+  form.addEventListener("htmx:after:request", finish, { signal });
+  form.addEventListener("htmx:error", finish, { signal });
+  form.addEventListener("htmx:finally:request", finish, { signal });
   document.addEventListener("htmx:after:swap", sync, { signal });
   document.body.addEventListener(ACTION, approve, { signal });
   signal.addEventListener("abort", () => element?.destroy());
 
   start();
+}
+
+export function paymentResume(root, { signal }) {
+  const button = root.querySelector("[data-payment-resume-start]");
+  const error = root.querySelector("[data-payment-resume-error]");
+  let isRunning = false;
+
+  const run = async () => {
+    let Stripe;
+    let outcome;
+
+    if (isRunning) return;
+    isRunning = true;
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      Stripe = await load(root.dataset.paymentScript);
+    } catch (problem) {
+      if (signal.aborted) return;
+      error.textContent = root.dataset.paymentFailure;
+      error.hidden = false;
+      button.disabled = false;
+      isRunning = false;
+      reportError(problem);
+      return;
+    }
+    if (signal.aborted) return;
+    try {
+      outcome = await Stripe(root.dataset.paymentKey).handleNextAction({
+        clientSecret: root.dataset.paymentSecret,
+      });
+    } catch {
+      outcome = null;
+    }
+    if (signal.aborted) return;
+    window.location.assign(
+      destination(outcome, {
+        done: root.dataset.paymentDone,
+        failed: root.dataset.paymentFailed,
+      }),
+    );
+  };
+
+  button.addEventListener("click", run, { signal });
+  run();
 }

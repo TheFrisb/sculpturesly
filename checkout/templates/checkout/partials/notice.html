@@ -1,5 +1,6 @@
 <div data-checkout-notice
-     data-failure="Something went wrong and nothing has been charged. Reload the page and try again."
+     data-failure="Something went wrong. Reload the page and try again."
+     data-failure-payment="{% if payment %}Something went wrong. Reload the page: it shows whether your payment went through, and you can try again if it did not.{% else %}Something went wrong and nothing has been charged. Reload the page and try again.{% endif %}"
      {% if not notice and not error %}hidden{% endif %}
      tabindex="-1"
      role="alert"

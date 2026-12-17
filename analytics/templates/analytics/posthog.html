@@ -28,9 +28,17 @@
             }
             return found;
         };
+        const orderToken = /(\/checkout\/(?:thank-you|resume)\/)[0-9a-f-]{36}/gi;
+        const dropOrderToken = (properties) => {
+            if (!properties) return;
+            for (const [key, value] of Object.entries(properties)) {
+                if (typeof value === "string") properties[key] = value.replace(orderToken, "$1-");
+            }
+        };
         const beforeSend = (event) => {
             if (!event) return event;
             const found = [event.properties, event.$set, event.$set_once].map(dropSearch).includes(true);
+            [event.properties, event.$set, event.$set_once].forEach(dropOrderToken);
             if (found && event.properties) delete event.properties.title;
             return event;
         };

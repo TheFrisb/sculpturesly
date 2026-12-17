@@ -274,8 +274,8 @@ PRIVACY = [
             (
                 "You pay through Stripe, on its own page or in its payment form on "
                 "our checkout. Either way your card number goes straight to Stripe "
-                "and never reaches our servers. We receive only the confirmation "
-                "that the payment went through."
+                "and never reaches our servers. We receive only the outcome of the "
+                "payment: that it went through, or why it was refused."
             ),
             (
                 "To spot fraud, Stripe’s form also tells Stripe about the device and "

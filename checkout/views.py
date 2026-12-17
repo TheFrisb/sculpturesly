@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
@@ -48,17 +49,19 @@ from orders.models import Order
 from orders.selectors import get_order_detail
 from orders.services import place_order, reopen_checkout
 from orders.templatetags.orders import order_path
-from payments.exceptions import PaymentUnavailableError
+from payments.exceptions import PaymentAmountChangedError, PaymentUnavailableError
 from payments.models import Payment
 from payments.providers.base import PaymentForm
 from payments.selectors import (
     PaymentState,
+    get_latest_payment,
     get_order_payment_state,
     get_payment_form,
 )
 from payments.services import (
     close_order_payment,
     pay_order,
+    pending_approval,
     start_payment,
     sync_order_payment,
 )
@@ -69,18 +72,21 @@ from suppliers.selectors import annotate_sold_out
 logger = logging.getLogger(__name__)
 
 ORDER_SESSION_KEY = "checkout_order"
+NEWS_SESSION_KEY = "checkout_news"
+SYNC_SESSION_KEY = "checkout_synced_at"
+POLL_SYNC_SECONDS = 30
 PAYMENT_ACTION_EVENT = "payment:action"
 PROVIDER_RETURN_PARAMETERS = ("payment_intent", "payment_intent_client_secret")
 UNREACHABLE_ERROR = (
     "We couldn't take your payment just now. Nothing has been charged. "
     "Try again in a moment."
 )
-UNTOKENED_ERROR = (
-    "We couldn't read your payment details. Nothing has been charged. "
-    "Reload the page and try again."
-)
 SUGGESTION_LIMIT = 4
 NAME_LENGTH = 150
+WAITING_STATUSES = (Order.Status.UNCONFIRMED, Order.Status.CANCELED)
+PAYMENT_FIELDS = {"confirmation_token", "payment_amount"}
+APPROVAL_PARAMETER = "approval"
+APPROVAL_FAILED = "failed"
 UNPAID_NOTICE = "unpaid"
 LATE_PAYMENT_NOTICE = "late_payment"
 MISMATCH_NOTICE = "payment_mismatch"
@@ -100,10 +106,13 @@ UNCHECKED_ERROR = (
 def checkout(request: HttpRequest) -> HttpResponse:
     """Render the checkout page, or place the posted order and start its payment.
 
-    A GET first closes the payment of the session's unpaid order and reopens that
-    order as a cart; one canceled by the unpaid-order sweep is restored once. If it
-    was paid or is being confirmed, redirects to the thank-you page. Late, mismatched
-    or refunded payments render a notice and clear the order from the session.
+    A GET first settles the session's order. Paid or being confirmed, it redirects
+    to the thank-you page. Unpaid with a payment the customer can still approve with
+    their bank, it renders the approval page, unless ?approval=failed says the
+    approval failed or was given up. Otherwise the payment is closed and the order
+    reopened as a cart; one canceled by the unpaid-order sweep is restored once.
+    Late, mismatched or refunded payments render a notice and clear the order from
+    the session.
 
     htmx GETs receive the "refresh" fragment, quoted for ?shipping_country=. Business
     rule errors are rendered with status 200.
@@ -112,27 +121,19 @@ def checkout(request: HttpRequest) -> HttpResponse:
         return _place(request)
     if wants_fragment(request):
         return _render(request, country=request.GET.get("shipping_country", ""))
-    notice = error = ""
-    order = _waiting_order(request)
-    if order is not None:
-        try:
-            state = close_order_payment(order=order)
-            if state is None:
-                notice = _reopen(request, order=order)
-            elif state == PaymentState.REFUNDED:
-                request.session.pop(ORDER_SESSION_KEY, None)
-                notice = REFUNDED_NOTICE
-            elif order.status == Order.Status.CANCELED:
-                request.session.pop(ORDER_SESSION_KEY, None)
-                notice = LATE_PAYMENT_NOTICE
-            elif state == PaymentState.MISMATCH:
-                request.session.pop(ORDER_SESSION_KEY, None)
-                notice = MISMATCH_NOTICE
-            else:
-                return redirect("checkout:thank-you", token=order.token)
-        except PaymentUnavailableError:
-            error = UNCHECKED_ERROR
-    return _render(request, notice=notice, error=error, is_opening=True)
+    return _open(
+        request, gives_up=request.GET.get(APPROVAL_PARAMETER) == APPROVAL_FAILED
+    )
+
+
+@require_POST
+def cancel(request: HttpRequest) -> HttpResponse:
+    """Give up the payment a customer was asked to approve with their bank.
+
+    Redirects to the checkout with ?approval=failed, whose GET closes the payment
+    and gives the cart back.
+    """
+    return redirect(_approval_failed_url())
 
 
 @require_POST
@@ -175,26 +176,30 @@ def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
     webhook, and redirects to checkout when the order is canceled and unpaid, or its
     payment failed, such as after a bank's page refused it. The provider's own
     parameters on a customer's return from a bank are dropped with a redirect first,
-    so the payment's secret is never in a URL that analytics read. An htmx GET polls
-    the stored state: 204 while the payment is being confirmed, HX-Refresh once that
-    changes.
+    so the payment's secret is never in a URL that analytics read. The newsletter
+    sign-up asked for at checkout is made once the order is paid or its payment is
+    processing. An htmx GET polls the stored state, and asks the provider again when
+    the session last did POLL_SYNC_SECONDS ago: 204 while the payment is being
+    confirmed, HX-Refresh once that changes.
 
     A POST from a guest creates an account under the order's email with the posted
-    password; htmx receives the "account" fragment.
+    password, once the order is confirmed; htmx receives the "account" fragment.
+    Before that it redirects to the page's GET.
     """
     order = get_object_or_404(
         Order.objects.select_related("shipping_address"), token=token
     )
     if request.method == "POST":
+        if get_order_payment_state(order=order) != PaymentState.CONFIRMED:
+            return redirect_page(request, "checkout:thank-you", order.token)
         return _keep_order(request, order=order)
     if wants_fragment(request):
-        response = HttpResponse(status=204)
-        if (
-            order.status == Order.Status.CANCELED
-            or get_order_payment_state(order=order) != PaymentState.CONFIRMING
-        ):
-            response = HttpResponse()
-            response["HX-Refresh"] = "true"
+        if _is_confirming(order=order) and _is_sync_due(request):
+            sync_order_payment(order=order)
+        if _is_confirming(order=order):
+            return HttpResponse(status=204)
+        response = HttpResponse()
+        response["HX-Refresh"] = "true"
         return response
     if any(name in request.GET for name in PROVIDER_RETURN_PARAMETERS):
         return redirect("checkout:thank-you", token=order.token)
@@ -205,10 +210,12 @@ def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
         and order.payment_status == Order.PaymentStatus.UNPAID
     ):
         return redirect("checkout:checkout")
-    if state != PaymentState.CONFIRMING and request.session.get(
-        ORDER_SESSION_KEY
-    ) == str(order.token):
+    if state == PaymentState.CONFIRMING:
+        request.session[SYNC_SESSION_KEY] = timezone.now().timestamp()
+    elif request.session.get(ORDER_SESSION_KEY) == str(order.token):
         del request.session[ORDER_SESSION_KEY]
+    if _is_charged(order=order, state=state):
+        _keep_news(request, order=order)
     return _render_thank_you(request, order=order)
 
 
@@ -273,18 +280,26 @@ def _render_thank_you(
 ) -> HttpResponse:
     """Render the thank-you page, or its "account" fragment for htmx.
 
+    The account panel, which tells whether the order's email has an account, is
+    rendered for a guest only once the order is confirmed.
+
     Args:
         request: The current request.
         order: Order with its shipping address loaded.
         account_form: Bound form to render with its errors; None for an empty one.
     """
+    state = get_order_payment_state(order=order)
+    shows_account = (
+        state == PaymentState.CONFIRMED and not request.user.is_authenticated
+    )
     context: dict[str, Any] = {
         "order": order,
         "is_own": request.user.is_authenticated and order.user_id == request.user.pk,
+        "shows_account": shows_account,
         "order_account": (
-            None
-            if request.user.is_authenticated
-            else User.objects.filter(email=normalize_email(order.email)).first()
+            User.objects.filter(email=normalize_email(order.email)).first()
+            if shows_account
+            else None
         ),
         "account_form": account_form or OrderAccountForm(),
     }
@@ -292,7 +307,6 @@ def _render_thank_you(
         detail = get_order_detail(order=order)
         address = order.shipping_address
         ordered = [line.variant.product_id for line in detail.lines if line.variant]
-        state = get_order_payment_state(order=order)
         context |= {
             "detail": detail,
             "is_paid": state == PaymentState.CONFIRMED,
@@ -312,29 +326,53 @@ def _render_thank_you(
 def _place(request: HttpRequest) -> HttpResponse:
     """Place the posted order and start its payment.
 
+    While the session's earlier order is still unpaid, nothing is placed: the browser
+    is sent to the checkout page, whose GET settles that order first.
+
     With a hosted provider, redirects to its payment page; a repeated submit for an
     ordered cart redirects to the page already open, and the order is reopened as a
-    cart if the provider cannot open one. With the payment form on the page, the order
-    is charged at once: see _pay.
+    cart if the provider cannot open one. With the payment form on the page, a total
+    other than the one shown is refused before anything is placed, and the order is
+    charged at once: see _pay.
     """
     cart = get_request_cart(request)
-    form = CheckoutForm(request.POST)
     payment_form = get_payment_form()
+    is_on_page = payment_form is not None
+    form = CheckoutForm(request.POST, takes_payment=is_on_page)
+    earlier = _session_order(request)
     if cart is None:
-        return _resume(request, form=form, is_on_page=payment_form is not None)
+        return _resume(request, form=form, order=earlier, is_on_page=is_on_page)
+    if earlier is not None and _is_waiting(order=earlier):
+        return redirect_page(request, "checkout:checkout")
     if not form.is_valid():
-        response = _render(request, form=form, partial="form")
-        track(
-            response, Event.CHECKOUT_FAILED, reason="form", fields=sorted(form.errors)
+        untokened = form.errors.get("confirmation_token")
+        response = _render(
+            request,
+            form=form,
+            payment_error=str(untokened[0]) if untokened else "",
+            partial="form",
         )
+        if set(form.errors) <= PAYMENT_FIELDS:
+            track(response, Event.CHECKOUT_FAILED, reason="payment_form")
+        else:
+            track(
+                response,
+                Event.CHECKOUT_FAILED,
+                reason="form",
+                fields=sorted(form.errors),
+            )
         return response
     amount = form.cleaned_data["payment_amount"]
-    confirmation = form.cleaned_data["confirmation_token"]
-    if payment_form is not None and (amount is None or (amount and not confirmation)):
+    if is_on_page and not _is_shown_total(cart=cart, form=form, amount=amount):
+        changed = PaymentAmountChangedError()
         response = _render(
-            request, form=form, payment_error=UNTOKENED_ERROR, partial="form"
+            request,
+            form=form,
+            payment_error=changed.messages[0],
+            is_changed=True,
+            partial="form",
         )
-        track(response, Event.CHECKOUT_FAILED, reason="payment_form")
+        track(response, Event.CHECKOUT_FAILED, reason=changed.code)
         return response
     try:
         set_checkout_details(
@@ -346,7 +384,7 @@ def _place(request: HttpRequest) -> HttpResponse:
         )
         order = place_order(cart=cart)
     except CartGoneError:
-        return _resume(request, form=form, is_on_page=payment_form is not None)
+        return _resume(request, form=form, order=earlier, is_on_page=is_on_page)
     except BusinessError as exc:
         logger.info("Order of cart %s refused: %s", cart.pk, exc.code)
         response = _render(
@@ -359,13 +397,17 @@ def _place(request: HttpRequest) -> HttpResponse:
         track(response, Event.CHECKOUT_FAILED, reason=exc.code)
         return response
     request.session[ORDER_SESSION_KEY] = str(order.token)
-    _keep_extras(request, order=order, wants_news=form.cleaned_data["wants_news"])
-    if payment_form is not None:
+    request.session.pop(NEWS_SESSION_KEY, None)
+    if form.cleaned_data["wants_news"]:
+        request.session[NEWS_SESSION_KEY] = str(order.token)
+    request.session.save()
+    _keep_visitor(request, order=order)
+    if is_on_page:
         return _pay(
             request,
             form=form,
             order=order,
-            confirmation=confirmation,
+            confirmation=form.cleaned_data["confirmation_token"],
             amount=amount,
         )
     try:
@@ -389,6 +431,26 @@ def _place(request: HttpRequest) -> HttpResponse:
     return redirect_page(request, payment.checkout_url)
 
 
+def _is_shown_total(*, cart: Cart, form: CheckoutForm, amount: int) -> bool:
+    """Return whether the cart still costs what the pay button showed.
+
+    An empty cart passes, so that place_order refuses it with its own reason;
+    pay_order checks the placed order's total once more.
+
+    Args:
+        cart: The visitor's cart.
+        form: Valid form, for the delivery country.
+        amount: The posted total, in minor units.
+    """
+    summary = get_cart_summary(cart=cart)
+    if not summary.lines:
+        return True
+    totals = get_cart_totals(
+        summary=summary, country=form.cleaned_data["shipping_country"]
+    )
+    return to_minor_units(totals.total) == amount
+
+
 def _pay(
     request: HttpRequest,
     *,
@@ -399,9 +461,10 @@ def _pay(
 ) -> HttpResponse:
     """Charge a placed order with the payment details entered on the page.
 
-    A paid or processing payment redirects to the thank-you page. One the customer
-    must still approve, with their bank or wallet, answers htmx with the payment:action
-    event, carrying the secret the provider's script needs and where to go afterwards.
+    A paid or processing payment redirects to the thank-you page, after the
+    newsletter sign-up the customer asked for. One the customer must still approve,
+    with their bank or wallet, answers htmx with the payment:action event, carrying
+    the secret the provider's script needs and where to go afterwards.
 
     A refused payment is closed at the provider before the order is reopened as a
     cart and the form rendered with the reason. If it cannot be closed, or turns out
@@ -439,6 +502,8 @@ def _pay(
         track(response, Event.CHECKOUT_FAILED, reason=exc.code)
         return response
     queue_order_placed(order=order)
+    if not attempt.client_secret:
+        _keep_news(request, order=order)
     if not attempt.client_secret or not wants_fragment(request):
         return redirect_page(request, thank_you_url)
     response = HttpResponse()
@@ -449,22 +514,17 @@ def _pay(
         {
             "secret": attempt.client_secret,
             "done": thank_you_url,
-            "failed": reverse("checkout:checkout"),
+            "failed": _approval_failed_url(),
         },
     )
     return response
 
 
-def _keep_extras(request: HttpRequest, *, order: Order, wants_news: bool) -> None:
-    """Subscribe the order's email if asked and store its visitor's attribution.
+def _keep_visitor(request: HttpRequest, *, order: Order) -> None:
+    """Store the attribution of the order's visitor.
 
-    Failures are logged and never block the payment.
+    A failure is logged and never blocks the payment.
     """
-    try:
-        if wants_news:
-            subscribe(email=order.email)
-    except Exception:
-        logger.exception("Newsletter sign-up of order %s failed", order.pk)
     try:
         remember_order_visitor(
             order=order,
@@ -477,18 +537,154 @@ def _keep_extras(request: HttpRequest, *, order: Order, wants_news: bool) -> Non
         logger.exception("Visitor of order %s was not remembered", order.pk)
 
 
-def _resume(
-    request: HttpRequest, *, form: CheckoutForm, is_on_page: bool
-) -> HttpResponse:
-    """Answer a post without a cart.
+def _keep_news(request: HttpRequest, *, order: Order) -> None:
+    """Subscribe the order's email to the newsletter if its checkout asked for it.
 
-    With a hosted provider, redirects to the payment page still open, or renders the
-    form. With the payment form on the page, an order waiting for its payment sends
-    the browser to the checkout page, whose GET closes that payment and gives the
-    cart back.
+    The wish is kept in the session from the moment the order is placed, and acted
+    on once: by the caller, when the order is paid or its payment is processing. A
+    failure is logged and never blocks the page.
     """
-    order = _waiting_order(request)
-    if order is not None and is_on_page:
+    if request.session.get(NEWS_SESSION_KEY) != str(order.token):
+        return
+    del request.session[NEWS_SESSION_KEY]
+    try:
+        subscribe(email=order.email)
+    except Exception:
+        logger.exception("Newsletter sign-up of order %s failed", order.pk)
+
+
+def _is_charged(*, order: Order, state: PaymentState) -> bool:
+    """Return whether the order is paid or its payment is processing at the bank.
+
+    A payment the customer has yet to approve does not count.
+
+    Args:
+        order: The order.
+        state: Its state from get_order_payment_state.
+    """
+    if state != PaymentState.CONFIRMING:
+        return state == PaymentState.CONFIRMED
+    payment = get_latest_payment(order=order)
+    return payment is not None and payment.status == Payment.Status.PROCESSING
+
+
+def _is_confirming(*, order: Order) -> bool:
+    """Return whether the thank-you page of the order still waits for its payment."""
+    return (
+        order.status != Order.Status.CANCELED
+        and get_order_payment_state(order=order) == PaymentState.CONFIRMING
+    )
+
+
+def _is_sync_due(request: HttpRequest) -> bool:
+    """Return whether the session last asked the provider POLL_SYNC_SECONDS ago.
+
+    The time of this check is stored in the session when it is due.
+    """
+    now = timezone.now().timestamp()
+    if now - request.session.get(SYNC_SESSION_KEY, 0) < POLL_SYNC_SECONDS:
+        return False
+    request.session[SYNC_SESSION_KEY] = now
+    return True
+
+
+def _open(request: HttpRequest, *, gives_up: bool = False) -> HttpResponse:
+    """Render the checkout page after settling the session's order, if it has one.
+
+    An order that is paid or on its way redirects to the thank-you page. An unpaid
+    one whose payment the customer can still approve with their bank renders the
+    approval page and closes nothing. Otherwise its payment is closed and the order
+    reopened as a cart, with a notice.
+
+    Args:
+        request: The current request.
+        gives_up: Close the payment even when it could still be approved.
+    """
+    notice = error = ""
+    order = _session_order(request)
+    if order is not None and not _is_waiting(order=order):
+        return redirect("checkout:thank-you", token=order.token)
+    if order is not None:
+        try:
+            secret = None if gives_up else pending_approval(order=order)
+            if secret:
+                return _render_approval(request, order=order, secret=secret)
+            state = close_order_payment(order=order)
+            if state is None:
+                notice = _reopen(request, order=order)
+            elif state == PaymentState.REFUNDED:
+                request.session.pop(ORDER_SESSION_KEY, None)
+                notice = REFUNDED_NOTICE
+            elif order.status == Order.Status.CANCELED:
+                request.session.pop(ORDER_SESSION_KEY, None)
+                notice = LATE_PAYMENT_NOTICE
+            elif state == PaymentState.MISMATCH:
+                request.session.pop(ORDER_SESSION_KEY, None)
+                notice = MISMATCH_NOTICE
+            else:
+                return redirect("checkout:thank-you", token=order.token)
+        except PaymentUnavailableError:
+            error = UNCHECKED_ERROR
+    return _render(request, notice=notice, error=error, is_opening=True)
+
+
+def _render_approval(
+    request: HttpRequest, *, order: Order, secret: str
+) -> HttpResponse:
+    """Render the page on which a customer finishes approving a payment.
+
+    Args:
+        request: The current request.
+        order: The session's unpaid order.
+        secret: Client secret of the payment that awaits the bank's approval.
+    """
+    payment_form = get_payment_form()
+    return render(
+        request,
+        "checkout/pages/approve.html",
+        {
+            "order": order,
+            "secret": secret,
+            "payment": _payment_context(payment_form=payment_form, amount=order.total),
+            "done_url": reverse("checkout:thank-you", args=[order.token]),
+            "failed_url": _approval_failed_url(),
+        },
+    )
+
+
+def _approval_failed_url() -> str:
+    """Return where the browser goes when an approval failed or was abandoned.
+
+    The parameter makes the checkout close the payment instead of offering the
+    approval again.
+    """
+    return f"{reverse('checkout:checkout')}?{APPROVAL_PARAMETER}={APPROVAL_FAILED}"
+
+
+def _resume(
+    request: HttpRequest,
+    *,
+    form: CheckoutForm,
+    order: Order | None,
+    is_on_page: bool,
+) -> HttpResponse:
+    """Answer a post without a cart, or whose cart another post just ordered.
+
+    An order that is paid or on its way redirects to its thank-you page. With the
+    payment form on the page, the browser is otherwise sent to the checkout page,
+    whose GET settles the order waiting for its payment and gives the cart back.
+    With a hosted provider, redirects to the payment page still open, or renders the
+    form.
+
+    Args:
+        request: The current request.
+        form: The posted form.
+        order: The session's order, if any.
+        is_on_page: Whether the payment form is on the store's page.
+    """
+    if order is not None and not _is_waiting(order=order):
+        return redirect_page(request, "checkout:thank-you", order.token)
+    if is_on_page:
         return redirect_page(request, "checkout:checkout")
     payment = (
         Payment.objects.filter(order=order, status=Payment.Status.PENDING)
@@ -502,28 +698,42 @@ def _resume(
     return redirect_page(request, payment.checkout_url)
 
 
-def _waiting_order(request: HttpRequest) -> Order | None:
-    """Return the session's unpaid order, or None.
+def _session_order(request: HttpRequest) -> Order | None:
+    """Return the session's order, or None.
 
-    Canceled orders are included because the unpaid-order sweep's can be restored. An
-    order that is paid or missing is removed from the session.
+    An order that is missing, or neither waiting for its payment nor paid or on its
+    way, is removed from the session.
     """
     token = request.session.get(ORDER_SESSION_KEY)
     if token is None:
         return None
-    order = Order.objects.filter(
-        token=token,
-        status__in=(Order.Status.UNCONFIRMED, Order.Status.CANCELED),
-        payment_status=Order.PaymentStatus.UNPAID,
-    ).first()
+    order = Order.objects.filter(token=token).first()
+    if (
+        order is not None
+        and not _is_waiting(order=order)
+        and get_order_payment_state(order=order) == PaymentState.UNPAID
+    ):
+        order = None
     if order is None:
         del request.session[ORDER_SESSION_KEY]
     return order
 
 
+def _is_waiting(*, order: Order) -> bool:
+    """Return whether the order is unpaid and can still be reopened as a cart.
+
+    Canceled orders are included because the unpaid-order sweep's can be restored.
+    """
+    return (
+        order.payment_status == Order.PaymentStatus.UNPAID
+        and order.status in WAITING_STATUSES
+    )
+
+
 def _reopen(request: HttpRequest, *, order: Order) -> str:
     """Restore an unpaid order to the visitor's cart and return the notice to show."""
     request.session.pop(ORDER_SESSION_KEY, None)
+    request.session.pop(NEWS_SESSION_KEY, None)
     try:
         cart = reopen_checkout(order=order)
     except OrderCanceledError:
@@ -582,7 +792,8 @@ def _render(
     problem = totals.shipping.problem if totals else None
     delivery = estimate_shipping(quote=totals.shipping) if totals else None
     total = totals.total if totals else summary.discounted_subtotal
-    can_pay = summary.is_purchasable and problem is None
+    is_discounted = summary.discount is None or summary.discount.error is None
+    can_pay = summary.is_purchasable and problem is None and is_discounted
     context = {
         "form": form,
         "cart_summary": summary,

@@ -16,6 +16,10 @@ ADDRESS_FIELDS = {
 }
 OPTIONAL_ADDRESS_FIELDS = {"address_2": "street_address_2"}
 COUNTRY_CHOICES = list(COUNTRIES.items())
+UNTOKENED_ERROR = (
+    "We couldn't read your payment details. Nothing has been charged. "
+    "Reload the page and try again."
+)
 
 
 class CheckoutForm(forms.Form):
@@ -24,6 +28,10 @@ class CheckoutForm(forms.Form):
     The billing fields are required only when billing_same is not ticked. When the
     payment form is on the page, confirmation_token is the token it gave the browser
     and payment_amount the total shown beside the pay button, in minor units.
+
+    Args:
+        takes_payment: The payment form is on the page, so the amount is required,
+            and the token too unless there is nothing to pay.
     """
 
     email = forms.EmailField(max_length=254)
@@ -48,9 +56,24 @@ class CheckoutForm(forms.Form):
     confirmation_token = forms.CharField(max_length=255, required=False)
     payment_amount = forms.IntegerField(min_value=0, required=False)
 
+    def __init__(self, *args: Any, takes_payment: bool = False, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.takes_payment = takes_payment
+
     def clean(self) -> dict[str, Any]:
-        """Require every billing field when billing differs from delivery."""
+        """Require the billing fields when billing differs, and the payment details.
+
+        Missing or unreadable payment details are reported on confirmation_token.
+        """
         data = super().clean() or {}
+        amount = data.get("payment_amount")
+        if self.takes_payment and (
+            amount is None or (amount and not data.get("confirmation_token"))
+        ):
+            self.add_error(
+                "confirmation_token",
+                forms.ValidationError(UNTOKENED_ERROR, code="untokened"),
+            )
         if not data.get("billing_same"):
             for name in ADDRESS_FIELDS:
                 field = f"billing_{name}"

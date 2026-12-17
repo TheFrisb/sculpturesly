@@ -9,7 +9,10 @@ export function checkout(root, { signal }) {
     const message = document.createElement("p");
 
     message.className = "font-medium";
-    message.textContent = notice.dataset.failure;
+    message.textContent =
+      event.detail.ctx.sourceElement === form
+        ? notice.dataset.failurePayment
+        : notice.dataset.failure;
     notice.replaceChildren(message);
     notice.hidden = false;
     notice.focus();

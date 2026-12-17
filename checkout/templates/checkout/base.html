@@ -2,8 +2,8 @@
 {% load icons %}
 {% block title %}Checkout · sculpturesly{% endblock %}
 {% block head %}
-    {% if payment %}
-        <script src="{{ payment.script }}" async data-payment-script></script>
+    {% if payment.amount %}
+        <link rel="preload" href="{{ payment.script }}" as="script">
     {% endif %}
 {% endblock %}
 {% block header %}
