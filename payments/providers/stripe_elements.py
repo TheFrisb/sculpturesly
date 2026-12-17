@@ -28,6 +28,9 @@ INTENT_EVENT_PREFIX = "payment_intent."
 WALLETS = frozenset({"apple_pay", "google_pay"})
 REFUSED_REASON = "payment_refused"
 REFUSED_MESSAGE = "Your payment method was refused."
+TOKEN_PARAMETER = "confirmation_token"
+TOKEN_REASON = "confirmation_token_invalid"
+TOKEN_MESSAGE = "We couldn't use those payment details. Enter them again."
 UNFINISHED_STATUSES = ("requires_payment_method", "requires_confirmation")
 
 
@@ -102,8 +105,8 @@ class StripeElementsProvider(StripeProvider):
         """Confirm the payment's PaymentIntent with a ConfirmationToken.
 
         Raises:
-            PaymentRefusedError: when the card or payment method was refused; the
-                intent is canceled.
+            PaymentRefusedError: when the card or payment method was refused, or
+                the token is unknown, used or expired; the intent is canceled.
             PaymentProviderError: when Stripe refuses for another reason or cannot
                 be reached; the intent may be open or even paid, so the caller
                 must close it to learn which.
@@ -120,6 +123,13 @@ class StripeElementsProvider(StripeProvider):
             raise PaymentRefusedError(
                 reason=_refusal_code(error=exc),
                 customer_message=exc.user_message or REFUSED_MESSAGE,
+            ) from exc
+        except stripe.InvalidRequestError as exc:
+            if exc.param != TOKEN_PARAMETER:
+                raise PaymentProviderError(str(exc)) from exc
+            self._cancel(reference=reference)
+            raise PaymentRefusedError(
+                reason=TOKEN_REASON, customer_message=TOKEN_MESSAGE
             ) from exc
         except stripe.StripeError as exc:
             raise PaymentProviderError(str(exc)) from exc

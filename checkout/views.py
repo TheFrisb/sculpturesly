@@ -419,8 +419,10 @@ def _pay(
         try:
             state = close_order_payment(order=order)
         except PaymentUnavailableError:
+            queue_order_placed(order=order)
             return redirect_page(request, "checkout:checkout")
         if state is not None:
+            queue_order_placed(order=order)
             return redirect_page(request, thank_you_url)
         _reopen(request, order=order)
         response = _render(

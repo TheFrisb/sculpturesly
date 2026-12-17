@@ -8,6 +8,7 @@ from notifications.services.orders import (
 from notifications.services.payments import (
     notify_payment_disputed,
     notify_payment_problem,
+    notify_payment_refusals,
     notify_webhook_failed,
     post_payment_disputed,
     post_payment_problem,
@@ -29,6 +30,7 @@ __all__ = [
     "notify_orders_canceled",
     "notify_payment_disputed",
     "notify_payment_problem",
+    "notify_payment_refusals",
     "notify_review_submitted",
     "notify_webhook_failed",
     "post_order_paid",

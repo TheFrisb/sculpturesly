@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from orders.models import Order
 from payments.exceptions import (
     PaymentAmountChangedError,
     PaymentDeclinedError,
+    PaymentRefusalsExceededError,
     PaymentUnavailableError,
 )
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
@@ -28,6 +30,7 @@ from payments.providers.base import (
 from payments.providers.stripe import StripeProvider
 from payments.providers.stripe_elements import (
     INTEGRATION,
+    TOKEN_REASON,
     StripeElementsProvider,
     _intent_state,
 )
@@ -37,6 +40,7 @@ from payments.selectors import (
     get_payment_form,
 )
 from payments.services import (
+    _apply_state,
     close_order_payment,
     pay_order,
     process_webhook_event,
@@ -83,19 +87,23 @@ class FakeOnPageProvider:
             status=Payment.Status.CANCELED
         )
         self.calls: list[str] = []
+        self.customers = 0
+        self.intents = 0
 
     def payment_form(self) -> PaymentForm:
         return PaymentForm(script="https://js.example/pay.js", publishable_key="pk")
 
     def save_customer(self, *, customer: Customer) -> str:
-        return "cus_1"
+        self.customers += 1
+        return f"cus_{self.customers}"
 
     def start_checkout(self, **kwargs: Any) -> CheckoutSession:
         raise AssertionError("The hosted page must not be opened.")
 
     def open_checkout(self, *, payment: Payment, customer: Customer) -> CheckoutSession:
         self.calls.append("open")
-        return _result(self.opened)
+        self.intents += 1
+        return replace(_result(self.opened), reference=f"pi_{self.intents}")
 
     def confirm_checkout(
         self, *, payment: Payment, confirmation: str, return_url: str
@@ -142,6 +150,16 @@ class OnPageTestCase(TestCase):
         patcher = patch("payments.services.notify_payment_problem")
         self.notify = patcher.start()
         self.addCleanup(patcher.stop)
+        patcher = patch("payments.services.notify_payment_refusals")
+        self.notify_refusals = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def refuse(self, order: Order) -> None:
+        self.provider.confirmed = PaymentRefusedError(
+            reason="card_declined", customer_message="Your card was declined."
+        )
+        with self.assertRaises(PaymentDeclinedError):
+            self.pay(order)
 
     def pay(self, order: Order, *, shown: Decimal | None = TEN) -> Any:
         return pay_order(
@@ -153,6 +171,44 @@ class OnPageTestCase(TestCase):
 
 
 class PayOrderTests(OnPageTestCase):
+    @override_settings(PAYMENT_REFUSAL_LIMIT=2, PAYMENT_REFUSAL_ALERT=100)
+    def test_an_email_refused_too_often_is_not_charged_again(self) -> None:
+        self.refuse(make_order())
+        self.refuse(make_order())
+        order = make_order()
+        calls = len(self.provider.calls)
+        with self.assertRaises(PaymentRefusalsExceededError):
+            self.pay(order)
+        self.assertEqual(len(self.provider.calls), calls)
+        self.assertFalse(Payment.objects.filter(order=order).exists())
+        self.provider.confirmed = CheckoutSession(
+            reference="pi_1", url="", expires_at=None, state=paid_state()
+        )
+        other = make_order(email="bram@example.com")
+        self.assertEqual(self.pay(other).payment.status, Payment.Status.PAID)
+
+    @override_settings(PAYMENT_REFUSAL_LIMIT=2, PAYMENT_REFUSAL_WINDOW_MINUTES=60)
+    def test_old_refusals_and_other_failures_do_not_count(self) -> None:
+        self.refuse(make_order())
+        self.refuse(make_order())
+        PaymentEvent.objects.update(created_at=timezone.now() - timedelta(minutes=61))
+        self.provider.opened = PaymentProviderError("down")
+        with self.assertRaises(PaymentUnavailableError):
+            self.pay(make_order())
+        self.provider.opened = CheckoutSession(
+            reference="pi_1", url="", expires_at=timezone.now() + timedelta(hours=1)
+        )
+        self.refuse(make_order())
+
+    @override_settings(PAYMENT_REFUSAL_LIMIT=100, PAYMENT_REFUSAL_ALERT=2)
+    def test_the_store_is_told_when_refusals_pile_up(self) -> None:
+        self.refuse(make_order(email="a@example.com"))
+        self.notify_refusals.assert_not_called()
+        self.refuse(make_order(email="b@example.com"))
+        self.notify_refusals.assert_called_once_with(count=2, minutes=60)
+        self.refuse(make_order(email="c@example.com"))
+        self.notify_refusals.assert_called_once()
+
     def test_a_paid_charge_marks_the_order_paid_at_once(self) -> None:
         order = make_order()
         attempt = self.pay(order)
@@ -194,6 +250,27 @@ class PayOrderTests(OnPageTestCase):
             state=CheckoutState(status=Payment.Status.PROCESSING),
         )
         self.assertEqual(self.pay(order).payment.status, Payment.Status.PROCESSING)
+
+    def test_a_processing_charge_that_is_canceled_alerts_the_store(self) -> None:
+        self.provider.confirmed = CheckoutSession(
+            reference="pi_1",
+            url="",
+            expires_at=None,
+            state=CheckoutState(status=Payment.Status.PROCESSING),
+        )
+        processing = self.pay(make_order()).payment
+        _apply_state(
+            payment=processing, state=CheckoutState(status=Payment.Status.CANCELED)
+        )
+        self.notify.assert_called_once()
+        self.provider.confirmed = CheckoutSession(
+            reference="pi_1", url="", expires_at=None, client_secret="secret"
+        )
+        pending = self.pay(make_order()).payment
+        _apply_state(
+            payment=pending, state=CheckoutState(status=Payment.Status.CANCELED)
+        )
+        self.notify.assert_called_once()
 
     def test_a_refused_card_fails_quietly_with_its_reason(self) -> None:
         order = make_order()
@@ -469,6 +546,26 @@ class StripeElementsProviderTests(SimpleTestCase):
         self.assertEqual(raised.exception.reason, "insufficient_funds")
         self.assertTrue(raised.exception.customer_message)
         self.intents.cancel.assert_called_once_with("pi_1")
+
+    def test_a_token_stripe_rejects_is_refused_quietly(self) -> None:
+        self.intents.confirm.side_effect = stripe.InvalidRequestError(
+            "No such confirmationtoken: 'x'", "confirmation_token", "resource_missing"
+        )
+        with self.assertRaises(PaymentRefusedError) as raised:
+            self.provider.confirm_checkout(
+                payment=self.payment, confirmation="x", return_url=RETURN_URL
+            )
+        self.assertEqual(raised.exception.reason, TOKEN_REASON)
+        self.intents.cancel.assert_called_once_with("pi_1")
+        self.intents.confirm.side_effect = stripe.InvalidRequestError(
+            "Invalid return_url", "return_url"
+        )
+        with self.assertRaises(PaymentProviderError) as raised:
+            self.provider.confirm_checkout(
+                payment=self.payment, confirmation="x", return_url=RETURN_URL
+            )
+        self.assertNotIsInstance(raised.exception, PaymentRefusedError)
+        self.intents.cancel.assert_called_once()
 
     def test_another_stripe_error_leaves_the_intent_for_the_caller(self) -> None:
         self.intents.confirm.side_effect = stripe.APIConnectionError("timeout")

@@ -275,8 +275,10 @@ class OnPageCheckoutTests(CheckoutTestCase):
     def test_an_unknown_outcome_never_reopens_a_paid_order(self) -> None:
         self.provider.confirmed = PaymentProviderError("timeout")
         self.provider.closed = paid_state()
-        response = self.pay()
+        with patch("checkout.views.queue_order_placed") as placed:
+            response = self.pay()
         order = Order.objects.get()
+        placed.assert_called_once_with(order=order)
         self.assertEqual(
             response["HX-Redirect"], reverse("checkout:thank-you", args=[order.token])
         )
@@ -286,8 +288,10 @@ class OnPageCheckoutTests(CheckoutTestCase):
     def test_an_unknown_outcome_keeps_the_order_while_unreachable(self) -> None:
         self.provider.confirmed = PaymentProviderError("timeout")
         self.provider.closed = PaymentProviderError("down")
-        response = self.pay()
+        with patch("checkout.views.queue_order_placed") as placed:
+            response = self.pay()
         order = Order.objects.get()
+        placed.assert_called_once_with(order=order)
         self.assertEqual(response["HX-Redirect"], CHECKOUT)
         self.assertEqual(order.status, Order.Status.UNCONFIRMED)
         self.assertEqual(self.client.session[ORDER_SESSION_KEY], str(order.token))

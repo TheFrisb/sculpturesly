@@ -4,13 +4,20 @@ from common.money import format_money
 from common.tasks import enqueue_on_commit
 from notifications import tasks
 from notifications.discord import GREY, ORANGE, RED, link
-from notifications.services.base import admin_url, order_url, send_embed, when_on
+from notifications.services.base import (
+    admin_url,
+    list_url,
+    order_url,
+    send_embed,
+    when_on,
+)
 from orders.models import Fulfillment, Order
 from payments.models import Payment, WebhookEvent
 
 PAYMENT_TITLES = {
     Payment.Status.PARTIALLY_PAID: "Payment of the wrong amount",
     Payment.Status.FAILED: "Payment failed",
+    Payment.Status.CANCELED: "Payment canceled while it was being processed",
     Payment.Status.PAID: "Paid after the order was canceled, refund it in Stripe",
     Payment.Status.REFUNDED: "Payment refunded",
     Payment.Status.PARTIALLY_REFUNDED: "Payment partly refunded",
@@ -25,8 +32,8 @@ def notify_payment_problem(*, payment: Payment) -> None:
     """Queue post_payment_problem for the payment on commit.
 
     Args:
-        payment: Payment that is partially paid, failed, refunded, partially
-            refunded, or paid while its order is canceled.
+        payment: Payment that is partially paid, failed, canceled while processing,
+            refunded, partially refunded, or paid while its order is canceled.
     """
     enqueue_on_commit(
         tasks.post_payment_problem_task, payment_id=payment.pk, status=payment.status
@@ -47,6 +54,24 @@ def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> No
         payment_id=payment.pk,
         status=status,
         reason=reason,
+    )
+
+
+@when_on
+def notify_payment_refusals(*, count: int, minutes: int) -> None:
+    """Notify Discord that many payments were refused in a short while.
+
+    Args:
+        count: Payments refused by a bank or card within the window.
+        minutes: Length of the window.
+    """
+    send_embed(
+        title=f"{count} payments declined in the last {minutes} minutes",
+        color=ORANGE,
+        description="Many declines in a row can mean someone is testing stolen "
+        "cards on the checkout. Look at the payments in Stripe, and at Radar's "
+        "rules.",
+        url=list_url("admin:payments_payment_changelist", "status__exact=failed"),
     )
 
 

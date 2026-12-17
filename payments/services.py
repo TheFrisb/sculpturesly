@@ -1,11 +1,12 @@
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.db.models.fields.json import KT
 from django.utils import timezone
 
@@ -17,6 +18,7 @@ from mailer.services import send_email
 from notifications.services import (
     notify_payment_disputed,
     notify_payment_problem,
+    notify_payment_refusals,
     notify_webhook_failed,
 )
 from orders.exceptions import OrderCanceledError
@@ -26,6 +28,7 @@ from payments import tasks
 from payments.exceptions import (
     PaymentAmountChangedError,
     PaymentDeclinedError,
+    PaymentRefusalsExceededError,
     PaymentUnavailableError,
     UnmatchedChargeError,
 )
@@ -36,8 +39,10 @@ from payments.providers.base import (
     CheckoutContents,
     CheckoutDiscount,
     CheckoutItem,
+    CheckoutSession,
     CheckoutState,
     OnPagePaymentProvider,
+    PaymentProvider,
     PaymentProviderError,
     PaymentRefusedError,
     WebhookNotice,
@@ -93,41 +98,16 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
             payment is marked failed and the order stays unpaid.
     """
     provider = get_payment_provider()
-    with transaction.atomic():
-        payment = Payment.objects.create(
-            order=order,
-            provider=provider.name,
-            currency=order.currency,
-            amount=order.total,
-        )
-        PaymentEvent.objects.create(
-            payment=payment, kind=PaymentEvent.Kind.CREATED, amount=payment.amount
-        )
-    try:
-        customer = _ensure_customer(order=order)
-        session = provider.start_checkout(
+    payment = _create_payment(order=order, provider=provider)
+    _open_payment(
+        payment=payment,
+        opener=lambda customer: provider.start_checkout(
             payment=payment,
             customer=customer,
             contents=_checkout_contents(order=order),
             success_url=success_url,
             cancel_url=cancel_url,
-        )
-    except Exception as exc:
-        logger.exception("Could not start payment %s", payment.token)
-        _apply_state(payment=payment, state=CheckoutState(status=Payment.Status.FAILED))
-        raise PaymentUnavailableError() from exc
-    payment.provider_reference = session.reference
-    payment.checkout_url = session.url
-    payment.expires_at = session.expires_at
-    payment.provider_data = {"customer": customer.provider_reference}
-    payment.save(
-        update_fields=[
-            "provider_reference",
-            "checkout_url",
-            "expires_at",
-            "provider_data",
-            "last_updated_at",
-        ]
+        ),
     )
     logger.info(
         "Payment %s started for order %s: %s %s",
@@ -170,8 +150,12 @@ def pay_order(
     Raises:
         PaymentAmountChangedError: when the order's total is not the one shown;
             no payment is created.
+        PaymentRefusalsExceededError: when PAYMENT_REFUSAL_LIMIT payments of the
+            order's email were refused within PAYMENT_REFUSAL_WINDOW_MINUTES; no
+            payment is created.
         PaymentDeclinedError: when the payment method was refused; the payment is
-            marked failed without alerting the store.
+            marked failed. The store is alerted only at every PAYMENT_REFUSAL_ALERT
+            refusals within the window, over all customers.
         PaymentUnavailableError: when the provider has no form on the store's page,
             refuses or cannot be reached. The payment is failed if nothing was
             opened; otherwise it stays pending and must be closed with
@@ -182,39 +166,24 @@ def pay_order(
         raise PaymentUnavailableError()
     if shown_amount != order.total:
         raise PaymentAmountChangedError()
-    with transaction.atomic():
-        payment = Payment.objects.create(
-            order=order,
-            provider=provider.name,
-            currency=order.currency,
-            amount=order.total,
-        )
-        PaymentEvent.objects.create(
-            payment=payment, kind=PaymentEvent.Kind.CREATED, amount=payment.amount
-        )
+    if (
+        order.total
+        and _recent_refusals().filter(payment__order__email=order.email).count()
+        >= settings.PAYMENT_REFUSAL_LIMIT
+    ):
+        raise PaymentRefusalsExceededError()
+    payment = _create_payment(order=order, provider=provider)
     if not order.total:
         payment = _apply_state(
             payment=payment,
             state=CheckoutState(status=Payment.Status.PAID, currency=order.currency),
         )
         return PaymentAttempt(payment=payment)
-    try:
-        customer = _ensure_customer(order=order)
-        session = provider.open_checkout(payment=payment, customer=customer)
-    except Exception as exc:
-        logger.exception("Could not start payment %s", payment.token)
-        _apply_state(payment=payment, state=CheckoutState(status=Payment.Status.FAILED))
-        raise PaymentUnavailableError() from exc
-    payment.provider_reference = session.reference
-    payment.expires_at = session.expires_at
-    payment.provider_data = {"customer": customer.provider_reference}
-    payment.save(
-        update_fields=[
-            "provider_reference",
-            "expires_at",
-            "provider_data",
-            "last_updated_at",
-        ]
+    _open_payment(
+        payment=payment,
+        opener=lambda customer: provider.open_checkout(
+            payment=payment, customer=customer
+        ),
     )
     try:
         session = provider.confirm_checkout(
@@ -225,6 +194,11 @@ def pay_order(
             payment=payment,
             state=CheckoutState(status=Payment.Status.FAILED, reason=exc.reason),
         )
+        refusals = _recent_refusals().count()
+        if refusals % settings.PAYMENT_REFUSAL_ALERT == 0:
+            notify_payment_refusals(
+                count=refusals, minutes=settings.PAYMENT_REFUSAL_WINDOW_MINUTES
+            )
         raise PaymentDeclinedError(detail=exc.customer_message) from exc
     except Exception as exc:
         logger.exception("Could not confirm payment %s", payment.token)
@@ -239,6 +213,64 @@ def pay_order(
         payment.currency,
     )
     return PaymentAttempt(payment=payment, client_secret=session.client_secret)
+
+
+def _create_payment(*, order: Order, provider: PaymentProvider) -> Payment:
+    """Create the order's pending payment with its first event."""
+    with transaction.atomic():
+        payment = Payment.objects.create(
+            order=order,
+            provider=provider.name,
+            currency=order.currency,
+            amount=order.total,
+        )
+        PaymentEvent.objects.create(
+            payment=payment, kind=PaymentEvent.Kind.CREATED, amount=payment.amount
+        )
+    return payment
+
+
+def _open_payment(
+    *, payment: Payment, opener: Callable[[Customer], CheckoutSession]
+) -> None:
+    """Open the payment at its provider and store the reference, page and expiry.
+
+    Args:
+        payment: A payment just created.
+        opener: Opens it at the provider for the order's customer.
+
+    Raises:
+        PaymentUnavailableError: when it cannot be opened for any reason; the
+            payment is marked failed.
+    """
+    try:
+        customer = _ensure_customer(order=payment.order)
+        session = opener(customer)
+    except Exception as exc:
+        logger.exception("Could not start payment %s", payment.token)
+        _apply_state(payment=payment, state=CheckoutState(status=Payment.Status.FAILED))
+        raise PaymentUnavailableError() from exc
+    payment.provider_reference = session.reference
+    payment.checkout_url = session.url
+    payment.expires_at = session.expires_at
+    payment.provider_data = {"customer": customer.provider_reference}
+    payment.save(
+        update_fields=[
+            "provider_reference",
+            "checkout_url",
+            "expires_at",
+            "provider_data",
+            "last_updated_at",
+        ]
+    )
+
+
+def _recent_refusals() -> QuerySet[PaymentEvent]:
+    """Return the refusals by a bank or card within PAYMENT_REFUSAL_WINDOW_MINUTES."""
+    since = timezone.now() - timedelta(minutes=settings.PAYMENT_REFUSAL_WINDOW_MINUTES)
+    return PaymentEvent.objects.filter(
+        kind=PaymentEvent.Kind.FAILED, created_at__gte=since
+    ).exclude(message="")
 
 
 def sync_payment(*, payment: Payment) -> Payment:
@@ -636,6 +668,8 @@ def _apply_state(
     A failure is reported to Discord unless the state carries a reason: then the
     customer's payment method was refused, which is theirs to fix, and the reason is
     kept on the payment's event.
+    A payment canceled while it was processing is reported too: the customer was told
+    it was being confirmed.
     """
     with transaction.atomic():
         payment = _lock_payment(payment_id=payment.pk)
@@ -699,8 +733,13 @@ def _apply_state(
                 )
                 notify_payment_problem(payment=payment)
                 _email_alert(payment=payment, alert=ALERT_LATE)
-        elif payment.status == Payment.Status.PARTIALLY_PAID or (
-            payment.status == Payment.Status.FAILED and not state.reason
+        elif (
+            payment.status == Payment.Status.PARTIALLY_PAID
+            or (payment.status == Payment.Status.FAILED and not state.reason)
+            or (
+                payment.status == Payment.Status.CANCELED
+                and previous == Payment.Status.PROCESSING
+            )
         ):
             notify_payment_problem(payment=payment)
             if payment.status == Payment.Status.PARTIALLY_PAID:
