@@ -1,0 +1,33 @@
+{% load icons shop %}
+{% if cart_summary.lines and not cart_summary.is_purchasable %}
+    <p role="status" class="notice notice-warning">
+        Some pieces are no longer available in that number.
+        <button type="button" data-cart-open class="link">Adjust your cart</button>
+        to continue.
+    </p>
+{% endif %}
+{% if payment %}
+    <input type="hidden"
+           name="payment_amount"
+           value="{{ payment.amount }}"
+           data-payment-amount>
+{% endif %}
+<button data-checkout-submit
+        {% if not can_pay %}disabled{% endif %}
+        class="btn btn-xl btn-action flex w-full justify-between">
+    {% if payment %}
+        <span class="in-[form.htmx-request]:hidden">
+            {% if payment.amount %}
+                Pay <span class="lining-nums">{{ total|money }}</span>
+            {% else %}
+                Place order
+            {% endif %}
+        </span>
+        <span class="hidden in-[form.htmx-request]:inline">One moment…</span>
+        {% icon 'lock' class="size-5" %}
+    {% else %}
+        <span class="in-[form.htmx-request]:hidden">Continue to payment</span>
+        <span class="hidden in-[form.htmx-request]:inline">One moment…</span>
+        <span aria-hidden="true">→</span>
+    {% endif %}
+</button>

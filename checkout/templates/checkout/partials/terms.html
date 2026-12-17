@@ -1,0 +1,19 @@
+{% load icons %}
+<p class="text-center text-xs leading-relaxed text-muted-foreground">
+    {% if payment %}
+        By paying you place an order with an obligation to pay, under our
+        <a href="{% url 'shop:terms' %}" target="_blank" class="link">terms</a>
+        and
+        <a href="{% url 'shop:returns' %}" target="_blank" class="link">returns policy</a>.
+        Our
+        <a href="{% url 'shop:privacy' %}" target="_blank" class="link">privacy notice</a>
+        says how your details are used.
+        <span class="mt-2 block">
+            {% icon 'lock' class="-mt-0.5 mr-1 inline size-3.5" %}
+            Paid securely through Stripe. Cards, Apple Pay and Google Pay.
+        </span>
+    {% else %}
+        {% icon 'lock' class="-mt-0.5 mr-1 inline size-3.5" %}
+        You'll pay on Stripe's secure page. Cards, Apple Pay and Google Pay.
+    {% endif %}
+</p>

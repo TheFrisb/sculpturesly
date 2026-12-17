@@ -1,0 +1,22 @@
+<div data-checkout-notice
+     data-failure="Something went wrong and nothing has been charged. Reload the page and try again."
+     {% if not notice and not error %}hidden{% endif %}
+     tabindex="-1"
+     role="alert"
+     class="notice {% if error %}notice-destructive{% else %}notice-warning{% endif %} mb-10 scroll-mt-8 focus:outline-none">
+    {% if error %}
+        <p class="font-medium">{{ error }}</p>
+    {% elif notice == "unpaid" %}
+        <p class="font-medium">Payment wasn't completed.</p>
+        <p class="text-muted-foreground">Nothing has been charged. Your details are still here whenever you're ready.</p>
+    {% elif notice == "late_payment" %}
+        <p class="font-medium">Your payment came in after the order had closed.</p>
+        <p class="text-muted-foreground">It will be refunded in full to the way you paid. You don't need to do anything.</p>
+    {% elif notice == "payment_refunded" %}
+        <p class="font-medium">Your payment was refunded.</p>
+        <p class="text-muted-foreground">The order is closed, and the money is on its way back to the way you paid.</p>
+    {% elif notice == "payment_mismatch" %}
+        <p class="font-medium">Your payment didn't match the order.</p>
+        <p class="text-muted-foreground">We're looking into it and will refund what was charged. You don't need to do anything.</p>
+    {% endif %}
+</div>

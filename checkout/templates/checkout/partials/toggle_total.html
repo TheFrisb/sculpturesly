@@ -1,0 +1,4 @@
+{% load shop %}
+<span id="summary-total"
+      {% if oob %}hx-swap-oob="true"{% endif %}
+      class="lining-nums">{{ total|money }}</span>

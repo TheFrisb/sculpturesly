@@ -1,0 +1,15 @@
+<nav aria-label="Checkout steps" class="text-sm text-muted-foreground">
+    <ol class="flex items-center gap-2.5">
+        <li>
+            <button type="button" data-cart-open class="link">Cart</button>
+        </li>
+        <li aria-hidden="true">›</li>
+        {% if payment %}
+            <li aria-current="step" class="font-medium text-foreground">Details and payment</li>
+        {% else %}
+            <li aria-current="step" class="font-medium text-foreground">Details</li>
+            <li aria-hidden="true">›</li>
+            <li>Payment</li>
+        {% endif %}
+    </ol>
+</nav>

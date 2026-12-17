@@ -57,7 +57,7 @@ watch-css:
 watch-js:
 	npm run js:dev
 
-STRIPE_EVENTS = checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,charge.dispute.created,charge.dispute.closed
+STRIPE_EVENTS = checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,charge.dispute.created,charge.dispute.closed,payment_intent.succeeded,payment_intent.processing,payment_intent.canceled
 
 stripe-listen:
 	docker run --rm --network host stripe/stripe-cli:latest listen \

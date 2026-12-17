@@ -1,0 +1,105 @@
+{% load shop %}
+<ul class="mt-5 border-t border-line-strong">
+    {% for priced in cart_summary.lines %}
+        {% include "checkout/partials/summary_line.html" %}
+    {% empty %}
+        <li class="border-b border-line-strong py-6 text-sm text-muted-foreground">
+            Your cart is empty.
+            <a href="{% url 'shop:home' %}" class="link text-foreground">Back to the shop</a>
+        </li>
+    {% endfor %}
+</ul>
+{% if cart_summary.lines and not cart_summary.discount %}
+    <details {% if discount_error %}open{% endif %} class="group/discount mt-5">
+        <summary class="link w-fit cursor-pointer list-none text-xs text-muted-foreground group-open/discount:hidden [&::-webkit-details-marker]:hidden">
+            Add a discount code
+        </summary>
+        <form method="post"
+              action="{% url 'checkout:discount' %}"
+              novalidate
+              hx-post="{% url 'checkout:discount' %}"
+              hx-target="#checkout-summary"
+              hx-swap="innerMorph"
+              hx-include="#shipping_country"
+              hx-sync="this:drop">
+            {% csrf_token %}
+            <label for="discount_code" class="label">Discount code</label>
+            <div class="mt-2 flex gap-2">
+                <input id="discount_code"
+                       name="discount_code"
+                       maxlength="64"
+                       autocomplete="off"
+                       autocapitalize="characters"
+                       {% if discount_error %}aria-invalid="true" aria-describedby="discount_code-error"{% endif %}
+                       class="input min-w-0 uppercase">
+                <button class="btn btn-sm btn-outline">Apply</button>
+            </div>
+            {% if discount_error %}
+                <p id="discount_code-error" role="alert" class="field-error">{{ discount_error }}</p>
+            {% endif %}
+        </form>
+    </details>
+{% endif %}
+<dl class="mt-5 space-y-2.5 text-sm">
+    <div class="flex justify-between gap-4">
+        <dt class="text-muted-foreground">Subtotal</dt>
+        <dd class="tabular-nums">
+            {{ cart_summary.subtotal|money }}
+        </dd>
+    </div>
+    {% with discount=cart_summary.discount %}
+        {% if discount %}
+            <div class="flex justify-between gap-4">
+                <dt class="text-muted-foreground">
+                    Discount <span class="text-foreground">{{ discount.code }}</span>
+                    <form method="post"
+                          action="{% url 'checkout:discount' %}"
+                          novalidate
+                          hx-post="{% url 'checkout:discount' %}"
+                          hx-target="#checkout-summary"
+                          hx-swap="innerMorph"
+                          hx-include="#shipping_country"
+                          hx-sync="this:drop"
+                          class="inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="discount_code" value="">
+                        <button class="link ml-1 text-xs">Remove</button>
+                    </form>
+                    {% if discount.error %}
+                        <span role="status" class="field-error mt-1 block">{{ discount.error.messages.0 }}</span>
+                    {% endif %}
+                </dt>
+                <dd class="tabular-nums">
+                    {% if discount.error %}
+                        Not applied
+                    {% else %}
+                        −{{ discount.amount|money }}
+                    {% endif %}
+                </dd>
+            </div>
+        {% endif %}
+    {% endwith %}
+    <div class="flex justify-between gap-4">
+        <dt class="text-muted-foreground">Delivery</dt>
+        <dd class="tabular-nums">
+            {% if problem %}
+                Not available
+            {% elif not totals %}
+                Enter your country
+            {% elif totals.shipping.price %}
+                {{ totals.shipping.price|money }}
+            {% else %}
+                Free
+            {% endif %}
+        </dd>
+    </div>
+    <div class="flex items-baseline justify-between gap-4 border-t border-line-strong pt-4">
+        <dt class="whitespace-nowrap">
+            <span class="eyebrow">Total</span>
+            <span class="ml-2 text-xs text-muted-foreground">VAT included</span>
+        </dt>
+        <dd class="font-display text-4xl leading-none whitespace-nowrap lining-nums">
+            {{ total|money }}
+        </dd>
+    </div>
+</dl>

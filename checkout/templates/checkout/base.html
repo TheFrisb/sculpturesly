@@ -1,0 +1,26 @@
+{% extends "shop/base.html" %}
+{% load icons %}
+{% block title %}Checkout · sculpturesly{% endblock %}
+{% block head %}
+    {% if payment %}
+        <script src="{{ payment.script }}" async data-payment-script></script>
+    {% endif %}
+{% endblock %}
+{% block header %}
+    <header class="border-b border-inverse-line bg-inverse text-inverse-foreground">
+        <div class="flex h-16 items-center justify-between gap-6 px-6 md:px-12 lg:mx-auto lg:h-18 lg:max-w-[76rem]">
+            <a href="{% url 'shop:home' %}"
+               aria-label="sculpturesly"
+               class="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-inverse-accent">
+                {% include "common/partials/wordmark.html" with class="block text-display-md tracking-wide sm:text-3xl lg:text-[2.125rem]" tail="text-inverse-accent" %}
+            </a>
+            <p class="flex items-center gap-2.5 font-display text-lg tracking-display md:text-xl">
+                {% icon 'lock' class="size-4.5 text-inverse-accent" %}
+                Secure checkout
+            </p>
+        </div>
+    </header>
+{% endblock %}
+{% block footer %}
+    {% include "common/partials/slim_footer.html" with width="lg:mx-auto lg:max-w-[76rem]" is_above_bar=True %}
+{% endblock %}

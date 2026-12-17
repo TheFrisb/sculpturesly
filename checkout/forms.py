@@ -21,7 +21,9 @@ COUNTRY_CHOICES = list(COUNTRIES.items())
 class CheckoutForm(forms.Form):
     """Contact details, addresses and optional note of a checkout.
 
-    The billing fields are required only when billing_same is not ticked.
+    The billing fields are required only when billing_same is not ticked. When the
+    payment form is on the page, confirmation_token is the token it gave the browser
+    and payment_amount the total shown beside the pay button, in minor units.
     """
 
     email = forms.EmailField(max_length=254)
@@ -43,6 +45,8 @@ class CheckoutForm(forms.Form):
     billing_city = forms.CharField(max_length=255, required=False)
     customer_note = forms.CharField(max_length=500, required=False)
     wants_news = forms.BooleanField(required=False)
+    confirmation_token = forms.CharField(max_length=255, required=False)
+    payment_amount = forms.IntegerField(min_value=0, required=False)
 
     def clean(self) -> dict[str, Any]:
         """Require every billing field when billing differs from delivery."""

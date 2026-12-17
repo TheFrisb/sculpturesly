@@ -1,0 +1,9 @@
+{% include "checkout/partials/summary.html" %}
+<hx-partial hx-target="#delivery-method">
+{% include "checkout/partials/delivery_method.html" %}
+</hx-partial>
+<hx-partial hx-target="#checkout-submit">
+{% include "checkout/partials/submit.html" %}
+</hx-partial>
+{% include "checkout/partials/toggle_total.html" with oob=True %}
+{% include "checkout/partials/bar_total.html" with oob=True %}

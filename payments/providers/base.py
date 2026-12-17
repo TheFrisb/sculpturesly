@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 from common.money import ZERO
 from payments.models import Customer, Payment
@@ -10,6 +10,20 @@ from payments.models import Customer, Payment
 
 class PaymentProviderError(Exception):
     """A provider refused a request or could not be reached."""
+
+
+class PaymentRefusedError(PaymentProviderError):
+    """The customer's bank or the provider refused the payment method.
+
+    Attributes:
+        reason: The provider's refusal code, such as card_declined.
+        customer_message: The provider's wording for the customer.
+    """
+
+    def __init__(self, *, reason: str, customer_message: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.customer_message = customer_message
 
 
 class WebhookSignatureError(Exception):
@@ -54,27 +68,48 @@ class CheckoutContents:
 
 
 @dataclass(frozen=True, slots=True)
-class CheckoutSession:
-    """A payment page opened by the provider: its id, URL and expiry."""
-
-    reference: str
-    url: str
-    expires_at: datetime | None
-
-
-@dataclass(frozen=True, slots=True)
 class CheckoutState:
     """State of a payment page, as a Payment.Status.
 
     For a paid page, amount and currency are what was paid and payment_reference is the
     provider's id of the charge. For a refund, amount is the cumulative amount refunded.
-    Otherwise all three are empty.
+    Otherwise all three are empty. reason is the provider's refusal code when the
+    customer's payment method was refused, such as card_declined.
     """
 
     status: str
     amount: Decimal = ZERO
     currency: str = ""
     payment_reference: str = ""
+    reason: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class CheckoutSession:
+    """A payment opened at the provider: its id, URL and expiry.
+
+    A hosted page has a url. A payment confirmed from the store's own page has none:
+    state is its outcome when the provider gave one at once, and client_secret is set
+    when the customer must still approve it in the browser.
+    """
+
+    reference: str
+    url: str
+    expires_at: datetime | None
+    client_secret: str = ""
+    state: CheckoutState | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentForm:
+    """What the store's page needs to show the provider's payment form.
+
+    script is the URL of the provider's browser library and publishable_key the key
+    it is started with.
+    """
+
+    script: str
+    publishable_key: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,5 +229,55 @@ class PaymentProvider(Protocol):
 
         A method, such as card, apple_pay or sepa_debit, is offered when it is
         switched on and the account is eligible for it.
+        """
+        ...
+
+
+@runtime_checkable
+class OnPagePaymentProvider(PaymentProvider, Protocol):
+    """A provider whose payment form sits on the store's own page.
+
+    The browser collects the payment details in the provider's form and sends back a
+    confirmation token. open_checkout creates the payment and confirm_checkout charges
+    it with the token.
+    """
+
+    def payment_form(self) -> PaymentForm:
+        """Return what the page needs to show the form."""
+        ...
+
+    def open_checkout(self, *, payment: Payment, customer: Customer) -> CheckoutSession:
+        """Open the payment at the provider without charging it.
+
+        Args:
+            payment: Pending payment with its order loaded; its amount and currency
+                are what will be charged.
+            customer: Customer already saved at the provider.
+
+        Returns:
+            The payment's reference and expiry. The caller stores them before
+            confirming, so a webhook about the charge finds the payment.
+        """
+        ...
+
+    def confirm_checkout(
+        self, *, payment: Payment, confirmation: str, return_url: str
+    ) -> CheckoutSession:
+        """Charge an opened payment with the details behind a confirmation token.
+
+        Args:
+            payment: Payment whose provider_reference open_checkout returned.
+            confirmation: The token the provider's form gave the browser.
+            return_url: Where the customer's bank sends them back to.
+
+        Returns:
+            The payment with its state when it is paid or processing, or its
+            client_secret when the customer must approve it in the browser.
+
+        Raises:
+            PaymentRefusedError: when the payment method was refused; the payment
+                is closed at the provider.
+            PaymentProviderError: when the provider refuses for another reason or
+                cannot be reached; the payment may still be open.
         """
         ...

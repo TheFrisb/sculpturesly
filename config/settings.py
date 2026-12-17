@@ -109,6 +109,8 @@ SECURE_CSP_REPORT_ONLY = {
         CSP.SELF,
         CSP.NONCE,
         "https://challenges.cloudflare.com",
+        "https://js.stripe.com",
+        "https://*.js.stripe.com",
         "https://connect.facebook.net",
         "https://analytics.tiktok.com",
         "https://s.pinimg.com",
@@ -118,7 +120,12 @@ SECURE_CSP_REPORT_ONLY = {
     "img-src": [CSP.SELF, "data:", "https:"],
     "font-src": [CSP.SELF, "data:"],
     "connect-src": [CSP.SELF, "https:"],
-    "frame-src": ["https://challenges.cloudflare.com"],
+    "frame-src": [
+        "https://challenges.cloudflare.com",
+        "https://js.stripe.com",
+        "https://*.js.stripe.com",
+        "https://hooks.stripe.com",
+    ],
     "form-action": [CSP.SELF, "https://checkout.stripe.com"],
     "base-uri": [CSP.SELF],
     "object-src": [CSP.NONE],
@@ -220,6 +227,7 @@ PAYMENT_PROVIDER = config(
     "PAYMENT_PROVIDER", default="payments.providers.stripe.StripeProvider"
 )
 STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
+STRIPE_PUBLISHABLE_KEY = config("STRIPE_PUBLISHABLE_KEY", default="")
 STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
 
 POSTHOG_ENABLED = config("POSTHOG_ENABLED", default=False, cast=bool)

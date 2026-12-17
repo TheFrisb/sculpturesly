@@ -8,6 +8,23 @@ class PaymentUnavailableError(BusinessError):
     message = "We couldn't reach the payment page. Nothing has been charged."
 
 
+class PaymentDeclinedError(BusinessError):
+    """The customer's payment method was refused; params carry the provider's detail."""
+
+    code = "payment_declined"
+    message = "%(detail)s Nothing has been charged."
+
+
+class PaymentAmountChangedError(BusinessError):
+    """The order's total differs from the amount the customer agreed to pay."""
+
+    code = "payment_amount_changed"
+    message = (
+        "Your total changed while you were paying. Nothing has been charged. "
+        "Check the new total and pay again."
+    )
+
+
 class UnmatchedChargeError(BusinessError):
     """A refund or dispute references an unknown payment; params carry reference."""
 

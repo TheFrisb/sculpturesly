@@ -19,6 +19,7 @@ export function checkout(root, { signal }) {
     if (event.detail.ctx?.sourceElement !== form) return;
     const outcome =
       form.querySelector("[data-checkout-notice]:not([hidden])") ??
+      form.querySelector("[data-payment-error]:not([hidden])") ??
       form.querySelector("[aria-invalid=true]");
 
     outcome?.focus();

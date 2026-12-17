@@ -1,5 +1,7 @@
 import logging
+from dataclasses import dataclass
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
@@ -21,7 +23,12 @@ from orders.exceptions import OrderCanceledError
 from orders.models import Order, OrderLine
 from orders.services import mark_order_paid, mark_order_refunded, record_order_dispute
 from payments import tasks
-from payments.exceptions import PaymentUnavailableError, UnmatchedChargeError
+from payments.exceptions import (
+    PaymentAmountChangedError,
+    PaymentDeclinedError,
+    PaymentUnavailableError,
+    UnmatchedChargeError,
+)
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 from payments.providers import get_payment_provider
 from payments.providers.base import (
@@ -30,7 +37,9 @@ from payments.providers.base import (
     CheckoutDiscount,
     CheckoutItem,
     CheckoutState,
+    OnPagePaymentProvider,
     PaymentProviderError,
+    PaymentRefusedError,
     WebhookNotice,
 )
 from payments.selectors import REFUND_STATUSES, PaymentState, get_latest_payment
@@ -56,6 +65,7 @@ ADVANCES = {
     Payment.Status.PROCESSING: {Payment.Status.PENDING},
     Payment.Status.EXPIRED: set(OPEN_STATUSES),
     Payment.Status.FAILED: set(OPEN_STATUSES),
+    Payment.Status.CANCELED: set(OPEN_STATUSES),
     Payment.Status.PAID: {
         *OPEN_STATUSES,
         Payment.Status.EXPIRED,
@@ -127,6 +137,108 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
         payment.currency,
     )
     return payment
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentAttempt:
+    """Outcome of charging an order from the store's own page.
+
+    client_secret is set when the customer must still approve the payment in the
+    browser, with their bank or wallet. Otherwise the payment is paid or processing.
+    """
+
+    payment: Payment
+    client_secret: str = ""
+
+
+def pay_order(
+    *, order: Order, confirmation: str, shown_amount: Decimal | None, return_url: str
+) -> PaymentAttempt:
+    """Create a payment for an unpaid order and charge it from the store's own page.
+
+    An order with nothing to pay is marked paid without the provider.
+
+    Args:
+        order: Order to pay.
+        confirmation: Token the provider's form gave the browser.
+        shown_amount: Total the page showed beside the pay button.
+        return_url: Where the customer's bank sends them back to.
+
+    Returns:
+        The payment, and the client secret when the customer must approve it.
+
+    Raises:
+        PaymentAmountChangedError: when the order's total is not the one shown;
+            no payment is created.
+        PaymentDeclinedError: when the payment method was refused; the payment is
+            marked failed without alerting the store.
+        PaymentUnavailableError: when the provider has no form on the store's page,
+            refuses or cannot be reached. The payment is failed if nothing was
+            opened; otherwise it stays pending and must be closed with
+            close_order_payment before the order is canceled.
+    """
+    provider = get_payment_provider()
+    if not isinstance(provider, OnPagePaymentProvider):
+        raise PaymentUnavailableError()
+    if shown_amount != order.total:
+        raise PaymentAmountChangedError()
+    with transaction.atomic():
+        payment = Payment.objects.create(
+            order=order,
+            provider=provider.name,
+            currency=order.currency,
+            amount=order.total,
+        )
+        PaymentEvent.objects.create(
+            payment=payment, kind=PaymentEvent.Kind.CREATED, amount=payment.amount
+        )
+    if not order.total:
+        payment = _apply_state(
+            payment=payment,
+            state=CheckoutState(status=Payment.Status.PAID, currency=order.currency),
+        )
+        return PaymentAttempt(payment=payment)
+    try:
+        customer = _ensure_customer(order=order)
+        session = provider.open_checkout(payment=payment, customer=customer)
+    except Exception as exc:
+        logger.exception("Could not start payment %s", payment.token)
+        _apply_state(payment=payment, state=CheckoutState(status=Payment.Status.FAILED))
+        raise PaymentUnavailableError() from exc
+    payment.provider_reference = session.reference
+    payment.expires_at = session.expires_at
+    payment.provider_data = {"customer": customer.provider_reference}
+    payment.save(
+        update_fields=[
+            "provider_reference",
+            "expires_at",
+            "provider_data",
+            "last_updated_at",
+        ]
+    )
+    try:
+        session = provider.confirm_checkout(
+            payment=payment, confirmation=confirmation, return_url=return_url
+        )
+    except PaymentRefusedError as exc:
+        _apply_state(
+            payment=payment,
+            state=CheckoutState(status=Payment.Status.FAILED, reason=exc.reason),
+        )
+        raise PaymentDeclinedError(detail=exc.customer_message) from exc
+    except Exception as exc:
+        logger.exception("Could not confirm payment %s", payment.token)
+        raise PaymentUnavailableError() from exc
+    if session.state is not None:
+        payment = _apply_state(payment=payment, state=session.state)
+    logger.info(
+        "Payment %s started for order %s: %s %s",
+        payment.token,
+        order.pk,
+        payment.amount,
+        payment.currency,
+    )
+    return PaymentAttempt(payment=payment, client_secret=session.client_secret)
 
 
 def sync_payment(*, payment: Payment) -> Payment:
@@ -520,6 +632,10 @@ def _apply_state(
     canceled meanwhile, the payment stays paid and the store is alerted to refund it
     manually. Any other amount becomes partially paid, for manual settlement. A refund
     state carries the cumulative refunded amount and applies only when that grew.
+
+    A failure is reported to Discord unless the state carries a reason: then the
+    customer's payment method was refused, which is theirs to fix, and the reason is
+    kept on the payment's event.
     """
     with transaction.atomic():
         payment = _lock_payment(payment_id=payment.pk)
@@ -562,6 +678,7 @@ def _apply_state(
             kind=payment.status,
             amount=state.amount or None,
             provider_reference=state.payment_reference,
+            message=state.reason,
             webhook=webhook,
         )
         logger.info(
@@ -582,9 +699,8 @@ def _apply_state(
                 )
                 notify_payment_problem(payment=payment)
                 _email_alert(payment=payment, alert=ALERT_LATE)
-        elif payment.status in (
-            Payment.Status.PARTIALLY_PAID,
-            Payment.Status.FAILED,
+        elif payment.status == Payment.Status.PARTIALLY_PAID or (
+            payment.status == Payment.Status.FAILED and not state.reason
         ):
             notify_payment_problem(payment=payment)
             if payment.status == Payment.Status.PARTIALLY_PAID:

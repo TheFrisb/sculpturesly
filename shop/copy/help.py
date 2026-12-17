@@ -229,8 +229,8 @@ QUESTIONS = [
                 "question": "How can I pay?",
                 "paragraphs": [
                     (
-                        "On Stripe’s secure page, by card, Apple Pay or Google Pay. We "
-                        "never see or store your card details."
+                        "By card, Apple Pay or Google Pay, through Stripe. We never "
+                        "see or store your card details."
                     ),
                 ],
             },

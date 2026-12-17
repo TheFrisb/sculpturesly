@@ -1,0 +1,59 @@
+{% load icons shop %}
+{% if problem %}
+    <div role="status" class="notice notice-warning">
+        <p class="font-medium">
+            {% if problem == "no_rate" %}
+                We don't deliver to {{ country_name }} yet.
+            {% elif problem == "freight" %}
+                {% for piece in freight_pieces %}
+                    {% if not forloop.first %}
+                        {% if forloop.last %}
+                            and
+                        {% else %}
+                            ,
+                        {% endif %}
+                    {% endif %}
+                    {{ piece.name|without_article }}
+                {% empty %}
+                    A piece in your cart
+                {% endfor %}
+                {{ freight_pieces|length|pluralize:"travels,travel" }} by freight carrier and can't be ordered online yet.
+            {% else %}
+                This many pieces can't travel in one parcel delivery.
+            {% endif %}
+        </p>
+        <p class="text-muted-foreground">
+            <a href="{% url 'shop:contact' %}?subject=delivery"
+               class="link text-foreground">Write to us</a>
+            for a delivery quote, or
+            <button type="button" data-cart-open class="link text-foreground">change your cart</button>
+            to continue.
+        </p>
+    </div>
+{% elif totals and totals.shipping.shipments %}
+    <div class="notice flex items-center justify-between gap-6">
+        <p class="flex items-center gap-3 text-sm">
+            {% icon 'truck' class="size-5 shrink-0 text-accent" %}
+            <span>
+                Insured, tracked delivery
+                <span class="text-muted-foreground max-sm:block">
+                    <span class="max-sm:hidden">·</span>
+                    {% if delivery %}
+                        arrives {{ delivery|arrival }}
+                    {% else %}
+                        {% include "checkout/partials/working_days.html" with min_days=totals.shipping.min_delivery_days max_days=totals.shipping.max_delivery_days %}
+                    {% endif %}
+                </span>
+            </span>
+        </p>
+        <p class="shrink-0 text-sm tabular-nums">
+            {% if totals.shipping.price %}
+                {{ totals.shipping.price|money }}
+            {% else %}
+                Free
+            {% endif %}
+        </p>
+    </div>
+{% else %}
+    <p class="text-xs text-muted-foreground">Insured, tracked delivery. The price shows once you choose a country.</p>
+{% endif %}

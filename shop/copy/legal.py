@@ -1,8 +1,8 @@
 from datetime import date
 
-TERMS_UPDATED = date(2026, 11, 18)
-PRIVACY_UPDATED = date(2026, 12, 13)
-COOKIES_UPDATED = date(2026, 12, 13)
+TERMS_UPDATED = date(2026, 12, 17)
+PRIVACY_UPDATED = date(2026, 12, 17)
+COOKIES_UPDATED = date(2026, 12, 17)
 
 TERMS = [
     {
@@ -46,8 +46,8 @@ TERMS = [
                 "at checkout before you pay."
             ),
             (
-                "Payment is taken on Stripe’s secure page, by card, Apple Pay or "
-                "Google Pay. We never see or store your card details."
+                "Payment is taken through Stripe, by card, Apple Pay or Google "
+                "Pay. We never see or store your card details."
             ),
         ],
     },
@@ -165,8 +165,8 @@ PRIVACY_QUESTIONS = [
         "question": "Do you hold my card details?",
         "answer": "No",
         "text": (
-            "You pay on Stripe’s secure page. Your card number never reaches our "
-            "servers."
+            "You pay through Stripe. Your card number goes straight to Stripe and "
+            "never reaches our servers."
         ),
     },
     {
@@ -272,9 +272,15 @@ PRIVACY = [
         "title": "Your card details",
         "paragraphs": [
             (
-                "You pay on Stripe’s secure page. Your card number never reaches "
-                "our servers. We receive only the confirmation that the payment "
-                "went through."
+                "You pay through Stripe, on its own page or in its payment form on "
+                "our checkout. Either way your card number goes straight to Stripe "
+                "and never reaches our servers. We receive only the confirmation "
+                "that the payment went through."
+            ),
+            (
+                "To spot fraud, Stripe’s form also tells Stripe about the device and "
+                "connection you pay from, such as your IP address. Stripe’s own "
+                "privacy policy says how it uses that."
             ),
         ],
     },
@@ -516,9 +522,10 @@ COOKIES = [
         "title": "When you pay",
         "paragraphs": [
             (
-                "Payment happens on Stripe’s page. Stripe sets its own cookies "
-                "there, to keep the payment secure and prevent fraud, and its own "
-                "cookie policy applies."
+                "Payment happens on Stripe’s page or in Stripe’s payment form on "
+                "our checkout. Stripe sets its own cookies there, including on the "
+                "checkout page, to keep the payment secure and prevent fraud, and "
+                "its own cookie policy applies."
             ),
             (
                 "<mark>The site’s fonts load from Google Fonts, which receives your "

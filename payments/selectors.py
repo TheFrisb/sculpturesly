@@ -4,6 +4,7 @@ from enum import StrEnum
 from orders.models import Order
 from payments.models import Payment
 from payments.providers import get_payment_provider
+from payments.providers.base import OnPagePaymentProvider, PaymentForm
 
 PROMISED_PAYMENT_METHODS = ("card", "apple_pay", "google_pay")
 DELAYED_PAYMENT_METHODS = frozenset(
@@ -59,6 +60,18 @@ def get_payment_method_check() -> PaymentMethodCheck:
     )
 
 
+def get_payment_form() -> PaymentForm | None:
+    """Return what the checkout needs to show the provider's form on its own page.
+
+    Returns:
+        None when the provider takes payments on a page of its own.
+    """
+    provider = get_payment_provider()
+    if isinstance(provider, OnPagePaymentProvider):
+        return provider.payment_form()
+    return None
+
+
 class PaymentState(StrEnum):
     """Customer-facing payment state of an order."""
 
@@ -66,9 +79,15 @@ class PaymentState(StrEnum):
     REFUNDED = "refunded"
     MISMATCH = "mismatch"
     CONFIRMING = "confirming"
+    UNPAID = "unpaid"
 
 
 REFUND_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
+CLOSED_STATUSES = (
+    Payment.Status.FAILED,
+    Payment.Status.EXPIRED,
+    Payment.Status.CANCELED,
+)
 CONFIRMED_ORDER_STATUSES = (
     Order.PaymentStatus.PAID,
     Order.PaymentStatus.PARTIALLY_REFUNDED,
@@ -90,7 +109,8 @@ def get_order_payment_state(*, order: Order) -> PaymentState:
         CONFIRMED when paid or partially refunded; REFUNDED when the order is
         refunded or its latest payment was refunded, even partially; MISMATCH when
         the latest payment's amount differs from the total and needs manual
-        settlement; otherwise CONFIRMING.
+        settlement; UNPAID when the latest payment failed, expired or was canceled,
+        so nothing is on its way; otherwise CONFIRMING.
     """
     if order.payment_status in CONFIRMED_ORDER_STATUSES:
         return PaymentState.CONFIRMED
@@ -101,4 +121,6 @@ def get_order_payment_state(*, order: Order) -> PaymentState:
         return PaymentState.REFUNDED
     if latest is not None and latest.status == Payment.Status.PARTIALLY_PAID:
         return PaymentState.MISMATCH
+    if latest is not None and latest.status in CLOSED_STATUSES:
+        return PaymentState.UNPAID
     return PaymentState.CONFIRMING

@@ -1,0 +1,45 @@
+<div class="space-y-3">
+    {% url 'checkout:checkout' as refresh_url %}
+    {% include "common/partials/country.html" with name="shipping_country" section="shipping" refresh=refresh_url %}
+    <div id="delivery-method">{% include "checkout/partials/delivery_method.html" %}</div>
+</div>
+{% include "checkout/partials/address.html" with section="shipping" %}
+{% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
+<label class="flex cursor-pointer items-center gap-3 text-sm">
+    <input type="checkbox"
+           name="billing_same"
+           {% if form.billing_same.value %}checked{% endif %}
+           class="check">
+    Billing address is the same
+</label>
+<fieldset data-billing
+          {% if form.billing_same.value %}hidden disabled{% endif %}
+          class="space-y-6 border-t pt-6">
+    <legend class="sr-only">Billing address</legend>
+    <p class="font-display text-2xl leading-none">Billing address</p>
+    {% include "common/partials/country.html" with name="billing_country" section="billing" %}
+    {% include "checkout/partials/address.html" with section="billing" %}
+</fieldset>
+<details {% if form.customer_note.value %}open{% endif %} class="group/note">
+    <summary class="link w-fit cursor-pointer list-none text-xs text-muted-foreground group-open/note:hidden [&::-webkit-details-marker]:hidden">
+        Add a note to your order
+    </summary>
+    <div data-field>
+        <label for="customer_note" class="label">
+            Note
+            <span class="float-right text-xs font-normal text-muted-foreground">Optional</span>
+        </label>
+        <textarea id="customer_note"
+                  name="customer_note"
+                  rows="3"
+                  maxlength="500"
+                  aria-describedby="customer_note-error"
+                  {% if form.customer_note.errors %}aria-invalid="true"{% endif %}
+                  class="input mt-2 block resize-y">{{ form.customer_note.value|default:"" }}</textarea>
+        <p class="hint">Delivery instructions, or anything else we should know.</p>
+        <p data-error
+           {% if not form.customer_note.errors %}hidden{% endif %}
+           id="customer_note-error"
+           class="field-error">{{ form.customer_note.errors.0 }}</p>
+    </div>
+</details>

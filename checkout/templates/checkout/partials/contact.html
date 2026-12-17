@@ -1,0 +1,11 @@
+{% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" hint="For your order confirmation, delivery updates and one request for a review, which you can turn off." %}
+<label class="mt-5 flex cursor-pointer items-start gap-3 text-sm">
+    <input type="checkbox"
+           name="wants_news"
+           {% if form.wants_news.value %}checked{% endif %}
+           class="check mt-0.5">
+    <span>
+        Email me new pieces and the occasional offer{% if welcome_percent %}, with {{ welcome_percent }}% off my next order{% endif %}.
+        <span class="text-muted-foreground">You confirm by email first, and can leave any time.</span>
+    </span>
+</label>

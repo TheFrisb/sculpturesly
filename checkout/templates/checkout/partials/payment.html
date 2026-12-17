@@ -1,0 +1,27 @@
+{% load static %}
+<div id="checkout-payment"
+     data-payment
+     data-payment-key="{{ payment.key }}"
+     data-payment-currency="{{ payment.currency }}"
+     data-payment-font="{% static 'shop/fonts/inter-latin.woff2' %}"
+     data-payment-failure="We couldn't load the payment form. Check your connection, allow js.stripe.com in any content blocker, then reload the page."
+     class="ph-no-capture">
+    <div data-payment-mount hx-morph-skip class="peer"></div>
+    <div data-payment-loading
+         aria-hidden="true"
+         class="space-y-3 peer-data-ready:hidden motion-safe:animate-pulse">
+        <div class="h-13 bg-muted"></div>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="h-13 bg-muted"></div>
+            <div class="h-13 bg-muted"></div>
+        </div>
+    </div>
+    <p data-payment-error
+       {% if not payment_error %}hidden{% endif %}
+       tabindex="-1"
+       role="alert"
+       class="notice notice-destructive mt-5 scroll-mt-8 font-medium focus:outline-none">{{ payment_error }}</p>
+    <noscript>
+        <p class="notice notice-warning mt-5">Paying here needs JavaScript. Turn it on in your browser, then reload the page.</p>
+    </noscript>
+</div>
