@@ -1,0 +1,33 @@
+{% extends "mailer/base.html" %}
+{% block preheader %}
+    {% if alert == "refusals" %}
+        {{ count }} payments declined in the last {{ minutes }} minutes.
+    {% else %}
+        Stripe reports {{ reference }} as paid; the store does not have it.
+    {% endif %}
+{% endblock %}
+{% block eyebrow %}Payments need you{% endblock %}
+{% block heading %}
+    {% if alert == "refusals" %}
+        {{ count }} payments were <em style="font-style:italic;color:#865725;">declined.</em>
+    {% else %}
+        A payment the store <em style="font-style:italic;color:#865725;">does not know.</em>
+    {% endif %}
+{% endblock %}
+{% block lead %}
+    {% if alert == "refusals" %}
+        That many in the last {{ minutes }} minutes, over all customers, can mean someone is testing stolen cards on the checkout. Look at the payments in Stripe, and at Radar's rules.
+    {% else %}
+        Stripe reports {{ reference }} as paid, and no order was marked paid for it. Find it in Stripe, see which order it belongs to, and refund it or settle the order by hand.
+    {% endif %}
+{% endblock %}
+{% block action %}
+    {% if alert == "refusals" %}
+        {% url 'admin:payments_payment_changelist' as list_path %}
+        {% include "mailer/partials/button.html" with url=site_url|add:list_path|add:"?status__exact=failed" label="Open the failed payments" %}
+    {% else %}
+        {% url 'admin:payments_webhookevent_change' event.pk as event_path %}
+        {% include "mailer/partials/button.html" with url=site_url|add:event_path label="Open the webhook" %}
+    {% endif %}
+{% endblock %}
+{% block reason %}Sent to the store when payments need a person at sculpturesly.{% endblock %}

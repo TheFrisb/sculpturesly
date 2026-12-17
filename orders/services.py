@@ -162,8 +162,10 @@ def place_order(*, cart: Cart) -> Order:
 def mark_order_paid(*, order: Order) -> Order:
     """Mark the order paid and queue its emails, notification and purchase reports.
 
-    Idempotent: an order already paid is returned unchanged. The store's email goes
-    to NEW_ORDER_EMAIL and is skipped while that setting is empty.
+    Idempotent: an order already paid is returned unchanged, and so is one that was
+    paid and then refunded, even in part, which a second payment must not turn back
+    into paid. The store's email goes to NEW_ORDER_EMAIL and is skipped while that
+    setting is empty.
 
     Args:
         order: Re-fetched and row-locked inside the call.
@@ -182,6 +184,8 @@ def mark_order_paid(*, order: Order) -> Order:
             return order
         if order.status == Order.Status.CANCELED:
             raise OrderCanceledError(order=order)
+        if order.payment_status != Order.PaymentStatus.UNPAID:
+            return order
         order.payment_status = Order.PaymentStatus.PAID
         order.status = _fulfillment_status(order=order)
         order.save(update_fields=["payment_status", "status", "last_updated_at"])

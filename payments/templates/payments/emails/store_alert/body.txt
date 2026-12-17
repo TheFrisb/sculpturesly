@@ -1,0 +1,10 @@
+{% autoescape off %}{% if alert == "refusals" %}{% url 'admin:payments_payment_changelist' as list_path %}{{ count }} payments were declined in the last {{ minutes }} minutes, over all customers.
+
+Many declines in a row can mean someone is testing stolen cards on the checkout. Look at the payments in Stripe, and at Radar's rules.
+
+The failed payments: {{ site_url }}{{ list_path }}?status__exact=failed{% else %}{% url 'admin:payments_webhookevent_change' event.pk as event_path %}Stripe reports a payment as paid that the store does not have.
+
+No order was marked paid for it. Find the payment {{ reference }} in Stripe, see which order it belongs to, and refund it or settle the order by hand.
+
+The webhook: {{ site_url }}{{ event_path }}{% endif %}
+{% endautoescape %}

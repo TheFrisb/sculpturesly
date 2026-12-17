@@ -1,6 +1,6 @@
 from datetime import date, datetime, time, timedelta
 
-from django.db.models import Min, Q, Sum
+from django.db.models import Exists, Min, OuterRef, Q, Sum
 from django.utils import timezone
 
 from accounts.models import User
@@ -28,6 +28,17 @@ WAITING_PAYMENT_STATUSES = (
     Order.PaymentStatus.PARTIALLY_REFUNDED,
 )
 FAILED_EMAIL_DAYS = 7
+PAID_BEFORE = Exists(
+    Payment.objects.filter(
+        order=OuterRef("order"),
+        status__in=(
+            Payment.Status.PAID,
+            Payment.Status.PARTIALLY_REFUNDED,
+            Payment.Status.REFUNDED,
+        ),
+        completed_at__lt=OuterRef("completed_at"),
+    )
+)
 WEBHOOK_GRACE = timedelta(hours=1)
 
 
@@ -170,6 +181,7 @@ def _waiting() -> list[str]:
                     status=Payment.Status.PARTIALLY_REFUNDED,
                     order__payment_status=Order.PaymentStatus.UNPAID,
                 )
+                | Q(PAID_BEFORE, status=Payment.Status.PAID)
             ).count(),
             "payment{s} to refund in Stripe",
             "admin:payments_payment_changelist",

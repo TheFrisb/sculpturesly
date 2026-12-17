@@ -165,7 +165,10 @@ class PaymentEvent(models.Model):
 
     class Meta:
         ordering = ["created_at", "pk"]
-        indexes = [models.Index(fields=["payment", "created_at"])]
+        indexes = [
+            models.Index(fields=["payment", "created_at"]),
+            models.Index(fields=["kind", "created_at"]),
+        ]
 
     def __str__(self) -> str:
         return f"{self.payment_id} {self.kind}"

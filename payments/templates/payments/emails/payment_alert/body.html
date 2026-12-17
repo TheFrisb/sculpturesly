@@ -7,6 +7,10 @@
         Order {{ order }} was paid <em style="font-style:italic;color:#865725;">after it was canceled.</em>
     {% elif alert == "mismatch" %}
         Order {{ order }} was <em style="font-style:italic;color:#865725;">not paid its total.</em>
+    {% elif alert == "duplicate" %}
+        Order {{ order }} was paid <em style="font-style:italic;color:#865725;">a second time.</em>
+    {% elif alert == "refund_failed" %}
+        A refund of order {{ order }} <em style="font-style:italic;color:#865725;">did not arrive.</em>
     {% else %}
         The payment of order {{ order }} is <em style="font-style:italic;color:#865725;">disputed.</em>
     {% endif %}
@@ -16,6 +20,10 @@
         The money arrived, the order stays canceled and nothing will ship. Refund the payment in Stripe.
     {% elif alert == "mismatch" %}
         The order is not marked paid and nothing will ship. Look at the payment in Stripe, then refund it or settle the difference with the customer.
+    {% elif alert == "duplicate" %}
+        The order was already paid by another payment, so this money is one payment too many. Refund this payment in Stripe.
+    {% elif alert == "refund_failed" %}
+        Stripe returned the money to your balance, while the order still shows as refunded. Look at the refund in Stripe and return the money to the customer another way.
     {% else %}
         The customer disputed it with their bank. Hold any parcel that has not left yet, and answer the dispute in Stripe before its deadline.
     {% endif %}

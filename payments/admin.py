@@ -1,7 +1,7 @@
 from contextlib import suppress
 
 from django.contrib import admin
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.http import HttpRequest
 from django.utils.text import Truncator
 
@@ -10,19 +10,32 @@ from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 from payments.services import process_webhook_event
 
 FAILURE_LENGTH = 80
+PAID_BEFORE = Exists(
+    Payment.objects.filter(
+        order=OuterRef("order"),
+        status__in=(
+            Payment.Status.PAID,
+            Payment.Status.PARTIALLY_REFUNDED,
+            Payment.Status.REFUNDED,
+        ),
+        completed_at__lt=OuterRef("completed_at"),
+    )
+)
 
 
 class NeedsRefundFilter(admin.SimpleListFilter):
-    """Filter for paid payments of canceled orders and payments of a wrong amount.
+    """Filter for payments whose money the store must return by hand.
 
-    A wrong amount stays listed until it is refunded in full.
+    Paid payments of canceled orders, second payments of an order another payment
+    already paid, and payments of a wrong amount, which stay listed until they are
+    refunded in full.
     """
 
     title = "needs a refund"
     parameter_name = "needs_refund"
 
     def lookups(self, request: HttpRequest, model_admin: admin.ModelAdmin) -> list:
-        return [("yes", "Paid for a canceled order, or not the order's total")]
+        return [("yes", "Paid for a canceled order, paid twice, or not the total")]
 
     def queryset(
         self, request: HttpRequest, queryset: QuerySet[Payment]
@@ -35,6 +48,7 @@ class NeedsRefundFilter(admin.SimpleListFilter):
                     status=Payment.Status.PARTIALLY_REFUNDED,
                     order__payment_status=Order.PaymentStatus.UNPAID,
                 )
+                | Q(PAID_BEFORE, status=Payment.Status.PAID)
             )
         return queryset
 

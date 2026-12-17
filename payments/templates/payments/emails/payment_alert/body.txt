@@ -2,7 +2,11 @@
 
 The money arrived, the order stays canceled and nothing will ship. Refund the payment in Stripe.{% elif alert == "mismatch" %}Order {{ order }} was paid, but not its total.
 
-The order is not marked paid and nothing will ship. Look at the payment in Stripe, then refund it or settle the difference with the customer.{% else %}The customer of order {{ order }} disputed the payment with their bank.
+The order is not marked paid and nothing will ship. Look at the payment in Stripe, then refund it or settle the difference with the customer.{% elif alert == "duplicate" %}Order {{ order }} was paid a second time.
+
+The order was already paid by another payment, so this money is one payment too many. Refund this payment in Stripe.{% elif alert == "refund_failed" %}A refund of order {{ order }} did not reach the customer.
+
+Stripe returned the money to your balance, while the order still shows as refunded. Look at the refund in Stripe and return the money to the customer another way.{% else %}The customer of order {{ order }} disputed the payment with their bank.
 
 Hold any parcel that has not left yet, and answer the dispute in Stripe before its deadline.{% endif %}
 

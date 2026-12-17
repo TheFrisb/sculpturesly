@@ -16,12 +16,12 @@ class PaymentDeclinedError(BusinessError):
 
 
 class PaymentRefusalsExceededError(BusinessError):
-    """The email's payments were refused too many times in a short while."""
+    """The buyer's payments were refused too often; params carry minutes to wait."""
 
     code = "payment_refusals_exceeded"
     message = (
-        "Too many payments were declined for this email address. Nothing has been "
-        "charged. Try again in an hour, or write to us and we will help."
+        "Too many payments were declined. Nothing has been charged. Try again in "
+        "%(minutes)s minutes, or write to us and we will help."
     )
 
 

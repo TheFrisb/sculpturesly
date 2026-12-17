@@ -1,4 +1,6 @@
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -6,6 +8,32 @@ from typing import Any, Protocol, runtime_checkable
 
 from common.money import ZERO
 from payments.models import Customer, Payment
+
+INVALID_CONFIRMATION_REASON = "confirmation_token_invalid"
+
+_customer_waiting: ContextVar[bool] = ContextVar(
+    "payments_customer_waiting", default=False
+)
+
+
+@contextmanager
+def customer_waiting() -> Generator[None]:
+    """Mark the provider calls made inside as holding up a customer's request.
+
+    A provider gives such calls a short time limit and does not repeat them, so the
+    request answers before the web server gives up on it. Calls made outside, by the
+    sweeps and the webhook tasks, keep the provider's longer limits and retries.
+    """
+    token = _customer_waiting.set(True)
+    try:
+        yield
+    finally:
+        _customer_waiting.reset(token)
+
+
+def is_customer_waiting() -> bool:
+    """Return whether the current call runs inside customer_waiting."""
+    return _customer_waiting.get()
 
 
 class PaymentProviderError(Exception):
@@ -137,12 +165,16 @@ class ChargeUpdate:
     cumulative refunded part of the charge, from 0 to 1, which makes it independent of
     the currency paid in; None for a dispute. dispute is the dispute's status at the
     provider, such as needs_response, won or lost, and dispute_reason the bank's reason.
+    refund_failure is the provider's reason when a refund it reported earlier did not
+    reach the customer, and refund_reference the provider's id of that refund.
     """
 
     payment_reference: str
     refunded_share: Decimal | None = None
     dispute: str = ""
     dispute_reason: str = ""
+    refund_failure: str = ""
+    refund_reference: str = ""
 
 
 class PaymentProvider(Protocol):
@@ -279,5 +311,22 @@ class OnPagePaymentProvider(PaymentProvider, Protocol):
                 is closed at the provider.
             PaymentProviderError: when the provider refuses for another reason or
                 cannot be reached; the payment may still be open.
+        """
+        ...
+
+
+@runtime_checkable
+class ResumablePaymentProvider(OnPagePaymentProvider, Protocol):
+    """An on-page provider whose unfinished approval the browser can take up again."""
+
+    def resume_checkout(self, *, payment: Payment) -> CheckoutSession:
+        """Read an opened payment without closing it.
+
+        Args:
+            payment: Payment whose provider_reference open_checkout returned.
+
+        Returns:
+            The payment with its current state, and its client_secret while it
+            waits for the customer's approval in the browser.
         """
         ...

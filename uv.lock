@@ -487,7 +487,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.6" },
     { name = "python-decouple", specifier = ">=3.8" },
-    { name = "stripe", specifier = ">=16.0.0" },
+    { name = "stripe", specifier = ">=17.1.0,<18" },
 ]
 
 [package.metadata.requires-dev]

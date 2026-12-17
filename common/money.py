@@ -4,6 +4,53 @@ from django.conf import settings
 
 TWO_PLACES = Decimal("0.01")
 ZERO = Decimal("0.00")
+OTHER_DECIMAL_CURRENCIES = frozenset(
+    {
+        "BHD",
+        "BIF",
+        "CLP",
+        "DJF",
+        "GNF",
+        "HUF",
+        "ISK",
+        "JOD",
+        "JPY",
+        "KMF",
+        "KRW",
+        "KWD",
+        "MGA",
+        "OMR",
+        "PYG",
+        "RWF",
+        "TND",
+        "TWD",
+        "UGX",
+        "VND",
+        "VUV",
+        "XAF",
+        "XOF",
+        "XPF",
+    }
+)
+
+
+def two_decimal_currency(code: str) -> str:
+    """Return a currency code, refusing one that does not count in hundredths.
+
+    Amounts are stored with two decimals and sent to the payment provider as cents,
+    which would charge a currency without decimals, such as JPY, a hundred times
+    too much.
+
+    Raises:
+        ValueError: when the currency has no minor unit, three decimals, or must be
+            charged in whole units.
+    """
+    if code.upper() in OTHER_DECIMAL_CURRENCIES:
+        raise ValueError(
+            f"STORE_CURRENCY {code} is not supported: the store counts every amount "
+            "in hundredths."
+        )
+    return code
 
 
 def quantize(amount: Decimal) -> Decimal:

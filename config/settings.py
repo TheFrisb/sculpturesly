@@ -3,6 +3,8 @@ from pathlib import Path
 from decouple import Choices, Csv, config
 from django.utils.csp import CSP
 
+from common.money import two_decimal_currency
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config("DJANGO_SECRET_KEY")
@@ -196,7 +198,7 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 IMAGEKIT_DEFAULT_CACHEFILE_STRATEGY = "imagekit.cachefiles.strategies.Optimistic"
 
-STORE_CURRENCY = config("STORE_CURRENCY", default="EUR")
+STORE_CURRENCY = config("STORE_CURRENCY", default="EUR", cast=two_decimal_currency)
 WELCOME_DISCOUNT_PERCENT = config("WELCOME_DISCOUNT_PERCENT", default=10, cast=int)
 WELCOME_DISCOUNT_DAYS = config("WELCOME_DISCOUNT_DAYS", default=60, cast=int)
 EMAIL_CONFIRMATION_TTL_HOURS = 48
@@ -208,6 +210,7 @@ PAYMENT_CHECKOUT_TTL_MINUTES = 60
 PAYMENT_REFUSAL_WINDOW_MINUTES = 60
 PAYMENT_REFUSAL_LIMIT = 5
 PAYMENT_REFUSAL_ALERT = 10
+PAYMENT_REFUSAL_ALERT_COOLDOWN_MINUTES = 60
 GUEST_CART_RETENTION_DAYS = 30
 WEBHOOK_PAYLOAD_RETENTION_DAYS = 30
 SUPPLIER_FEED_STALE_DAYS = 7

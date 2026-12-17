@@ -14,13 +14,17 @@ from notifications.services.base import (
 from orders.models import Fulfillment, Order
 from payments.models import Payment, WebhookEvent
 
+PROBLEM_DUPLICATE = "duplicate"
+PROBLEM_REFUND_FAILED = "refund_failed"
 PAYMENT_TITLES = {
-    Payment.Status.PARTIALLY_PAID: "Payment of the wrong amount",
-    Payment.Status.FAILED: "Payment failed",
-    Payment.Status.CANCELED: "Payment canceled while it was being processed",
-    Payment.Status.PAID: "Paid after the order was canceled, refund it in Stripe",
-    Payment.Status.REFUNDED: "Payment refunded",
-    Payment.Status.PARTIALLY_REFUNDED: "Payment partly refunded",
+    Payment.Status.PARTIALLY_PAID.value: "Payment of the wrong amount",
+    Payment.Status.FAILED.value: "Payment failed",
+    Payment.Status.CANCELED.value: "Payment canceled while it was being processed",
+    Payment.Status.PAID.value: "Paid after the order was canceled, refund it in Stripe",
+    Payment.Status.REFUNDED.value: "Payment refunded",
+    Payment.Status.PARTIALLY_REFUNDED.value: "Payment partly refunded",
+    PROBLEM_DUPLICATE: "Paid a second time, refund this payment in Stripe",
+    PROBLEM_REFUND_FAILED: "Refund failed, the money is back in Stripe",
 }
 REFUNDED_STATUSES = (Payment.Status.REFUNDED, Payment.Status.PARTIALLY_REFUNDED)
 SHIPPED_STATUSES = (Fulfillment.Status.SHIPPED, Fulfillment.Status.DELIVERED)
@@ -28,15 +32,20 @@ STRIPE_PAYMENT_URL = "https://dashboard.stripe.com/{mode}payments/{reference}"
 
 
 @when_on
-def notify_payment_problem(*, payment: Payment) -> None:
+def notify_payment_problem(*, payment: Payment, problem: str = "") -> None:
     """Queue post_payment_problem for the payment on commit.
 
     Args:
         payment: Payment that is partially paid, failed, canceled while processing,
             refunded, partially refunded, or paid while its order is canceled.
+        problem: PROBLEM_DUPLICATE for a second payment of a paid order, or
+            PROBLEM_REFUND_FAILED for a refund that did not reach the customer;
+            empty when the payment's status says what happened.
     """
     enqueue_on_commit(
-        tasks.post_payment_problem_task, payment_id=payment.pk, status=payment.status
+        tasks.post_payment_problem_task,
+        payment_id=payment.pk,
+        status=problem or payment.status,
     )
 
 
@@ -54,6 +63,24 @@ def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> No
         payment_id=payment.pk,
         status=status,
         reason=reason,
+    )
+
+
+@when_on
+def notify_payment_unmatched(*, event: WebhookEvent, reference: str) -> None:
+    """Notify Discord that the provider reports a paid payment the store lacks.
+
+    Args:
+        event: The stored webhook that reported it.
+        reference: The provider's id of the payment.
+    """
+    send_embed(
+        title="Paid in Stripe, unknown to the store",
+        color=RED,
+        description="No order was marked paid for it. Find the payment in Stripe, "
+        "see which order it belongs to, and refund it or settle the order by hand.",
+        fields={"Payment": reference, "Event": event.event_type},
+        url=admin_url("admin:payments_webhookevent_change", event.pk),
     )
 
 
@@ -82,11 +109,12 @@ def post_payment_problem(*, payment: Payment, status: str) -> None:
 
     Args:
         payment: The payment, with its current amounts.
-        status: Status when the problem occurred, a key of PAYMENT_TITLES.
+        status: Status when the problem occurred, or the problem's own name; a key
+            of PAYMENT_TITLES.
     """
     is_refund = status in REFUNDED_STATUSES
     send_embed(
-        title=f"{PAYMENT_TITLES[Payment.Status(status)]}: order {payment.order}",
+        title=f"{PAYMENT_TITLES[status]}: order {payment.order}",
         color=GREY if is_refund else ORANGE,
         fields={
             "Expected": format_money(payment.amount),

@@ -21,16 +21,23 @@ from payments.providers.base import (
     PaymentProviderError,
     WebhookNotice,
     WebhookSignatureError,
+    is_customer_waiting,
 )
 
 CONNECT_TIMEOUT_SECONDS = 5
 READ_TIMEOUT_SECONDS = 15
+NETWORK_RETRIES = 1
+WAITING_CONNECT_TIMEOUT_SECONDS = 2
+WAITING_READ_TIMEOUT_SECONDS = 9
 INTEGRATION_IDENTIFIER = "hosted_checkout_qmxtrvbz"
 SIGNATURE_HEADER = "Stripe-Signature"
 CHECKOUT_EVENT_PREFIX = "checkout.session."
 PAYMENT_FAILED_EVENT = "checkout.session.async_payment_failed"
 CHARGE_REFUNDED_EVENT = "charge.refunded"
 DISPUTE_EVENTS = ("charge.dispute.created", "charge.dispute.closed")
+REFUND_EVENTS = ("refund.failed", "charge.refund.updated")
+REFUND_FAILED = "failed"
+REFUND_FAILURE_UNKNOWN = "unknown"
 COUPON_NAME_LENGTH = 40
 CONFIGURATION_PAGE_SIZE = 100
 
@@ -39,6 +46,11 @@ class StripeProvider:
     """Stripe's hosted Checkout page.
 
     The payment methods offered are those enabled in the Stripe Dashboard.
+
+    Calls made while a customer waits (payments.providers.base.customer_waiting) go
+    through a client with short time limits and no retry: the longest chain of a
+    checkout request is five calls, which stays under the web server's 60 seconds.
+    The sweeps and webhook tasks use the patient client, which retries once.
     """
 
     name = "stripe"
@@ -46,23 +58,35 @@ class StripeProvider:
     def __init__(self) -> None:
         self._client = stripe.StripeClient(
             settings.STRIPE_SECRET_KEY,
-            max_network_retries=1,
+            max_network_retries=NETWORK_RETRIES,
             http_client=stripe.RequestsClient(
                 timeout=(CONNECT_TIMEOUT_SECONDS, READ_TIMEOUT_SECONDS)
             ),
         )
+        self._waiting_client = stripe.StripeClient(
+            settings.STRIPE_SECRET_KEY,
+            max_network_retries=0,
+            http_client=stripe.RequestsClient(
+                timeout=(WAITING_CONNECT_TIMEOUT_SECONDS, WAITING_READ_TIMEOUT_SECONDS)
+            ),
+        )
+
+    @property
+    def _api(self) -> stripe.StripeClient:
+        """Return the client whose time limits fit the caller."""
+        return self._waiting_client if is_customer_waiting() else self._client
 
     def save_customer(self, *, customer: Customer) -> str:
         """Create or update the Stripe Customer and return its id."""
         metadata = {"user_id": str(customer.user_id)} if customer.user_id else {}
         with _provider_errors():
             if customer.provider_reference:
-                self._client.v1.customers.update(
+                self._api.v1.customers.update(
                     customer.provider_reference,
                     {"email": customer.email, "metadata": metadata},
                 )
                 return customer.provider_reference
-            return self._client.v1.customers.create(
+            return self._api.v1.customers.create(
                 {"email": customer.email, "metadata": metadata}
             ).id
 
@@ -122,7 +146,7 @@ class StripeProvider:
             ]
         with _provider_errors():
             if contents.discount:
-                coupon = self._client.v1.coupons.create(
+                coupon = self._api.v1.coupons.create(
                     {
                         "amount_off": to_minor_units(contents.discount.amount),
                         "currency": currency,
@@ -133,7 +157,7 @@ class StripeProvider:
                     }
                 )
                 params["discounts"] = [{"coupon": coupon.id}]
-            session = self._client.v1.checkout.sessions.create(params)
+            session = self._api.v1.checkout.sessions.create(params)
         return CheckoutSession(
             reference=session.id, url=session.url or "", expires_at=expires_at
         )
@@ -141,7 +165,7 @@ class StripeProvider:
     def get_checkout(self, *, payment: Payment) -> CheckoutState:
         """Retrieve the payment's Checkout Session and return its state."""
         with _provider_errors():
-            session = self._client.v1.checkout.sessions.retrieve(
+            session = self._api.v1.checkout.sessions.retrieve(
                 payment.provider_reference
             )
         return _state(session=session.to_dict())
@@ -149,9 +173,7 @@ class StripeProvider:
     def expire_checkout(self, *, payment: Payment) -> CheckoutState:
         """Expire the Checkout Session; return its current state if Stripe refuses."""
         try:
-            session = self._client.v1.checkout.sessions.expire(
-                payment.provider_reference
-            )
+            session = self._api.v1.checkout.sessions.expire(payment.provider_reference)
         except stripe.InvalidRequestError:
             return self.get_checkout(payment=payment)
         except stripe.StripeError as exc:
@@ -187,13 +209,22 @@ class StripeProvider:
         return CheckoutUpdate(reference=session["id"], state=state)
 
     def charge_update(self, *, payload: Mapping[str, Any]) -> ChargeUpdate | None:
-        """Parse a charge.refunded, dispute.created or dispute.closed event.
+        """Parse a charge.refunded, dispute or failed refund event.
 
         The refunded share is amount_refunded over amount_captured, which makes it
-        independent of the charge's currency.
+        independent of the charge's currency. A refund event counts only once the
+        refund's status is failed.
         """
         charge = payload["data"]["object"]
         reference = charge.get("payment_intent") or ""
+        if payload["type"] in REFUND_EVENTS:
+            if charge.get("status") != REFUND_FAILED:
+                return None
+            return ChargeUpdate(
+                payment_reference=reference,
+                refund_failure=charge.get("failure_reason") or REFUND_FAILURE_UNKNOWN,
+                refund_reference=charge.get("id") or "",
+            )
         if payload["type"] == CHARGE_REFUNDED_EVENT:
             captured = charge.get("amount_captured") or charge.get("amount") or 0
             share = (
@@ -219,7 +250,7 @@ class StripeProvider:
         default one. Hosted Checkout needs no domain setup for Apple Pay and Google Pay.
         """
         with _provider_errors():
-            configurations = self._client.v1.payment_method_configurations.list(
+            configurations = self._api.v1.payment_method_configurations.list(
                 {"limit": CONFIGURATION_PAGE_SIZE}
             )
         return _available_methods(

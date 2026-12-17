@@ -2,8 +2,12 @@ from django.tasks import task
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
 
+from common.tasks import enqueue_retry
 from payments import services
-from payments.models import WebhookEvent
+from payments.models import Payment, WebhookEvent
+from payments.providers.base import PaymentProviderError
+
+CLOSE_ATTEMPTS = 5
 
 
 @task
@@ -20,6 +24,25 @@ def process_webhook_event_task(webhook_event_id: int) -> None:
     except Exception as exc:
         exc.add_note(f"webhook_event_id={webhook_event_id}")
         raise
+
+
+@task
+def close_refused_payment_task(payment_id: int, attempt: int = 1) -> None:
+    """Call close_refused_payment for a Payment id.
+
+    Enqueue through enqueue_on_commit. While the provider cannot be reached it is
+    tried again after 1, 2, 4… minutes, up to CLOSE_ATTEMPTS attempts.
+    """
+    try:
+        services.close_refused_payment(payment=Payment.objects.get(pk=payment_id))
+    except PaymentProviderError:
+        if not enqueue_retry(
+            close_refused_payment_task,
+            attempt=attempt,
+            max_attempts=CLOSE_ATTEMPTS,
+            payment_id=payment_id,
+        ):
+            raise
 
 
 @db_periodic_task(crontab(minute="0,15,30,45"))
