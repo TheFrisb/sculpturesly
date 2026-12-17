@@ -187,13 +187,17 @@ class _Definition:
 
 
 def list_products(
-    *, category: Category | None = None, sort: str = DEFAULT_SORT
+    *,
+    category: Category | None = None,
+    sort: str = DEFAULT_SORT,
+    with_adult: bool = False,
 ) -> QuerySet[Product]:
     """Return the published products for product cards as an unevaluated queryset.
 
     Args:
         category: Limit to this category and its active descendants.
         sort: A key of SORTS.
+        with_adult: Include products marked is_adult, which listings leave out.
 
     Returns:
         Products annotated with min_price and max_price over their variants, size_mm
@@ -205,6 +209,8 @@ def list_products(
         KeyError: when sort is not a key of SORTS.
     """
     products = Product.objects.filter(is_published=True)
+    if not with_adult:
+        products = products.filter(is_adult=False)
     if category is not None:
         products = products.filter(
             category_id__in=_category_branch_ids(category=category)
@@ -352,18 +358,19 @@ def get_product_facets(
 def get_category_branches(*, category: Category | None) -> CategoryBranches:
     """Return the top-level category above category with links to its subcategories.
 
-    Counts cover published products in the category and its active descendants.
+    Counts cover the listed products in the category and its active descendants:
+    published and not adult, as list_products returns them.
 
     Args:
         category: Current category; None for the whole catalogue, which links the
-            top-level categories and counts every published product.
+            top-level categories and counts every listed product.
     """
     categories = {row.pk: row for row in Category.objects.filter(is_active=True)}
     children = defaultdict(list)
     for row in categories.values():
         children[row.parent_id].append(row)
     direct = dict(
-        Product.objects.filter(is_published=True)
+        Product.objects.filter(is_published=True, is_adult=False)
         .values_list("category_id")
         .annotate(count=Count("pk"))
     )
@@ -486,7 +493,7 @@ def get_category_path(*, category: Category) -> list[Category]:
 
 
 def search_products(*, query: str) -> ProductSearch:
-    """Return the published products that match query.
+    """Return the listed products that match query: published and not adult.
 
     Every word must prefix-match the search vector: name, category, parent category,
     filterable attribute values or description. The last word also matches unstemmed,
@@ -507,7 +514,9 @@ def search_products(*, query: str) -> ProductSearch:
     if not words:
         return ProductSearch(products=_no_products(products=products), is_close=False)
     matching = text_query(words=words)
-    if Product.objects.filter(is_published=True, search_vector=matching).exists():
+    if Product.objects.filter(
+        is_published=True, is_adult=False, search_vector=matching
+    ).exists():
         return ProductSearch(
             products=products.filter(search_vector=matching).alias(
                 rank=SearchRank(F("search_vector"), matching)
@@ -527,6 +536,7 @@ def search_products(*, query: str) -> ProductSearch:
                 Q(name__trigram_word_similar=text)
                 | Q(search_words__trigram_word_similar=text),
                 is_published=True,
+                is_adult=False,
             )
             .alias(
                 rank=Greatest(

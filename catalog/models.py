@@ -210,9 +210,11 @@ class Product(TimestampedModel):
     is_adult = models.BooleanField(
         default=False,
         db_default=False,
-        help_text="Sexually suggestive, such as an erotic nude. Google Shopping then "
-        "shows it only to adults, and Pinterest does not show it; a piece they find "
-        "suggestive and unmarked is taken down.",
+        help_text="Sexually suggestive, such as an erotic nude. The shop then leaves "
+        "it out of listings, search, the sitemap and the Meta and TikTok feeds, while "
+        "its page still opens by link. Google Shopping shows it only to adults, and "
+        "Pinterest does not show it; a piece they find suggestive and unmarked is "
+        "taken down.",
     )
     attribute_values = models.ManyToManyField(
         AttributeValue,

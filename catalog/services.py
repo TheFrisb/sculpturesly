@@ -115,6 +115,22 @@ def unpublish_product(*, product: Product) -> Product:
     return product
 
 
+def set_products_adult(*, products: QuerySet[Product], is_adult: bool) -> int:
+    """Mark the products as adult, or clear the mark.
+
+    An adult product is left out of listings, search, the sitemap and the Meta and
+    TikTok feeds; its page still opens by link.
+
+    Returns:
+        The number of products whose mark changed.
+    """
+    count = products.exclude(is_adult=is_adult).update(
+        is_adult=is_adult, last_updated_at=timezone.now()
+    )
+    logger.info("%s products set to is_adult=%s", count, is_adult)
+    return count
+
+
 def remember_product_slug(*, product: Product, old_slug: str) -> None:
     """Redirect the product's previous slug to the product.
 

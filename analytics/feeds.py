@@ -141,6 +141,7 @@ def build_feed(*, platform: str) -> tuple[list[str], list[list[str]]]:
     Columns are FEED_FIELDS, with the platform's own id column name, and its
     EXTRA_FIELDS. Google's feed writes availability with underscores and adds one
     shipping column per delivery country, empty where no rate covers the weight.
+    Adult products are only in the feeds that flag them, Google's and Pinterest's.
 
     Args:
         platform: A key of ID_FIELDS.
@@ -159,6 +160,8 @@ def build_feed(*, platform: str) -> tuple[list[str], list[list[str]]]:
     header = [id_field, *FEED_FIELDS[1:], *extra, *[SHIPPING_FIELD] * len(countries)]
     table = []
     for row in rows:
+        if row["adult"] and platform not in ADULT_VALUES:
+            continue
         cells = {**row}
         if platform == GOOGLE:
             cells["availability"] = row["availability"].replace(" ", "_")

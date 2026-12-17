@@ -57,14 +57,14 @@ class CollectionSitemap(SiteSitemap):
 
 
 class ProductSitemap(SiteSitemap):
-    """Sitemap of the published products.
+    """Sitemap of the published products that are not adult.
 
     lastmod is the latest change to the product, its variants or its images.
     """
 
     def items(self) -> QuerySet[Product]:
         return (
-            Product.objects.filter(is_published=True)
+            Product.objects.filter(is_published=True, is_adult=False)
             .annotate(
                 changed_at=Greatest(
                     "last_updated_at",

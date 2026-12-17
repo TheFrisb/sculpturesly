@@ -34,6 +34,7 @@ from catalog.services import (
     remember_product_slug,
     set_default_variant,
     set_product_attribute_values,
+    set_products_adult,
     set_variant_attribute_values,
     unpublish_product,
     update_search_vectors,
@@ -258,6 +259,7 @@ class ProductAdmin(admin.ModelAdmin):
         "product_type",
         "category",
         "is_published",
+        "is_adult",
         "published_at",
     ]
     list_filter = [
@@ -275,7 +277,7 @@ class ProductAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ["name"]}
     date_hierarchy = "published_at"
     inlines = [ProductAttributeValueInline, ProductVariantInline, ProductImageInline]
-    actions = ["publish", "unpublish"]
+    actions = ["publish", "unpublish", "mark_adult", "unmark_adult"]
 
     def save_model(self, request, obj: Product, form: ModelForm, change: bool) -> None:
         super().save_model(request, obj, form, change)
@@ -321,6 +323,23 @@ class ProductAdmin(admin.ModelAdmin):
     def unpublish(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
         for product in queryset:
             unpublish_product(product=product)
+
+    @admin.action(description="Mark selected products as adult", permissions=["change"])
+    def mark_adult(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
+        count = set_products_adult(products=queryset, is_adult=True)
+        self.message_user(
+            request,
+            f"{count} products marked adult: left out of listings, search and the "
+            "Meta and TikTok feeds.",
+            messages.SUCCESS,
+        )
+
+    @admin.action(
+        description="Unmark selected products as adult", permissions=["change"]
+    )
+    def unmark_adult(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
+        count = set_products_adult(products=queryset, is_adult=False)
+        self.message_user(request, f"{count} products listed again.", messages.SUCCESS)
 
 
 class VariantAttributeValueInline(admin.TabularInline):

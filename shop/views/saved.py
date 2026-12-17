@@ -26,7 +26,9 @@ def saved(request: HttpRequest) -> HttpResponse:
             if pk not in saved_ids
         ]
         products = annotate_sold_out(
-            products=list_products().filter(pk__in=[*saved_ids, *viewed_ids])
+            products=list_products(with_adult=True).filter(
+                pk__in=[*saved_ids, *viewed_ids]
+            )
         ).in_bulk()
         context["saved"] = _in_order(products, ids=saved_ids)
         context["saved_missing"] = [pk for pk in saved_ids if pk not in products]
