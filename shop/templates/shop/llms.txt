@@ -18,7 +18,7 @@ Prices are in {{ currency }} and include VAT. Every piece can be returned within
 
 ## About
 
-- [Our story]({{ site_url }}{% url 'shop:our-story' %}): how we choose the pieces
+- [Our story]({{ site_url }}{% url 'shop:our-story' %}): the shop as a museum where everything is for sale, room by room, and how a bronze is cast
 - [The Journal]({{ site_url }}{% url 'blog:index' %}): how bronze is cast, where a sculpture sits best and how to look after it
 
 ## Optional

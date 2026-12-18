@@ -111,6 +111,12 @@
 
 @custom-variant solid (&:is([data-scrolled], [data-menu-open]));
 
+@custom-variant room {
+  @media (min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) {
+    @slot;
+  }
+}
+
 @theme {
   /* Page background */
   --color-background: oklch(0.985 0.003 85);
@@ -179,6 +185,19 @@
   /* Cautionary states: low stock, payment pending */
   --color-warning: oklch(0.75 0.12 75);
 
+  /* Painted wall of the Our story entrance and way out */
+  --color-wall-entrance: oklch(0.794 0.03 79);
+  /* Painted wall of the Our story bronze hall */
+  --color-wall-hall: oklch(0.339 0.034 54);
+  /* Painted wall of the Our story foundry */
+  --color-wall-foundry: oklch(0.474 0.129 37);
+  /* Painted wall of the Our story glass room */
+  --color-wall-glass: oklch(0.21 0.039 245);
+  /* Rendered wall of the Our story garden */
+  --color-wall-garden: oklch(0.46 0.031 153);
+  /* Painted wall of the Our story cabinet of curiosities */
+  --color-wall-cabinet: oklch(0.443 0.088 26);
+
   /* Serif for headlines, the wordmark and product names */
   --font-display: "Cormorant Garamond", "Cormorant Garamond Times", "Cormorant Garamond Noto", ui-serif, Georgia, serif;
   /* Sans-serif for everything else: body text, prices, buttons, forms */
@@ -225,6 +244,23 @@
 
   html[data-locked] {
     @apply overflow-hidden;
+  }
+
+  html:has([data-enfilade]) {
+    @variant room {
+      scroll-snap-type: y mandatory;
+      scroll-padding-top: --spacing(18);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  main:has([data-enfilade]) ~ footer {
+    @variant room {
+      scroll-snap-align: end;
+    }
   }
 
   body {
@@ -373,6 +409,237 @@
 
   .notice-destructive {
     @apply border-destructive;
+  }
+
+  [data-wall] {
+    --wall-ink: var(--color-inverse-foreground);
+    --wall-rule: color-mix(in oklab, var(--wall-ink) 25%, transparent);
+  }
+
+  [data-wall="entrance"] {
+    --wall: var(--color-wall-entrance);
+    --wall-ink: var(--color-foreground);
+  }
+
+  [data-wall="hall"] {
+    --wall: var(--color-wall-hall);
+  }
+
+  [data-wall="foundry"] {
+    --wall: var(--color-wall-foundry);
+  }
+
+  [data-wall="glass"] {
+    --wall: var(--color-wall-glass);
+  }
+
+  [data-wall="garden"] {
+    --wall: var(--color-wall-garden);
+  }
+
+  [data-wall="cabinet"] {
+    --wall: var(--color-wall-cabinet);
+  }
+
+  .wall {
+    @apply scroll-mt-27 bg-(--wall) text-(--wall-ink) lg:scroll-mt-29;
+
+    @variant room {
+      @apply relative scroll-mt-0 snap-start snap-always overflow-hidden;
+
+      height: calc(100svh - --spacing(18));
+      container-type: size;
+    }
+  }
+
+  .wall :focus-visible,
+  .wall-chip:focus-visible {
+    outline-color: var(--wall-ink);
+  }
+
+  .wall-chip:focus-visible {
+    @apply outline-inverse-accent;
+  }
+
+  .wall-canvas {
+    @variant room {
+      @apply absolute bottom-0 left-1/2 -translate-x-1/2;
+
+      --k: 1cqh;
+
+      width: calc(var(--k) * 100 * 21 / 9);
+      height: calc(var(--k) * 100);
+    }
+  }
+
+  .wall-photo {
+    @apply relative aspect-square overflow-hidden md:aspect-video;
+
+    @variant room {
+      @apply absolute inset-0 aspect-auto;
+
+      mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+    }
+  }
+
+  .wall-shade {
+    @variant room {
+      @apply pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-scrim to-transparent;
+    }
+  }
+
+  .wall-pin {
+    @variant room {
+      @apply absolute;
+
+      top: calc(var(--top) * 1%);
+      left: calc(var(--left) * 1%);
+      width: calc(var(--width) * 1%);
+    }
+  }
+
+  .wall-tag {
+    @variant room {
+      @apply absolute -translate-x-1/2;
+
+      top: calc(var(--top) * 1%);
+      bottom: calc((100 - var(--bottom)) * 1%);
+      left: calc(var(--left) * 1%);
+      width: max(var(--width) * 1%, 7rem);
+    }
+  }
+
+  .wall-numeral {
+    margin-right: 0.3em;
+    font-size: 0.42em;
+    vertical-align: 0.87em;
+  }
+
+  .wall-headline {
+    @apply font-display text-5xl leading-display text-balance md:text-7xl;
+
+    @variant room {
+      font-size: clamp(3.5rem, var(--k) * 11.5, 9rem);
+    }
+  }
+
+  .wall-title {
+    @apply font-display text-5xl leading-display text-balance md:text-6xl;
+
+    @variant room {
+      font-size: clamp(2.5rem, var(--k) * 8.4, 6.5rem);
+    }
+  }
+
+  .wall-copy {
+    @apply max-w-xl text-base leading-relaxed text-pretty md:text-lg;
+
+    @variant room {
+      max-width: 34em;
+      font-size: clamp(0.875rem, var(--k) * 2.1, 1.375rem);
+    }
+  }
+
+  .wall-step {
+    @apply font-display text-3xl leading-none;
+
+    @variant room {
+      font-size: clamp(1.375rem, var(--k) * 3.8, 3rem);
+    }
+  }
+
+  .wall-caption {
+    @apply text-sm leading-relaxed text-pretty;
+
+    @variant room {
+      font-size: clamp(0.8125rem, var(--k) * 1.7, 1.0625rem);
+    }
+  }
+
+  .wall-label {
+    @apply grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-t border-(--wall-rule) py-4 text-sm leading-normal;
+
+    @variant room {
+      @apply block border-0 bg-card text-card-foreground shadow-md duration-200 hover:-translate-y-0.5 hover:shadow-xl motion-safe:transition-[translate,box-shadow];
+
+      padding: calc(var(--k) * 1.1) calc(var(--k) * 1.3) calc(var(--k) * 1.25);
+      font-size: clamp(0.75rem, var(--k) * 1.55, 0.9375rem);
+    }
+  }
+
+  .wall-label-title {
+    @apply block font-display text-display-sm leading-tight italic;
+
+    @variant room {
+      margin-bottom: 0.3em;
+      font-size: 1.4em;
+      line-height: 1.1;
+    }
+  }
+
+  .wall-frame {
+    @apply block border-4 border-foreground bg-card p-2 shadow-lg;
+
+    @variant room {
+      padding: calc(var(--k) * 1.3);
+      border-width: calc(var(--k) * 0.55);
+    }
+  }
+
+  .wall-floor {
+    @apply flex flex-wrap items-center gap-x-8 gap-y-5 px-6 pt-8 pb-12 text-sm md:px-12;
+
+    @variant room {
+      @apply absolute inset-x-0 bottom-0 flex-nowrap justify-between bg-linear-to-t from-scrim to-transparent px-8 pt-16 pb-5 text-inverse-foreground;
+    }
+  }
+
+  .wall-rail {
+    @apply sticky top-16 z-20 flex h-11 items-center border-t border-inverse-line bg-inverse px-6 text-inverse-foreground md:px-12 lg:top-18;
+
+    @variant room {
+      @apply block h-0 border-0 bg-transparent p-0;
+    }
+  }
+
+  .wall-rail-list {
+    @apply flex items-center gap-1.5;
+
+    @variant room {
+      @apply absolute right-4 -translate-y-1/2 flex-col bg-inverse p-1.5 shadow-lg;
+
+      top: calc((100svh - --spacing(18)) / 2);
+    }
+  }
+
+  .wall-chip {
+    @apply relative flex items-center gap-2 text-xs font-medium;
+
+    &[aria-current] .wall-chip-swatch {
+      @apply ring-2 ring-inverse-accent;
+    }
+
+    &[aria-current] .wall-chip-name {
+      @apply block;
+    }
+
+    @variant room {
+      &:is([aria-current], :hover, :focus-visible) .wall-chip-name {
+        @apply opacity-100;
+      }
+    }
+  }
+
+  .wall-chip-swatch {
+    @apply flex size-7 shrink-0 items-center justify-center bg-(--wall) font-display text-base leading-none text-(--wall-ink) ring-1 ring-inverse-line;
+  }
+
+  .wall-chip-name {
+    @apply hidden pr-2 whitespace-nowrap;
+
+    @variant room {
+      @apply pointer-events-none absolute right-full mr-3 block bg-inverse px-3 py-2 opacity-0 shadow-lg transition-opacity duration-150;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

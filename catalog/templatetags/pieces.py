@@ -23,15 +23,24 @@ def specs(product: Product, separator: str = " · ") -> str:
 
     Variants of different sizes give a range, such as "Bronze · 30–93 cm".
     """
-    smallest = getattr(product, "min_size_mm", None)
-    size = (
-        f"{centimetres(smallest)}–{centimetres(product.size_mm)} cm"
-        if smallest is not None
-        and product.size_mm is not None
-        and centimetres(smallest) != centimetres(product.size_mm)
-        else product.size_mm
+    return separator.join(
+        part for part in (names(product.materials), size(product)) if part
     )
-    return _specs(product.materials, size, separator)
+
+
+@register.filter
+def size(product: Product) -> str:
+    """Return the size of a list_products row, such as "93 cm"; empty when unknown.
+
+    Variants of different sizes give a range, such as "30–93 cm".
+    """
+    if product.size_mm is None:
+        return ""
+    largest = centimetres(product.size_mm)
+    smallest = centimetres(getattr(product, "min_size_mm", None))
+    if smallest is None or smallest == largest:
+        return f"{largest} cm"
+    return f"{smallest}–{largest} cm"
 
 
 @register.filter

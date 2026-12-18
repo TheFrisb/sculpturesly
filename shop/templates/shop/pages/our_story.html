@@ -1,113 +1,210 @@
 {% extends "shop/base.html" %}
-{% load icons %}
+{% load static icons pieces shop %}
 {% block title %}Our story · sculpturesly{% endblock %}
-{% block description %}Most shops list everything they can get. We would rather show less: how we choose each bronze, glass and brass piece.{% endblock %}
+{% block description %}A museum where everything is for sale. Walk through five rooms of bronze, glass, garden pieces and curiosities, and see how a bronze is cast.{% endblock %}
+{% block og_image %}{{ site_url }}{% static 'shop/images/story/entrance-share.jpg' %}{% endblock %}
 {% block content %}
-    <section class="lg:grid lg:min-h-[42rem] lg:grid-cols-2">
-        {% include "shop/partials/story_photo.html" with class="lg:order-2" base="shop/images/feature/chosen" small="800" large="1400" fallback="shop/images/feature/chosen-1000.jpg" width="1000" height="750" eager=True alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf" %}
-        <div class="flex flex-col justify-center bg-inverse px-6 py-12 text-inverse-foreground md:px-12 lg:px-20 lg:py-20">
-            <p class="eyebrow text-inverse-accent">Our story</p>
-            <h1 class="mt-5 font-display text-6xl leading-display lg:text-[6.5rem]">
-                Chosen, not just <em class="text-inverse-accent">listed.</em>
-            </h1>
-            <p class="mt-7 max-w-md text-lg leading-relaxed text-inverse-muted-foreground">
-                Most shops list everything they can get. We would rather show less.
-            </p>
-            <p class="mt-10 font-display text-xl leading-none">
-                <a href="#one-rule"
-                   class="link-draw link-draw-inverse text-inverse-muted-foreground transition-colors hover:text-inverse-foreground">Three things to know <span aria-hidden="true">↓</span></a>
-            </p>
-        </div>
-    </section>
-    <section id="one-rule"
-             class="scroll-mt-18 lg:grid lg:min-h-[42rem] lg:grid-cols-2">
-        {% include "shop/partials/story_photo.html" with position="object-[50%_35%]" base="shop/images/product/huntress-room" small="1000" large="1400" fallback="shop/images/product/huntress-room-800.jpg" width="800" height="1067" alt="Bronze statuette of Diana the Huntress on a table beside a sunlit window" %}
-        <div class="flex flex-col justify-center bg-background px-6 py-12 md:px-12 lg:px-20 lg:py-20">
-            <div data-reveal>
-                <p aria-hidden="true"
-                   class="font-display text-8xl leading-[0.8] lining-nums text-accent lg:text-[9rem]">1</p>
-                <h2 class="mt-6 font-display text-5xl leading-none lg:text-6xl">
-                    One <em class="text-accent">rule.</em>
-                </h2>
-                <p class="mt-6 max-w-md text-lg leading-relaxed text-prose">
-                    A piece goes on the site only if we would give it room at home. That rules out a great deal. What is left is bronze, glass and brass, and the occasional bulldog in sunglasses.
-                </p>
-            </div>
-        </div>
-    </section>
-    <section class="lg:grid lg:min-h-[42rem] lg:grid-cols-2">
-        {% include "shop/partials/story_photo.html" with class="lg:order-2" position="object-[50%_40%]" base="shop/images/feature/pour" small="800" large="1400" fallback="shop/images/feature/pour-1000.jpg" width="1000" height="1250" alt="Molten bronze poured from a crucible into a ceramic shell mould in a dark foundry" %}
-        <div class="flex flex-col justify-center bg-inverse px-6 py-12 text-inverse-foreground md:px-12 lg:px-20 lg:py-20">
-            <div data-reveal>
-                <p aria-hidden="true"
-                   class="font-display text-8xl leading-[0.8] lining-nums text-inverse-accent lg:text-[9rem]">2</p>
-                <h2 class="mt-6 font-display text-5xl leading-none lg:text-6xl">
-                    Cast the old <em class="text-inverse-accent">way.</em>
-                </h2>
-                <p class="mt-6 max-w-md text-lg leading-relaxed text-inverse-muted-foreground">
-                    Lost-wax casting has barely changed in five thousand years. It is slow, and no two casts come out quite alike, which is the point.
-                </p>
-                <ol class="mt-9 grid grid-cols-3 border-t border-inverse-line">
-                    <li class="pt-4">
-                        <p class="text-xs lining-nums text-inverse-accent">01</p>
-                        <p class="mt-1 font-display text-2xl leading-none lg:text-3xl">Wax</p>
+    <div data-enfilade>
+        <nav data-contents aria-label="Rooms" class="wall-rail">
+            <ol class="wall-rail-list">
+                {% for marker in markers %}
+                    <li>
+                        <a href="#{{ marker.id }}"
+                           data-wall="{{ marker.wall }}"
+                           aria-label="{{ marker.name }}"
+                           class="wall-chip">
+                            <span aria-hidden="true" class="wall-chip-swatch">
+                                {% if forloop.last %}
+                                    {% icon "cart" class="size-3.5" %}
+                                {% else %}
+                                    {{ marker.numeral }}
+                                {% endif %}
+                            </span>
+                            <span aria-hidden="true" class="wall-chip-name">{{ marker.name }}</span>
+                        </a>
                     </li>
-                    <li class="border-l border-inverse-line pt-4 pl-4">
-                        <p class="text-xs lining-nums text-inverse-accent">02</p>
-                        <p class="mt-1 font-display text-2xl leading-none lg:text-3xl">Bronze</p>
-                    </li>
-                    <li class="border-l border-inverse-line pt-4 pl-4">
-                        <p class="text-xs lining-nums text-inverse-accent">03</p>
-                        <p class="mt-1 font-display text-2xl leading-none lg:text-3xl">Patina</p>
-                    </li>
-                </ol>
+                {% endfor %}
+            </ol>
+        </nav>
+        <section id="{{ entrance.id }}"
+                 data-room
+                 data-wall="{{ entrance.wall }}"
+                 class="wall">
+            <div class="wall-canvas">
+                <div class="wall-photo">
+                    {% include "shop/partials/story_photo.html" with name=entrance.wall alt=entrance.alt square=True eager=True %}
+                </div>
+                <div class="wall-pin px-6 pt-10 pb-12 md:px-12 room:p-0"
+                     style="--left: {{ entrance.place.left|stringformat:'s' }};
+                            --top: {{ entrance.place.top|stringformat:'s' }};
+                            --width: {{ entrance.place.width|stringformat:'s' }}">
+                    <h1 class="wall-headline">{{ entrance.title }}</h1>
+                    <p class="mt-6 wall-copy">{{ entrance.text }}</p>
+                    <a href="#{{ rooms.0.id }}" class="mt-8 btn btn-primary">Begin in the bronze hall</a>
+                </div>
+                {% with hall=entrance %}
+                    {% partial labels %}
+                {% endwith %}
             </div>
-        </div>
-    </section>
-    <section class="lg:grid lg:min-h-[42rem] lg:grid-cols-2">
-        {% include "shop/partials/story_photo.html" with base="shop/images/places/hallway" small="1000" large="1600" fallback="shop/images/places/hallway-800.jpg" width="800" height="800" alt="Bronze stag on a wooden console table beneath a round mirror in a hallway" %}
-        <div class="flex flex-col justify-center bg-muted px-6 py-12 md:px-12 lg:px-20 lg:py-20">
-            <div data-reveal>
-                <p aria-hidden="true"
-                   class="font-display text-8xl leading-[0.8] lining-nums text-accent lg:text-[9rem]">3</p>
-                <h2 class="mt-6 font-display text-5xl leading-none lg:text-6xl">
-                    Start from the <em class="text-accent">room.</em>
-                </h2>
-                <p class="mt-6 max-w-md text-lg leading-relaxed text-prose">
-                    Not from the catalogue. A sculpture is finished by the place it stands in: a hallway table, a garden wall, the corner of a desk.
-                </p>
-                <p class="mt-8 font-display text-xl leading-none">
-                    <a href="{% url 'shop:home' %}#places"
-                       class="link-draw">Shop by place <span aria-hidden="true">→</span></a>
-                </p>
+        </section>
+        {% for room in rooms %}
+            <section id="{{ room.id }}"
+                     data-room
+                     data-wall="{{ room.wall }}"
+                     aria-labelledby="{{ room.id }}-title"
+                     class="wall">
+                <div class="wall-canvas">
+                    {% if room.steps %}
+                        <div class="hidden wall-photo room:block">
+                            {% include "shop/partials/story_photo.html" with name=room.wall alt=room.alt %}
+                        </div>
+                    {% else %}
+                        <div class="wall-photo">
+                            {% include "shop/partials/story_photo.html" with name=room.wall alt=room.alt square=True %}
+                        </div>
+                    {% endif %}
+                    {% if room.shade %}<div class="wall-shade"></div>{% endif %}
+                    <div class="wall-pin px-6 pt-10 pb-10 md:px-12 room:p-0"
+                         style="--left: {{ room.place.left|stringformat:'s' }};
+                                --top: {{ room.place.top|stringformat:'s' }};
+                                --width: {{ room.place.width|stringformat:'s' }}">
+                        <h2 id="{{ room.id }}-title" class="wall-title">
+                            <span aria-hidden="true" class="wall-numeral">{{ room.numeral }}</span>{{ room.title }}
+                        </h2>
+                        <p class="mt-5 wall-copy">{{ room.text }}</p>
+                        {% if room.post %}
+                            <a href="{% url 'blog:post' room.post %}"
+                               class="mt-6 inline-block link link-inverse wall-caption">{{ room.more }}</a>
+                        {% endif %}
+                    </div>
+                    {% if room.steps %}
+                        <ol class="grid gap-8 px-6 pb-14 md:grid-cols-3 md:px-12 room:contents">
+                            {% for step in room.steps %}
+                                <li class="grid grid-cols-[7rem_1fr] items-start gap-5 wall-pin md:block"
+                                    style="--left: {{ step.left|stringformat:'s' }};
+                                           --top: {{ step.top|stringformat:'s' }};
+                                           --width: {{ step.width|stringformat:'s' }}">
+                                    {% with path="shop/images/story/"|add:step.photo %}
+                                        <picture class="wall-frame">
+                                            <source type="image/avif"
+                                                    srcset="{% static path|add:'-400.avif' %} 400w,
+                                                            {% static path|add:'-800.avif' %} 800w"
+                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 4.5rem) * 0.2),
+                                                           (min-width: 768px) 28vw,
+                                                           6rem">
+                                            <source type="image/webp"
+                                                    srcset="{% static path|add:'-400.webp' %} 400w,
+                                                            {% static path|add:'-800.webp' %} 800w"
+                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 4.5rem) * 0.2),
+                                                           (min-width: 768px) 28vw,
+                                                           6rem">
+                                            <img src="{% static path|add:'-800.jpg' %}"
+                                                 alt="{{ step.alt }}"
+                                                 width="800"
+                                                 height="1000"
+                                                 loading="lazy"
+                                                 decoding="async"
+                                                 class="aspect-4/5 w-full object-cover">
+                                        </picture>
+                                    {% endwith %}
+                                    <div class="md:mt-5">
+                                        <h3 class="wall-step">
+                                            <span class="text-inverse-muted-foreground lining-nums">{{ forloop.counter }}</span>
+                                            {{ step.name }}
+                                        </h3>
+                                        <p class="mt-2 wall-caption">{{ step.text }}</p>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+                    {% with hall=room %}
+                        {% partial labels %}
+                    {% endwith %}
+                </div>
+                {% if room.also or room.category %}
+                    <div class="wall-floor">
+                        {% if room.also %}
+                            <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+                                <p id="{{ room.id }}-also">{{ room.also_label }}</p>
+                                <ul aria-labelledby="{{ room.id }}-also"
+                                    class="flex flex-wrap items-baseline gap-x-6 gap-y-2 font-display text-xl leading-tight italic">
+                                    {% for piece in room.also %}
+                                        <li>
+                                            <a href="{% url 'shop:product' piece.slug %}"
+                                               class="link link-inverse">{{ piece.name }}</a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                        {% if room.category %}
+                            <a href="{% url 'shop:category' room.category %}"
+                               class="btn btn-sm btn-light">{{ room.more }}</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </section>
+        {% endfor %}
+        <section id="{{ exit.id }}"
+                 data-room
+                 data-wall="{{ exit.wall }}"
+                 aria-labelledby="{{ exit.id }}-title"
+                 class="wall">
+            <div class="wall-canvas">
+                <div class="wall-photo">
+                    {% include "shop/partials/story_photo.html" with name=exit.id alt=exit.alt square=True %}
+                </div>
+                <div class="wall-pin px-6 pt-10 pb-14 md:px-12 room:p-0"
+                     style="--left: {{ exit.place.left|stringformat:'s' }};
+                            --top: {{ exit.place.top|stringformat:'s' }};
+                            --width: {{ exit.place.width|stringformat:'s' }}">
+                    <h2 id="{{ exit.id }}-title" class="wall-headline">{{ exit.title }}</h2>
+                    <p class="mt-6 wall-copy">{{ exit.text }}</p>
+                    <a href="{% url 'shop:catalog' %}" class="mt-8 btn btn-primary">Enter the shop</a>
+                    <p class="mt-8 wall-caption">
+                        Everything <a href="{% url 'shop:delivery' %}"
+                                      class="link">travels insured</a>, VAT is in the price,
+                        <br class="max-md:hidden">
+                        and you have <a href="{% url 'shop:returns' %}" class="link">14 days to change your mind</a>.
+                    </p>
+                    <p class="mt-4 flex gap-6 wall-caption">
+                        <a href="{% url 'blog:index' %}" class="link">The Journal</a>
+                        <a href="{% url 'shop:contact' %}" class="link">Write to us</a>
+                    </p>
+                </div>
             </div>
-        </div>
-    </section>
-    <section class="border-t border-inverse-line bg-inverse text-inverse-foreground">
-        <ul class="grid grid-cols-2 font-display text-xl leading-tight tracking-display lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:text-2xl">
-            <li class="flex items-center gap-3 px-5 py-6 lg:px-8 lg:py-8">
-                {% icon 'check' class="size-5 shrink-0 text-inverse-accent" %}
-                Returns within 14 days
-            </li>
-            <li class="flex items-center gap-3 border-l border-inverse-line px-5 py-6 lg:px-8 lg:py-8">
-                {% icon 'check' class="size-5 shrink-0 text-inverse-accent" %}
-                Insured, tracked delivery
-            </li>
-            <li class="flex items-center gap-3 border-inverse-line px-5 py-6 max-lg:border-t lg:border-l lg:px-8 lg:py-8">
-                {% icon 'check' class="size-5 shrink-0 text-inverse-accent" %}
-                Damaged pieces replaced
-            </li>
-            <li class="flex items-center gap-3 border-l border-inverse-line px-5 py-6 max-lg:border-t lg:px-8 lg:py-8">
-                {% icon 'check' class="size-5 shrink-0 text-inverse-accent" %}
-                Every price includes VAT
-            </li>
-            <li class="max-lg:col-span-2">
-                <a href="{% url 'shop:catalog' %}"
-                   class="bar-item bar-item-action flex h-full items-center justify-center gap-2.5 px-8 py-6 whitespace-nowrap">
-                    Explore the collection
-                    <span aria-hidden="true">→</span>
-                </a>
-            </li>
-        </ul>
-    </section>
+        </section>
+    </div>
 {% endblock %}
+{% partialdef labels %}
+    {% if hall.exhibits %}
+        <ul class="px-6 md:px-12 room:contents">
+            {% for exhibit in hall.exhibits %}
+                <li class="wall-tag"
+                    style="--left: {{ exhibit.left|stringformat:'s' }};
+                           {% if exhibit.bottom %}--bottom: {{ exhibit.bottom|stringformat:'s' }}{% else %}--top: {{ exhibit.top|stringformat:'s' }}{% endif %};
+                           --width: {{ exhibit.width|stringformat:'s' }}">
+                    <a href="{% url 'shop:product' exhibit.piece.slug %}" class="wall-label">
+                        <span class="wall-label-title">{{ exhibit.piece.name }}</span>
+                        {% with material=exhibit.piece.materials|names size=exhibit.piece|size %}
+                            {% if material or size %}
+                                <span class="block">
+                                    {{ material }}{% if material and size %},{% endif %}
+                                    <span class="whitespace-nowrap">{{ size }}</span>
+                                </span>
+                            {% endif %}
+                        {% endwith %}
+                        <span class="col-start-2 row-start-1 block">
+                            {% if exhibit.piece.is_sold_out %}
+                                Sold out
+                            {% else %}
+                                {{ exhibit.piece|price }}
+                            {% endif %}
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endpartialdef %}
