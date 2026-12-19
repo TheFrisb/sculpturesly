@@ -57,9 +57,9 @@
         {% block cart %}
             {% include "shop/partials/cart_drawer.html" %}
         {% endblock %}
-        {% if posthog or pixels %}
+        {% block consent %}
             {% include "shop/partials/consent_banner.html" %}
-        {% endif %}
+        {% endblock %}
         {% if turnstile_site_key %}
             <div data-human-holder="{{ turnstile_site_key }}"
                  class="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-md flex-col items-center gap-3 px-4">

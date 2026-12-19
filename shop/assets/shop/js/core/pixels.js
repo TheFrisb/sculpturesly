@@ -32,6 +32,7 @@ const COOKIE_PREFIXES = [
   "_epik",
   "_derived_epik",
   "_pin_unauth",
+  "_pin_aem",
 ];
 
 export function reportConversions() {

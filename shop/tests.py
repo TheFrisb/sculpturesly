@@ -3,7 +3,7 @@ import re
 from decimal import Decimal
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -287,3 +287,94 @@ class OurStoryPageTests(TestCase):
         self.assertNotIn(link, self.page())
         Post.objects.filter(pk=post.pk).update(published_at=timezone.now())
         self.assertIn(link, self.page())
+
+
+@page_settings
+class LegalPagesTests(TestCase):
+    """Terms, privacy and cookies share one layout and leave no draft marks."""
+
+    pages = ("terms", "privacy", "cookies")
+
+    def test_each_page_uses_the_shared_layout(self) -> None:
+        for name in self.pages:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(f"shop:{name}"))
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, "shop/pages/legal.html")
+                page = response.content.decode()
+                tabs = re.findall(r'<a href="([^"]+)"\s+aria-current="page"', page)
+                self.assertEqual(tabs, [reverse(f"shop:{name}")])
+                self.assertNotIn("<mark", page)
+
+    def test_each_section_is_listed_and_numbered(self) -> None:
+        for name in self.pages:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(f"shop:{name}"))
+                page = response.content.decode()
+                for number, section in enumerate(response.context["sections"], 1):
+                    self.assertIn(f'id="section-{number}"', page)
+                    self.assertEqual(page.count(f'href="#section-{number}"'), 2)
+                    self.assertTrue(section.get("paragraphs") or section.get("rows"))
+
+    def test_privacy_shows_its_short_version_and_rows(self) -> None:
+        page = self.client.get(reverse("shop:privacy")).content.decode()
+        self.assertIn("We never sell your data", page)
+        self.assertIn("<dt", page)
+        self.assertIn('href="https://mxroute.com/terms" target="_blank"', page)
+        self.assertNotIn("&lt;a href", page)
+        self.assertIn("Kept as our sales records", page)
+
+
+statistics_only = override_settings(
+    POSTHOG_ENABLED=True,
+    POSTHOG_PROJECT_TOKEN="phc_test",
+    META_PIXEL_ENABLED=False,
+    TIKTOK_PIXEL_ENABLED=False,
+    PINTEREST_TAG_ENABLED=False,
+)
+
+
+@page_settings
+@statistics_only
+class ConsentBannerTests(TestCase):
+    """The cookie wall asks for a yes first and keeps refusal under Manage cookies."""
+
+    def banner(self, name: str) -> str:
+        page = self.client.get(reverse(f"shop:{name}")).content.decode()
+        found = re.search(r"<dialog data-consent=.*?</dialog>", page, re.DOTALL)
+        return found.group() if found else ""
+
+    def test_the_first_step_offers_accept_and_manage_only(self) -> None:
+        banner = self.banner("contact")
+        self.assertRegex(banner, r'^<dialog data-consent="statistics\s*"')
+        self.assertNotIn("data-consent-quiet", banner)
+        last_ask = banner.rindex('data-consent-step="ask"')
+        last_manage = banner.rindex('data-consent-step="manage"')
+        offered, managed = banner[last_ask:last_manage], banner[last_manage:]
+        self.assertIn("data-consent-accept", offered)
+        self.assertIn("data-consent-manage", offered)
+        self.assertNotIn("data-consent-decline", banner[:last_manage])
+        self.assertNotIn("data-consent-save", banner[:last_manage])
+        self.assertRegex(managed, r'^data-consent-step="manage"\s+hidden')
+        self.assertIn("data-consent-decline", managed)
+        self.assertIn("data-consent-save", managed)
+
+    @override_settings(META_PIXEL_ENABLED=True, META_PIXEL_ID="1")
+    def test_each_choice_on_offer_comes_ticked(self) -> None:
+        banner = self.banner("contact")
+        self.assertRegex(banner, r'^<dialog data-consent="statistics ads-meta"')
+        boxes = re.findall(r"<input[^>]*data-consent-purpose[^>]*>", banner)
+        values = [value for box in boxes for value in re.findall(r'value="(.+?)"', box)]
+        self.assertEqual(values, ["statistics", "ads-meta"])
+        for box in boxes:
+            self.assertRegex(box, r"\schecked\s")
+
+    def test_the_wall_stays_closed_on_the_pages_it_links_to(self) -> None:
+        for name in ("terms", "privacy", "cookies"):
+            with self.subTest(page=name):
+                self.assertIn("data-consent-quiet", self.banner(name))
+
+    @override_settings(POSTHOG_ENABLED=False)
+    def test_nothing_is_asked_while_statistics_and_ads_are_off(self) -> None:
+        page = self.client.get(reverse("shop:contact")).content.decode()
+        self.assertNotIn("data-consent", page)

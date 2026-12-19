@@ -5,15 +5,26 @@
 {% block content %}
     <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground print:bg-transparent print:text-foreground">
         <div class="print:hidden">{% include "common/partials/masthead_photo.html" with slug=photo tall=True %}</div>
-        <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-16 lg:pr-20 lg:pl-0 print:ml-0 print:px-0">
-            <p class="eyebrow text-inverse-accent">{{ eyebrow }}</p>
-            <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
-                {{ lead }} <em class="text-inverse-accent">{{ tail }}</em>
-            </h1>
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground print:text-foreground">
-                {{ intro }}
-                Last updated <time datetime="{{ updated|date:'Y-m-d' }}">{{ updated|date:"j F Y" }}</time>.
-            </p>
+        <div class="grid px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-16 lg:pr-20 lg:pl-0 print:ml-0 print:px-0">
+            {% for hero in heroes %}
+                <div class="col-start-1 row-start-1 {% if hero.page != page %}invisible print:hidden{% endif %}"
+                     {% if hero.page != page %}aria-hidden="true"{% endif %}>
+                    <p class="eyebrow text-inverse-accent">{{ hero.eyebrow }}</p>
+                    {% if hero.page == page %}
+                        <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
+                            {{ hero.lead }} <em class="text-inverse-accent">{{ hero.tail }}</em>
+                        </h1>
+                    {% else %}
+                        <p class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
+                            {{ hero.lead }} <em class="text-inverse-accent">{{ hero.tail }}</em>
+                        </p>
+                    {% endif %}
+                    <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground print:text-foreground">
+                        {{ hero.intro }}
+                        Last updated <time datetime="{{ hero.updated|date:'Y-m-d' }}">{{ hero.updated|date:"j F Y" }}</time>.
+                    </p>
+                </div>
+            {% endfor %}
         </div>
         <nav aria-label="Legal pages"
              class="border-t border-inverse-line bg-inverse print:hidden">
@@ -87,7 +98,7 @@
                     </ul>
                 </section>
             {% endif %}
-            <article class="panel divide-y divide-line-strong px-6 lg:px-12 print:border-0 print:px-0 [&_mark]:bg-inverse-accent/35 [&_mark]:px-1 [&_mark]:text-foreground">
+            <article class="panel divide-y divide-line-strong px-6 lg:px-12 print:border-0 print:px-0 [&_a]:link">
                 {% for section in sections %}
                     <section id="section-{{ forloop.counter }}"
                              class="scroll-mt-16 py-8 lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:scroll-mt-18 lg:py-11 print:break-inside-avoid print:py-5">
@@ -96,9 +107,28 @@
                         </p>
                         <div class="max-lg:mt-2">
                             <h2 class="font-display text-4xl leading-none lg:text-5xl">{{ section.title }}</h2>
-                            <div class="mt-5 max-w-2xl space-y-4 leading-relaxed">
-                                {% for paragraph in section.paragraphs %}<p>{{ paragraph|safe }}</p>{% endfor %}
-                            </div>
+                            {% if section.paragraphs %}
+                                <div class="mt-5 max-w-2xl space-y-4 leading-relaxed">
+                                    {% for paragraph in section.paragraphs %}<p>{{ paragraph|safe }}</p>{% endfor %}
+                                </div>
+                            {% endif %}
+                            {% if section.rows %}
+                                <dl class="mt-6 max-w-2xl divide-y divide-line-strong border-y border-line-strong">
+                                    {% for row in section.rows %}
+                                        <div class="py-4 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-6 print:break-inside-avoid">
+                                            <dt class="font-medium">{{ row.term|safe }}</dt>
+                                            <dd class="leading-relaxed text-prose max-sm:mt-1">
+                                                {{ row.text|safe }}
+                                            </dd>
+                                        </div>
+                                    {% endfor %}
+                                </dl>
+                            {% endif %}
+                            {% if section.notes %}
+                                <div class="mt-6 max-w-2xl space-y-4 leading-relaxed">
+                                    {% for note in section.notes %}<p>{{ note|safe }}</p>{% endfor %}
+                                </div>
+                            {% endif %}
                         </div>
                     </section>
                 {% endfor %}
@@ -106,4 +136,7 @@
             {% include "shop/partials/legal_help.html" with class="mt-5" %}
         </div>
     </div>
+{% endblock %}
+{% block consent %}
+    {% include "shop/partials/consent_banner.html" with is_quiet=True %}
 {% endblock %}

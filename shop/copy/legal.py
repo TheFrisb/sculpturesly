@@ -1,17 +1,38 @@
 from datetime import date
 
-TERMS_UPDATED = date(2026, 12, 17)
-PRIVACY_UPDATED = date(2026, 12, 17)
-COOKIES_UPDATED = date(2026, 12, 17)
+TERMS_UPDATED = date(2026, 12, 18)
+PRIVACY_UPDATED = date(2026, 12, 18)
+COOKIES_UPDATED = date(2026, 12, 18)
+
+
+def _link(label: str, href: str) -> str:
+    return f'<a href="{href}" target="_blank" rel="noopener">{label}</a>'
+
+
+STRIPE = _link("Stripe", "https://stripe.com/privacy")
+POSTMARK = _link("Postmark", "https://postmarkapp.com/privacy-policy")
+MXROUTE = _link("MXroute", "https://mxroute.com/terms")
+DIGITALOCEAN = _link(
+    "DigitalOcean", "https://www.digitalocean.com/legal/privacy-policy"
+)
+CLOUDFLARE = _link("Cloudflare", "https://www.cloudflare.com/privacypolicy/")
+POSTHOG = _link("PostHog", "https://posthog.com/privacy")
+DISCORD = _link("Discord", "https://discord.com/privacy")
+GOOGLE_FONTS = _link("Google Fonts", "https://developers.google.com/fonts/faq/privacy")
+META = _link("Meta", "https://www.facebook.com/privacy/policy/")
+TIKTOK = _link("TikTok", "https://www.tiktok.com/legal/privacy-policy-eea")
+PINTEREST = _link("Pinterest", "https://policy.pinterest.com/en/privacy-policy")
+STRIPE_COOKIES = _link("cookie policy", "https://stripe.com/cookie-settings")
+KZP = _link("kzp.bg", "https://kzp.bg/")
 
 TERMS = [
     {
         "title": "Who we are",
         "paragraphs": [
             (
-                "sculpturesly is run by <mark>company name</mark>, registered at "
-                "<mark>registered address</mark>, company number <mark>number</mark>, "
-                "VAT number <mark>number</mark>."
+                "Sculpturesly is run by Affluent-AA, registered at Knyaz Boris 15, "
+                "2850 Petrich, Blagoevgrad Province, Bulgaria, company number (UIC) "
+                "208099602, VAT number BG208099602."
             ),
             (
                 "These terms apply to every order placed on this site. To reach us, "
@@ -46,8 +67,9 @@ TERMS = [
                 "at checkout before you pay."
             ),
             (
-                "Payment is taken through Stripe, by card, Apple Pay or Google "
-                "Pay. We never see or store your card details."
+                "Payment is taken by Stripe, in its card form on our checkout "
+                "page, by card, Apple Pay or Google Pay. We never see or store "
+                "your card number."
             ),
         ],
     },
@@ -55,13 +77,15 @@ TERMS = [
         "title": "Delivery",
         "paragraphs": [
             (
-                "We deliver within the European Union. Pieces in stock are dispatched "
-                "within 3 to 5 working days, and we email a tracking link the moment "
-                "your parcel leaves."
+                "We deliver to most countries of the European Union; the delivery "
+                "page lists them. Pieces in stock are dispatched within 1 to 2 "
+                "working days, and we email a tracking link the moment your parcel "
+                "leaves."
             ),
             (
-                "Every parcel is insured and tracked. The largest pieces travel by "
-                "freight carrier, who calls before delivering."
+                "Every parcel is insured and tracked. The largest pieces need a "
+                "freight carrier and can’t be ordered online yet: write to us and "
+                "we send you a quote."
             ),
             (
                 "The piece is our responsibility until it is delivered to the address "
@@ -81,8 +105,9 @@ TERMS = [
                 "price to the payment method you used."
             ),
             (
-                "You pay the cost of sending the piece back. <mark>How quickly the "
-                "refund is made.</mark>"
+                "You pay the cost of sending the piece back. We refund you the moment "
+                "the piece is back with us, and your bank takes 5 to 10 working days "
+                "to show it on your account."
             ),
         ],
     },
@@ -91,7 +116,7 @@ TERMS = [
         "paragraphs": [
             (
                 "If a piece arrives damaged, send us a photo and your order number and "
-                "we replace it."
+                "we replace it, or refund it if you prefer."
             ),
             (
                 "Nothing in these terms limits the rights the law gives you if a piece "
@@ -125,12 +150,18 @@ TERMS = [
     {
         "title": "Law and disputes",
         "paragraphs": [
-            "These terms are governed by the law of <mark>country</mark>.",
+            "These terms are governed by Bulgarian law.",
             (
                 "If you live elsewhere in the EU, you keep the consumer protections of "
                 "the country you live in."
             ),
             "If something goes wrong, write to us first so we can put it right.",
+            (
+                "If we cannot settle it between us, you can turn to the General "
+                "Conciliation Commission of Bulgaria’s Commission for Consumer "
+                f"Protection ({KZP}), which settles consumer disputes out of court. "
+                "You can also take a claim to the courts of the country you live in."
+            ),
         ],
     },
     {
@@ -144,241 +175,377 @@ TERMS = [
     },
 ]
 
-PRIVACY_QUESTIONS = [
-    {
-        "question": "Do you sell my data?",
-        "answer": "No",
-        "text": (
-            "We never sell it or rent it. It goes to those who complete your "
-            "order, and to Meta, TikTok and Pinterest only if you allow ads."
-        ),
-    },
-    {
-        "question": "Do you track me without asking?",
-        "answer": "No",
-        "text": (
-            "We ask before we record how you use the shop or tell an ad platform "
-            "which ad brought you. Without your yes we only count visits."
-        ),
-    },
-    {
-        "question": "Do you hold my card details?",
-        "answer": "No",
-        "text": (
-            "You pay through Stripe. Your card number goes straight to Stripe and "
-            "never reaches our servers."
-        ),
-    },
-    {
-        "question": "Do you ask for more than an order needs?",
-        "answer": "No",
-        "text": (
-            "A name, an address, an email and a phone number for the carrier. No "
-            "date of birth, no profile."
-        ),
-    },
-    {
-        "question": "Can I see what you hold about me?",
-        "answer": "Yes",
-        "text": (
-            "Ask us for a copy and we answer within one month. You can also have "
-            "it corrected, or take it elsewhere."
-        ),
-    },
-    {
-        "question": "Can I have it deleted?",
-        "answer": "Yes",
-        "text": (
-            "Delete your account yourself from Sign-in details, or write "
-            "to us and we do it."
-        ),
-    },
-]
-
-PRIVACY_HABITS = [
-    {
-        "title": "A password used nowhere else",
-        "text": (
-            "Use a password here that you use nowhere else. A password manager "
-            "makes that easy."
-        ),
-    },
-    {
-        "title": "We never ask for it",
-        "text": (
-            "We will never ask for your password or your card number by email, by "
-            "phone or in a message. If someone does, it isn’t us."
-        ),
-    },
-    {
-        "title": "Only what’s needed",
-        "text": (
-            "Give any shop, ours included, only what it needs. If a form asks for "
-            "more than seems necessary, ask why."
-        ),
-    },
-]
+PRIVACY_PROMISES = {
+    "lead": "The short",
+    "tail": "version.",
+    "lines": [
+        "We never sell your data",
+        "We never see your card number",
+        "No statistics or ad cookie without your yes",
+        "You can see, correct or delete your data",
+    ],
+}
 
 PRIVACY = [
     {
-        "title": "Who is responsible",
+        "title": "Who we are",
         "paragraphs": [
             (
-                "<mark>company name</mark>, <mark>registered address</mark>, is "
-                "responsible for the data described here."
+                "Sculpturesly is run by Affluent-AA, Knyaz Boris 15, 2850 Petrich, "
+                "Blagoevgrad Province, Bulgaria, company number (UIC) 208099602. "
+                "We decide what happens with your data, and we answer for it."
             ),
-            "For anything about privacy, write to us through the contact page.",
+            "For anything about your data, write to us through the contact page.",
         ],
     },
     {
-        "title": "What we collect, and why",
-        "paragraphs": [
+        "title": "What we collect",
+        "paragraphs": ["Only what each thing needs."],
+        "rows": [
+            {
+                "term": "When you order",
+                "text": (
+                    "Your name, your email address, your delivery address and a "
+                    "phone number for the carrier. A billing address if it "
+                    "differs, and a note if you leave one."
+                ),
+            },
+            {
+                "term": "If you open an account",
+                "text": (
+                    "Your name, your email address, the addresses you save and a "
+                    "password. We store the password encrypted and cannot read it."
+                ),
+            },
+            {
+                "term": "If you sign up for news",
+                "text": "Your email address.",
+            },
+            {
+                "term": "If you ask about a sold-out piece",
+                "text": "Your email address and the piece you are waiting for.",
+            },
+            {
+                "term": "If you write to us",
+                "text": (
+                    "Your name, your email address, your message and the order "
+                    "number if you give one."
+                ),
+            },
+            {
+                "term": "If you write a review",
+                "text": (
+                    "Your rating, your text and the name you choose. Once we have "
+                    "read it, it is shown on the piece’s page as from a verified "
+                    "buyer, with the piece you bought and the month."
+                ),
+            },
+            {
+                "term": "When you visit",
+                "text": (
+                    "Your IP address and your browser, as every website sees "
+                    "them. More only with your yes: see Cookies and statistics, "
+                    "and Ads, below."
+                ),
+            },
+        ],
+        "notes": [
             (
-                "To deliver an order: your name, your delivery and billing address, "
-                "your email address, and a phone number for the carrier."
-            ),
-            (
-                "To keep your account, if you choose to have one: your name, your "
-                "email address, the addresses you save, and your password, which "
-                "we store only in scrambled form and cannot read."
-            ),
-            (
-                "To keep you informed: the emails we send about your order, your "
-                "email address if you sign up for news, and your email address "
-                "with the piece you are waiting for if you ask us to tell you "
-                "when a sold-out piece is back."
-            ),
-            (
-                "To ask for your review: a week after your order ships we email "
-                "you once to ask how you like the pieces. Every such email has a "
-                "link to never be asked again. A review you write is shown on the "
-                "piece's page with the rating, the text and the name you choose, "
-                "after we have read it."
-            ),
-            (
-                "That is all. We don’t ask for your date of birth, we don’t build "
-                "a profile of you, and we don’t buy data about you from anyone."
-            ),
-            (
-                "The legal grounds are simple: we need this data to fulfil our "
-                "contract with you, the law requires us to keep invoices, and news, "
-                "visitor statistics and ad measurement happen only with your "
-                "consent. The one review request rests on our legitimate interest "
-                "in hearing from buyers, and you can refuse it at any time."
+                "We don’t ask for your date of birth, and we don’t buy data about "
+                "you from anyone."
             ),
         ],
     },
     {
-        "title": "Your card details",
+        "title": "Emails we send",
         "paragraphs": [
             (
-                "You pay through Stripe, on its own page or in its payment form on "
-                "our checkout. Either way your card number goes straight to Stripe "
-                "and never reaches our servers. We receive only the outcome of the "
-                "payment: that it went through, or why it was refused."
+                "About your order: a confirmation, a note when each parcel leaves, "
+                "and a reminder if an order was placed but not paid."
             ),
             (
-                "To spot fraud, Stripe’s form also tells Stripe about the device and "
-                "connection you pay from, such as your IP address. Stripe’s own "
-                "privacy policy says how it uses that."
+                "About your account: a link to confirm your email address or to "
+                "set a new password."
+            ),
+            (
+                "One request for a review per order, a week after its last parcel "
+                "leaves. Every such email has a link to never be asked again."
+            ),
+            (
+                "News, only if you signed up and confirmed your address, and one "
+                "email when a sold-out piece you asked about is back."
             ),
         ],
     },
     {
-        "title": "Who we share it with",
+        "title": "Paying",
         "paragraphs": [
-            "Only those who need it to complete your order:",
-            "Stripe, to take your payment.",
             (
-                "The partner who packs your piece and the carrier who delivers it. "
-                "They receive your name, address and phone number."
-            ),
-            "<mark>email provider</mark>, to send our emails.",
-            "<mark>hosting provider, and the country where the data is stored</mark>.",
-            (
-                "PostHog, which stores our visitor statistics on servers in the "
-                "European Union. It receives no name, email address or postal "
-                "address from us."
+                f"You pay in {STRIPE}’s card form on our checkout page. Your card "
+                "number goes straight to Stripe and never reaches our servers."
             ),
             (
-                "Meta (Facebook, Instagram), TikTok and Pinterest, only if you allow "
-                "ads in the cookie banner. They learn which of their ads brought you "
-                "here and which pieces you looked at, added to your cart and bought. "
-                "When you buy, they also receive your email address, phone number, "
-                "name, city, postcode and country, scrambled so they cannot be read "
-                "back, with your IP address and browser, so they can match the "
-                "purchase to the ad. <mark>Name the Meta, TikTok and Pinterest "
-                "companies that receive the data, and the transfer safeguards they "
-                "rely on.</mark>"
+                "Stripe tells us whether the payment went through, or why it was "
+                "refused. Its notices can include your card type and its last "
+                "four digits. We erase them after 30 days."
             ),
             (
-                "Cloudflare, which checks that a form is sent by a person and not "
-                "by a program. When you use the newsletter, back-in-stock, contact, "
-                "sign-in or account forms, it receives your IP address and details "
-                "of your browser to make that check."
+                "To take the payment, Stripe receives your name, email address, "
+                "phone number, address and order number. To stop fraud, it also "
+                "looks at the device and connection you pay from, such as your IP "
+                "address, and sets two cookies of its own on the checkout page."
+            ),
+            (
+                "If a payment is refused five times within an hour, we pause new "
+                "attempts for a while."
+            ),
+        ],
+    },
+    {
+        "title": "Who else sees it",
+        "paragraphs": [
+            "Only those who help us run the shop, and each only what its job needs.",
+        ],
+        "rows": [
+            {
+                "term": STRIPE,
+                "text": "Takes your payment. See Paying, above.",
+            },
+            {
+                "term": "Our packing partner and the carrier",
+                "text": (
+                    "Pack your piece and deliver it. They receive your name, "
+                    "address and phone number."
+                ),
+            },
+            {
+                "term": POSTMARK,
+                "text": (
+                    "Sends our emails, from servers in the United States. It sees "
+                    "the address and the text of each one."
+                ),
+            },
+            {
+                "term": MXROUTE,
+                "text": (
+                    "Hosts our mailbox. Your messages to us arrive there, and so "
+                    "does our own notice of each new order."
+                ),
+            },
+            {
+                "term": DIGITALOCEAN,
+                "text": (
+                    "Runs the shop and its database and keeps our nightly "
+                    "backups, on servers in the European Union."
+                ),
+            },
+            {
+                "term": CLOUDFLARE,
+                "text": (
+                    "Every visit passes through it, to keep the shop fast and "
+                    "protect it from attacks, so it sees your IP address and "
+                    "browser. It also checks that a form is sent by a person and "
+                    "not by a program."
+                ),
+            },
+            {
+                "term": POSTHOG,
+                "text": (
+                    "Keeps our visitor statistics, on servers in the European "
+                    "Union. It gets no name, email address or postal address "
+                    "from us."
+                ),
+            },
+            {
+                "term": DISCORD,
+                "text": (
+                    "Carries alerts to our own team: an order’s number, pieces, "
+                    "total and country. Never a name, an email address or a "
+                    "postal address."
+                ),
+            },
+            {
+                "term": GOOGLE_FONTS,
+                "text": (
+                    "Supplies the fonts in our emails. When your mail app loads "
+                    "one, Google sees your IP address."
+                ),
+            },
+            {
+                "term": f"{META}, {TIKTOK} and {PINTEREST}",
+                "text": "Only if you allow ads. See Ads, below.",
+            },
+        ],
+        "notes": [
+            (
+                "Where one of them handles your data outside the European Union, "
+                "it is protected by the European Commission’s standard "
+                "contractual clauses or, in the United States, by the EU–US Data "
+                "Privacy Framework."
             ),
             "We never sell or rent your data.",
+        ],
+    },
+    {
+        "title": "Cookies and statistics",
+        "paragraphs": [
             (
-                "<mark>The site’s fonts load from Google Fonts, which receives your "
-                "IP address when a page opens. Host the fonts ourselves and delete "
-                "this sentence.</mark>"
+                "The shop sets three cookies it cannot run without: one for your "
+                "cart and sign-in, one that protects the forms you send, and one "
+                "that remembers your answer about cookies. Stripe adds two on the "
+                "checkout page. The Cookies page lists every one."
+            ),
+            (
+                f"For visitor statistics we work with {POSTHOG}, and we ask you "
+                "when you first open the shop. Until you answer, your visit is "
+                "counted the way it is after a no: without a cookie and without "
+                "a replay."
+            ),
+            (
+                "If you say yes, PostHog sets a cookie and records the pages you "
+                "open, what you click and a replay of your visit. Everything you "
+                "type is hidden in the replay, and so are the names and addresses "
+                "the shop shows you. If you are signed in, your visits are linked "
+                "to your customer number, never to your name or email address."
+            ),
+            (
+                "If you say no, there is no cookie and no replay. We still count "
+                "the pages you open and what you click, under an anonymous code "
+                "that changes every day, so it cannot recognise you from one day "
+                "to the next."
+            ),
+            (
+                "Every order is counted in the statistics, whatever you answered: "
+                "its number, pieces and amount, with no name, email address or "
+                "postal address."
+            ),
+            (
+                "Pages you reach through a personal link, such as an order "
+                "confirmation or a password reset, are never recorded."
+            ),
+            (
+                "Your recent searches, your saved pieces and the pieces you last "
+                "looked at are kept in your own browser, not on our servers."
             ),
         ],
     },
     {
-        "title": "Cookies",
+        "title": "Ads",
         "paragraphs": [
             (
-                "We set two cookies the site needs to work. One remembers your "
-                "cart and keeps you signed in. The other protects the forms you "
-                "send."
+                f"We advertise on {META} (Facebook, Instagram), {TIKTOK} and "
+                f"{PINTEREST}. Nothing goes to them unless you allow ads when we "
+                "ask."
             ),
             (
-                "Cookies for visitor statistics are set only if you say yes when "
-                "we ask. With them we record the pages you open, what you click "
-                "and a replay of your visit, in which everything you type is "
-                "hidden. Without them we only count visits."
+                "If you allow ads, they learn which of their ads brought you "
+                "here, the pages you open, what you search for, the pieces you "
+                "look at and add to your cart, when you start checkout and what "
+                "you buy. With each of these they get your IP address, your "
+                "browser and the numbers in their own cookies."
             ),
             (
-                "Cookies for ads, from Meta, TikTok and Pinterest, are set only if "
-                "you allow ads. Without your yes their scripts are never loaded."
+                "They also get your email address in hashed form when you buy, "
+                "sign up for news, write to us or create an account, and on every "
+                "page while you are signed in. When you buy, your phone number "
+                "goes too, and to Meta and Pinterest your name, city, postcode "
+                "and country, all hashed the same way."
             ),
             (
-                "Nothing is stored in your browser for either without your yes, "
-                "but your answer."
+                "Hashed means turned into a code that cannot be read back. A "
+                "platform that already has your email address can still recognise "
+                "the code, and that is how it matches a purchase to an ad."
             ),
             (
-                "The list of your recent searches is stored in your own browser, "
-                "not on our servers."
+                "From there, each platform handles it under its own privacy "
+                "policy, linked above, which names the company responsible for "
+                "your data and where it is kept."
+            ),
+            (
+                "If you take your yes back, we stop sending and delete their "
+                "cookies from our site. We cannot take back what they already "
+                "have, or delete cookies on their own sites."
+            ),
+            (
+                "Pages you reach through a personal link are never shown to them. "
+                "The purchase itself is sent from our server."
             ),
         ],
     },
     {
         "title": "How long we keep it",
+        "paragraphs": ["As long as we need it or the law requires, and no longer."],
+        "rows": [
+            {
+                "term": "Your orders",
+                "text": (
+                    "Kept as our sales records for as long as Bulgarian "
+                    "accounting and tax law requires. If you ask us to delete "
+                    "them sooner, we remove everything that law does not make "
+                    "us keep."
+                ),
+            },
+            {
+                "term": "Your account",
+                "text": "Until you delete it.",
+            },
+            {
+                "term": "An unfinished cart",
+                "text": "30 days after its last change, if you have no account.",
+            },
+            {
+                "term": "Emails we sent you",
+                "text": (
+                    "The text is erased after 30 days. We keep which email went "
+                    "to which address, with its subject and date."
+                ),
+            },
+            {
+                "term": "A sign-up you didn’t confirm",
+                "text": "Deleted within three days.",
+            },
+            {
+                "term": "A request about a sold-out piece",
+                "text": (
+                    "Deleted once we have told you the piece is back, and after "
+                    "a year at the latest."
+                ),
+            },
+            {
+                "term": "Ad details with an order",
+                "text": (
+                    "If you allowed ads, your IP address, your browser and the "
+                    "numbers in the ad cookies are erased once the platforms "
+                    "have your purchase, and after 7 days at the latest."
+                ),
+            },
+            {
+                "term": "A review",
+                "text": "Until you ask us to remove it.",
+            },
+            {
+                "term": "Backups",
+                "text": (
+                    "Something we deleted can stay in our backups for up to six months."
+                ),
+            },
+        ],
+    },
+    {
+        "title": "Deleting your account",
         "paragraphs": [
             (
-                "We keep data only as long as we need it or the law requires, then "
-                "we delete it."
+                "You can delete your account yourself from Sign-in details, with "
+                "your password, or write to us and we do it."
             ),
             (
-                "A cart left unfinished without an account is deleted after 30 days "
-                "without a change. The text of the emails we send you is erased "
-                "after 30 days; we keep only which email went where, and when."
+                "That removes your account, your saved addresses, your cart and "
+                "our record of the emails we sent you."
             ),
             (
-                "If you allowed ads, what we keep of your visit for Meta, TikTok and "
-                "Pinterest is erased once they have your purchase, and after 7 days "
-                "at the latest."
-            ),
-            (
-                "A sign-up for news or for a sold-out piece that is not confirmed "
-                "within 48 hours is deleted. A request to hear about a sold-out "
-                "piece is deleted once we have told you it is back, and after a "
-                "year at the latest."
-            ),
-            (
-                "<mark>How long orders and invoices are kept, and when accounts are "
-                "deleted.</mark>"
+                "Your past orders stay, as our sales records. Your reviews, your "
+                "sign-up for news and your requests about sold-out pieces stay "
+                "too, until you unsubscribe or ask us to remove them."
             ),
         ],
     },
@@ -391,13 +558,46 @@ PRIVACY = [
                 "us and we answer within one month."
             ),
             (
-                "You can change your details and delete your account yourself, "
-                "from Sign-in details."
+                "You can change your name, email address and password yourself in "
+                "Sign-in details, and your addresses in Addresses."
             ),
             (
-                "If you think we have got it wrong, you can complain to "
-                "<mark>data protection authority</mark>."
+                "You can change your answer about cookies at any time with the "
+                "Cookie settings link at the foot of the page."
             ),
+            "You can also complain to your country’s data protection authority.",
+        ],
+    },
+    {
+        "title": "Why we may use it",
+        "paragraphs": ["The law allows it for four reasons."],
+        "rows": [
+            {
+                "term": "To carry out your order",
+                "text": (
+                    "Your order, payment, delivery and account details, and the "
+                    "emails about them."
+                ),
+            },
+            {
+                "term": "Because the law says so",
+                "text": "Keeping our sales records.",
+            },
+            {
+                "term": "Because you said yes",
+                "text": (
+                    "News, the email about a sold-out piece, statistics with a "
+                    "cookie, and ads. You can take your yes back at any time."
+                ),
+            },
+            {
+                "term": "Because a shop needs it",
+                "text": (
+                    "Counting visits without a cookie, the request for a review, "
+                    "the reminder about an unpaid order, and keeping fraud and "
+                    "attacks out. You can object to any of these: write to us."
+                ),
+            },
         ],
     },
     {
@@ -433,40 +633,86 @@ COOKIES = [
         ],
     },
     {
-        "title": "The two the shop needs",
-        "paragraphs": [
-            (
-                "<strong>sessionid</strong> remembers your cart and keeps you "
-                "signed in. It is set when you add a piece to your cart or sign "
-                "in, and lasts two weeks."
-            ),
-            (
-                "<strong>csrftoken</strong> protects the forms you send, so nobody "
-                "can submit one in your name. It is set when you open the site, "
-                "and lasts one year."
-            ),
-            "The shop cannot run without these two, so they are always set.",
+        "title": "The ones the shop needs",
+        "paragraphs": ["Three, set by the shop itself."],
+        "rows": [
+            {
+                "term": "sessionid",
+                "text": (
+                    "Remembers your cart, keeps you signed in and holds your "
+                    "checkout: the country you deliver to and the order you are "
+                    "paying. It is set when you add a piece to your cart, sign in "
+                    "or open the checkout, and lasts two weeks from its last "
+                    "change. If you allow statistics or ads, it also remembers "
+                    "which site or campaign brought you here."
+                ),
+            },
+            {
+                "term": "csrftoken",
+                "text": (
+                    "Protects the forms you send, so nobody can submit one in "
+                    "your name. It is set when you open the site, and lasts one "
+                    "year from your last visit."
+                ),
+            },
+            {
+                "term": "consent",
+                "text": (
+                    "Remembers your answer to our cookie question, so we don’t "
+                    "ask again. It is set when you answer, and lasts one year."
+                ),
+            },
+        ],
+        "notes": [
+            "The shop cannot run without these, so they don’t wait for your yes.",
         ],
     },
     {
         "title": "Statistics, if you agree",
         "paragraphs": [
             (
-                "To see how the shop is used we work with PostHog, which stores "
+                f"To see how the shop is used we work with {POSTHOG}, which stores "
                 "the statistics on servers in the European Union. We ask you "
                 "once, and you can change your answer at any time with the Cookie "
                 "settings link at the foot of the page."
             ),
             (
-                "If you say yes, PostHog sets a cookie whose name starts with "
-                "<strong>ph_</strong> and lasts one year. With it we record the "
-                "pages you open, what you click and a replay of your visit. "
-                "Everything you type is hidden in the replay, and so are the "
-                "names and addresses the shop shows you."
+                "The question offers Accept all and Manage cookies. Under Manage "
+                "cookies the choices for statistics and for ads come already "
+                "ticked: untick what you don’t allow and save, or choose Decline "
+                "all."
             ),
             (
-                "If you say no, no cookie is set. We only count the visit, and "
-                "your browser remembers your answer so we don’t ask again."
+                "Until you answer, your visit is counted the way it is after a "
+                "no, described below: without a cookie and without a replay."
+            ),
+            (
+                "If you say yes, PostHog sets a cookie whose name starts with "
+                "<strong>ph_</strong> and lasts one year, and keeps the rest of "
+                "what it needs in your browser’s storage. With it we record the "
+                "pages you open, what you click and a replay of your visit. "
+                "Everything you type is hidden in the replay, and so are the "
+                "names and addresses the shop shows you. If you are signed in, "
+                "your visits are linked to your customer number, never to your "
+                "name or email address."
+            ),
+            (
+                "If you say no, PostHog sets no cookie and keeps nothing in your "
+                "browser but your answer. It still counts your visit, the pages you "
+                "open and what you click, without a replay, under an anonymous code "
+                "that changes every day, so it cannot recognise you from one day to "
+                "the next."
+            ),
+            (
+                "Either way PostHog sees your IP address, as any site you open "
+                "does. After a no it is used only to make that day’s anonymous "
+                "code. After a yes it can also tell us roughly where you are "
+                "visiting from."
+            ),
+            (
+                "Every order is counted in the statistics, whatever you answered: "
+                "its number, pieces and amount, with no name, email address or "
+                "postal address."
             ),
             (
                 "Pages you reach through a personal link, such as an order "
@@ -478,24 +724,56 @@ COOKIES = [
         "title": "Ads, if you agree",
         "paragraphs": [
             (
-                "We advertise on Meta (Facebook, Instagram), TikTok and Pinterest. "
+                f"We advertise on {META} (Facebook, Instagram), {TIKTOK} and "
+                f"{PINTEREST}. "
                 "If you allow ads, their pixels load and tell them which of their "
-                "ads brought you here, and which pieces you looked at, added to "
-                "your cart and bought, so they can count what an ad achieved and "
-                "show our pieces to people like you. They can connect this with "
-                "what they know of you on their own sites."
+                "ads brought you here, the pages you open, what you search for, "
+                "the pieces you look at and add to your cart, when you start "
+                "checkout, sign up for news or create an account, and what you "
+                "buy. That lets them count what an ad achieved and show our "
+                "pieces to people like you. They can connect this with what they "
+                "know of you on their own sites."
             ),
-            (
-                "Meta sets <strong>_fbp</strong>, and <strong>_fbc</strong> when you "
-                "arrive from one of its ads; TikTok sets <strong>_ttp</strong>, "
-                "<strong>ttcsid</strong> and, when you arrive from one of its ads, "
-                "<strong>ttclid</strong>; Pinterest sets <strong>_pin_unauth</strong>, "
-                "and <strong>_epik</strong> and <strong>_derived_epik</strong> when "
-                "you arrive from one of its ads. <mark>How long each lasts.</mark>"
-            ),
+            "These are the cookies they set on our site:",
+        ],
+        "rows": [
+            {
+                "term": META,
+                "text": (
+                    "<strong>_fbp</strong>, and <strong>_fbc</strong> when you "
+                    "arrive from one of its ads, each for 90 days."
+                ),
+            },
+            {
+                "term": TIKTOK,
+                "text": (
+                    "<strong>_ttp</strong>, <strong>ttcsid</strong> (also as "
+                    "ttcsid_ followed by a code), "
+                    "<strong>_tt_enable_cookie</strong> and, when you arrive from "
+                    "one of its ads, <strong>ttclid</strong>, each for up to 13 "
+                    "months from its last use."
+                ),
+            },
+            {
+                "term": PINTEREST,
+                "text": (
+                    "<strong>_pin_unauth</strong>, <strong>_epik</strong> when "
+                    "you arrive from one of its ads, and "
+                    "<strong>_derived_epik</strong> when it matches your visit to "
+                    "a Pinterest account, each for one year. It may also set "
+                    "<strong>_pin_aem</strong>."
+                ),
+            },
+        ],
+        "notes": [
             (
                 "If you say no, their scripts are never loaded. If you take your "
-                "yes back, we stop them and delete the cookies they set."
+                "yes back, we stop them and delete the cookies they set on our "
+                "site."
+            ),
+            (
+                "These platforms also use cookies on their own sites. Those we "
+                "cannot see or delete."
             ),
             (
                 "Pages you reach through a personal link, such as an order "
@@ -516,21 +794,52 @@ COOKIES = [
                 "product numbers only, for the Saved pieces page. Remove a saved "
                 "piece or clear the recently viewed ones there."
             ),
+            (
+                "To show that page, your browser sends us those numbers. We "
+                "don’t store them."
+            ),
         ],
     },
     {
         "title": "When you pay",
         "paragraphs": [
             (
-                "Payment happens on Stripe’s page or in Stripe’s payment form on "
-                "our checkout. Stripe sets its own cookies there, including on the "
-                "checkout page, to keep the payment secure and prevent fraud, and "
-                "its own cookie policy applies."
+                "You pay in Stripe’s card form on our checkout page. To keep the "
+                "payment secure and prevent fraud, Stripe sets two cookies of its "
+                "own there:"
+            ),
+        ],
+        "rows": [
+            {
+                "term": "__stripe_mid",
+                "text": "Lasts one year.",
+            },
+            {
+                "term": "__stripe_sid",
+                "text": "Lasts 30 minutes.",
+            },
+        ],
+        "notes": [
+            (
+                "They are set only on the checkout page, and they don’t wait for "
+                "your yes, because the payment needs them. Stripe also uses a "
+                f"cookie on its own site, and its own {STRIPE_COOKIES} applies."
+            ),
+        ],
+    },
+    {
+        "title": "When you send a form",
+        "paragraphs": [
+            (
+                "The newsletter, back-in-stock, contact, sign-in, create-account, "
+                "forgotten-password and email-confirmation forms are checked by "
+                f"{CLOUDFLARE}, to make sure a person sent them and not a program."
             ),
             (
-                "<mark>The site’s fonts load from Google Fonts, which receives your "
-                "IP address when a page opens. Host the fonts ourselves and delete "
-                "this sentence.</mark>"
+                "The check starts when you go to one of these forms and runs in "
+                "Cloudflare’s own frame on the page. It normally sets no cookie "
+                "on our site. If the shop is under attack, Cloudflare may set one "
+                "named <strong>cf_clearance</strong> to let you through."
             ),
         ],
     },
@@ -539,7 +848,7 @@ COOKIES = [
         "paragraphs": [
             (
                 "You can delete or block cookies in your browser’s settings. If you "
-                "block ours, the cart and signing in stop working."
+                "block ours, the cart, signing in and the forms stop working."
             ),
             (
                 "Clearing cookies now and then is a good habit, here and on every "

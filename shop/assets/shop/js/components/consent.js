@@ -1,28 +1,40 @@
 import { readConsent, writeConsent } from "../core/consent.js";
 import { delegate } from "../core/events.js";
+import { lockPage, unlockPage } from "../core/page-lock.js";
 
 export function consent(root, { signal }) {
   const purposes = root.dataset.consent.split(" ").filter(Boolean);
   const boxes = [...root.querySelectorAll("[data-consent-purpose]")];
+  const steps = [...root.querySelectorAll("[data-consent-step]")];
+  const isWall = !("consentQuiet" in root.dataset);
 
-  const fill = () => {
+  const isAnswered = () => {
     const answers = readConsent();
-    const hadStatistics =
-      window.posthog?.get_explicit_consent_status?.() === "granted";
-    for (const box of boxes) {
-      box.checked =
-        answers[box.value] ?? (box.value === "statistics" && hadStatistics);
+    return purposes.every((purpose) => purpose in answers);
+  };
+
+  const mustAnswer = () => isWall && !isAnswered();
+
+  const show = (step) => {
+    for (const element of steps) {
+      element.hidden = element.dataset.consentStep !== step;
     }
+    root
+      .querySelector(
+        step === "manage" ? "[data-consent-purpose]" : "[data-consent-accept]",
+      )
+      ?.focus();
   };
 
-  const setOpen = (open) => {
-    if (open) fill();
-    root.toggleAttribute("data-open", open);
-  };
-
-  const ask = () => {
+  const open = (step) => {
     const answers = readConsent();
-    if (purposes.some((purpose) => !(purpose in answers))) setOpen(true);
+    for (const box of boxes) box.checked = answers[box.value] ?? true;
+    root.setAttribute("closedby", mustAnswer() ? "none" : "closerequest");
+    if (!root.open) {
+      root.showModal();
+      lockPage(root, { signal });
+    }
+    show(step);
   };
 
   const answer = (allowed) => {
@@ -31,7 +43,7 @@ export function consent(root, { signal }) {
         purposes.map((purpose) => [purpose, allowed(purpose)]),
       ),
     );
-    setOpen(false);
+    root.close();
     if (purposes.some(allowed)) noteLanding(root.dataset.consentLanding);
   };
 
@@ -51,11 +63,32 @@ export function consent(root, { signal }) {
       ),
     { signal },
   );
-  delegate(document, "click", "[data-consent-open]", () => setOpen(true), {
+  delegate(root, "click", "[data-consent-manage]", () => show("manage"), {
     signal,
   });
-  document.addEventListener("analytics:ready", fill, { signal });
-  ask();
+  delegate(root, "click", "[data-consent-back]", () => show("ask"), {
+    signal,
+  });
+  delegate(document, "click", "[data-consent-open]", () => open("manage"), {
+    signal,
+  });
+  root.addEventListener(
+    "cancel",
+    (event) => {
+      if (mustAnswer()) event.preventDefault();
+    },
+    { signal },
+  );
+  root.addEventListener("close", () => unlockPage(root), { signal });
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.visibilityState !== "visible" || !root.open) return;
+      if (isWall && isAnswered()) root.close();
+    },
+    { signal },
+  );
+  if (mustAnswer()) open("ask");
 }
 
 function noteLanding(url) {

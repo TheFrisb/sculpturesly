@@ -1,10 +1,15 @@
 import json
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, override_settings
+from django.contrib.sessions.backends.signed_cookies import SessionStore
+from django.http import HttpRequest
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 
+from analytics.campaigns import SESSION_KEY, remember_campaign
 from analytics.conversions import Conversion, ConversionEvent, Person
 from analytics.feeds import FEED_FIELDS, build_feed
+from analytics.pixels import ads_purpose, has_ads_consent, has_consent
 from analytics.tiktok import send_event
 from common.http import OutboundError
 
@@ -57,3 +62,80 @@ class FeedTests(SimpleTestCase):
                 self.assertEqual("NUDE" in cells, adult is not None)
                 if adult is not None:
                     self.assertEqual(cells["NUDE"]["adult"], adult)
+
+
+CAMPAIGN = {"utm_source": "news", "utm_medium": "email", "referrer": "example.com"}
+only_meta = override_settings(
+    META_PIXEL_ENABLED=True,
+    META_PIXEL_ID="1",
+    TIKTOK_PIXEL_ENABLED=False,
+    PINTEREST_TAG_ENABLED=False,
+)
+
+
+def visit(cookie: str | None) -> HttpRequest:
+    """Return a request carrying cookie as the banner's answer, or none."""
+    request = RequestFactory().get("/")
+    if cookie is not None:
+        request.COOKIES["consent"] = cookie
+    request.session = SessionStore()
+    return request
+
+
+@only_meta
+class ConsentTests(SimpleTestCase):
+    """The server reads the answer the banner writes in the consent cookie."""
+
+    def test_only_a_yes_in_the_cookie_allows_a_purpose(self) -> None:
+        self.assertEqual(ads_purpose(), "ads-meta")
+        for cookie, statistics, ads in (
+            (None, False, False),
+            ("", False, False),
+            ("statistics.ads-meta", True, True),
+            ("statistics.no-ads-meta", True, False),
+            ("no-statistics.ads-meta", False, True),
+            ("no-statistics.no-ads-meta", False, False),
+        ):
+            with self.subTest(cookie=cookie):
+                request = visit(cookie)
+                self.assertEqual(has_consent(request, "statistics"), statistics)
+                self.assertEqual(has_ads_consent(request), ads)
+
+    def test_a_yes_to_other_platforms_does_not_cover_those_on_now(self) -> None:
+        self.assertFalse(has_ads_consent(visit("statistics.ads-meta-pinterest")))
+        self.assertFalse(has_ads_consent(visit("ads")))
+
+
+@only_meta
+class CampaignTests(TestCase):
+    """A landing's campaign is kept only for a visitor who said yes."""
+
+    landing = "https://testserver/?utm_source=news&utm_medium=email"
+
+    def test_no_campaign_is_kept_without_a_yes(self) -> None:
+        for cookie in (None, "no-statistics.no-ads-meta"):
+            with self.subTest(cookie=cookie):
+                request = visit(cookie)
+                remember_campaign(
+                    request, url=self.landing, referrer="https://example.com/"
+                )
+                self.assertEqual(dict(request.session), {})
+
+    def test_a_yes_to_either_purpose_keeps_the_campaign(self) -> None:
+        for cookie in ("statistics.no-ads-meta", "no-statistics.ads-meta"):
+            with self.subTest(cookie=cookie):
+                request = visit(cookie)
+                remember_campaign(
+                    request, url=self.landing, referrer="https://example.com/"
+                )
+                self.assertEqual(dict(request.session), {SESSION_KEY: CAMPAIGN})
+
+    def test_the_banner_posts_the_landing_after_a_yes(self) -> None:
+        answer = {"url": self.landing, "referrer": "https://example.com/"}
+        response = self.client.post(reverse("analytics:landing"), answer)
+        self.assertEqual(response.status_code, 204)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        self.client.cookies["consent"] = "statistics.ads-meta"
+        response = self.client.post(reverse("analytics:landing"), answer)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(self.client.session[SESSION_KEY], CAMPAIGN)
