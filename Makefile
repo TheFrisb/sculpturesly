@@ -44,6 +44,9 @@ describe:
 push:
 	uv run python manage.py push_supplier_items $(ARGS)
 
+push-highlights:
+	uv run python manage.py push_highlights $(ARGS)
+
 pull:
 	uv run python manage.py pull_content $(ARGS)
 

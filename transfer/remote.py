@@ -88,6 +88,37 @@ def send_photo(*, name: str, content: bytes) -> None:
     )
 
 
+def fetch_highlights() -> dict[str, Any]:
+    """Return the other installation's highlights bundle.
+
+    Raises:
+        RemoteError: when the request is refused or the remote side is unreachable.
+    """
+    return _send(method="GET", path="transfer/highlights/")
+
+
+def send_highlights(*, bundle: dict[str, Any]) -> dict[str, Any]:
+    """Send the highlights bundle to the other installation, which queues it.
+
+    Args:
+        bundle: Data from get_highlights_bundle.
+
+    Returns:
+        The decoded response: queued, notes and planned.
+
+    Raises:
+        RemoteError: when the request is refused or the remote side is unreachable.
+            code is missing_photos, with the names under data["missing"], when photo
+            files must be sent first.
+    """
+    return _send(
+        method="POST",
+        path="transfer/highlights/",
+        body=json.dumps(bundle).encode(),
+        content_type="application/json",
+    )
+
+
 def send_feed(*, slug: str, content: bytes, force: bool = False) -> None:
     """Send a feed file to the other installation, which queues its import.
 
@@ -109,7 +140,12 @@ def send_feed(*, slug: str, content: bytes, force: bool = False) -> None:
 
 
 def _send(
-    *, method: str, path: str, body: bytes, content_type: str, force: bool = False
+    *,
+    method: str,
+    path: str,
+    body: bytes | None = None,
+    content_type: str = "",
+    force: bool = False,
 ) -> dict[str, Any]:
     """Send an authenticated request and return the decoded JSON response.
 
@@ -130,9 +166,9 @@ def _send(
         method=method,
         headers={
             "Authorization": f"Bearer {settings.TRANSFER_REMOTE_TOKEN}",
-            "Content-Type": content_type,
             "User-Agent": USER_AGENT,
-        },
+        }
+        | ({"Content-Type": content_type} if content_type else {}),
     )
     try:
         with _opener.open(request, timeout=TIMEOUT_SECONDS) as response:

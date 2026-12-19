@@ -1,6 +1,6 @@
 import hashlib
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -10,7 +10,8 @@ from django.db import models
 from django.db.migrations.recorder import MigrationRecorder
 from django.db.models import Q, QuerySet
 
-from catalog.models import Product
+from catalog.models import Category, Product, ProductVariant
+from content.models import Hero, Room, SelectedPiece, Spotlight
 from suppliers.models import SupplierItem
 
 Status = SupplierItem.Status
@@ -47,6 +48,13 @@ CONTENT_MODELS = (
     "suppliers.SupplierStock",
     "suppliers.SupplierItem",
 )
+HIGHLIGHT_PHOTOS = {
+    "categories": ("image", "banner_image", "banner_mobile_image", "lead_image"),
+    "hero": ("image", "mobile_image"),
+    "spotlight": ("image", "wide_image", "detail_image"),
+    "selected": ("image",),
+    "rooms": ("image",),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,3 +227,184 @@ def _product_bundle(*, product: Product) -> dict[str, Any]:
             for image in images
         ],
     }
+
+
+def get_highlights_bundle() -> dict[str, Any]:
+    """Return what the category pages and the home page highlight, as JSON-ready data.
+
+    Covers every category's headline, texts, photos and lead piece, the active hero
+    and piece in focus, the selected pieces and the rooms. Rows are identified by
+    slug, SKU, title and file name, never by id, so bundles are comparable between
+    installations. A piece is named by the SKU of its default variant.
+
+    Returns:
+        The bundle; hero and spotlight are None while there is no active one.
+    """
+    categories = list(Category.objects.select_related("lead_product").order_by("slug"))
+    hero = Hero.objects.filter(is_active=True).first()
+    spotlight = Spotlight.objects.filter(is_active=True).first()
+    selected = list(SelectedPiece.objects.all())
+    rooms = list(Room.objects.select_related("category").order_by("title", "pk"))
+    rows = [*selected, *rooms, *(row for row in (hero, spotlight) if row is not None)]
+    skus = get_product_skus(
+        product_ids=[
+            *(row.product_id for row in rows),
+            *(category.lead_product_id for category in categories),
+        ]
+    )
+    return {
+        "categories": [
+            {
+                "slug": category.slug,
+                "heading": category.heading,
+                "description": category.description,
+                "note_title": category.note_title,
+                "note_text": category.note_text,
+                "image": category.image.name or "",
+                "alt": category.alt,
+                "banner_image": category.banner_image.name or "",
+                "banner_mobile_image": category.banner_mobile_image.name or "",
+                "banner_alt": category.banner_alt,
+                "lead_sku": skus.get(category.lead_product_id),
+                "lead_image": category.lead_image.name or "",
+                "lead_alt": category.lead_alt,
+            }
+            for category in categories
+        ],
+        "hero": hero
+        and {
+            "title": hero.title,
+            "text": hero.text,
+            "button_label": hero.button_label,
+            "button_url": hero.button_url,
+            "sku": skus.get(hero.product_id),
+            "image": hero.image.name,
+            "mobile_image": hero.mobile_image.name,
+            "alt": hero.alt,
+        },
+        "spotlight": spotlight
+        and {
+            "sku": skus.get(spotlight.product_id),
+            "title": spotlight.title,
+            "text": spotlight.text,
+            "button_label": spotlight.button_label,
+            "image": spotlight.image.name,
+            "wide_image": spotlight.wide_image.name or "",
+            "alt": spotlight.alt,
+            "detail_image": spotlight.detail_image.name or "",
+            "detail_alt": spotlight.detail_alt,
+        },
+        "selected": [
+            {
+                "sku": skus.get(piece.product_id),
+                "image": piece.image.name,
+                "alt": piece.alt,
+                "sortable_order": piece.sortable_order,
+            }
+            for piece in sorted(
+                selected, key=lambda piece: skus.get(piece.product_id, "")
+            )
+        ],
+        "rooms": [
+            {
+                "title": room.title,
+                "text": room.text,
+                "image": room.image.name,
+                "alt": room.alt,
+                "sku": skus.get(room.product_id),
+                "pin_left": room.pin_left,
+                "pin_top": room.pin_top,
+                "category": room.category.slug if room.category else None,
+                "sortable_order": room.sortable_order,
+            }
+            for room in rooms
+        ],
+    }
+
+
+def get_product_skus(*, product_ids: Iterable[int | None]) -> dict[int, str]:
+    """Return the SKU that names each product in a highlights bundle.
+
+    That is its default variant's, or its first variant's while it has no default.
+
+    Args:
+        product_ids: Product ids; None entries are skipped.
+    """
+    variants = ProductVariant.objects.filter(
+        product_id__in={pk for pk in product_ids if pk is not None}
+    ).order_by("is_default", "-sortable_order", "-pk")
+    return {variant.product_id: variant.sku for variant in variants}
+
+
+def get_highlight_photos(*, bundle: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Return every photo a highlights bundle names.
+
+    Returns:
+        Section, field and storage name per photo; empty fields are left out.
+    """
+    photos = []
+    for section, fields in HIGHLIGHT_PHOTOS.items():
+        rows = bundle[section]
+        if isinstance(rows, dict):
+            rows = [rows]
+        photos.extend(
+            (section, field, row[field])
+            for row in rows or []
+            for field in fields
+            if row[field]
+        )
+    return photos
+
+
+def get_highlight_differences(
+    *, source: dict[str, Any], target: dict[str, Any]
+) -> list[str]:
+    """Return what a push of source would change in target, one line per row.
+
+    A category only target has is left out, as is the hero or the piece in focus
+    while source has none: a push leaves those alone. A selected piece or room only
+    target has is listed, because a push removes it.
+
+    Args:
+        source: Bundle of the sending side, from get_highlights_bundle.
+        target: Bundle of the receiving side.
+
+    Returns:
+        Lines such as "category garden: heading, banner_image"; empty when a push
+        would change nothing.
+    """
+    lines = []
+    theirs = {row["slug"]: row for row in target["categories"]}
+    for row in source["categories"]:
+        lines.extend(
+            _row_difference(f"category {row['slug']}", row, theirs.get(row["slug"]))
+        )
+    for section, label in (("hero", "hero"), ("spotlight", "piece in focus")):
+        if source[section] is not None:
+            lines.extend(_row_difference(label, source[section], target[section]))
+    for section, label, key in (
+        ("selected", "selected piece", "sku"),
+        ("rooms", "room", "title"),
+    ):
+        theirs = {row[key]: row for row in target[section]}
+        ours = {row[key] for row in source[section]}
+        for row in source[section]:
+            lines.extend(
+                _row_difference(f"{label} {row[key]}", row, theirs.get(row[key]))
+            )
+        lines.extend(
+            f"{label} {name}: only on the other side, to be removed"
+            for name in theirs
+            if name not in ours
+        )
+    return lines
+
+
+def _row_difference(
+    label: str, row: dict[str, Any], other: dict[str, Any] | None
+) -> list[str]:
+    """Return the line naming the fields of row that other holds differently."""
+    if other is None:
+        return [f"{label}: not on the other side"]
+    fields = [name for name, value in row.items() if other.get(name) != value]
+    return [f"{label}: {', '.join(fields)}"] if fields else []

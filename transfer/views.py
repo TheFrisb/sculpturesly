@@ -19,11 +19,13 @@ from transfer.exceptions import (
     MissingPhotosError,
     UnknownItemError,
 )
+from transfer.selectors import get_highlights_bundle
 from transfer.services import (
     FEED_MAX_BYTES,
     PHOTO_MAX_BYTES,
     apply_item_bundle,
     queue_feed_import,
+    queue_highlights,
     store_photo,
 )
 
@@ -94,9 +96,39 @@ def item(request: HttpRequest) -> JsonResponse:
 
 
 @token_required
+@require_http_methods(["GET", "POST"])
+def highlights(request: HttpRequest) -> JsonResponse:
+    """Return this side's highlights bundle, or queue a pushed one to replace it.
+
+    Returns:
+        For GET, 200 with the bundle. For POST, 202 once the bundle is queued and
+        200 when this side already matches, each with queued, notes and planned,
+        the rows as this side will hold them; 400 for invalid JSON; 409 with the
+        names of photos to send first; 422 for a bundle that cannot be read.
+    """
+    if request.method == "GET":
+        return JsonResponse(get_highlights_bundle())
+    try:
+        bundle = json.loads(request.body)
+    except ValueError:
+        return _error(400, "invalid_json", "The body is not JSON.")
+    try:
+        planned = queue_highlights(bundle=bundle)
+    except MissingPhotosError as exc:
+        return JsonResponse({"error": exc.code, "missing": exc.names}, status=409)
+    except ValidationError as exc:
+        return _refusal(422, exc)
+    queued = bool(planned.differences)
+    return JsonResponse(
+        {"queued": queued, "notes": planned.notes, "planned": planned.bundle},
+        status=202 if queued else 200,
+    )
+
+
+@token_required
 @require_http_methods(["PUT"])
 def photo(request: HttpRequest, name: str) -> JsonResponse:
-    """Store one product photo, sent as the raw body, under name.
+    """Store one photo of a product or of a highlighted row, sent as the raw body.
 
     Returns:
         201 when the file was written; 200 when it already existed; 400 unless

@@ -1,0 +1,82 @@
+import time
+from typing import Any
+
+from django.core.management.base import BaseCommand, CommandError, CommandParser
+
+from transfer.remote import RemoteError, fetch_highlights
+from transfer.selectors import get_highlight_differences, get_highlights_bundle
+from transfer.services import push_highlights
+
+POLL_SECONDS = 5
+
+
+class Command(BaseCommand):
+    help = (
+        "Make the installation at TRANSFER_REMOTE_URL highlight what this one does: "
+        "every category's headline, texts, photos and lead piece, and the home "
+        "page's hero, piece in focus, selected pieces and rooms. This side decides: "
+        "edits made there to those rows are replaced, and selected pieces and rooms "
+        "it lacks are removed there. Sends only the photos the other side lacks. "
+        "Safe to run again."
+    )
+
+    def add_arguments(self, parser: CommandParser) -> None:
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Print the rows that differ; send nothing.",
+        )
+        parser.add_argument(
+            "--wait",
+            type=int,
+            default=900,
+            help="Seconds to wait for the other side to apply the rows (900).",
+        )
+
+    def handle(self, *args: Any, **options: Any) -> None:
+        bundle = get_highlights_bundle()
+        try:
+            differences = get_highlight_differences(
+                source=bundle, target=fetch_highlights()
+            )
+            if not differences:
+                self.stdout.write("The other side already matches.")
+                return
+            for line in differences:
+                self.stdout.write(line)
+            if options["dry_run"]:
+                self.stdout.write(f"{len(differences)} rows differ; nothing was sent.")
+                return
+            answer = push_highlights(bundle=bundle)
+            for note in answer.get("notes", []):
+                self.stdout.write(f"left out: {note}")
+            if not answer.get("queued"):
+                self.stdout.write("The other side holds everything it can take.")
+                return
+            self.stdout.write("Sent; waiting for the other side to apply it.")
+            left = self._wait(planned=answer["planned"], seconds=options["wait"])
+        except RemoteError as exc:
+            raise CommandError(f"The other side refused: {exc}") from exc
+        except OSError as exc:
+            raise CommandError(f"{type(exc).__name__}: {exc}") from exc
+        except KeyboardInterrupt as exc:
+            raise CommandError(
+                "Stopped waiting; the other side carries on. Run it again to check."
+            ) from exc
+        if left:
+            for line in left:
+                self.stdout.write(f"still different: {line}")
+            raise CommandError(
+                f"Not applied after {options['wait']} seconds. Check that the other "
+                "side's worker runs and look at its task results, then run it again."
+            )
+        self.stdout.write("Applied: the other side now matches.")
+
+    def _wait(self, *, planned: dict[str, Any], seconds: int) -> list[str]:
+        """Poll the other side until it holds planned; return what still differs."""
+        deadline = time.monotonic() + seconds
+        while True:
+            left = get_highlight_differences(source=planned, target=fetch_highlights())
+            if not left or time.monotonic() >= deadline:
+                return left
+            time.sleep(POLL_SECONDS)

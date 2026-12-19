@@ -1,14 +1,30 @@
 import json
 from decimal import Decimal
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from unittest.mock import patch
+from uuid import uuid4
 
-from django.test import SimpleTestCase, TestCase
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.core.management import call_command
+from django.db import models
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from accounts.models import User
-from catalog.models import Product, ProductImage, ProductType, ProductVariant
+from catalog.models import (
+    Category,
+    Product,
+    ProductImage,
+    ProductType,
+    ProductVariant,
+)
+from content.models import Hero, Room, SelectedPiece, Spotlight
 from discounts.models import Voucher
 from orders.models import Order, OrderLine
 from reviews.models import Review
@@ -20,6 +36,11 @@ from suppliers.models import (
     SupplierStock,
 )
 from suppliers.services import adjust_stock, review_items, set_stock_quantity
+from transfer.exceptions import (
+    InvalidBundleError,
+    InvalidPhotoError,
+    MissingPhotosError,
+)
 from transfer.management.commands.dump_content import copy_rows, get_filtered_rows
 from transfer.management.commands.finish_content_load import load_reviews, load_rows
 from transfer.pull import (
@@ -32,6 +53,8 @@ from transfer.selectors import (
     get_bundle_items,
     get_content_models,
     get_content_tables,
+    get_highlight_differences,
+    get_highlights_bundle,
     get_item_bundle,
     get_pushable_items,
     get_undecided_again_items,
@@ -40,12 +63,15 @@ from transfer.selectors import (
 from transfer.services import (
     APPLIED,
     KEPT,
+    apply_highlights,
     apply_item_bundle,
     settle_pulled_content,
+    store_photo,
 )
 
 Status = SupplierItem.Status
 CUSTOMER = "zelda.quackenbush@example.com"
+TOKEN = "t" * 40
 
 
 class ContentModelsTests(SimpleTestCase):
@@ -396,3 +422,334 @@ class ApplyItemBundleTests(StoreTestCase):
         self.edit_here("Ünïcode “quotes”")
         bundle = self.bundle("Ünïcode “quotes”", base="0" * 64)
         self.assertEqual(apply_item_bundle(bundle=bundle).result, APPLIED)
+
+
+class HighlightsTestCase(TestCase):
+    """Base case with a category, three pieces and a filled home page.
+
+    Photos are small files in a temporary media folder. Rows are made with
+    bulk_create, which skips imagekit, so no rendition exists until a test makes one.
+    """
+
+    def setUp(self) -> None:
+        folder = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=folder))
+        product_type = ProductType.objects.create(name="Piece", slug="piece")
+        self.garden = self.make(
+            Category,
+            name="Garden",
+            slug="garden",
+            heading="Garden & *Fountains.*",
+            image=self.photo(Category),
+            banner_image=self.photo(Category),
+            lead_image=self.photo(Category),
+        )
+        self.fountain, self.heron, self.diana = (
+            Product.objects.create(
+                name=name, slug=name.lower(), product_type=product_type
+            )
+            for name in ("Fountain", "Heron", "Diana")
+        )
+        for product, sku in (
+            (self.fountain, "F-1"),
+            (self.heron, "H-1"),
+            (self.diana, "D-1"),
+        ):
+            ProductVariant.objects.create(
+                product=product,
+                sku=sku,
+                price=Decimal(100),
+                weight_grams=1000,
+                is_default=True,
+            )
+        Category.objects.filter(pk=self.garden.pk).update(lead_product=self.fountain)
+        self.make(
+            Hero,
+            title="Say *less.*",
+            button_label="Explore",
+            button_url="/category/",
+            product=self.diana,
+            image=self.photo(Hero),
+            mobile_image=self.photo(Hero),
+        )
+        self.make(
+            Spotlight,
+            product=self.diana,
+            title="The chase is *over.*",
+            button_label="Meet Diana",
+            image=self.photo(Spotlight),
+        )
+        self.make(SelectedPiece, product=self.heron, image=self.photo(SelectedPiece))
+        self.make(
+            Room,
+            title="Terrace",
+            image=self.photo(Room),
+            product=self.fountain,
+            pin_left=50,
+            pin_top=40,
+            category=self.garden,
+        )
+
+    def make(self, model: type[models.Model], **fields: Any) -> Any:
+        return model._default_manager.bulk_create([model(**fields)])[0]
+
+    def photo(self, model: type[models.Model], *, stored: bool = True) -> str:
+        meta = model._meta
+        name = f"{meta.app_label}/{meta.model_name}/{uuid4().hex}.png"
+        if stored:
+            default_storage.save(name, ContentFile(self.png()))
+        return name
+
+    def png(self, *, size: tuple[int, int] = (8, 10)) -> bytes:
+        content = BytesIO()
+        Image.new("RGB", size, "gray").save(content, "PNG")
+        return content.getvalue()
+
+    def bundle(self) -> dict[str, Any]:
+        return json.loads(json.dumps(get_highlights_bundle()))
+
+    def change_everything(self) -> None:
+        Category.objects.update(heading="Changed", banner_image="", lead_product=None)
+        Hero.objects.update(title="Changed", product=None)
+        Spotlight.objects.update(title="Changed", product=self.heron)
+        SelectedPiece.objects.update(product=self.diana, alt="Changed")
+        Room.objects.update(text="Changed", category=None)
+        self.make(
+            Room,
+            title="Only here",
+            image=self.photo(Room),
+            product=self.heron,
+            pin_left=1,
+            pin_top=1,
+        )
+
+
+class HighlightsBundleTests(HighlightsTestCase):
+    def test_rows_are_named_by_slug_sku_and_title(self) -> None:
+        bundle = self.bundle()
+        self.assertEqual(bundle["categories"][0]["slug"], "garden")
+        self.assertEqual(bundle["categories"][0]["lead_sku"], "F-1")
+        self.assertEqual(bundle["hero"]["sku"], "D-1")
+        self.assertEqual(bundle["spotlight"]["sku"], "D-1")
+        self.assertEqual([row["sku"] for row in bundle["selected"]], ["H-1"])
+        self.assertEqual(bundle["rooms"][0]["category"], "garden")
+        self.assertNotRegex(json.dumps(bundle), r'"(id|pk|\w+_id)"')
+
+    def test_differences_name_changed_rows_and_rows_to_remove(self) -> None:
+        bundle = self.bundle()
+        self.assertEqual(get_highlight_differences(source=bundle, target=bundle), [])
+        self.change_everything()
+        self.assertEqual(
+            get_highlight_differences(source=bundle, target=self.bundle()),
+            [
+                "category garden: heading, banner_image, lead_sku",
+                "hero: title, sku",
+                "piece in focus: sku, title",
+                "selected piece H-1: not on the other side",
+                "selected piece D-1: only on the other side, to be removed",
+                "room Terrace: text, category",
+                "room Only here: only on the other side, to be removed",
+            ],
+        )
+
+
+class ApplyHighlightsTests(HighlightsTestCase):
+    def test_changed_rows_read_as_the_bundle_again(self) -> None:
+        bundle = self.bundle()
+        self.change_everything()
+        planned = apply_highlights(bundle=bundle)
+        self.assertEqual(self.bundle(), bundle)
+        self.assertEqual(planned.notes, [])
+        self.assertEqual(len(planned.differences), 7)
+        garden = Category.objects.get(slug="garden")
+        self.assertTrue(default_storage.exists(garden.banner_picture_webp_800.name))
+
+    def test_a_missing_home_page_is_created(self) -> None:
+        bundle = self.bundle()
+        for model in (Hero, Spotlight, SelectedPiece, Room):
+            model._default_manager.all().delete()
+        apply_highlights(bundle=bundle)
+        self.assertEqual(self.bundle(), bundle)
+
+    def test_bundle_without_hero_leaves_the_hero_alone(self) -> None:
+        bundle = self.bundle() | {"hero": None, "spotlight": None}
+        Hero.objects.update(title="Kept")
+        Spotlight.objects.update(title="Kept")
+        apply_highlights(bundle=bundle)
+        self.assertEqual(Hero.objects.get().title, "Kept")
+        self.assertEqual(Spotlight.objects.get().title, "Kept")
+
+    def test_unknown_category_and_pieces_are_left_out_and_noted(self) -> None:
+        bundle = self.bundle()
+        bundle["categories"].append(bundle["categories"][0] | {"slug": "lighting"})
+        bundle["categories"][0]["lead_sku"] = "GONE-1"
+        bundle["selected"].append(bundle["selected"][0] | {"sku": "GONE-2"})
+        bundle["rooms"][0] |= {"sku": "GONE-3", "text": "Not applied"}
+        planned = apply_highlights(bundle=bundle)
+        self.assertEqual(
+            planned.notes,
+            [
+                "category garden: piece GONE-1 is missing on the receiving side",
+                "category lighting is missing on the receiving side",
+                "selected piece: piece GONE-2 is missing on the receiving side",
+                "room Terrace: piece GONE-3 is missing on the receiving side",
+            ],
+        )
+        self.assertIsNone(Category.objects.get(slug="garden").lead_product)
+        self.assertEqual(SelectedPiece.objects.get().product, self.heron)
+        self.assertEqual(Room.objects.get().text, "")
+        self.assertEqual(
+            get_highlight_differences(source=planned.bundle, target=self.bundle()), []
+        )
+
+    def test_piece_is_matched_by_any_of_its_skus(self) -> None:
+        ProductVariant.objects.create(
+            product=self.heron, sku="H-2", price=Decimal(90), weight_grams=1000
+        )
+        bundle = self.bundle()
+        bundle["selected"][0]["sku"] = "H-2"
+        planned = apply_highlights(bundle=bundle)
+        self.assertEqual(planned.differences, [])
+        self.assertEqual(planned.bundle["selected"][0]["sku"], "H-1")
+
+    def test_photo_not_in_storage_is_named_and_nothing_is_written(self) -> None:
+        bundle = self.bundle()
+        name = self.photo(Category, stored=False)
+        bundle["categories"][0] |= {"banner_mobile_image": name, "heading": "New"}
+        with self.assertRaises(MissingPhotosError) as raised:
+            apply_highlights(bundle=bundle)
+        self.assertEqual(raised.exception.names, [name])
+        self.assertEqual(self.garden.heading, Category.objects.get().heading)
+
+    def test_malformed_bundles_are_refused(self) -> None:
+        elsewhere = self.photo(ProductImage)
+        cases = {
+            "photo of another folder": lambda bundle: bundle["categories"][0].update(
+                image=elsewhere
+            ),
+            "unknown field": lambda bundle: bundle["hero"].update(is_active=False),
+            "missing section": lambda bundle: bundle.pop("rooms"),
+            "pin out of range": lambda bundle: bundle["rooms"][0].update(pin_left=101),
+            "two rooms with one title": lambda bundle: bundle["rooms"].append(
+                bundle["rooms"][0]
+            ),
+            "selected piece without sku": lambda bundle: bundle["selected"][0].update(
+                sku=None
+            ),
+        }
+        for label, damage in cases.items():
+            bundle = self.bundle()
+            damage(bundle)
+            with self.subTest(label), self.assertRaises(InvalidBundleError):
+                apply_highlights(bundle=bundle)
+
+
+@override_settings(TRANSFER_TOKEN=TOKEN)
+class HighlightsViewTests(HighlightsTestCase):
+    def call(self, method: str, *, token: str = TOKEN, **extra: Any) -> Any:
+        return getattr(self.client, method)(
+            reverse("transfer:highlights"),
+            secure=True,
+            headers={"Authorization": f"Bearer {token}"},
+            **extra,
+        )
+
+    def post(self, bundle: Any) -> Any:
+        return self.call("post", data=bundle, content_type="application/json")
+
+    def test_get_returns_the_bundle_to_the_token_only(self) -> None:
+        self.assertEqual(self.call("get").json(), self.bundle())
+        self.assertEqual(self.call("get", token="wrong").status_code, 401)
+
+    def test_matching_bundle_queues_nothing(self) -> None:
+        with patch("transfer.tasks.apply_highlights_task") as task:
+            answer = self.post(self.bundle())
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(
+            answer.json(), {"queued": False, "notes": [], "planned": self.bundle()}
+        )
+        task.enqueue.assert_not_called()
+
+    def test_changed_bundle_is_queued_and_applies(self) -> None:
+        bundle = self.bundle()
+        self.change_everything()
+        with patch("transfer.tasks.apply_highlights_task") as task:
+            answer = self.post(bundle)
+        self.assertEqual(answer.status_code, 202)
+        self.assertEqual(answer.json()["planned"], bundle)
+        task.enqueue.assert_called_once_with(bundle=bundle)
+        self.assertNotEqual(self.bundle(), bundle)
+        apply_highlights(**task.enqueue.call_args.kwargs)
+        self.assertEqual(self.bundle(), bundle)
+
+    def test_photos_to_send_first_are_named(self) -> None:
+        bundle = self.bundle()
+        name = self.photo(Spotlight, stored=False)
+        bundle["spotlight"]["wide_image"] = name
+        with patch("transfer.tasks.apply_highlights_task") as task:
+            answer = self.post(bundle)
+        self.assertEqual(answer.status_code, 409)
+        self.assertEqual(answer.json(), {"error": "missing_photos", "missing": [name]})
+        task.enqueue.assert_not_called()
+
+    def test_unreadable_bundle_is_refused(self) -> None:
+        answer = self.post({"categories": []})
+        self.assertEqual(answer.status_code, 422)
+        self.assertEqual(answer.json()["error"], "invalid_bundle")
+
+
+class StorePhotoTests(HighlightsTestCase):
+    def test_photo_of_a_highlighted_row_is_stored_once(self) -> None:
+        name = self.photo(Category, stored=False)
+        self.assertTrue(store_photo(name=name, content=self.png()))
+        self.assertFalse(store_photo(name=name, content=self.png()))
+        self.assertTrue(default_storage.exists(name))
+
+    def test_names_outside_the_pushed_folders_are_refused(self) -> None:
+        for name in (
+            f"accounts/user/{uuid4().hex}.png",
+            f"catalog/category/../{uuid4().hex}.png",
+            "catalog/category/tile.png",
+        ):
+            with self.subTest(name), self.assertRaises(InvalidPhotoError):
+                store_photo(name=name, content=self.png())
+
+    def test_only_the_hero_takes_a_photo_wider_than_2048(self) -> None:
+        wide = self.png(size=(2100, 4))
+        self.assertTrue(store_photo(name=self.photo(Hero, stored=False), content=wide))
+        with self.assertRaises(InvalidPhotoError):
+            store_photo(name=self.photo(Category, stored=False), content=wide)
+
+
+class PushHighlightsCommandTests(HighlightsTestCase):
+    def run_command(self, *args: str, remote: dict[str, Any]) -> tuple[str, Any]:
+        out = StringIO()
+        command = "transfer.management.commands.push_highlights"
+        with (
+            patch(f"{command}.fetch_highlights", return_value=remote),
+            patch(f"{command}.push_highlights") as push,
+        ):
+            push.return_value = {"queued": False, "notes": ["a note"], "planned": {}}
+            call_command("push_highlights", *args, stdout=out)
+        return out.getvalue(), push
+
+    def test_matching_remote_sends_nothing(self) -> None:
+        output, push = self.run_command(remote=self.bundle())
+        self.assertIn("already matches", output)
+        push.assert_not_called()
+
+    def test_dry_run_lists_the_rows_and_sends_nothing(self) -> None:
+        remote = self.bundle()
+        remote["categories"][0]["heading"] = "Older"
+        output, push = self.run_command("--dry-run", remote=remote)
+        self.assertIn("category garden: heading", output)
+        self.assertIn("1 rows differ; nothing was sent.", output)
+        push.assert_not_called()
+
+    def test_push_sends_the_local_bundle_and_prints_what_was_left_out(self) -> None:
+        remote = self.bundle()
+        remote["rooms"] = []
+        output, push = self.run_command(remote=remote)
+        push.assert_called_once_with(bundle=get_highlights_bundle())
+        self.assertIn("room Terrace: not on the other side", output)
+        self.assertIn("left out: a note", output)

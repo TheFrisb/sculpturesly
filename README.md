@@ -212,8 +212,23 @@ Production must already have the supplier, its feeds, the product type with its 
 - **Edits on production stay**: an item whose decision, copy or photos changed on production since this machine last saw it is left as it is and listed as kept; `--force` replaces it. A pull and a push both count as seeing it: `SupplierItem.base_digest` holds the digest of production's copy at that moment, a push sends it along, and production compares. So with two development machines the second never replaces what the first one pushed; it has to pull first. An item this machine never saw is held to the last push from any machine. Publishing is not such a change. A product that was published keeps its name, as with `describe_products`. A rejection never deletes a product: while production has one for the item, the item is kept, with `--force` too; delete the product there first.
 - **Photos** have the same file name on both sides and are stored as they were sent, so nothing is encoded twice. A file goes up once, when production asks for it, and production's worker makes the renditions. A photo that left the product on the sending side leaves its gallery on production; the file stays.
 - **Gaps**: a category or attribute production lacks is listed as incomplete, the rest is applied, and the item is sent again by the next push.
-- **What the token allows**: marking items, making unpublished products from production's own items, writing copy and photos, and queueing a feed import. It cannot publish, delete a product or a file, or read orders, customers or prices. A photo must be a JPEG, PNG or WebP of at most 20 MB and 2048 px under a `catalog/productimage/` name; a feed file at most 50 MB, kept in `feed-uploads/` until it is imported.
+- **What the token allows**: marking items, making unpublished products from production's own items, writing copy and photos, queueing a feed import, and replacing the highlights below. It cannot publish, delete a product or a file, or read orders, customers or prices. A photo must be a JPEG, PNG or WebP of at most 20 MB and 2048 px (2560 px for the hero) under a `catalog/productimage/`, `catalog/category/`, `content/hero/`, `content/spotlight/`, `content/selectedpiece/` or `content/room/` name; a feed file at most 50 MB, kept in `feed-uploads/` until it is imported.
 - **On the server**: serve `transfer/` over HTTPS only (plain HTTP is refused unless `DEBUG` is on), allow request bodies of 50 MB there (nginx: `client_max_body_size`), and give the web process and the worker the same `media/` and `feed-uploads/` folders. The system checks `transfer.E001` and `transfer.E002` fail for a token under 32 characters or a remote that is not HTTPS (localhost aside). If the token leaks, replace it in `.env` and restart.
+
+#### Highlights
+
+The photos and texts that present the themes are made on a development machine too, and `make push-highlights` makes production show the same ones. It uses the same token and settings.
+
+```sh
+make push-highlights ARGS="--dry-run"    # the rows that differ
+make push-highlights                     # send them, then wait until production shows them
+```
+
+- **What is sent**: of every category its headline, description, note band, page photo, banner photos, lead piece and lead photo, with their alt texts; and of the home page the active hero, the active piece in focus, the selected pieces and the rooms, with all their texts and photos. Rows are matched by category slug, by the SKU of a piece and by a room's title.
+- **This machine decides**: unlike `make push`, edits made on production to those rows are replaced, and a selected piece or room that production has and this machine lacks is removed there. A category only production has is left alone, and so are its hero and piece in focus while this machine has no active one. Names, slugs, the tree and the publish state of anything are never touched.
+- **Gaps**: a category or piece production lacks is left out and listed; the rest is applied.
+- **How**: the command prints what differs, sends the bundle, uploads the photo files production asks for, and sends it again. Production's worker makes every size of the new photos and only then writes all rows in one transaction, so a page never names a photo that is not there yet. The command waits until production reads the same (`--wait SECONDS`, 900 unless given) and fails with what still differs otherwise.
+- **Before a pull**: `make pull` does not look for highlights that were not pushed, and replaces them with production's. Run `make push-highlights` first.
 
 ### Pulling from production
 
