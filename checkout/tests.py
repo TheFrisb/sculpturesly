@@ -1,18 +1,21 @@
 import json
 from datetime import timedelta
 from decimal import Decimal
+from io import BytesIO
 from typing import Any
 from unittest.mock import patch
 
+from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from accounts.models import User
 from cart.exceptions import CartGoneError
 from cart.models import Cart, CartLine
 from cart.session import SESSION_KEY
-from catalog.models import Product, ProductType, ProductVariant
+from catalog.models import Product, ProductImage, ProductType, ProductVariant
 from checkout.views import ORDER_SESSION_KEY, SYNC_SESSION_KEY
 from common.testing import page_settings
 from discounts.models import Voucher
@@ -20,12 +23,14 @@ from orders.models import Order
 from payments.exceptions import PaymentUnavailableError
 from payments.models import Customer, Payment
 from payments.providers.base import (
+    CheckoutContents,
     CheckoutSession,
     CheckoutState,
     PaymentForm,
     PaymentProviderError,
     PaymentRefusedError,
 )
+from payments.services import LINE_PHOTO
 from shipping.models import ShippingMethod, ShippingRate
 from suppliers.models import Supplier, SupplierStock
 
@@ -45,6 +50,12 @@ DETAILS = {
     "phone": "+31 20 555 0100",
     "billing_same": "on",
 }
+
+
+def photo() -> ContentFile:
+    content = BytesIO()
+    Image.new("RGB", (8, 10), "gray").save(content, "PNG")
+    return ContentFile(content.getvalue(), name="heron.png")
 
 
 def paid_state() -> CheckoutState:
@@ -118,10 +129,16 @@ class OnPageProvider:
 class HostedProvider:
     name = "stripe"
 
+    def __init__(self) -> None:
+        self.contents: CheckoutContents | None = None
+
     def save_customer(self, *, customer: Customer) -> str:
         return "cus_1"
 
-    def start_checkout(self, **kwargs: Any) -> CheckoutSession:
+    def start_checkout(
+        self, *, contents: CheckoutContents, **kwargs: Any
+    ) -> CheckoutSession:
+        self.contents = contents
         return CheckoutSession(
             reference="cs_1",
             url="https://pay.example/cs_1",
@@ -589,3 +606,32 @@ class HostedCheckoutTests(CheckoutTestCase):
         self.assertEqual(response["HX-Redirect"], "https://pay.example/cs_1")
         self.assertEqual(payment.status, Payment.Status.PENDING)
         self.assertEqual(payment.provider_reference, "cs_1")
+
+    def test_the_hosted_page_shows_each_piece_and_the_delivery_window(self) -> None:
+        ProductVariant.objects.filter(pk=self.variant.pk).update(name="Bronze")
+        first = ProductImage.objects.create(product=self.product, image=photo())
+        ProductImage.objects.create(product=self.product, image=photo())
+        self.post()
+        contents = self.provider.contents
+        line = contents.items[0]
+        self.assertEqual(
+            (line.name, line.description, line.sku), ("Heron", "Bronze", "HERON")
+        )
+        self.assertEqual(
+            line.image_url, f"https://shop.example{getattr(first, LINE_PHOTO).url}"
+        )
+        self.assertTrue(line.image_url.endswith(".jpg"))
+        self.assertEqual(contents.delivery.unit_amount, Decimal(5))
+        self.assertEqual(
+            (contents.min_delivery_days, contents.max_delivery_days), (3, 6)
+        )
+
+    def test_free_delivery_still_shows_its_window(self) -> None:
+        Product.objects.filter(pk=self.product.pk).update(has_free_shipping=True)
+        self.post()
+        contents = self.provider.contents
+        self.assertEqual(contents.items[0].image_url, "")
+        self.assertEqual(contents.delivery.unit_amount, Decimal(0))
+        self.assertEqual(
+            (contents.min_delivery_days, contents.max_delivery_days), (3, 6)
+        )

@@ -2,13 +2,13 @@
   "name": "ecommerce",
   "version": "1.0.0",
   "description": "TBD",
-  "homepage": "https://github.com/TheFrisb/ecommerce#readme",
+  "homepage": "https://github.com/TheFrisb/sculpturesly#readme",
   "bugs": {
-    "url": "https://github.com/TheFrisb/ecommerce/issues"
+    "url": "https://github.com/TheFrisb/sculpturesly/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TheFrisb/ecommerce.git"
+    "url": "git+https://github.com/TheFrisb/sculpturesly.git"
   },
   "author": "TheFrisb",
   "type": "module",

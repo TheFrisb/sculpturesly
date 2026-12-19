@@ -15,6 +15,7 @@ from django.utils import timezone
 from accounts.models import User
 from common.emails import normalize_email
 from common.money import quantize
+from common.seo import absolute_url
 from common.tasks import enqueue_on_commit
 from mailer.services import send_email
 from notifications.services import (
@@ -26,6 +27,7 @@ from notifications.services import (
 )
 from orders.exceptions import OrderCanceledError
 from orders.models import Order, OrderLine
+from orders.selectors import get_order_detail
 from orders.services import mark_order_paid, mark_order_refunded, record_order_dispute
 from payments import tasks
 from payments.exceptions import (
@@ -54,10 +56,12 @@ from payments.providers.base import (
     customer_waiting,
 )
 from payments.selectors import REFUND_STATUSES, PaymentState, get_latest_payment
+from shipping.selectors import HANDLING_DAYS
 
 logger = logging.getLogger(__name__)
 
 DELIVERY_ITEM = "Delivery"
+LINE_PHOTO = "picture_jpeg_400"
 LOST_WEBHOOK_AFTER = timedelta(minutes=5)
 LOST_WEBHOOK_WINDOW = timedelta(days=3)
 FAILED_WEBHOOK_WINDOW = timedelta(hours=1)
@@ -1092,23 +1096,36 @@ def _lock_payment(*, payment_id: int) -> Payment:
 def _checkout_contents(*, order: Order) -> CheckoutContents:
     """Build the payment page's contents: order lines, delivery and discount.
 
-    Falls back to a single item for the whole order when these do not add up to the
-    order's total, so the amount charged always equals the total.
+    Each line carries its variant, SKU and the product's first photo. Delivery is listed
+    whenever the order ships, free or not, with the arrival window the store promised:
+    HANDLING_DAYS plus the slowest parcel's transit. Falls back to a single item for the
+    whole order when these do not add up to the order's total, so the amount charged
+    always equals the total.
     """
+    detail = get_order_detail(order=order)
+    window: tuple[int | None, int | None] = (None, None)
+    if detail.min_delivery_days is not None and detail.max_delivery_days is not None:
+        window = (
+            HANDLING_DAYS[0] + detail.min_delivery_days,
+            HANDLING_DAYS[1] + detail.max_delivery_days,
+        )
     contents = CheckoutContents(
         items=[
             CheckoutItem(
-                name=", ".join(filter(None, [line.product_name, line.variant_name])),
+                name=line.product_name,
                 unit_amount=line.unit_price,
                 quantity=line.quantity,
+                description=line.variant_name,
+                image_url=_line_photo(line=line),
+                sku=line.sku,
             )
-            for line in OrderLine.objects.filter(order=order).order_by("pk")
+            for line in detail.lines
         ],
         delivery=(
             CheckoutItem(
                 name=DELIVERY_ITEM, unit_amount=order.shipping_price, quantity=1
             )
-            if order.shipping_price
+            if order.shipping_price or order.shipping_address_id is not None
             else None
         ),
         discount=(
@@ -1116,6 +1133,8 @@ def _checkout_contents(*, order: Order) -> CheckoutContents:
             if order.discount_amount
             else None
         ),
+        min_delivery_days=window[0],
+        max_delivery_days=window[1],
     )
     if contents.total != order.total:
         return CheckoutContents(
@@ -1124,6 +1143,24 @@ def _checkout_contents(*, order: Order) -> CheckoutContents:
             ]
         )
     return contents
+
+
+def _line_photo(*, line: OrderLine) -> str:
+    """Return the absolute URL of the line's product photo, the one the cart shows.
+
+    Args:
+        line: Line with its variant, product and product images loaded.
+
+    Returns:
+        The URL of the first photo's LINE_PHOTO rendition; empty when the variant was
+        deleted or the product has no photo.
+    """
+    if line.variant is None:
+        return ""
+    image = next(iter(line.variant.product.images.all()), None)
+    if image is None:
+        return ""
+    return absolute_url(getattr(image, LINE_PHOTO).url)
 
 
 def _ensure_customer(*, order: Order) -> Customer:

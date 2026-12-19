@@ -60,11 +60,18 @@ class WebhookSignatureError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class CheckoutItem:
-    """One line of the payment page."""
+    """One line of the payment page.
+
+    description is shown under the name, image_url is the absolute URL of its photo
+    and sku the store's code for it; each is empty when the line has none.
+    """
 
     name: str
     unit_amount: Decimal
     quantity: int
+    description: str = ""
+    image_url: str = ""
+    sku: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,12 +86,16 @@ class CheckoutDiscount:
 class CheckoutContents:
     """Contents of the payment page: items, delivery and discount.
 
-    The discount applies to the items only, never to delivery.
+    The discount applies to the items only, never to delivery. min_delivery_days and
+    max_delivery_days are the arrival window of the delivery in working days from the
+    payment, handling included; None when unknown.
     """
 
     items: list[CheckoutItem]
     delivery: CheckoutItem | None = None
     discount: CheckoutDiscount | None = None
+    min_delivery_days: int | None = None
+    max_delivery_days: int | None = None
 
     @property
     def total(self) -> Decimal:

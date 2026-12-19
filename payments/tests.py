@@ -30,6 +30,8 @@ from payments.exceptions import (
 )
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 from payments.providers.base import (
+    CheckoutContents,
+    CheckoutItem,
     CheckoutSession,
     CheckoutState,
     CheckoutUpdate,
@@ -59,6 +61,7 @@ from payments.services import (
     CHARGE_LOCK,
     REFUSAL_ALERT_NOTE,
     _apply_state,
+    _checkout_contents,
     close_order_payment,
     close_refused_payment,
     pay_order,
@@ -493,6 +496,109 @@ def intent(status: str, **fields: Any) -> dict[str, Any]:
 
 def stripe_object(data: dict[str, Any]) -> MagicMock:
     return MagicMock(id=data["id"], to_dict=MagicMock(return_value=data))
+
+
+@override_settings(STRIPE_SECRET_KEY="sk_test_x", PAYMENT_CHECKOUT_TTL_MINUTES=60)
+class StripeProviderTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.provider = StripeProvider()
+        self.client_mock = MagicMock()
+        self.provider._client = self.client_mock
+        self.sessions = self.client_mock.v1.checkout.sessions
+        self.sessions.create.return_value = MagicMock(
+            id="cs_1", url="https://checkout.stripe.com/c/cs_1"
+        )
+        self.payment = Payment(
+            order=Order(pk=7, email="anna@example.com", currency="EUR", total=TEN),
+            provider="stripe",
+            currency="EUR",
+            amount=TEN,
+        )
+
+    def start(self, contents: CheckoutContents) -> dict[str, Any]:
+        self.provider.start_checkout(
+            payment=self.payment,
+            customer=Customer(provider_reference="cus_1"),
+            contents=contents,
+            success_url="https://shop.example/done/",
+            cancel_url="https://shop.example/cancel/",
+        )
+        return self.sessions.create.call_args.args[0]
+
+    def test_a_line_shows_its_variant_and_photo_and_keeps_its_sku(self) -> None:
+        params = self.start(
+            CheckoutContents(
+                items=[
+                    CheckoutItem(
+                        name="Heron",
+                        unit_amount=TEN,
+                        quantity=2,
+                        description="Bronze",
+                        image_url="https://shop.example/media/heron.jpg",
+                        sku="HERON",
+                    )
+                ]
+            )
+        )
+        line = params["line_items"][0]
+        self.assertEqual(line["quantity"], 2)
+        self.assertEqual(line["price_data"]["unit_amount"], 1000)
+        self.assertEqual(
+            line["price_data"]["product_data"],
+            {
+                "name": "Heron",
+                "description": "Bronze",
+                "images": ["https://shop.example/media/heron.jpg"],
+            },
+        )
+        self.assertEqual(line["metadata"], {"sku": "HERON"})
+
+    def test_empty_fields_and_a_photo_off_https_are_left_out(self) -> None:
+        params = self.start(
+            CheckoutContents(
+                items=[
+                    CheckoutItem(
+                        name="Heron",
+                        unit_amount=TEN,
+                        quantity=1,
+                        image_url="http://localhost:8000/media/heron.jpg",
+                    )
+                ]
+            )
+        )
+        line = params["line_items"][0]
+        self.assertEqual(line["price_data"]["product_data"], {"name": "Heron"})
+        self.assertNotIn("metadata", line)
+
+    def test_delivery_shows_its_arrival_window_in_business_days(self) -> None:
+        delivery = CheckoutItem(name="Delivery", unit_amount=Decimal(0), quantity=1)
+        params = self.start(
+            CheckoutContents(
+                items=[CheckoutItem(name="Heron", unit_amount=TEN, quantity=1)],
+                delivery=delivery,
+                min_delivery_days=3,
+                max_delivery_days=6,
+            )
+        )
+        rate = params["shipping_options"][0]["shipping_rate_data"]
+        self.assertEqual(rate["fixed_amount"], {"amount": 0, "currency": "eur"})
+        self.assertEqual(
+            rate["delivery_estimate"],
+            {
+                "minimum": {"unit": "business_day", "value": 3},
+                "maximum": {"unit": "business_day", "value": 6},
+            },
+        )
+
+    def test_delivery_without_a_window_has_no_estimate(self) -> None:
+        params = self.start(
+            CheckoutContents(
+                items=[CheckoutItem(name="Heron", unit_amount=TEN, quantity=1)],
+                delivery=CheckoutItem(name="Delivery", unit_amount=TEN, quantity=1),
+            )
+        )
+        rate = params["shipping_options"][0]["shipping_rate_data"]
+        self.assertNotIn("delivery_estimate", rate)
 
 
 @override_settings(
@@ -1363,6 +1469,18 @@ class ChargeWebhookTests(StripeWebhookTestCase):
             payment=self.payment, problem="refund_failed"
         )
         self.assertIn("Refund failed", self.alerts.get().subject)
+
+
+class CheckoutContentsTests(TestCase):
+    def test_lines_that_do_not_add_up_become_one_plain_item(self) -> None:
+        order = make_order(total=99)
+        contents = _checkout_contents(order=order)
+        self.assertEqual(
+            contents.items,
+            [CheckoutItem(name=f"Order {order}", unit_amount=Decimal(99), quantity=1)],
+        )
+        self.assertIsNone(contents.delivery)
+        self.assertIsNone(contents.min_delivery_days)
 
 
 class WebhookRetentionTests(TestCase):

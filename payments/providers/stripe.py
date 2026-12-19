@@ -8,13 +8,19 @@ from typing import Any
 import stripe
 from django.conf import settings
 from django.utils import timezone
-from stripe.params.checkout import SessionCreateParams
+from stripe.params.checkout import (
+    SessionCreateParams,
+    SessionCreateParamsLineItem,
+    SessionCreateParamsLineItemPriceDataProductData,
+    SessionCreateParamsShippingOptionShippingRateData,
+)
 
 from common.money import from_minor_units, to_minor_units
 from payments.models import Customer, Payment
 from payments.providers.base import (
     ChargeUpdate,
     CheckoutContents,
+    CheckoutItem,
     CheckoutSession,
     CheckoutState,
     CheckoutUpdate,
@@ -40,6 +46,8 @@ REFUND_FAILED = "failed"
 REFUND_FAILURE_UNKNOWN = "unknown"
 COUPON_NAME_LENGTH = 40
 CONFIGURATION_PAGE_SIZE = 100
+BUSINESS_DAY = "business_day"
+SECURE_SCHEME = "https://"
 
 
 class StripeProvider:
@@ -101,8 +109,10 @@ class StripeProvider:
     ) -> CheckoutSession:
         """Create a Checkout Session that expires after PAYMENT_CHECKOUT_TTL_MINUTES.
 
-        Delivery is sent as a shipping option and the discount as a single-use coupon of
-        its exact amount, so Stripe applies the discount to the items only.
+        Delivery is sent as a shipping option, with its arrival window in business
+        days, and the discount as a single-use coupon of its exact amount, so Stripe
+        applies the discount to the items only. Each line shows its description and,
+        when the URL is https, its photo, and carries its SKU in its metadata.
         """
         currency = payment.currency.lower()
         references = {"order": str(payment.order.token), "payment": str(payment.token)}
@@ -114,15 +124,7 @@ class StripeProvider:
             "customer": customer.provider_reference,
             "client_reference_id": references["order"],
             "line_items": [
-                {
-                    "quantity": item.quantity,
-                    "price_data": {
-                        "currency": currency,
-                        "unit_amount": to_minor_units(item.unit_amount),
-                        "product_data": {"name": item.name},
-                    },
-                }
-                for item in contents.items
+                _line_item(item=item, currency=currency) for item in contents.items
             ],
             "metadata": references,
             "payment_intent_data": {"metadata": references},
@@ -132,18 +134,26 @@ class StripeProvider:
             "cancel_url": cancel_url,
         }
         if contents.delivery:
-            params["shipping_options"] = [
-                {
-                    "shipping_rate_data": {
-                        "type": "fixed_amount",
-                        "display_name": contents.delivery.name,
-                        "fixed_amount": {
-                            "amount": to_minor_units(contents.delivery.unit_amount),
-                            "currency": currency,
-                        },
-                    }
+            rate: SessionCreateParamsShippingOptionShippingRateData = {
+                "type": "fixed_amount",
+                "display_name": contents.delivery.name,
+                "fixed_amount": {
+                    "amount": to_minor_units(contents.delivery.unit_amount),
+                    "currency": currency,
+                },
+            }
+            if contents.min_delivery_days and contents.max_delivery_days:
+                rate["delivery_estimate"] = {
+                    "minimum": {
+                        "unit": BUSINESS_DAY,
+                        "value": contents.min_delivery_days,
+                    },
+                    "maximum": {
+                        "unit": BUSINESS_DAY,
+                        "value": contents.max_delivery_days,
+                    },
                 }
-            ]
+            params["shipping_options"] = [{"shipping_rate_data": rate}]
         with _provider_errors():
             if contents.discount:
                 coupon = self._api.v1.coupons.create(
@@ -256,6 +266,30 @@ class StripeProvider:
         return _available_methods(
             configurations=[item.to_dict() for item in configurations.data]
         )
+
+
+def _line_item(*, item: CheckoutItem, currency: str) -> SessionCreateParamsLineItem:
+    """Convert a CheckoutItem into a Checkout Session line item.
+
+    Stripe refuses an empty description, and its page loads the photo from Stripe's
+    servers, so an empty field is left out and so is a photo that is not on https.
+    """
+    product: SessionCreateParamsLineItemPriceDataProductData = {"name": item.name}
+    if item.description:
+        product["description"] = item.description
+    if item.image_url.startswith(SECURE_SCHEME):
+        product["images"] = [item.image_url]
+    line: SessionCreateParamsLineItem = {
+        "quantity": item.quantity,
+        "price_data": {
+            "currency": currency,
+            "unit_amount": to_minor_units(item.unit_amount),
+            "product_data": product,
+        },
+    }
+    if item.sku:
+        line["metadata"] = {"sku": item.sku}
+    return line
 
 
 @contextmanager
