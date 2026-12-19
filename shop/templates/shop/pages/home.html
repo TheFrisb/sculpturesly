@@ -75,9 +75,9 @@
                class="eyebrow link link-quiet shrink-0 text-muted-foreground">All themes →</a>
         </div>
         <div data-reveal
-             class="mt-8 grid grid-cols-3 gap-x-3 gap-y-8 md:mt-10 md:grid-cols-6 md:gap-x-4 lg:gap-x-6">
+             class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:mt-10 md:grid-cols-6 lg:gap-x-6">
             {% for category in categories|slice:":6" %}
-                {% include "shop/partials/theme_card.html" with sizes="(min-width: 768px) 15vw, 28vw" %}
+                {% include "shop/partials/theme_card.html" with sizes="(min-width: 768px) 15vw, 44vw" %}
             {% endfor %}
         </div>
     </section>
@@ -86,7 +86,29 @@
             <section class="bg-muted">
                 <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                     <div class="relative z-10 aspect-4/5 md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
-                        {% include "common/partials/picture.html" with picture=spotlight.picture sizes="(min-width: 1024px) 42vw, (min-width: 768px) 50vw, 100vw" alt=spotlight.alt class="absolute inset-0 size-full object-cover" %}
+                        <picture>
+                            {% if spotlight.wide_picture %}
+                                {% include "common/partials/sources.html" with picture=spotlight.wide_picture media="(min-width: 1536px)" sizes="max(42vw, 62rem)" %}
+                            {% endif %}
+                            <source type="image/avif"
+                                    srcset="{{ spotlight.picture.avif }}"
+                                    sizes="(min-width: 1024px) 42vw,
+                                           (min-width: 768px) 50vw,
+                                           100vw">
+                            <source type="image/webp"
+                                    srcset="{{ spotlight.picture.webp }}"
+                                    sizes="(min-width: 1024px) 42vw,
+                                           (min-width: 768px) 50vw,
+                                           100vw">
+                            <img src="{{ spotlight.picture.src }}"
+                                 srcset="{{ spotlight.picture.jpeg }}"
+                                 sizes="(min-width: 1024px) 42vw,
+                                        (min-width: 768px) 50vw,
+                                        100vw"
+                                 alt="{{ spotlight.alt }}"
+                                 loading="lazy"
+                                 class="absolute inset-0 size-full object-cover">
+                        </picture>
                         {% if spotlight.detail_picture %}
                             {% include "common/partials/picture.html" with picture=spotlight.detail_picture sizes="11rem" alt=spotlight.detail_alt class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-muted lg:block xl:w-44" %}
                         {% endif %}

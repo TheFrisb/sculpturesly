@@ -105,6 +105,17 @@ class CategoryAdmin(admin.ModelAdmin):
             },
         ),
         (
+            "Banner",
+            {
+                "description": "The photo beside the page header: a panoramic one "
+                "(14:5) for screens from 768 px and a tighter one (4:3) for phones. "
+                "Show the whole piece in the middle of the panoramic photo with plain "
+                "wall on both sides: its box changes width with the screen and crops "
+                "the sides. Empty uses the page photo above.",
+                "fields": ["banner_image", "banner_mobile_image", "banner_alt"],
+            },
+        ),
+        (
             "Search",
             {
                 "description": "How search results and the shopping feeds name the "
@@ -115,8 +126,8 @@ class CategoryAdmin(admin.ModelAdmin):
         (
             "Lead tile",
             {
-                "description": "A featured piece on its own photo, first in the grid "
-                "of a top-level category while no filter is set.",
+                "description": "A featured piece on its own upright photo (2:3), "
+                "first in the grid of a top-level category while no filter is set.",
                 "fields": ["lead_product", "lead_image", "lead_alt"],
             },
         ),

@@ -27,8 +27,29 @@
             {% endif %}
         </div>
         {% if banner %}
-            <div class="relative h-48 border-inverse-line max-md:order-first max-md:border-b md:h-auto md:min-h-80 md:border-l 2xl:min-h-96">
-                {% include "common/partials/picture.html" with picture=banner.picture sizes="(min-width: 768px) 42vw, (min-resolution: 2.5dppx) 75vw, 100vw" alt=banner.alt eager=True class="absolute inset-0 size-full object-cover object-top" %}
+            <div class="relative aspect-4/3 border-inverse-line max-md:order-first max-md:border-b md:aspect-auto md:min-h-80 md:border-l 2xl:min-h-96">
+                {% with wide=banner.banner_picture narrow=banner.banner_mobile_picture %}
+                    {% with phone=narrow|default:wide|default:banner.picture desktop=wide|default:banner.picture %}
+                        <picture>
+                            {% include "common/partials/sources.html" with picture=desktop media="(min-width: 768px)" sizes="(min-width: 1536px) max(42vw, 68rem), max(42vw, 56rem)" %}
+                            <source type="image/avif"
+                                    srcset="{{ phone.avif }}"
+                                    sizes="(min-resolution: 2.5dppx) 75vw,
+                                           100vw">
+                            <source type="image/webp"
+                                    srcset="{{ phone.webp }}"
+                                    sizes="(min-resolution: 2.5dppx) 75vw,
+                                           100vw">
+                            <img src="{{ phone.src }}"
+                                 srcset="{{ phone.jpeg }}"
+                                 sizes="(min-resolution: 2.5dppx) 75vw,
+                                        100vw"
+                                 alt="{{ banner.banner_alt|default:banner.alt }}"
+                                 fetchpriority="high"
+                                 class="absolute inset-0 size-full object-cover {% if wide %}object-center{% else %}object-top{% endif %}">
+                        </picture>
+                    {% endwith %}
+                {% endwith %}
             </div>
         {% endif %}
     </div>

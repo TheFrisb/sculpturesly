@@ -159,8 +159,8 @@
                     <li id="lead" class="col-span-2 row-start-1 md:row-span-2">
                         <article class="h-full">
                             <a href="{% url 'shop:product' lead.slug %}"
-                               class="group relative block h-full overflow-hidden bg-inverse text-inverse-foreground max-md:aspect-4/5">
-                                {% include "common/partials/picture.html" with picture=category.lead_picture sizes="(min-width: 1024px) 70vw, (min-width: 768px) 100vw, 110vw" alt=category.lead_alt class="absolute inset-0 size-full object-cover object-[70%_50%] transition-transform duration-700 ease-out group-hover:scale-104" %}
+                               class="group relative block h-full overflow-hidden bg-inverse text-inverse-foreground max-md:aspect-2/3">
+                                {% include "common/partials/picture.html" with picture=category.lead_picture sizes="(min-width: 1024px) 46vw, (min-width: 768px) 62vw, 100vw" alt=category.lead_alt class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
                                 <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent via-45% to-transparent">
                                 </div>
                                 <div class="absolute inset-x-5 bottom-5 md:inset-x-7 md:bottom-7">

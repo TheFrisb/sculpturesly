@@ -51,11 +51,13 @@ class Spotlight(TimestampedModel):
     text = models.TextField(blank=True)
     button_label = models.CharField(max_length=60)
     image = image_field()
+    wide_image = image_field(blank=True, db_default="")
     alt = models.CharField(max_length=255, blank=True)
     detail_image = image_field(blank=True)
     detail_alt = models.CharField(max_length=255, blank=True)
     is_active = models.BooleanField(default=True)
     picture = Renditions(source="image", widths=(600, 1000, 1400))
+    wide_picture = Renditions(source="wide_image", widths=(800, 1200, 1600))
     detail_picture = Renditions(source="detail_image", widths=(400, 800))
 
     class Meta:

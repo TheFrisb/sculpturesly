@@ -47,6 +47,19 @@ class SpotlightAdmin(admin.ModelAdmin):
     list_select_related = ["product"]
     search_fields = ["title", "text", "product__name"]
     autocomplete_fields = ["product"]
+    fieldsets = [
+        (None, {"fields": ["product", "title", "text", "button_label", "is_active"]}),
+        (
+            "Photos",
+            {
+                "description": "An upright photo (4:5) for phones and screens up to "
+                "1536 px, and a landscape one (4:3) for wider screens; empty uses the "
+                "upright one. Keep the piece in the middle; the edges are cropped. The "
+                "detail is the small photo that overlaps the edge on desktop.",
+                "fields": ["image", "wide_image", "alt", "detail_image", "detail_alt"],
+            },
+        ),
+    ]
 
 
 @admin.register(SelectedPiece)

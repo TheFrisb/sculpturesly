@@ -24,7 +24,6 @@ from django.db.models import (
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.text import slugify
-from imagekit.models import ImageSpecField
 from PIL import Image
 
 from catalog.exceptions import (
@@ -51,6 +50,7 @@ from catalog.models import (
     VariantAttributeValue,
 )
 from catalog.selectors import get_category_path
+from common.images import generate_renditions
 from common.search import SEARCH_CONFIG
 
 logger = logging.getLogger(__name__)
@@ -443,10 +443,7 @@ def generate_product_image_renditions(*, image: ProductImage) -> ProductImage:
     Raises:
         OSError: when the stored file is missing or is not an image.
     """
-    model = type(image)
-    for name in dir(model):
-        if isinstance(getattr(model, name, None), ImageSpecField):
-            getattr(image, name).generate()
+    generate_renditions(instance=image)
     return image
 
 

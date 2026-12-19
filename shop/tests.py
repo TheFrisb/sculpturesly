@@ -1,4 +1,5 @@
 import json
+import re
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -9,7 +10,7 @@ from django.utils import timezone
 from catalog.models import Category, Product, ProductType, ProductVariant
 from catalog.selectors import ProductDetail
 from common.testing import page_settings
-from content.models import Post, Topic
+from content.models import Post, Spotlight, Topic
 from reviews.selectors import ProductReviews
 from shipping.selectors import DeliveryDestination
 from shop.markup import product_data
@@ -107,6 +108,99 @@ class AdultProductPageTests(TestCase):
         )
         self.assertEqual(page.context["saved"], [self.adult])
         self.assertEqual(page.context["saved_missing"], [])
+
+
+@page_settings
+class HighlightPhotoPageTests(TestCase):
+    """The category banner, the lead tile and the piece in focus, with and without
+    the photos made for one screen size."""
+
+    def setUp(self) -> None:
+        self.category = Category.objects.create(name="Garden", slug="garden")
+        self.product = Product.objects.create(
+            name="Fountain",
+            slug="fountain",
+            category=self.category,
+            product_type=ProductType.objects.create(name="T", slug="t"),
+            description="A bronze fountain.",
+            is_published=True,
+        )
+        ProductVariant.objects.create(
+            product=self.product,
+            sku="F-1",
+            price=Decimal(100),
+            weight_grams=1000,
+            is_default=True,
+        )
+
+    def photo(self, folder: str, name: str) -> str:
+        return f"{folder}/{name * 32}.webp"
+
+    def renditions(self, name: str) -> str:
+        return f"CACHE/images/{name.removesuffix('.webp')}/"
+
+    def banner(self, **photos: str) -> str:
+        Category.objects.filter(pk=self.category.pk).update(**photos)
+        page = self.client.get(reverse("shop:category", args=["garden"]))
+        self.assertEqual(page.status_code, 200)
+        pictures = re.findall(
+            r"<picture>.*?</picture>", page.content.decode(), re.DOTALL
+        )
+        return next((one for one in pictures if 'fetchpriority="high"' in one), "")
+
+    def home_page(self, **photos: str) -> str:
+        Spotlight.objects.bulk_create(
+            [
+                Spotlight(
+                    product=self.product,
+                    title="In *focus.*",
+                    button_label="Meet it",
+                    image=self.photo("content/spotlight", "a"),
+                    **photos,
+                )
+            ]
+        )
+        page = self.client.get(reverse("shop:home"))
+        self.assertEqual(page.status_code, 200)
+        return page.content.decode()
+
+    def test_banner_uses_the_page_photo_until_it_has_its_own(self) -> None:
+        tile = self.photo("catalog/category", "a")
+        banner = self.banner(image=tile)
+        self.assertEqual(banner.count('media="(min-width: 768px)"'), 3)
+        self.assertEqual(banner.count(self.renditions(tile)), banner.count("/media/"))
+
+    def test_banner_shows_its_wide_photo_and_its_phone_photo(self) -> None:
+        tile, wide, phone = (self.photo("catalog/category", name) for name in "abc")
+        banner = self.banner(image=tile, banner_image=wide, banner_mobile_image=phone)
+        desktop, phones = banner.split("<source type=", 1)
+        self.assertNotIn(self.renditions(tile), banner)
+        self.assertEqual(desktop.count(self.renditions(wide)), desktop.count("/media/"))
+        self.assertEqual(phones.count(self.renditions(phone)), phones.count("/media/"))
+
+    def test_category_without_a_photo_has_no_banner(self) -> None:
+        self.assertEqual(self.banner(), "")
+
+    def test_lead_tile_shows_the_lead_piece_on_its_photo(self) -> None:
+        lead = self.photo("catalog/category", "d")
+        Category.objects.filter(pk=self.category.pk).update(
+            lead_product=self.product, lead_image=lead
+        )
+        page = self.client.get(reverse("shop:category", args=["garden"]))
+        tile = page.content.decode().split('id="lead"')[1].split("</li>")[0]
+        self.assertIn(self.renditions(lead), tile)
+        self.assertIn("Fountain", tile)
+
+    def test_piece_in_focus_adds_the_wide_photo_for_wide_screens(self) -> None:
+        wide = self.photo("content/spotlight", "b")
+        page = self.home_page(wide_image=wide)
+        self.assertEqual(page.count('media="(min-width: 1536px)"'), 3)
+        self.assertIn(self.renditions(wide), page)
+
+    def test_piece_in_focus_without_a_wide_photo(self) -> None:
+        page = self.home_page()
+        self.assertNotIn("(min-width: 1536px)", page)
+        self.assertIn(self.renditions(self.photo("content/spotlight", "a")), page)
 
 
 @page_settings

@@ -45,6 +45,27 @@ class TrimBackground:
         return image.crop(box) if box else image
 
 
+def generate_renditions(*, instance: models.Model, source: str | None = None) -> None:
+    """Generate the renditions of a row's photos that are missing from storage.
+
+    Args:
+        instance: Row whose image fields name stored files; it need not be saved.
+        source: Name of the one image field to cover; None covers every filled one.
+
+    Raises:
+        OSError: when a stored file is missing or is not an image.
+    """
+    model = type(instance)
+    for name in dir(model):
+        spec = getattr(model, name, None)
+        if (
+            isinstance(spec, ImageSpecField)
+            and source in (None, spec.source)
+            and getattr(instance, spec.source)
+        ):
+            getattr(instance, name).generate()
+
+
 class Renditions:
     """Model attribute that keeps AVIF, WebP and JPEG copies of an image field.
 
