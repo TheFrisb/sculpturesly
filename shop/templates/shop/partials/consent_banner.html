@@ -3,98 +3,98 @@
             data-consent-landing="{% url 'analytics:landing' %}"
             {% if is_quiet %}data-consent-quiet{% endif %}
             aria-labelledby="consent-title"
-            class="m-0 mt-auto w-full max-w-none translate-y-3 flex-col border-t border-inverse-line bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-scrim backdrop:opacity-0 backdrop:backdrop-blur-xs backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 sm:m-auto sm:max-w-xl sm:border lg:max-w-3xl">
-        <div class="px-6 pt-7 pb-6 sm:px-10 sm:pt-10 sm:pb-8 lg:px-14 lg:pt-14 lg:pb-10">
-            <p class="eyebrow text-inverse-accent">Cookies</p>
-            <h2 id="consent-title"
-                class="mt-3 font-display text-4xl leading-display sm:text-5xl lg:mt-4 lg:text-6xl">
-                We use <em class="text-inverse-accent">cookies.</em>
-            </h2>
-            <p data-consent-step="ask"
-               class="mt-4 max-w-xl text-sm leading-relaxed text-inverse-muted-foreground lg:mt-5 lg:text-base">
-                {% if posthog and pixels %}
-                    They show us how the shop is used, and tell {{ ad_platforms }} which of their ads brought you here.
-                {% elif posthog %}
-                    They show us how the shop is used.
-                {% else %}
-                    They tell {{ ad_platforms }} which of their ads brought you here.
+            class="fixed inset-x-0 bottom-0 z-40 m-0 mt-auto w-full max-w-none translate-y-3 flex-col border-t-2 border-inverse-accent bg-inverse p-0 text-inverse-foreground opacity-0 shadow-rise transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0">
+        <div data-consent-step="ask" class="lg:flex lg:items-stretch">
+            <div class="px-6 py-6 md:px-12 lg:flex-1 lg:px-20">
+                <p class="eyebrow text-inverse-accent">Cookies</p>
+                <h2 id="consent-title"
+                    class="mt-2 font-display text-display-md leading-tight">
+                    We use <em class="text-inverse-accent">cookies.</em>
+                </h2>
+                <p class="mt-1.5 text-sm leading-relaxed text-pretty text-inverse-muted-foreground">
+                    {% if posthog and pixels %}
+                        They show us how the shop is used, and tell {{ ad_platforms }} which of their ads brought you here.
+                    {% elif posthog %}
+                        They show us how the shop is used.
+                    {% else %}
+                        They tell {{ ad_platforms }} which of their ads brought you here.
+                    {% endif %}
+                    <a href="{% url 'shop:cookies' %}"
+                       class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
+                </p>
+            </div>
+            <div class="grid border-t border-inverse-line sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_auto] lg:border-t-0 lg:border-l">
+                <button type="button"
+                        data-consent-manage
+                        class="bar-item cursor-pointer order-last h-12 px-6 text-xs text-inverse-muted-foreground sm:order-none sm:h-16 sm:border-r sm:border-inverse-line sm:px-10 sm:text-sm lg:h-full">
+                    Manage cookies
+                </button>
+                <button type="button"
+                        data-consent-accept
+                        class="bar-item cursor-pointer bar-item-action flex h-14 items-center justify-center gap-3 font-display text-display-sm leading-none tracking-display sm:h-16 lg:h-full lg:w-72">
+                    Accept all
+                    <span aria-hidden="true">→</span>
+                </button>
+            </div>
+        </div>
+        <div data-consent-step="manage" hidden>
+            <div class="px-6 py-6 md:px-12 lg:px-20">
+                <p class="eyebrow text-inverse-accent">Cookies</p>
+                <h2 class="mt-2 font-display text-display-md leading-tight">
+                    Your <em class="text-inverse-accent">choices.</em>
+                </h2>
+                <p class="mt-1.5 text-sm leading-relaxed text-pretty text-inverse-muted-foreground">
+                    Untick what you don’t allow, then save.
+                    <a href="{% url 'shop:cookies' %}"
+                       class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
+                </p>
+            </div>
+            <div class="divide-y divide-inverse-line border-t border-inverse-line lg:grid lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-y-0">
+                {% if posthog %}
+                    <label class="flex cursor-pointer items-start gap-4 px-6 py-5 transition-colors hover:bg-inverse-wash md:px-12 lg:px-10 lg:py-6 lg:first:pl-20 lg:last:pr-20">
+                        <input type="checkbox"
+                               value="statistics"
+                               data-consent-purpose
+                               checked
+                               class="check mt-1.5 shrink-0 cursor-pointer accent-inverse-accent">
+                        <span class="min-w-0">
+                            <span class="block font-display text-display-sm leading-tight">Statistics</span>
+                            <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-pretty text-inverse-muted-foreground lg:text-balance">PostHog records the pages you open, what you click and a replay of your visit, with everything you type hidden. Without it we still count pages and clicks, with no cookie and no replay.</span>
+                        </span>
+                    </label>
                 {% endif %}
-                You can change your answer at any time with Cookie settings at the foot of the page.
-                <a href="{% url 'shop:cookies' %}"
-                   class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
-            </p>
-            <p data-consent-step="manage"
-               hidden
-               class="mt-4 max-w-xl text-sm leading-relaxed text-inverse-muted-foreground lg:mt-5 lg:text-base">
-                Untick what you don’t allow, then save.
-                <a href="{% url 'shop:cookies' %}"
-                   class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
-            </p>
-        </div>
-        <div data-consent-step="manage"
-             hidden
-             class="divide-y divide-inverse-line border-t border-inverse-line">
-            {% if posthog %}
-                <label class="flex cursor-pointer items-start justify-between gap-6 px-6 py-5 transition-colors hover:bg-inverse-wash sm:px-10 lg:gap-10 lg:px-14 lg:py-6">
-                    <span>
-                        <span class="block font-display text-display-sm leading-tight">Statistics</span>
-                        <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-inverse-muted-foreground">PostHog records the pages you open, what you click and a replay of your visit, with everything you type hidden. Without it we still count pages and clicks, with no cookie and no replay.</span>
-                    </span>
-                    <input type="checkbox"
-                           value="statistics"
-                           data-consent-purpose
-                           checked
-                           class="check mt-1.5 shrink-0 accent-inverse-accent lg:size-5">
-                </label>
-            {% endif %}
-            {% if pixels %}
-                <label class="flex cursor-pointer items-start justify-between gap-6 px-6 py-5 transition-colors hover:bg-inverse-wash sm:px-10 lg:gap-10 lg:px-14 lg:py-6">
-                    <span>
-                        <span class="block font-display text-display-sm leading-tight">Ads</span>
-                        <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-inverse-muted-foreground">Lets {{ ad_platforms }} see which of their ads brought you here, what you looked at and what you bought, so they can show our pieces to people like you.</span>
-                    </span>
-                    <input type="checkbox"
-                           value="{{ pixels.purpose }}"
-                           data-consent-purpose
-                           checked
-                           class="check mt-1.5 shrink-0 accent-inverse-accent lg:size-5">
-                </label>
-            {% endif %}
-        </div>
-        <div data-consent-step="ask"
-             class="grid border-t border-inverse-line sm:grid-cols-[auto_1fr]">
-            <button type="button"
-                    data-consent-manage
-                    class="bar-item order-last h-12 px-6 text-xs text-inverse-muted-foreground sm:order-none sm:h-16 sm:border-r sm:border-inverse-line sm:px-10 sm:text-sm lg:h-18 lg:px-14">
-                Manage cookies
-            </button>
-            <button type="button"
-                    data-consent-accept
-                    autofocus
-                    class="bar-item bar-item-action flex h-14 items-center justify-center gap-3 font-display text-display-sm leading-none tracking-display sm:h-16 lg:h-18 lg:text-display-md">
-                Accept all
-                <span aria-hidden="true">→</span>
-            </button>
-        </div>
-        <div data-consent-step="manage"
-             hidden
-             class="grid grid-cols-2 border-t border-inverse-line sm:grid-cols-[auto_auto_1fr]">
-            <button type="button"
-                    data-consent-back
-                    class="bar-item h-12 border-r border-inverse-line px-6 text-xs text-inverse-muted-foreground sm:h-16 sm:px-10 sm:text-sm lg:h-18 lg:pr-10 lg:pl-14">
-                Back
-            </button>
-            <button type="button"
-                    data-consent-decline
-                    class="bar-item h-12 px-6 text-xs text-inverse-muted-foreground sm:h-16 sm:border-r sm:border-inverse-line sm:px-10 sm:text-sm lg:h-18">
-                Decline all
-            </button>
-            <button type="button"
-                    data-consent-save
-                    class="bar-item bar-item-action order-first col-span-2 flex h-14 items-center justify-center gap-3 font-display text-display-sm leading-none tracking-display sm:order-none sm:col-span-1 sm:h-16 lg:h-18 lg:text-display-md">
-                Save choices
-                <span aria-hidden="true">→</span>
-            </button>
+                {% if pixels %}
+                    <label class="flex cursor-pointer items-start gap-4 px-6 py-5 transition-colors hover:bg-inverse-wash md:px-12 lg:px-10 lg:py-6 lg:first:pl-20 lg:last:pr-20">
+                        <input type="checkbox"
+                               value="{{ pixels.purpose }}"
+                               data-consent-purpose
+                               checked
+                               class="check mt-1.5 shrink-0 cursor-pointer accent-inverse-accent">
+                        <span class="min-w-0">
+                            <span class="block font-display text-display-sm leading-tight">Ads</span>
+                            <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-pretty text-inverse-muted-foreground lg:text-balance">Lets {{ ad_platforms }} see which of their ads brought you here, what you looked at and what you bought, so they can show our pieces to people like you.</span>
+                        </span>
+                    </label>
+                {% endif %}
+            </div>
+            <div class="grid grid-cols-2 border-t border-inverse-line sm:flex">
+                <button type="button"
+                        data-consent-back
+                        class="bar-item cursor-pointer h-12 border-r border-inverse-line px-6 text-xs text-inverse-muted-foreground sm:h-16 sm:px-10 sm:text-sm md:pl-12 lg:pl-20">
+                    Back
+                </button>
+                <button type="button"
+                        data-consent-decline
+                        class="bar-item cursor-pointer h-12 px-6 text-xs text-inverse-muted-foreground sm:h-16 sm:border-r sm:border-inverse-line sm:px-10 sm:text-sm">
+                    Decline all
+                </button>
+                <button type="button"
+                        data-consent-save
+                        class="bar-item cursor-pointer bar-item-action order-first col-span-2 flex h-14 items-center justify-center gap-3 font-display text-display-sm leading-none tracking-display sm:order-none sm:ml-auto sm:h-16 sm:w-72">
+                    Save choices
+                    <span aria-hidden="true">→</span>
+                </button>
+            </div>
         </div>
     </dialog>
 {% endif %}

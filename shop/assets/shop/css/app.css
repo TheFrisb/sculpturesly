@@ -220,6 +220,9 @@
   /* Tight line height of large serif headlines */
   --leading-display: 0.95;
 
+  /* Shadow cast upward by a bar fixed to the foot of the screen: the cookie banner */
+  --shadow-rise: 0 -1.5rem 4rem -1rem color-mix(in oklab, var(--color-foreground) 70%, transparent);
+
   /* Widest the page content grows */
   --container-page: 100rem;
 

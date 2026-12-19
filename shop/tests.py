@@ -369,10 +369,15 @@ class ConsentBannerTests(TestCase):
         for box in boxes:
             self.assertRegex(box, r"\schecked\s")
 
-    def test_the_wall_stays_closed_on_the_pages_it_links_to(self) -> None:
+    def test_the_bar_does_not_lock_the_pages_it_links_to(self) -> None:
         for name in ("terms", "privacy", "cookies"):
             with self.subTest(page=name):
                 self.assertIn("data-consent-quiet", self.banner(name))
+        for name in ("contact", "delivery"):
+            with self.subTest(page=name):
+                banner = self.banner(name)
+                self.assertIn("data-consent-accept", banner)
+                self.assertNotIn("data-consent-quiet", banner)
 
     @override_settings(POSTHOG_ENABLED=False)
     def test_nothing_is_asked_while_statistics_and_ads_are_off(self) -> None:

@@ -7,6 +7,7 @@ export function consent(root, { signal }) {
   const boxes = [...root.querySelectorAll("[data-consent-purpose]")];
   const steps = [...root.querySelectorAll("[data-consent-step]")];
   const isWall = !("consentQuiet" in root.dataset);
+  let isAsking = false;
 
   const isAnswered = () => {
     const answers = readConsent();
@@ -19,6 +20,7 @@ export function consent(root, { signal }) {
     for (const element of steps) {
       element.hidden = element.dataset.consentStep !== step;
     }
+    if (!root.matches(":modal")) return;
     root
       .querySelector(
         step === "manage" ? "[data-consent-purpose]" : "[data-consent-accept]",
@@ -26,13 +28,15 @@ export function consent(root, { signal }) {
       ?.focus();
   };
 
-  const open = (step) => {
+  const open = (step, isModal) => {
     const answers = readConsent();
     for (const box of boxes) box.checked = answers[box.value] ?? true;
     root.setAttribute("closedby", mustAnswer() ? "none" : "closerequest");
-    if (!root.open) {
+    if (!root.open && isModal) {
       root.showModal();
       lockPage(root, { signal });
+    } else if (!root.open) {
+      root.show();
     }
     show(step);
   };
@@ -69,9 +73,15 @@ export function consent(root, { signal }) {
   delegate(root, "click", "[data-consent-back]", () => show("ask"), {
     signal,
   });
-  delegate(document, "click", "[data-consent-open]", () => open("manage"), {
-    signal,
-  });
+  delegate(
+    document,
+    "click",
+    "[data-consent-open]",
+    () => open("manage", true),
+    {
+      signal,
+    },
+  );
   root.addEventListener(
     "cancel",
     (event) => {
@@ -79,16 +89,26 @@ export function consent(root, { signal }) {
     },
     { signal },
   );
-  root.addEventListener("close", () => unlockPage(root), { signal });
+  root.addEventListener(
+    "close",
+    () => {
+      isAsking = false;
+      unlockPage(root);
+    },
+    { signal },
+  );
   document.addEventListener(
     "visibilitychange",
     () => {
       if (document.visibilityState !== "visible" || !root.open) return;
-      if (isWall && isAnswered()) root.close();
+      if (isAsking && isAnswered()) root.close();
     },
     { signal },
   );
-  if (mustAnswer()) open("ask");
+  if (!isAnswered()) {
+    isAsking = true;
+    open("ask", isWall);
+  }
 }
 
 function noteLanding(url) {
