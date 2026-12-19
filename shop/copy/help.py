@@ -9,8 +9,8 @@ DELIVERY_STAGES = [
     },
     {
         "label": "Packed",
-        "lead": "3 to 5 working days",
-        "text": "Pieces in stock are packed and dispatched within 3 to 5 working days.",
+        "lead": "1 to 2 working days",
+        "text": "Pieces in stock are packed and dispatched within 1 to 2 working days.",
     },
     {
         "label": "Shipped",
@@ -196,8 +196,13 @@ RETURN_ANSWERS = [
     },
     {
         "title": "When the refund arrives",
-        "short": "To be confirmed",
-        "paragraphs": ["<mark>How quickly the refund is made.</mark>"],
+        "short": "5 to 10 working days",
+        "paragraphs": [
+            (
+                "We refund you the moment the piece is back with us. Your bank then "
+                "takes 5 to 10 working days to show it on your account."
+            ),
+        ],
     },
     {
         "title": "Your order number",
@@ -229,8 +234,10 @@ QUESTIONS = [
                 "question": "How can I pay?",
                 "paragraphs": [
                     (
-                        "By card, Apple Pay or Google Pay, through Stripe. We never "
-                        "see or store your card details."
+                        "By card, Apple Pay or Google Pay. Every purchase is paid "
+                        "securely through Stripe, over an encrypted connection. Your "
+                        "card number goes straight to Stripe, and we never see or "
+                        "store it."
                     ),
                 ],
             },
@@ -277,8 +284,9 @@ QUESTIONS = [
                 "question": "How long does it take?",
                 "paragraphs": [
                     (
-                        "Pieces in stock are dispatched within 3 to 5 working days. "
-                        "How long the journey takes after that depends on the country."
+                        "We pack and dispatch your order within 1 to 2 working days "
+                        "of you placing it. How long the journey takes after that "
+                        "depends on the country."
                     ),
                 ],
             },
@@ -402,9 +410,9 @@ QUESTIONS = [
                 "paragraphs": [
                     (
                         "We collect what an order needs and share it only with "
-                        "those who complete it. Visitor statistics and ad "
-                        "measurement run only if you allow them in the cookie "
-                        "banner."
+                        "those who help us run the shop. Cookies for visitor "
+                        "statistics and for ads are set only if you allow them in "
+                        "the cookie banner."
                     ),
                 ],
                 "link": {"label": "Read the privacy policy", "name": "shop:privacy"},

@@ -141,10 +141,10 @@
                             <p class="mt-4 flex items-center gap-2.5 text-sm">
                                 {% if units_left %}
                                     <span class="size-2 rounded-full bg-warning"></span>
-                                    Only {{ units_left }} left, dispatched within 3 to 5 working days
+                                    Only {{ units_left }} left, dispatched within 1 to 2 working days
                                 {% else %}
                                     <span class="size-2 rounded-full bg-success"></span>
-                                    In stock, dispatched within 3 to 5 working days
+                                    In stock, dispatched within 1 to 2 working days
                                 {% endif %}
                             </p>
                         {% else %}
@@ -347,7 +347,7 @@
                         </summary>
                         <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
                             <p>
-                                Every piece is dispatched within 3 to 5 working days and travels insured and tracked, anywhere in the EU.
+                                Every piece is dispatched within 1 to 2 working days and travels insured and tracked, anywhere in the EU.
                                 {% if product.has_free_shipping %}Delivery is free on this piece.{% endif %}
                             </p>
                             {% if variant.is_freight_only %}

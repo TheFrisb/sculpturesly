@@ -28,7 +28,7 @@ class DeliveryProblem(StrEnum):
 
 
 WORST_FIRST = list(DeliveryProblem)
-HANDLING_DAYS = (3, 5)
+HANDLING_DAYS = (1, 2)
 WEEKEND = (5, 6)
 
 

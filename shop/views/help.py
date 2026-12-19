@@ -26,7 +26,7 @@ def delivery(request: HttpRequest) -> HttpResponse:
             "lead": "Insured to",
             "tail": "your door.",
             "intro": (
-                "Every piece is dispatched within 3 to 5 working days and travels "
+                "Every piece is dispatched within 1 to 2 working days and travels "
                 "insured and tracked, anywhere in the EU."
             ),
             "stages": DELIVERY_STAGES,
@@ -43,10 +43,7 @@ def delivery(request: HttpRequest) -> HttpResponse:
 
 
 def returns(request: HttpRequest) -> HttpResponse:
-    """Render the returns page.
-
-    The copy is a draft: the refund period is still a marked blank.
-    """
+    """Render the returns page."""
     return render(
         request,
         "shop/pages/returns.html",
