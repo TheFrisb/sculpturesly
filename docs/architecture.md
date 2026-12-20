@@ -1,0 +1,87 @@
+# Architecture
+
+How the code is split into apps, which app may import which, and what each file in an app holds.
+
+## Structure
+
+- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
+- **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
+- **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
+- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
+- **`config`**: settings and root URLs.
+
+## Layers
+
+An app's models, services, selectors and tasks import only from apps on a lower row.
+
+| Apps | Owns |
+|---|---|
+| `shop`, `checkout`, `blog`, `accounts` views | Pages: storefront and cart drawer, checkout, journal, sign-in and account. |
+| `reviews` | Review invites after an order ships, buyers' reviews and their moderation, a product's published reviews. |
+| `payments` | Starting a payment and handling provider webhooks. |
+| `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
+| `analytics` | Visitor statistics and ad measurement: the events sent to PostHog and the ad platforms, the campaign and consent of a visit, the pixels' settings and the product feeds. |
+| `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
+| `shipping`, `discounts` | Delivery quotes per supplier; voucher checks, the discount amount and the newsletter's welcome code. |
+| `transfer` | Moving work between installations: the bundle of a supplier item's decision and its product's copy and photos, applying a pushed bundle, the token-guarded endpoints, and pulling production's content to a development machine. |
+| `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and writing a product's copy from its photo through a text provider. |
+| `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
+| `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
+| `catalog`, `accounts` | Products and variants; users and addresses. |
+| `newsletter` | Newsletter sign-ups and back-in-stock alerts: confirming, leaving, sending an alert, and the nightly sweep of unconfirmed addresses. |
+| `mailer` | The outbound email log, its queued delivery, and the bounces and spam complaints the provider reports. |
+| `notifications` | The messages to Discord: store events, the morning summary and logged errors. |
+| `common` | Shared helpers. |
+
+`admin.py` may import models from any app for its inlines, and a management command may import from any app. `analytics` and `notifications` report what happened in other apps, so they also import models, and only models, from apps above them: `analytics` those of `orders`, `notifications` those of every app it reports on. A string foreign key may point upward (`VoucherUse.order`); any other Python import may not.
+
+## Files in an app
+
+A file that is still empty marks where that logic goes.
+
+| File | Holds |
+|---|---|
+| `models.py` | Schema and constraints. No business logic. |
+| `services.py` | Writes that carry business rules: keyword-only functions that take and return model instances and raise the app's named exceptions. |
+| `exceptions.py` | One `BusinessError` subclass per business rule, each with a fixed `code` and `message`. |
+| `selectors.py` | Computed reads such as totals, quotes and plans, returned as frozen dataclasses. A listing the caller paginates is returned as an unevaluated queryset. |
+| `tasks.py` | Thin `<service>_task(id)` wrappers, enqueued with `enqueue_on_commit`. A sweep that runs on a schedule is a huey `db_periodic_task` instead. |
+| `providers/`, `feeds/` | Adapters to an outside system: `base.py` defines the interface, `__init__.py` returns the configured one, every other module is one implementation. |
+| `forms.py` | Shape and type checks on submitted data. Presentation apps and `accounts` only. |
+| `views.py`, `views/` | Read input, call a service or selector, render. |
+
+A plain listing query stays inline in its view; it needs no selector.
+
+Besides `admin.py` and the `analytics` app, five files in domain apps touch HTTP:
+
+- `cart/session.py` finds the cart for a request: the signed-in user's cart, or the guest cart whose token is in the session. `shop` and `checkout` both need it and may not import each other.
+- `shipping/session.py` finds the country a visitor most likely wants delivery to, and keeps the one chosen at checkout in the session. `shop` and `checkout` both need it.
+- `payments/views.py` is the provider webhook endpoint: verify the signature, store the `WebhookEvent`, queue a task, return 200. No HTML.
+- `mailer/views.py` is the email provider's webhook endpoint: check the secret, mark the bounced or complained-about email, take a lost address off the newsletter list, return 200. It is the one place `mailer` reaches up to `newsletter`. No HTML.
+- `transfer/views.py` holds the push endpoints: check the token, read the body, call a `transfer` service, answer in JSON. No HTML. `transfer/remote.py` is the client that calls them. `transfer/pull.py` runs the programs behind a pull (`ssh`, `rsync`, `pg_restore`) and swaps the databases; what it prints is up to the `pull_content` command.
+
+`analytics` works on requests and responses throughout: `middleware.py` and `campaigns.py` keep a visit's campaign in the session, `context_processors.py` gives templates the PostHog and pixel settings, `events.py` and `pixels.py` add events to a page or a response, and `views.py` serves the product feeds as CSV and takes the consent banner's `landing/` post. No HTML.
+
+## Guidelines
+
+- Business logic goes in `services.py` as plain keyword-only functions. Views stay thin: read input, call a service or selector, render.
+- Services never take `request`. Views never apply business rules or compute totals.
+- Forms check shape and type; services check business rules.
+- A broken business rule raises a named exception from the app's `exceptions.py`, such as `QuantityUnavailableError(available=2, variant=variant)`. They subclass `common.exceptions.BusinessError`, which is a `ValidationError`, so forms and the admin handle them unchanged. Catch the named class for one case, `BusinessError` for any.
+- Prices and totals come from `get_cart_summary` and `get_cart_totals` on the server, never from the browser.
+- Calls to outside systems such as Stripe or an email provider run outside database transactions; queue them with `enqueue_on_commit`.
+- A JSON call to an outside service goes through `common.http.post_json`, which raises `OutboundError` with `is_transient`: a timeout, a broken connection, a rate limit or a server error may pass and is tried again; any other refusal is not.
+- Keep `services.py` one file until it is hard to navigate, then make it a `services/` package split by flow and re-export from `__init__.py`.
+- Presentation apps import from domain apps, never the other way round, and not from each other.
+- Use function views. A page that HTMX also updates in place returns its fragment through `render_page`.
+- A fragment used by one page is a `{% partialdef %}` in that page's template; one used by several goes in `templates/<app>/partials/`.
+- Icons are symbols in `common/static/common/icons.svg`, used with `{% icon "name" %}`.
+- Template filters live where their subject does: `money` and `without_article` in `common` (`{% load formats %}`), the ones that describe a piece, such as `variant_specs`, `specs` and `names`, in `catalog` (`{% load pieces %}`). `{% load shop %}` gives a storefront template all of them plus its own; a domain app's template, such as an order email, loads the first two and never `shop`.
+- An uploaded photo is an `image_field()` with a `Renditions` attribute beside it, which keeps AVIF, WebP and JPEG copies; templates render it with `common/partials/picture.html`.
+- A product photo is a cut-out on a plain background unless `is_styled` is set. Cut-outs sit padded on a muted tile and are drawn to scale on the product page; styled photos fill their tile, and a product that has any shows only those in its gallery.
+- The wording of the legal and help pages is data in `shop/copy/legal.py` and `shop/copy/help.py`, each legal text with the date it last changed; `shop/views/legal.py` and `help.py` only hand it to the templates. Terms, privacy and cookies share `shop/pages/legal.html`: a section is a `title` with `paragraphs`, and may add `rows` (a `term` and a `text`, for lists a reader scans) and `notes` that follow them. Each outside company is a constant at the top of `legal.py` that links its name to its own privacy page; name a new one the same way. They say what the code does: after a change to a cookie, a retention period, a sweep or an outside service, update them and their date. It stays in git, so the version that applied on an order's date can be found.
+- An email address is stored in lowercase: pass it through `common.emails.normalize_email` where it is written (`User.email`, `Order.email`, `OutboundEmail.to`, subscribers, vouchers) and where it is looked up, and match it exactly so the column's index serves the query. An admin form that edits one sets `formfield_overrides = NORMALIZED_EMAILS` (`common/forms.py`).
+- A fact the code acts on later is a column, not the text of an event: why an order was canceled is `Order.cancel_reason`, and when its cart was given back is `Order.cart_restored_at`. The timeline's messages are for people.
+- URL paths use full words: `product/`, `category/`.
+- No code comments, except the line that says what a CSS token is for; public functions get a short Google-style docstring.
+- Run `make format` before committing; change formatting rules in the project settings, not in your editor.

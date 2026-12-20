@@ -1,0 +1,125 @@
+# Operations
+
+The work of filling the catalogue: reviewing supplier items, enlarging photos, writing product copy, and moving it between development and production.
+
+## Supplier items
+
+A feed import writes supplier items, one per SKU, and nothing else. A product exists only for an item that was accepted, so the catalogue holds what the store chose to sell.
+
+```sh
+uv run python manage.py import_supplier_feed dropshipping feed.xml            # items, and the stock and prices of accepted ones
+uv run python manage.py import_supplier_feed dropshipping feed.xml --dry-run  # the same, rolled back
+```
+
+- **Importing**: each row makes or updates a `SupplierItem` with the supplier's name, cost, stock, size and photo address. A SKU in two feeds of one supplier belongs to the feed with the better `priority`. A row that leaves the feed is deactivated, never deleted. When a file would deactivate more than 20% of a feed's items, the run fails and deactivates nothing unless `--force` is given; the new and changed rows it read before that stay. For an item that has a product, the import also updates its stock row and re-prices its variant while the price is still the one the feed gave. A feed price more than 50% away from the last one is held: the variant keeps its price, the stock keeps the last feed price, and every import lists it under the run's price warnings until the feed comes back or someone edits the price by hand.
+- **Reviewing**: the admin lists them under Suppliers > Supplier items with the supplier's photo, cost, shop price and stock. Set Status on the rows and save the page, or tick rows and run an action. Running an action discards dropdown changes that were not saved yet.
+- **Reviewing one at a time**: "Review one at a time" on that list opens a full-screen page (`/admin/suppliers/supplieritem/review/`) with one item's photo, shop price, size, stock and cost. `A` accepts, `R` rejects, `S` skips, `Z` undoes the last decision, `O` opens the supplier's photo and the arrow keys move without deciding; each decision is saved at once and the next item shows without waiting for it. The strip along the bottom holds the items just decided and the ones coming up, and a click on one opens it again. The filters choose stock, feed, shop price band and status, and start at undecided items in stock. Undoing an accept deletes the product it made. A decision the rules refuse is marked on the strip with the reason beside it. The page is three views on `SupplierItemAdmin`, with `suppliers/static/suppliers/review.js` and `review.css`.
+- **Accepting** makes an unpublished product with a default variant and a stock row, and queues the photo download. The product is then ready for `make upscale` and `make describe`, and can be published in the catalog admin once it has a description, a category and a photo.
+- **Rejecting** marks the item. A product that is still as accepting made it (never published, no description, one variant) is deleted with it; any other product has to be deleted under Products first, so a dropdown never destroys written copy. Photo files are never deleted.
+- **Later imports** never make a product for an undecided or rejected item. An item already has a product when a stock row carried its SKU before the item existed; it then counts as accepted if that product was ever published.
+- **Worker**: with `TASKS_IMMEDIATE` on, every accepted row downloads its photo and makes its renditions inside the admin request. To accept a page at once, set `TASKS_IMMEDIATE=False` and run `make worker`.
+
+## Image upscaling
+
+`upscale_product_images` enlarges product photos to 2000 px on their longer side with Real-ESRGAN x4plus. It needs an NVIDIA GPU and the `upscale` dependency group (PyTorch and spandrel), which a plain `uv sync` leaves out:
+
+```sh
+make upscale ARGS="--sku TBB-148"  # the photos of one product
+make upscale                       # every photo, published products first
+make upscale-renditions            # the wide renditions of photos that were already large
+```
+
+`make upscale` runs `uv run --group upscale python manage.py upscale_product_images` and passes `ARGS` on. The first run downloads the model weights (64 MB) into torch's cache and checks their hash. A photo takes about 5 seconds on an RTX 2080. Other options: `--published`, `--limit` and `--force`, which enlarges again from the originals.
+
+The enlarged file replaces the product photo, and the photo it replaces is kept as `ProductImage.original`. Nothing is deleted, so the command is safe to stop and run again, and old files and their renditions stay where sent emails link to them. Photos already 2000 px or more are skipped. A photo uploaded in the admin over an enlarged one counts as new.
+
+`UPSCALE_PROVIDER` picks the provider. `ai.providers.resize.ResizeProvider` is a plain resize for trying the flow without a GPU; it only runs with `DEBUG` on.
+
+## Product copy
+
+`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "The piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page as "The piece", in a dark band under the gallery; a product that has a story shows the story there instead. The command needs the `anthropic` package and `ANTHROPIC_API_KEY`:
+
+```sh
+make describe ARGS="--sku TBB-148 --dry-run"  # print what would be written for one product
+make describe ARGS="--limit 20"               # write the next 20
+make describe                                 # every unpublished product that was not written yet
+make describe ARGS="--gaps material"          # written products not published yet that still have no material
+```
+
+One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. A product costs about 3,000 input and 900 output tokens. Other options: `--published` (only published products; without it or `--sku`, only unpublished ones), `--force` (also products written before, replacing what they have) and `--workers` (requests at once, 4 by default). A product that fails or is refused stays unwritten and is tried again on the next run; five failures in a row stop the run.
+
+What a run may change:
+
+- **Name and slug**: only on a product that was never published, and only while its name is still the one it arrived with. The supplier's name is kept as `Product.original_name`, and later runs read it from there. With `--force` the name of any never-published product is written again.
+- **Description, long description, category, attribute values**: filled where empty; `--force` replaces them.
+- **Alt text**: replaced while it is still a name of the product, which is what the image download writes; `--force` always replaces it.
+- `Product.writer` records what wrote the copy. `--gaps` only fills, so edits made by hand stay.
+
+The model chooses from what the catalogue has. The category is one of the active categories without subcategories, described by its name and description. A filterable attribute (Material, Subject) is a fixed list of its values, and the model never adds to it. An attribute that is not filterable (Finish, Placement) is free text, stored as a value of that attribute. An attribute added to the product type is filled on the next run for products not written yet; for written ones, run `--gaps` with its slug. The rules of voice and of what may be claimed are in `ai/prompts.py`; the material always comes from the supplier's name, never from the photo.
+
+The model sees the photo from before any enlarging, at most 1,024 px, because an enlarged photo costs about six times as many tokens and shows nothing more. So `make describe` runs before or after `make upscale`.
+
+`TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-haiku-5-5`). `ai.providers.placeholder.PlaceholderProvider` writes stock text without calling anything, for trying the flow without a key; it only runs with `DEBUG` on. Another provider is one class with an `answer` method in `ai/providers/`.
+
+## Pushing to production
+
+The review, the GPU and the copy trials are on a development machine, so finished work is pushed to production over HTTPS: the decision on each supplier item, and the copy and photos of the accepted items' products. Nothing is published by a push; that stays a step in production's admin.
+
+Make a token and put it in both `.env` files: as `TRANSFER_TOKEN` on production, which accepts pushes only while it is set, and as `TRANSFER_REMOTE_TOKEN` next to `TRANSFER_REMOTE_URL` (`https://…`) on the machine that pushes.
+
+```sh
+python -c "import secrets; print(secrets.token_urlsafe(48))"                # a token
+uv run python manage.py import_supplier_feed dropshipping feed.xml --push   # import here, then send the same file
+make push ARGS="--dry-run"                                                  # what would be sent
+make push                                                                   # send it
+make push ARGS="--sku TBB-148 --force"                                      # one item, replacing what production has
+```
+
+Production must already have the supplier, its feeds, the product type with its attributes and the categories, with the same code and slugs; a push matches rows by those, never by id. `--push` sends the feed file once the import here succeeded, and production imports it in its worker and reports to its run list and Discord.
+
+- **What is sent**: rejected items, and accepted items whose product has a description (`--unwritten` adds the others, `--sku` picks one whatever it has). A product's name, both descriptions, writer, category, attribute values, and its photos with their alt text and order. Prices, stock, sizes, the publish state and stories are not sent; production takes prices and stock from its own feed import.
+- **Only changes**: both sides keep a digest of what a push or a pull last carried in `SupplierItem.pushed_digest`. The sending side skips an item that did not change since production applied it or it was pulled; `--all` sends everything again.
+- **Edits on production stay**: an item whose decision, copy or photos changed on production since this machine last saw it is left as it is and listed as kept; `--force` replaces it. A pull and a push both count as seeing it: `SupplierItem.base_digest` holds the digest of production's copy at that moment, a push sends it along, and production compares. So with two development machines the second never replaces what the first one pushed; it has to pull first. An item this machine never saw is held to the last push from any machine. Publishing is not such a change. A product that was published keeps its name, as with `describe_products`. A rejection never deletes a product: while production has one for the item, the item is kept, with `--force` too; delete the product there first.
+- **Photos** have the same file name on both sides and are stored as they were sent, so nothing is encoded twice. A file goes up once, when production asks for it, and production's worker makes the renditions. A photo that left the product on the sending side leaves its gallery on production; the file stays.
+- **Gaps**: a category or attribute production lacks is listed as incomplete, the rest is applied, and the item is sent again by the next push.
+- **What the token allows**: marking items, making unpublished products from production's own items, writing copy and photos, queueing a feed import, and replacing the highlights below. It cannot publish, delete a product or a file, or read orders, customers or prices. A photo must be a JPEG, PNG or WebP of at most 20 MB and 2048 px (2560 px for the hero) under a `catalog/productimage/`, `catalog/category/`, `content/hero/`, `content/spotlight/`, `content/selectedpiece/` or `content/room/` name; a feed file at most 50 MB, kept in `feed-uploads/` until it is imported.
+- **On the server**: serve `transfer/` over HTTPS only (plain HTTP is refused unless `DEBUG` is on), allow request bodies of 50 MB there (nginx: `client_max_body_size`), and give the web process and the worker the same `media/` and `feed-uploads/` folders. The system checks `transfer.E001` and `transfer.E002` fail for a token under 32 characters or a remote that is not HTTPS (localhost aside). If the token leaks, replace it in `.env` and restart.
+
+### Highlights
+
+The photos and texts that present the themes are made on a development machine too, and `make push-highlights` makes production show the same ones. It uses the same token and settings.
+
+```sh
+make push-highlights ARGS="--dry-run"    # the rows that differ
+make push-highlights                     # send them, then wait until production shows them
+```
+
+- **What is sent**: of every category its headline, description, note band, page photo, banner photos, lead piece and lead photo, with their alt texts; and of the home page the active hero, the active piece in focus, the selected pieces and the rooms, with all their texts and photos. Rows are matched by category slug, by the SKU of a piece and by a room's title.
+- **This machine decides**: unlike `make push`, edits made on production to those rows are replaced, and a selected piece or room that production has and this machine lacks is removed there. A category only production has is left alone, and so are its hero and piece in focus while this machine has no active one. Names, slugs, the tree and the publish state of anything are never touched.
+- **Gaps**: a category or piece production lacks is left out and listed; the rest is applied.
+- **How**: the command prints what differs, sends the bundle, uploads the photo files production asks for, and sends it again. Production's worker makes every size of the new photos and only then writes all rows in one transaction, so a page never names a photo that is not there yet. The command waits until production reads the same (`--wait SECONDS`, 900 unless given) and fails with what still differs otherwise.
+- **Before a pull**: `make pull` does not look for highlights that were not pushed, and replaces them with production's. Run `make push-highlights` first.
+
+## Pulling from production
+
+`make pull` replaces the local database's content with production's and fetches its photos, over SSH. Nothing about customers, orders or accounts leaves the server.
+
+```sh
+make pull                                    # dump, photos, restore, swap
+make pull ARGS="--undo"                      # back to the database from before; again to return
+make pull ARGS="--file dumps/content.tar"    # load an earlier dump; contacts no server, copies no photos
+make pull ARGS="--skip-media"                # the database only
+make pull ARGS="--force"                     # even with work that was not pushed; deletes waiting tasks
+```
+
+It needs `DEBUG` on, the compose database running, `ssh` and `rsync` on this machine, and `TRANSFER_SSH_HOST` in `.env` (`sammy@SERVER_IP`; a name from `~/.ssh/config` works too). `TRANSFER_SSH_PATH` is the project's folder on the server, `/home/sammy/ecommerce` unless you set another. The server needs `rsync` and code that has `dump_content`.
+
+- **What comes**: every table listed in `transfer.selectors.CONTENT_MODELS`: the catalogue, page content, journal, shipping, and the suppliers with their feeds, sync runs, stock and items. Beside it, in part: stock changes made by imports and by hand, without the account that made them; vouchers that are not tied to an address; and published reviews, under made-up names and on one canceled stand-in order. Ids stay the same, except those of reviews.
+- **What stays**: every other table arrives with its structure only, so a table added later is empty until someone lists its model. Never list one that holds data about a customer, an order or an account. The id counters do come along, so a dump shows how many orders and accounts there were.
+- **Photos**: all of `media/`, with the generated sizes, so nothing is rendered again. Only new and changed files are fetched, and no local file is ever deleted. After a change to the sizes in the code, run `generateimages`.
+- **The steps**: the server dumps in one database snapshot, which it refuses while a supplier import is running there; the dump is kept as `dumps/content.tar`, and it is restored into a new database, `ecommerce_incoming`. That one is migrated to this checkout, its stock held by orders is released, and it gets an admin account (`admin`, password `admin`). Only then does it take the place of `ecommerce`, which becomes `ecommerce_previous`. When any step fails, the local database is as it was.
+- **Work that would be lost**: a pull stops and lists the supplier items whose decision, copy or photos production does not have, and stops while tasks wait for the worker, since they name rows by id. Send the items with `make push` (`--unwritten` for products without a description); a decision taken back to undecided is never sent, so only `--force` gets past it. It only warns about other rows saved since the last pull, such as stories, collections and prices, because a push never sends those; the first pull has nothing to compare with and gives no such warning. Those rows are then in `ecommerce_previous`, until the next pull replaces that.
+- **Originals**: a photo from before it was enlarged exists only on the machine that enlarged it. A pull keeps the link to it there.
+- **Migrations**: a branch with newer migrations works, once `migrate` has run here; before that a pull cannot look for work that would be lost, and stops unless `--force` is given. A checkout that lacks one of production's is told to `git pull` first.
+- **Afterwards** restart `runserver` and the worker, which remember ids and addresses.
+- **The dump is confidential**: it has the suppliers' prices and email addresses. `dumps/` is open to its owner only and not in git.
