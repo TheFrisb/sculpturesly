@@ -37,7 +37,7 @@ The enlarged file replaces the product photo, and the photo it replaces is kept 
 
 ## Product copy
 
-`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "The piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page as "The piece", in a dark band under the gallery; a product that has a story shows the story there instead. The command needs the `anthropic` package and `ANTHROPIC_API_KEY`:
+`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "The piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page as "The piece", in a dark band under the gallery; a product that has a story shows the story there instead. The command needs `ANTHROPIC_API_KEY`, or the `claude` command when the provider is the headless one below:
 
 ```sh
 make describe ARGS="--sku TBB-148 --dry-run"  # print what would be written for one product
@@ -59,7 +59,13 @@ The model chooses from what the catalogue has. The category is one of the active
 
 The model sees the photo from before any enlarging, at most 1,024 px, because an enlarged photo costs about six times as many tokens and shows nothing more. So `make describe` runs before or after `make upscale`.
 
-`TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-haiku-5-5`). `ai.providers.placeholder.PlaceholderProvider` writes stock text without calling anything, for trying the flow without a key; it only runs with `DEBUG` on. Another provider is one class with an `answer` method in `ai/providers/`.
+`TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-haiku-5-5`). There are three:
+
+- `ai.providers.anthropic.AnthropicProvider` (the default) calls Anthropic's API with `ANTHROPIC_API_KEY`.
+- `ai.providers.claude_code.ClaudeCodeProvider` asks the same model through the Claude Code command line, for a machine where `claude` is installed and logged in. It needs no key and never uses one: `ANTHROPIC_API_KEY` is kept from the command, so a run is counted against the login's plan and its usage limits. Each product is one `claude -p` call that loads no tools, settings or MCP servers and stores no session; the answer comes back in the same shape, so every command works unchanged and `Product.writer` records the same model. A run that reaches the plan's limit fails product by product and stops after five; run it again later to carry on.
+- `ai.providers.placeholder.PlaceholderProvider` writes stock text without calling anything, for trying the flow without a key; it only runs with `DEBUG` on.
+
+Another provider is one class with an `answer` method in `ai/providers/`.
 
 ## Pushing to production
 
