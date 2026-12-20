@@ -131,6 +131,19 @@ def set_products_adult(*, products: QuerySet[Product], is_adult: bool) -> int:
     return count
 
 
+def set_products_tier(*, products: QuerySet[Product], tier: Product.Tier) -> int:
+    """Move the products to a tier of the Featured order.
+
+    Returns:
+        The number of products whose tier changed.
+    """
+    count = products.exclude(tier=tier).update(
+        tier=tier, last_updated_at=timezone.now()
+    )
+    logger.info("%s products moved to tier %s", count, tier.value)
+    return count
+
+
 def remember_product_slug(*, product: Product, old_slug: str) -> None:
     """Redirect the product's previous slug to the product.
 

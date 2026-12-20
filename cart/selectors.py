@@ -202,7 +202,8 @@ def list_cart_suggestions(
         limit: Maximum number of products.
 
     Returns:
-        Published, in-stock products that are not in the cart, newest first, with
+        Published, in-stock products that are not in the cart, in the Featured
+        order, with
         list_products' annotations. They come from the top-level active category of
         the latest line whose product has a category; empty when there is none.
     """

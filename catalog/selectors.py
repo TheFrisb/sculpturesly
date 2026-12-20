@@ -14,6 +14,7 @@ from django.contrib.postgres.search import (
 from django.db import connection, transaction
 from django.db.models import (
     BigIntegerField,
+    CharField,
     Count,
     F,
     Func,
@@ -25,7 +26,7 @@ from django.db.models import (
     QuerySet,
     Value,
 )
-from django.db.models.functions import Greatest
+from django.db.models.functions import MD5, Cast, Greatest
 
 from catalog.models import (
     Attribute,
@@ -39,8 +40,10 @@ from catalog.models import (
 )
 from common.search import SEARCH_CONFIG, search_words, text_query
 
-DEFAULT_SORT = "newest"
+DEFAULT_SORT = "featured"
+FEATURED = ("tier", MD5(Cast("pk", CharField())), "pk")
 SORTS = {
+    DEFAULT_SORT: FEATURED,
     "newest": ("-published_at", "-pk"),
     "price": (F("min_price").asc(nulls_last=True), "pk"),
     "-price": (F("min_price").desc(nulls_last=True), "-pk"),
@@ -60,7 +63,7 @@ CLOSE_MATCH_MIN_LETTERS = 4
 CLOSE_MATCH_SIMILARITY = 0.5
 SEARCH_DEFAULT_SORT = "relevance"
 SEARCH_SORTS = {
-    SEARCH_DEFAULT_SORT: (F("rank").desc(), "-published_at", "-pk"),
+    SEARCH_DEFAULT_SORT: (F("rank").desc(), *FEATURED),
     **SORTS,
 }
 
@@ -196,7 +199,9 @@ def list_products(
 
     Args:
         category: Limit to this category and its active descendants.
-        sort: A key of SORTS.
+        sort: A key of SORTS. The default, featured, puts tier 1 before tier 2
+            before tier 3 and mixes the products of a tier in an order that is
+            the same on every call.
         with_adult: Include products marked is_adult, which listings leave out.
 
     Returns:

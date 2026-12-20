@@ -24,6 +24,7 @@ from catalog.models import (
 )
 from catalog.selectors import (
     DEFAULT_SORT,
+    FEATURED,
     SEARCH_DEFAULT_SORT,
     SEARCH_SORTS,
     SORTS,
@@ -47,15 +48,19 @@ MAX_RESTORED_PAGES = 10
 GRID_TARGET = "ul#grid"
 LISTING_TEMPLATE = "shop/partials/listing.html"
 CONTROL_KEYS = ("q", "sort", "page")
-SORT_LABELS = {
+OTHER_SORT_LABELS = {
     "newest": "Newest",
     "price": "Price, low to high",
     "-price": "Price, high to low",
 }
-SEARCH_SORT_LABELS = {SEARCH_DEFAULT_SORT: "Best match", **SORT_LABELS}
+SORT_LABELS = {DEFAULT_SORT: "Featured", **OTHER_SORT_LABELS}
+SEARCH_SORT_LABELS = {SEARCH_DEFAULT_SORT: "Best match", **OTHER_SORT_LABELS}
 COLLECTION_DEFAULT_SORT = "selection"
-COLLECTION_SORTS = {COLLECTION_DEFAULT_SORT: ("position", "-pk"), **SORTS}
-COLLECTION_SORT_LABELS = {COLLECTION_DEFAULT_SORT: "Our selection", **SORT_LABELS}
+COLLECTION_SORTS = {COLLECTION_DEFAULT_SORT: ("position", *FEATURED), **SORTS}
+COLLECTION_SORT_LABELS = {
+    COLLECTION_DEFAULT_SORT: "Our selection",
+    **OTHER_SORT_LABELS,
+}
 MIN_QUERY_LENGTH = 2
 MAX_QUERY_LENGTH = 100
 SUGGESTED_CATEGORIES = 4

@@ -1,8 +1,10 @@
+from hashlib import md5
 from io import StringIO
 
 from django.contrib import admin
 from django.core.management import CommandError, call_command
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 
 from accounts.models import User
 from catalog.models import (
@@ -13,8 +15,15 @@ from catalog.models import (
     ProductAttributeValue,
     ProductType,
 )
-from catalog.selectors import get_category_branches, list_products, search_products
-from catalog.services import update_search_vectors
+from catalog.selectors import (
+    SEARCH_DEFAULT_SORT,
+    SEARCH_SORTS,
+    get_category_branches,
+    list_products,
+    search_products,
+)
+from catalog.services import set_products_tier, update_search_vectors
+from common.testing import page_settings
 
 
 def make_product(name: str, **fields: object) -> Product:
@@ -59,6 +68,81 @@ class AttributeValueAdminTests(TestCase):
                 )
                 product.refresh_from_db()
                 self.assertEqual("bronz" in product.search_words, is_found)
+
+
+class FeaturedOrderTests(TestCase):
+    def setUp(self) -> None:
+        self.last = make_product("Door Hook", tier=Product.Tier.LAST)
+        self.standard = [make_product(f"Lamp {number}") for number in range(8)]
+        self.first = make_product("Heron", tier=Product.Tier.FIRST)
+
+    def test_tier_one_leads_and_tier_three_closes(self) -> None:
+        listed = list(list_products())
+        self.assertEqual(listed[0], self.first)
+        self.assertEqual(listed[-1], self.last)
+
+    def test_a_tier_is_mixed_in_an_order_that_stays_the_same(self) -> None:
+        mixed = sorted(
+            self.standard,
+            key=lambda product: md5(
+                str(product.pk).encode(), usedforsecurity=False
+            ).hexdigest(),
+        )
+        self.assertEqual(list(list_products())[1:-1], mixed)
+        self.assertNotEqual(mixed, self.standard)
+        self.assertNotEqual(mixed, self.standard[::-1])
+
+    def test_newest_is_still_a_sort(self) -> None:
+        listed = list(list_products(sort="newest"))
+        self.assertEqual(listed, [self.first, *self.standard[::-1], self.last])
+
+    def test_search_orders_equal_matches_by_tier(self) -> None:
+        low = make_product("Garden Heron", tier=Product.Tier.LAST)
+        high = make_product("Garden Heron", slug="garden-heron-2")
+        update_search_vectors(products=Product.objects.all())
+        found = search_products(query="garden heron").products
+        self.assertEqual(
+            list(found.order_by(*SEARCH_SORTS[SEARCH_DEFAULT_SORT])), [high, low]
+        )
+
+    def test_moving_products_changes_only_those_in_another_tier(self) -> None:
+        products = Product.objects.filter(pk__in=[self.first.pk, self.last.pk])
+        count = set_products_tier(products=products, tier=Product.Tier.FIRST)
+        self.assertEqual(count, 1)
+        self.last.refresh_from_db()
+        self.assertEqual(self.last.tier, Product.Tier.FIRST)
+
+
+@page_settings
+class ProductAdminListTests(TestCase):
+    def setUp(self) -> None:
+        self.client.force_login(
+            User.objects.create_superuser("staff", "staff@example.com", "x")
+        )
+        garden = Category.objects.create(name="Garden", slug="garden")
+        statues = Category.objects.create(name="Statues", slug="statues", parent=garden)
+        self.heron = make_product("Heron", category=statues)
+        self.bench = make_product("Bench", category=garden)
+        self.clock = make_product("Clock")
+        self.garden = garden
+        self.url = reverse("admin:catalog_product_changelist")
+
+    def shown(self, **query: object) -> set[Product]:
+        page = self.client.get(self.url, query)
+        self.assertEqual(page.status_code, 200)
+        return set(page.context["cl"].result_list)
+
+    def test_a_category_filter_includes_its_subcategories(self) -> None:
+        self.assertEqual(self.shown(branch=self.garden.pk), {self.heron, self.bench})
+        self.assertEqual(self.shown(branch="none"), {self.clock})
+        self.assertEqual(self.shown(branch="x"), set())
+
+    def test_the_tier_action_moves_the_selected_products(self) -> None:
+        self.client.post(
+            self.url,
+            {"action": "move_to_tier_1", "_selected_action": [self.heron.pk]},
+        )
+        self.assertEqual(self.shown(tier=1), {self.heron})
 
 
 class AdultProductTests(TestCase):

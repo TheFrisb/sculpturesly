@@ -1,3 +1,5 @@
+from collections import defaultdict
+from collections.abc import Callable
 from typing import Any
 
 from django.contrib import admin, messages
@@ -35,11 +37,14 @@ from catalog.services import (
     set_default_variant,
     set_product_attribute_values,
     set_products_adult,
+    set_products_tier,
     set_variant_attribute_values,
     unpublish_product,
     update_search_vectors,
     update_search_vectors_of,
 )
+
+NO_CATEGORY = "none"
 
 
 class CategoryForm(ModelForm):
@@ -262,24 +267,87 @@ class ProductImageInline(admin.TabularInline):
         return format_html('<img src="{}" style="height: 80px;">', obj.thumbnail.url)
 
 
+class CategoryBranchFilter(admin.SimpleListFilter):
+    """Filters products by a category together with all its subcategories."""
+
+    title = "category"
+    parameter_name = "branch"
+
+    def lookups(
+        self, request: HttpRequest, model_admin: admin.ModelAdmin
+    ) -> list[tuple[str, str]]:
+        children = _category_children()
+        rows = [(NO_CATEGORY, "No category")]
+        pending = [(category, 0) for category in reversed(children[None])]
+        while pending:
+            category, depth = pending.pop()
+            rows.append((str(category.pk), f"{'— ' * depth}{category.name}"))
+            pending.extend(
+                (child, depth + 1) for child in reversed(children[category.pk])
+            )
+        return rows
+
+    def queryset(
+        self, request: HttpRequest, queryset: QuerySet[Product]
+    ) -> QuerySet[Product]:
+        value = self.value()
+        if value is None:
+            return queryset
+        if value == NO_CATEGORY:
+            return queryset.filter(category=None)
+        if not value.isdigit():
+            return queryset.none()
+        children = _category_children()
+        ids, pending = [], [int(value)]
+        while pending:
+            pk = pending.pop()
+            ids.append(pk)
+            pending.extend(child.pk for child in children.pop(pk, []))
+        return queryset.filter(category_id__in=ids)
+
+
+def _tier_action(tier: Product.Tier) -> Callable[..., None]:
+    """Return the changelist action that moves the selected products to tier."""
+
+    @admin.action(
+        description=f"Move selected products to {tier.label.lower()}",
+        permissions=["change"],
+    )
+    def move(
+        modeladmin: admin.ModelAdmin, request: HttpRequest, queryset: QuerySet[Product]
+    ) -> None:
+        count = set_products_tier(products=queryset, tier=tier)
+        modeladmin.message_user(
+            request, f"{count} products moved to tier {tier.value}.", messages.SUCCESS
+        )
+
+    move.__name__ = f"move_to_tier_{tier.value}"
+    return move
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = [
+        "photo",
         "name",
         "slug",
         "product_type",
         "category",
+        "tier",
         "is_published",
         "is_adult",
         "published_at",
     ]
+    list_display_links = ["photo", "name"]
+    list_editable = ["tier"]
     list_filter = [
         "is_published",
+        "tier",
         "has_free_shipping",
         "is_adult",
         "writer",
         "product_type",
-        "category",
+        CategoryBranchFilter,
     ]
     list_select_related = ["product_type", "category"]
     search_fields = ["name", "original_name", "slug", "variants__sku"]
@@ -288,7 +356,26 @@ class ProductAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ["name"]}
     date_hierarchy = "published_at"
     inlines = [ProductAttributeValueInline, ProductVariantInline, ProductImageInline]
-    actions = ["publish", "unpublish", "mark_adult", "unmark_adult"]
+    actions = [
+        "publish",
+        "unpublish",
+        "mark_adult",
+        "unmark_adult",
+        *(_tier_action(tier) for tier in Product.Tier),
+    ]
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Product]:
+        return super().get_queryset(request).prefetch_related("images")
+
+    @admin.display(description="Photo")
+    def photo(self, obj: Product) -> str:
+        images = obj.images.all()
+        if not images:
+            return ""
+        return format_html(
+            '<img src="{}" alt="" loading="lazy" style="height: 64px;">',
+            images[0].picture_webp_400.url,
+        )
 
     def save_model(self, request, obj: Product, form: ModelForm, change: bool) -> None:
         super().save_model(request, obj, form, change)
@@ -456,6 +543,14 @@ class SlugRedirectAdmin(admin.ModelAdmin):
     list_display = ["old_slug", "product", "category", "created_at"]
     search_fields = ["old_slug", "product__name", "category__name"]
     autocomplete_fields = ["product", "category"]
+
+
+def _category_children() -> dict[int | None, list[Category]]:
+    """Return every category under its parent's id, None for the top level."""
+    children = defaultdict(list)
+    for category in Category.objects.all():
+        children[category.parent_id].append(category)
+    return children
 
 
 def _kept_values(formset: BaseInlineFormSet) -> list[AttributeValue]:

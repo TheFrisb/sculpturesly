@@ -177,6 +177,11 @@ class ProductTypeAttribute(SortableModel):
 
 
 class Product(TimestampedModel):
+    class Tier(models.IntegerChoices):
+        FIRST = 1, "Tier 1, shown first"
+        STANDARD = 2, "Tier 2"
+        LAST = 3, "Tier 3, shown last"
+
     product_type = models.ForeignKey(
         ProductType, on_delete=models.PROTECT, related_name="products"
     )
@@ -222,6 +227,14 @@ class Product(TimestampedModel):
         "its page still opens by link. Google Shopping shows it only to adults, and "
         "Pinterest does not show it; a piece they find suggestive and unmarked is "
         "taken down.",
+    )
+    tier = models.PositiveSmallIntegerField(
+        choices=Tier.choices,
+        default=Tier.STANDARD,
+        db_default=Tier.STANDARD,
+        help_text="Where the piece comes in the Featured order of every category, "
+        "collection and suggestion: tier 1 before tier 2 before tier 3. Pieces of "
+        "one tier are mixed, in an order that stays the same.",
     )
     attribute_values = models.ManyToManyField(
         AttributeValue,

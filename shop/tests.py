@@ -7,7 +7,14 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from catalog.models import Category, Product, ProductType, ProductVariant
+from catalog.models import (
+    Category,
+    Collection,
+    CollectionProduct,
+    Product,
+    ProductType,
+    ProductVariant,
+)
 from catalog.selectors import ProductDetail
 from common.testing import page_settings
 from content.models import Post, Spotlight, Topic
@@ -108,6 +115,69 @@ class AdultProductPageTests(TestCase):
         )
         self.assertEqual(page.context["saved"], [self.adult])
         self.assertEqual(page.context["saved_missing"], [])
+
+
+@page_settings
+class ListingOrderPageTests(TestCase):
+    def setUp(self) -> None:
+        category = Category.objects.create(name="Bronze", slug="bronze")
+        product_type = ProductType.objects.create(name="T", slug="t")
+        self.goblin, self.heron, self.hook = (
+            Product.objects.create(
+                name=name,
+                slug=name.lower(),
+                category=category,
+                product_type=product_type,
+                is_published=True,
+                published_at=timezone.now(),
+                tier=tier,
+            )
+            for name, tier in (
+                ("Goblin", Product.Tier.STANDARD),
+                ("Heron", Product.Tier.FIRST),
+                ("Hook", Product.Tier.LAST),
+            )
+        )
+        for product in (self.goblin, self.heron, self.hook):
+            ProductVariant.objects.create(
+                product=product,
+                sku=product.slug,
+                price=Decimal(100),
+                weight_grams=1000,
+                is_default=True,
+            )
+
+    def test_a_category_opens_in_the_featured_order(self) -> None:
+        page = self.client.get(reverse("shop:category", args=["bronze"]))
+        self.assertEqual(page.context["sort"], "featured")
+        self.assertEqual(
+            list(page.context["products"]), [self.heron, self.goblin, self.hook]
+        )
+        self.assertContains(page, "Featured")
+
+    def test_newest_can_still_be_chosen(self) -> None:
+        page = self.client.get(
+            reverse("shop:category", args=["bronze"]), {"sort": "newest"}
+        )
+        self.assertEqual(page.context["sort"], "newest")
+        self.assertEqual(
+            list(page.context["products"]), [self.hook, self.heron, self.goblin]
+        )
+
+    def test_a_collection_keeps_its_hand_order_then_follows_the_tiers(self) -> None:
+        collection = Collection.objects.create(
+            name="Picks", slug="picks", is_published=True
+        )
+        for product, position in ((self.goblin, 1), (self.heron, 1), (self.hook, 0)):
+            CollectionProduct.objects.create(
+                collection=collection, product=product, sortable_order=position
+            )
+        page = self.client.get(reverse("shop:collection", args=["picks"]))
+        self.assertEqual(page.context["sort"], "selection")
+        self.assertEqual(
+            list(page.context["products"]), [self.hook, self.heron, self.goblin]
+        )
+        self.assertNotIn("featured", page.context["sorts"])
 
 
 @page_settings
