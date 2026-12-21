@@ -294,6 +294,27 @@ class ProductCommandTests(TestCase):
         self.assertIn("1  subject: fish", output)
         self.assertIn("No category fitted: 0", output)
 
+    def test_a_forced_run_carries_on_after_the_products_it_skips(self) -> None:
+        done, left = self.piece("A-1", writer="m"), self.piece("B-1", writer="m")
+        FakeProvider.answers["B-1"] = {
+            "category": "bronze-birds",
+            "attributes": {},
+            "name": "Heron",
+            "description": "A heron in bronze.",
+            "long_description": "A heron.",
+            "alt": "Bronze heron",
+            "missing": "",
+        }
+        output = self.run_command("describe_products", "--force", "--skip", "1")
+        self.assertIn("[2/2] B-1: written", output)
+        self.assertNotIn("A-1", output)
+        done.refresh_from_db()
+        left.refresh_from_db()
+        self.assertEqual(
+            (done.description, left.description), ("", "A heron in bronze.")
+        )
+        self.assertIn("--skip takes", self.run_command("tag_products", "--skip", "-1"))
+
     def test_describe_leaves_a_refused_or_failed_product_unwritten(self) -> None:
         refused, failed = self.piece("R-1"), self.piece("F-1")
         FakeProvider.answers = {
@@ -360,7 +381,7 @@ class ProductCommandTests(TestCase):
         self.piece("C-1", writer="m")
         FakeProvider.answers["C-1"] = {"attributes": {"subject": []}, "missing": ""}
         output = self.run_command("refile_products", "subject", "--skip", "1")
-        self.assertIn("[1/1] C-1: same", output)
+        self.assertIn("[2/2] C-1: same", output)
         self.assertIn("Left as they were: 1", output)
 
     def test_refile_refuses_a_part_that_is_not_a_filter(self) -> None:

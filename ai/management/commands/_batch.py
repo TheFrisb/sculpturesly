@@ -43,6 +43,13 @@ class ProductBatchCommand[R: Request](BaseCommand):
         )
         parser.add_argument("--limit", type=int, help="Stop after this many products.")
         parser.add_argument(
+            "--skip",
+            type=int,
+            default=0,
+            help="Leave out this many products from the start, to carry on a run "
+            "that stopped: give the number on the last line that succeeded.",
+        )
+        parser.add_argument(
             "--dry-run",
             action="store_true",
             help="Ask the provider and print what it answered; store nothing.",
@@ -57,6 +64,8 @@ class ProductBatchCommand[R: Request](BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         if options["workers"] < 1 or (options["limit"] or 1) < 1:
             raise CommandError("--workers and --limit take a number of 1 or more.")
+        if options["skip"] < 0:
+            raise CommandError("--skip takes a number of 0 or more.")
         try:
             provider = get_text_provider()
         except (ImportError, ImproperlyConfigured) as exc:
@@ -72,7 +81,8 @@ class ProductBatchCommand[R: Request](BaseCommand):
                 workers=options["workers"],
                 build=lambda pk: self._request(pk=pk, options=options),
             )
-            for position, (pk, request, answer) in enumerate(rows, start=1):
+            first = options["skip"] + 1
+            for position, (pk, request, answer) in enumerate(rows, start=first):
                 outcome, note = self._finish(
                     request=request,
                     answer=answer,
@@ -82,7 +92,10 @@ class ProductBatchCommand[R: Request](BaseCommand):
                 label = (request.sku if isinstance(request, Request) else "") or (
                     f"product {pk}"
                 )
-                self.stdout.write(f"[{position}/{len(ids)}] {label}: {outcome} {note}")
+                self.stdout.write(
+                    f"[{position}/{options['skip'] + len(ids)}] {label}: "
+                    f"{outcome} {note}"
+                )
                 self.counts[outcome] += 1
                 failures = failures + 1 if outcome == "failed" else 0
                 if failures >= MAX_FAILURES_IN_A_ROW:
@@ -97,9 +110,13 @@ class ProductBatchCommand[R: Request](BaseCommand):
             raise CommandError("Some products failed; see the lines above.")
 
     def get_ids(self, *, options: dict[str, Any]) -> list[int]:
-        """Return the ids of the products to ask about, in order, within --limit."""
-        products = self.get_products(options=options)
-        return list(products.values_list("pk", flat=True)[: options["limit"]])
+        """Return the ids of the products to ask about, in order.
+
+        Leaves out the first --skip of them and stops after --limit more.
+        """
+        products = self.get_products(options=options).values_list("pk", flat=True)
+        end = options["limit"] and options["skip"] + options["limit"]
+        return list(products[options["skip"] : end])
 
     def get_products(self, *, options: dict[str, Any]) -> QuerySet[Product]:
         """Return the products to ask about, in the order they are handled."""

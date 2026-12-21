@@ -46,7 +46,7 @@ make describe                                 # every unpublished product that w
 make describe ARGS="--gaps material"          # written products not published yet that still have no material
 ```
 
-One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. A product costs about 3,000 input and 900 output tokens. Other options: `--published` (only published products; without it or `--sku`, only unpublished ones), `--force` (also products written before, replacing what they have) and `--workers` (requests at once, 4 by default). A product that fails or is refused stays unwritten and is tried again on the next run; five failures in a row stop the run.
+One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. A product costs about 3,000 input and 900 output tokens. Other options: `--published` (only published products; without it or `--sku`, only unpublished ones), `--force` (also products written before, replacing what they have), `--workers` (requests at once, 4 by default) and `--skip` (leave out that many products from the start). A product that fails or is refused stays unwritten and is tried again on the next run; five failures in a row stop the run. A run with `--force` takes every product again, so carry one that stopped on with `--skip` and the number on the last line that succeeded: after `[900/1688]`, `--skip 900`.
 
 What a run may change:
 
@@ -79,7 +79,7 @@ make refile ARGS="subject --skip 800"                                   # carry 
 ```
 
 - **What to name**: `category`, or the slug of a filterable attribute. Only the named parts are asked for, and the model is not shown what the product has of them, so each is chosen afresh; the other parts are shown to it as they are on file.
-- **Which products**: every product with a photo that is published or was written, oldest first. `--sku`, `--limit`, `--dry-run` and `--workers` work as for `make describe`; `--skip` leaves out that many from the start.
+- **Which products**: every product with a photo that is published or was written, oldest first. `--sku`, `--limit`, `--skip`, `--dry-run` and `--workers` work as for `make describe`.
 - **What a run changes**: the category when the model found one, and for each named attribute the full set of its values, which may become empty. A product whose answer is what it has is left untouched. One line per product says what changed, such as `bronze → bronze-birds; subject: - → Birds`, and the totals list what the model looked for and did not find on your lists.
 - **Lists first**: the model only chooses from the values an attribute has. Add the new ones before a run, and take away the ones it should stop using with "Take selected values off their products and delete them" under Catalog > Attribute values (`delete_attribute_values`), which also works for a value in use. `seed_catalog --update` brings the categories and lists to what the seed file says (see [Setup](setup.md)).
 - A product costs about 6,500 input and 500 output tokens for all four parts, less for one. Published products change at once on this machine and on production with the next `make push`.

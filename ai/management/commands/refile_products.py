@@ -31,13 +31,6 @@ class Command(ProductBatchCommand[FilingRequest]):
             "attribute such as material or subject.",
         )
         super().add_arguments(parser)
-        parser.add_argument(
-            "--skip",
-            type=int,
-            default=0,
-            help="Leave out this many products from the start, to carry on a run "
-            "that was stopped.",
-        )
 
     def get_ids(self, *, options: dict[str, Any]) -> list[int]:
         slugs = {part for part in options["parts"] if part != CATEGORY}
@@ -48,11 +41,7 @@ class Command(ProductBatchCommand[FilingRequest]):
                 "WHAT is category or the slug of a filterable attribute, not "
                 f"{', '.join(unknown)}."
             )
-        if options["skip"] < 0:
-            raise CommandError("--skip takes a number of 0 or more.")
-        products = self.get_products(options=options).values_list("pk", flat=True)
-        end = options["limit"] and options["skip"] + options["limit"]
-        return list(products[options["skip"] : end])
+        return super().get_ids(options=options)
 
     def get_products(self, *, options: dict[str, Any]) -> QuerySet[Product]:
         """Return the published or written products with a photo, oldest first."""
