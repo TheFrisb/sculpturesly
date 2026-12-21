@@ -39,6 +39,8 @@ from suppliers.models import (
 from suppliers.selectors import is_feed_import_running
 from suppliers.services import review_items
 from suppliers.tasks import import_supplier_feed_task
+from tagging.models import ProductTag, Tag
+from tagging.services import replace_product_tags
 from transfer import tasks
 from transfer.exceptions import (
     FeedImportRunningError,
@@ -161,6 +163,8 @@ WRITER_LIMIT = 50
 URL_LIMIT = 500
 SKU_LIMIT = 64
 DIGEST_LIMIT = 64
+TAG_LIMIT = 80
+TAG_SLUG = re.compile(r"[-a-zA-Z0-9_]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,10 +202,10 @@ def apply_item_bundle(*, bundle: dict[str, Any], force: bool = False) -> Applied
     """Apply a pushed bundle to the supplier item it names.
 
     A rejection applies only to an item without a product. An acceptance creates the
-    unpublished product if needed, then writes the bundle's copy and photos. An item
-    changed locally since the sender's base is kept unless force is set. Publishes
-    nothing and deletes no product or file; photos absent from the bundle are removed
-    from the product. The item is row-locked throughout.
+    unpublished product if needed, then writes the bundle's copy, photos and tags. An
+    item changed locally since the sender's base is kept unless force is set.
+    Publishes nothing and deletes no product or file; photos and tags absent from the
+    bundle are removed from the product. The item is row-locked throughout.
 
     Args:
         bundle: Data shaped by get_item_bundle, plus the digest of the copy it is
@@ -536,7 +540,7 @@ def _changed_here(*, item: SupplierItem, bundle: dict[str, Any]) -> bool:
 
 
 def _accept(*, item: SupplierItem, data: dict[str, Any]) -> AppliedBundle:
-    """Accept the item and write the bundle's photos and copy to its product.
+    """Accept the item and write the bundle's photos, copy and tags to its product.
 
     Raises:
         MissingPhotosError: before anything is written.
@@ -573,6 +577,9 @@ def _accept(*, item: SupplierItem, data: dict[str, Any]) -> AppliedBundle:
     )
     if set(product.attribute_values.all()) != set(values):
         set_product_attribute_values(product=product, values=values)
+    replace_product_tags(
+        product=product, rows=[tuple(row) for row in data.get("tags", [])]
+    )
     if product.name != data["name"]:
         notes.append("its name was kept, because the product was published")
     return AppliedBundle(result=APPLIED, complete=complete, notes=notes)
@@ -885,6 +892,21 @@ def _check_bundle(bundle: Any) -> None:
     images = product.get("images")
     if not isinstance(images, list) or not all(_is_photo(row) for row in images):
         raise InvalidBundleError(reason="the photos cannot be read")
+    tags = product.get("tags", [])
+    if not isinstance(tags, list) or not all(_is_tag(row) for row in tags):
+        raise InvalidBundleError(reason="the tags cannot be read")
+
+
+def _is_tag(row: Any) -> bool:
+    """Return whether row is a valid tag entry of a bundle: kind, slug, name, source."""
+    return (
+        isinstance(row, list)
+        and len(row) == 4
+        and all(_is_text(part, limit=TAG_LIMIT) and part for part in row)
+        and row[0] in Tag.Kind.values
+        and TAG_SLUG.fullmatch(row[1]) is not None
+        and row[3] in ProductTag.Source.values
+    )
 
 
 def _is_photo(row: Any) -> bool:

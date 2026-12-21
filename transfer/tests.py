@@ -36,6 +36,8 @@ from suppliers.models import (
     SupplierStock,
 )
 from suppliers.services import adjust_stock, review_items, set_stock_quantity
+from tagging.models import ProductTag, Tag
+from tagging.services import set_product_tags, tag_products
 from transfer.exceptions import (
     InvalidBundleError,
     InvalidPhotoError,
@@ -108,6 +110,11 @@ class ContentModelsTests(SimpleTestCase):
     def test_links_without_a_model_are_listed(self) -> None:
         self.assertIn("catalog_productimage_variants", get_content_tables())
         self.assertIn("content_post_products", get_content_tables())
+
+    def test_tags_come_with_a_pull(self) -> None:
+        self.assertLessEqual(
+            {Tag._meta.db_table, ProductTag._meta.db_table}, set(get_content_tables())
+        )
 
 
 class RsyncProgressTests(SimpleTestCase):
@@ -422,6 +429,63 @@ class ApplyItemBundleTests(StoreTestCase):
         self.edit_here("Ünïcode “quotes”")
         bundle = self.bundle("Ünïcode “quotes”", base="0" * 64)
         self.assertEqual(apply_item_bundle(bundle=bundle).result, APPLIED)
+
+    def product(self) -> Product:
+        return Product.objects.get(variants__supplier_stocks__item__sku="A-1")
+
+    def tags(self) -> list[tuple[str, str, str]]:
+        rows = ProductTag.objects.filter(product=self.product())
+        return sorted(rows.values_list("tag__kind", "tag__slug", "source"))
+
+    def test_an_untagged_product_keeps_the_digest_it_had(self) -> None:
+        bundle = get_item_bundle(item=get_bundle_items().get(sku="A-1"))
+        self.assertNotIn("tags", bundle["product"])
+        tag_products(products=Product.objects.all(), kind="note", name="Window")
+        self.assertNotEqual(self.current_digest(), self.base)
+        ProductTag.objects.all().delete()
+        self.assertEqual(self.current_digest(), self.base)
+
+    def test_pushed_tags_replace_the_tags_of_the_product(self) -> None:
+        set_product_tags(
+            product=self.product(), tags=[("colour", "green")], source="model"
+        )
+        base = self.current_digest()
+        bundle = self.bundle("Tagged", base=base)
+        bundle["product"]["tags"] = [
+            ["note", "window", "Window", "staff"],
+            ["subject", "heron", "heron", "model"],
+        ]
+        applied = apply_item_bundle(bundle=bundle)
+        self.assertEqual(applied.result, APPLIED)
+        self.assertEqual(
+            self.tags(), [("note", "window", "staff"), ("subject", "heron", "model")]
+        )
+        self.assertEqual(applied.digest, self.current_digest())
+        del bundle["product"]["tags"]
+        apply_item_bundle(bundle=bundle | {"base": applied.digest})
+        self.assertEqual(self.tags(), [])
+
+    def test_a_tag_given_here_since_the_pull_keeps_a_push_out(self) -> None:
+        bundle = self.bundle("From the push", base=self.base)
+        tag_products(products=Product.objects.all(), kind="note", name="Window")
+        self.assertEqual(apply_item_bundle(bundle=bundle).result, KEPT)
+        self.assertEqual(self.tags(), [("note", "window", "staff")])
+
+    def test_tags_that_cannot_be_read_are_refused(self) -> None:
+        for row in (
+            ["mood", "calm", "calm", "model"],
+            ["note", "two words", "two words", "staff"],
+            ["note", "window", "Window", "customer"],
+            ["note", "window", "Window"],
+            ["note", "window", "", "staff"],
+            "note",
+        ):
+            with self.subTest(row=row):
+                bundle = self.bundle("Tagged", base=self.base)
+                bundle["product"]["tags"] = [row]
+                with self.assertRaises(InvalidBundleError):
+                    apply_item_bundle(bundle=bundle)
+        self.assertEqual(self.description(), "")
 
 
 class HighlightsTestCase(TestCase):

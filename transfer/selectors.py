@@ -29,6 +29,8 @@ CONTENT_MODELS = (
     "catalog.CollectionProduct",
     "catalog.ProductImage",
     "catalog.SlugRedirect",
+    "tagging.Tag",
+    "tagging.ProductTag",
     "content.Hero",
     "content.Spotlight",
     "content.SelectedPiece",
@@ -167,6 +169,7 @@ def get_bundle_items() -> QuerySet[SupplierItem]:
     ).prefetch_related(
         "stock__variant__product__images",
         "stock__variant__product__attribute_values__attribute",
+        "stock__variant__product__product_tags__tag",
     )
 
 
@@ -200,10 +203,18 @@ def get_bundle_digest(*, bundle: dict[str, Any]) -> str:
 
 
 def _product_bundle(*, product: Product) -> dict[str, Any]:
-    """Return a product's copy, attribute values and photos in a deterministic order."""
+    """Return a product's copy, values, photos and tags in a deterministic order.
+
+    tags is left out while the product has none, so the digest of an untagged
+    product is the one it had before tags existed.
+    """
     images = sorted(
         product.images.all(),
         key=lambda image: (image.sortable_order, image.image.name),
+    )
+    tags = sorted(
+        [link.tag.kind, link.tag.slug, link.tag.name, link.source]
+        for link in product.product_tags.all()
     )
     return {
         "name": product.name,
@@ -226,6 +237,7 @@ def _product_bundle(*, product: Product) -> dict[str, Any]:
             }
             for image in images
         ],
+        **({"tags": tags} if tags else {}),
     }
 
 
