@@ -2,6 +2,8 @@ from django.db import models
 
 from common.models import TimestampedModel
 
+NAME_LENGTH = 80
+
 
 class Tag(TimestampedModel):
     class Kind(models.TextChoices):
@@ -21,8 +23,8 @@ class Tag(TimestampedModel):
         help_text="What the tag says about a piece. Note is for your own labels; "
         "the model fills the other kinds.",
     )
-    name = models.CharField(max_length=80)
-    slug = models.SlugField(max_length=80)
+    name = models.CharField(max_length=NAME_LENGTH)
+    slug = models.SlugField(max_length=NAME_LENGTH)
     products = models.ManyToManyField(
         "catalog.Product", through="ProductTag", related_name="tags", blank=True
     )

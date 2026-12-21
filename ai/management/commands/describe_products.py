@@ -16,7 +16,7 @@ from catalog.models import (
 from catalog.services import replace_product_copy
 
 
-class Command(ProductBatchCommand):
+class Command(ProductBatchCommand[CopyRequest]):
     help = (
         "Have the configured text provider write each product's name, description "
         "and alt text from its photo, and pick its category and attribute values. "

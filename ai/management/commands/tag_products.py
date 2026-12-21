@@ -13,7 +13,7 @@ from tagging.models import ProductTag
 from tagging.services import set_product_tags
 
 
-class Command(ProductBatchCommand):
+class Command(ProductBatchCommand[TagRequest]):
     help = (
         "Have the configured text provider tag products from their photo and "
         "names: material, subject, object, style, theme, colour and use, in its "

@@ -55,7 +55,7 @@ def theme_picture(category: Category) -> Picture | None:
             category__in=branch, is_published=True, is_adult=False
         ).order_by(*FEATURED)[:1]
     ).first()
-    return image and image.picture
+    return image.picture if image is not None else None
 
 
 @register.filter

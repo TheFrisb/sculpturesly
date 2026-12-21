@@ -135,7 +135,7 @@ class ProductAdminListTests(TestCase):
         self.garden = garden
         self.url = reverse("admin:catalog_product_changelist")
 
-    def shown(self, **query: object) -> set[Product]:
+    def shown(self, **query: str | int) -> set[Product]:
         page = self.client.get(self.url, query)
         self.assertEqual(page.status_code, 200)
         return set(page.context["cl"].result_list)

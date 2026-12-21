@@ -13,7 +13,7 @@ from catalog.services import file_product
 SAME = "as it was"
 
 
-class Command(ProductBatchCommand):
+class Command(ProductBatchCommand[FilingRequest]):
     help = (
         "Have the configured text provider file products again: choose each "
         "one's category, or its values of a filterable attribute, from the photo "
@@ -103,7 +103,7 @@ def _changes(*, request: FilingRequest, filing: ProductFiling) -> str:
     product = request.product
     changes = []
     if filing.category is not None and filing.category.pk != product.category_id:
-        old = product.category.slug if product.category_id else "-"
+        old = product.category.slug if product.category else "-"
         changes.append(f"{old} → {filing.category.slug}")
     current = set(product.attribute_values.values_list("pk", flat=True))
     chosen = {value.pk for value in filing.values}

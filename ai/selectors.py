@@ -443,11 +443,12 @@ def _filing(*, product: Product, without: Sequence[str] = ()) -> list[str]:
         without: Parts to leave out: CATEGORY and attribute slugs.
     """
     lines = []
-    if product.category_id and CATEGORY not in without:
-        path = [product.category.name]
-        if product.category.parent_id:
-            path.insert(0, product.category.parent.name)
-        lines.append(f"Category on file: {product.category.slug} ({' > '.join(path)})")
+    category = product.category
+    if category is not None and CATEGORY not in without:
+        names = [category.name]
+        if category.parent is not None:
+            names.insert(0, category.parent.name)
+        lines.append(f"Category on file: {category.slug} ({' > '.join(names)})")
     for value in product.attribute_values.select_related("attribute"):
         if value.attribute.slug not in without:
             lines.append(f"{value.attribute.name} on file: {value.name}")

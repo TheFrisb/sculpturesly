@@ -23,7 +23,7 @@ MISSING_SHOWN = 20
 Skip = tuple[str, str]
 
 
-class ProductBatchCommand(BaseCommand):
+class ProductBatchCommand[R: Request](BaseCommand):
     """A command that asks the text provider about products, several at once.
 
     A subclass names the products, builds each one's request and stores its
@@ -105,7 +105,7 @@ class ProductBatchCommand(BaseCommand):
         """Return the products to ask about, in the order they are handled."""
         raise NotImplementedError
 
-    def get_request(self, *, product: Product, options: dict[str, Any]) -> Request:
+    def get_request(self, *, product: Product, options: dict[str, Any]) -> R:
         """Build the request for a product.
 
         Raises:
@@ -115,7 +115,7 @@ class ProductBatchCommand(BaseCommand):
         raise NotImplementedError
 
     def store(
-        self, *, request: Request, answer: TextAnswer, writer: str, options: dict
+        self, *, request: R, answer: TextAnswer, writer: str, options: dict
     ) -> Skip:
         """Store a provider's answer, or with --dry-run only describe it.
 
@@ -154,7 +154,7 @@ class ProductBatchCommand(BaseCommand):
             part.strip().casefold() for part in text.split(";") if part.strip()
         )
 
-    def _request(self, *, pk: int, options: dict[str, Any]) -> Request | Skip:
+    def _request(self, *, pk: int, options: dict[str, Any]) -> R | Skip:
         """Build the request for a product read fresh, or say why there is none."""
         product = Product.objects.filter(pk=pk).first()
         if product is None:
@@ -169,7 +169,7 @@ class ProductBatchCommand(BaseCommand):
     def _finish(
         self,
         *,
-        request: Request | Skip,
+        request: R | Skip,
         answer: TextAnswer | TextProviderError | None,
         writer: str,
         options: dict[str, Any],
@@ -198,9 +198,9 @@ class ProductBatchCommand(BaseCommand):
         return outcome, f"{first} {tokens}".strip() + (f"\n{rest}" if rest else "")
 
 
-def _ask_in_batches(
-    *, ids: Sequence[int], workers: int, build: Callable[[int], Request | Skip]
-) -> Iterator[tuple[int, Request | Skip, TextAnswer | TextProviderError | None]]:
+def _ask_in_batches[R: Request](
+    *, ids: Sequence[int], workers: int, build: Callable[[int], R | Skip]
+) -> Iterator[tuple[int, R | Skip, TextAnswer | TextProviderError | None]]:
     """Yield each id with its request and the provider's answer, in order.
 
     Requests are built in the calling thread, workers at a time, and asked from

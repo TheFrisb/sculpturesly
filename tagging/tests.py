@@ -1,3 +1,4 @@
+from django.db.models import Model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -207,7 +208,7 @@ class TagAdminTests(TaggingTestCase):
         self.products = reverse("admin:catalog_product_changelist")
         self.tag_list = reverse("admin:tagging_tag_changelist")
 
-    def act(self, url: str, action: str, named: str, *rows: object) -> list[str]:
+    def act(self, url: str, action: str, named: str, *rows: Model) -> list[str]:
         page = self.client.post(
             url,
             {

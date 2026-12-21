@@ -66,7 +66,7 @@ ATTRIBUTES = {
 }
 UPDATED_FIELDS = ("name", "description", "noun")
 
-CATEGORIES = [
+CATEGORIES: list[dict[str, Any]] = [
     {
         "slug": "bronze",
         "name": "Bronze",

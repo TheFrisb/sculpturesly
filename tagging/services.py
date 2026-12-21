@@ -14,13 +14,11 @@ from catalog.models import (
 )
 from catalog.services import add_attribute_value
 from tagging.exceptions import TagHasNoAttributeError, UnusableTagError
-from tagging.models import ProductTag, Tag
+from tagging.models import NAME_LENGTH, ProductTag, Tag
 
 logger = logging.getLogger(__name__)
 
 Source = ProductTag.Source
-NAME_LENGTH = Tag._meta.get_field("name").max_length
-SLUG_LENGTH = Tag._meta.get_field("slug").max_length
 
 
 def get_tag(*, kind: str, name: str) -> Tag:
@@ -34,7 +32,7 @@ def get_tag(*, kind: str, name: str) -> Tag:
             or digit.
     """
     name = " ".join(name.split())[:NAME_LENGTH]
-    slug = slugify(name)[:SLUG_LENGTH]
+    slug = slugify(name)[:NAME_LENGTH]
     if kind not in Tag.Kind.values or not slug:
         raise UnusableTagError(name=f"{kind}: {name}")
     tag, _ = Tag.objects.get_or_create(kind=kind, slug=slug, defaults={"name": name})
@@ -130,7 +128,7 @@ def untag_products(*, products: QuerySet[Product], kind: str, name: str) -> int:
     count, _ = ProductTag.objects.filter(
         product_id__in=products.values("pk"),
         tag__kind=kind,
-        tag__slug=slugify(name)[:SLUG_LENGTH],
+        tag__slug=slugify(name)[:NAME_LENGTH],
     ).delete()
     logger.info("A tag taken off %s products", count)
     return count
