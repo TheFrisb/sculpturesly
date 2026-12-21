@@ -1,12 +1,12 @@
 from django.conf import settings
-from django.db.models import Prefetch
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
 from cart.models import Cart
 from cart.selectors import get_cart_delivery, get_cart_summary, list_cart_suggestions
 from cart.session import get_request_cart
-from catalog.models import Category, Collection
+from catalog.models import Category, Collection, Product
 from common.seo import absolute_url
 from content.models import PopularSearch
 from shipping.session import get_visitor_country
@@ -17,16 +17,24 @@ POPULAR_SEARCH_LIMIT = 5
 def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     """Expose the active top-level categories to templates as categories.
 
-    Each has its active subcategories as subcategories. Lazy and evaluated at most
-    once per request.
+    Each has as subcategories its active subcategories that hold a listed piece,
+    their own or one of a category under them, so a menu never leads to an empty
+    page. Lazy and evaluated at most once per request.
     """
+    listed = Product.objects.filter(
+        Q(category=OuterRef("pk")) | Q(category__parent=OuterRef("pk")),
+        is_published=True,
+        is_adult=False,
+    )
     return {
         "categories": SimpleLazyObject(
             lambda: list(
                 Category.objects.filter(parent=None, is_active=True).prefetch_related(
                     Prefetch(
                         "children",
-                        queryset=Category.objects.filter(is_active=True),
+                        queryset=Category.objects.filter(
+                            Exists(listed), is_active=True
+                        ),
                         to_attr="subcategories",
                     )
                 )

@@ -330,6 +330,22 @@ class AdultProductTests(TestCase):
         self.assertEqual(branches.total, 1)
         self.assertEqual([link.count for link in branches.links], [1])
 
+    def test_a_subcategory_without_listed_pieces_is_offered_only_when_open(
+        self,
+    ) -> None:
+        empty = Category.objects.create(name="Urns", slug="urns", parent=self.garden)
+        offered = get_category_branches(category=self.garden).links
+        self.assertNotIn(empty, [link.category for link in offered])
+        opened = get_category_branches(category=empty).links
+        self.assertEqual(
+            [
+                (link.count, link.is_current)
+                for link in opened
+                if link.category == empty
+            ],
+            [(0, True)],
+        )
+
     def test_search_leaves_adult_products_out(self) -> None:
         for query, found, is_close in (
             ("heron", [self.listed], False),

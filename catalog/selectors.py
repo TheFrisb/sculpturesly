@@ -368,7 +368,8 @@ def get_category_branches(*, category: Category | None) -> CategoryBranches:
     """Return the top-level category above category with links to its subcategories.
 
     Counts cover the listed products in the category and its active descendants:
-    published and not adult, as list_products returns them.
+    published and not adult, as list_products returns them. A subcategory without
+    any is left out unless it is on the path of category.
 
     Args:
         category: Current category; None for the whole catalogue, which links the
@@ -404,6 +405,7 @@ def get_category_branches(*, category: Category | None) -> CategoryBranches:
         )
         for child in children[root.pk if root else None]
     ]
+    links = [link for link in links if link.count or link.is_current]
     total = (
         sum(direct.get(row.pk, 0) for row in branch(root))
         if root

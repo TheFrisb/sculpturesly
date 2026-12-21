@@ -184,20 +184,39 @@ class ListingOrderPageTests(TestCase):
 class ShopMenuTests(TestCase):
     def setUp(self) -> None:
         garden = Category.objects.create(name="Garden", slug="garden")
-        Category.objects.create(name="Fountains", slug="fountains", parent=garden)
-        Category.objects.create(
-            name="Sundials", slug="sundials", parent=garden, is_active=False
-        )
+        rows = {
+            name: Category.objects.create(name=name, slug=name.lower(), parent=garden)
+            for name in ("Fountains", "Benches", "Sundials", "Urns")
+        }
+        Category.objects.filter(slug="sundials").update(is_active=False)
+        product_type = ProductType.objects.create(name="T", slug="t")
+        for name, category, fields in (
+            ("Frog fountain", "Fountains", {}),
+            ("Dial", "Sundials", {}),
+            ("Draft urn", "Urns", {"is_published": False}),
+            ("Nude urn", "Urns", {"is_adult": True}),
+        ):
+            Product.objects.create(
+                name=name,
+                slug=name.lower().replace(" ", "-"),
+                category=rows[category],
+                product_type=product_type,
+                **{"is_published": True, **fields},
+            )
         for order in range(1, 7):
             Category.objects.create(
                 name=f"Theme {order}", slug=f"theme-{order}", sortable_order=order
             )
 
-    def test_the_menu_lists_every_theme_with_its_active_subcategories(self) -> None:
+    def test_the_menu_lists_every_theme_with_its_subcategories_that_hold_pieces(
+        self,
+    ) -> None:
         page = self.client.get(reverse("shop:catalog"))
         menu = page.content.decode().split('id="site-menu"')[1].split("</nav>")[0]
         self.assertIn(reverse("shop:category", args=["fountains"]), menu)
-        self.assertNotIn(reverse("shop:category", args=["sundials"]), menu)
+        for slug in ("sundials", "benches", "urns"):
+            with self.subTest(slug=slug):
+                self.assertNotIn(reverse("shop:category", args=[slug]), menu)
         self.assertIn(reverse("shop:category", args=["theme-6"]), menu)
         self.assertIn("All pieces", menu)
 
