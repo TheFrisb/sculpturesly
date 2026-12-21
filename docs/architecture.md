@@ -4,7 +4,7 @@ How the code is split into apps, which app may import which, and what each file 
 
 ## Structure
 
-- **Domain apps** (`catalog`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `tagging`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
@@ -23,10 +23,11 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `analytics` | Visitor statistics and ad measurement: the events sent to PostHog and the ad platforms, the campaign and consent of a visit, the pixels' settings and the product feeds. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks, the discount amount and the newsletter's welcome code. |
-| `transfer` | Moving work between installations: the bundle of a supplier item's decision and its product's copy and photos, applying a pushed bundle, the token-guarded endpoints, and pulling production's content to a development machine. |
-| `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and writing a product's copy from its photo through a text provider. |
+| `transfer` | Moving work between installations: the bundle of a supplier item's decision and its product's copy, photos and tags, applying a pushed bundle, the token-guarded endpoints, and pulling production's content to a development machine. |
+| `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and, through a text provider, writing a product's copy from its photo, filing it again under a category and filter values, and tagging it. |
 | `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
 | `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
+| `tagging` | Tags on products for the owner's own use, given by a model or by hand: merging them, and turning one into a filter value or a collection. Nothing on the storefront reads them. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |
 | `newsletter` | Newsletter sign-ups and back-in-stock alerts: confirming, leaving, sending an alert, and the nightly sweep of unconfirmed addresses. |
 | `mailer` | The outbound email log, its queued delivery, and the bounces and spam complaints the provider reports. |

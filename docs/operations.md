@@ -1,6 +1,6 @@
 # Operations
 
-The work of filling the catalogue: reviewing supplier items, enlarging photos, writing product copy, and moving it between development and production.
+The work of filling the catalogue: reviewing supplier items, enlarging photos, writing product copy, filing and tagging products, and moving it all between development and production.
 
 ## Supplier items
 
@@ -55,7 +55,7 @@ What a run may change:
 - **Alt text**: replaced while it is still a name of the product, which is what the image download writes; `--force` always replaces it.
 - `Product.writer` records what wrote the copy. `--gaps` only fills, so edits made by hand stay.
 
-The model chooses from what the catalogue has. The category is one of the active categories without subcategories, described by its name and description. A filterable attribute (Material, Subject) is a fixed list of its values, and the model never adds to it. An attribute that is not filterable (Finish, Placement) is free text, stored as a value of that attribute. An attribute added to the product type is filled on the next run for products not written yet; for written ones, run `--gaps` with its slug. The rules of voice and of what may be claimed are in `ai/prompts.py`; the material always comes from the supplier's name, never from the photo.
+The model chooses from what the catalogue has. The category is one of the active categories without subcategories, described by its name and description, so a new product lands in a subcategory such as Bronze > Birds. A filterable attribute (Material, Subject, Placement) is a fixed list of its values, and the model never adds to it; of a multi-select one it may choose several, such as indoors and a sheltered terrace. An attribute that is not filterable (Finish) is free text, stored as a value of that attribute. An attribute added to the product type is filled on the next run for products not written yet; for written ones, run `--gaps` with its slug. The rules of voice and of what may be claimed are in `ai/prompts.py`, in blocks that the commands below share; the material always comes from the supplier's name, never from the photo, and a base, plinth or mount adds none.
 
 The model sees the photo from before any enlarging, at most 1,024 px, because an enlarged photo costs about six times as many tokens and shows nothing more. So `make describe` runs before or after `make upscale`.
 
@@ -66,6 +66,43 @@ The model sees the photo from before any enlarging, at most 1,024 px, because an
 - `ai.providers.placeholder.PlaceholderProvider` writes stock text without calling anything, for trying the flow without a key; it only runs with `DEBUG` on.
 
 Another provider is one class with an `answer` method in `ai/providers/`.
+
+## Filing again
+
+`refile_products` has the same model choose a product's category or its values of a filter again, and replaces what the product has. Use it after the categories or a filter's list changed: a theme got subcategories, a filter got new values, or an attribute became a filter. The copy, the name and everything not named stay.
+
+```sh
+make refile ARGS="category --sku TBB-148 --dry-run"                     # print what would change for one product
+make refile ARGS="category subject material placement --limit 30 --dry-run"
+make refile ARGS="category subject material placement"                  # every product
+make refile ARGS="subject --skip 800"                                   # carry on a run that stopped after 800
+```
+
+- **What to name**: `category`, or the slug of a filterable attribute. Only the named parts are asked for, and the model is not shown what the product has of them, so each is chosen afresh; the other parts are shown to it as they are on file.
+- **Which products**: every product with a photo that is published or was written, oldest first. `--sku`, `--limit`, `--dry-run` and `--workers` work as for `make describe`; `--skip` leaves out that many from the start.
+- **What a run changes**: the category when the model found one, and for each named attribute the full set of its values, which may become empty. A product whose answer is what it has is left untouched. One line per product says what changed, such as `bronze → bronze-birds; subject: - → Birds`, and the totals list what the model looked for and did not find on your lists.
+- **Lists first**: the model only chooses from the values an attribute has. Add the new ones before a run, and take away the ones it should stop using with "Take selected values off their products and delete them" under Catalog > Attribute values (`delete_attribute_values`), which also works for a value in use. `seed_catalog --update` brings the categories and lists to what the seed file says (see [Setup](setup.md)).
+- A product costs about 6,500 input and 500 output tokens for all four parts, less for one. Published products change at once on this machine and on production with the next `make push`.
+
+## Tags
+
+A tag is a label on a product for your own use: to find pieces, to see what the range holds, and to try out an idea before it becomes a filter or a collection. No page of the shop reads tags. The `tagging` app keeps them: a `Tag` has a kind and a name, and a `ProductTag` says who gave it to a product, the model or staff.
+
+```sh
+make tag ARGS="--sku TBB-148 --dry-run"   # print the tags the model would give one product
+make tag ARGS="--limit 30"                # tag the next 30
+make tag                                  # every product the model has not tagged yet
+make tag ARGS="--force"                   # tag again, replacing the model's tags and keeping yours
+```
+
+- **Kinds**: material, subject, object, style, theme, colour and use are filled by the model, at most five a kind; note is for labels of your own, such as "christmas window" or "hero". The model writes them in its own words, lower case and singular, and is shown the 60 most used tags of each kind so that it uses the same word for the same thing. The rules are `TAG_INSTRUCTIONS` in `ai/prompts.py`. A product costs about 3,700 input and 800 output tokens.
+- **Looking**: Tagging > Tags lists every tag with its kind and the number of products that carry it; the number opens those products. Filter by kind or by "in use". A product's own page lists its tags at the bottom, where one can be added or removed.
+- **Tagging by hand**: in the product list, tick products, type a name in the box beside the action menu and run "Add the tag named in the box" or "Take off the tag named in the box". Plain text is a note; `style: art deco` names another kind. The list's tag filter offers the notes in use.
+- **Merging**: tick tags, type the one to keep and run "Merge into the tag named in the box". Their products move to it and the others are deleted, so it also renames a tag. Give the kind as well when the ticked tags are of several kinds.
+- **From a tag to a filter**: "Use as a filter value" gives the tag's products a value of the attribute whose slug is the tag's kind: the value named in the box, such as `Horses` for the tags horse, stallion and foal, or one named like the tag. A value that is not on the list yet is added at its end. Products whose product type lacks the attribute are left out, and so is a product that already has a value of an attribute that takes only one.
+- **From a tag to a collection**: "Make a collection, or add new products to it" makes an unpublished collection named after the tag, or adds the tag's new products to the one with its slug. Publish it under Catalog > Collections.
+- **In code**: `Product.objects.filter(tags__kind="note", tags__slug="hero")`; both directions are indexed. Writes go through `tagging.services`.
+- Tags travel with `make push` and come back with `make pull`.
 
 ## Pushing to production
 
@@ -83,10 +120,10 @@ make push ARGS="--sku TBB-148 --force"                                      # on
 
 Production must already have the supplier, its feeds, the product type with its attributes and the categories, with the same code and slugs; a push matches rows by those, never by id. `--push` sends the feed file once the import here succeeded, and production imports it in its worker and reports to its run list and Discord.
 
-- **What is sent**: rejected items, and accepted items whose product has a description (`--unwritten` adds the others, `--sku` picks one whatever it has). A product's name, both descriptions, writer, category, attribute values, and its photos with their alt text and order. Prices, stock, sizes, the publish state and stories are not sent; production takes prices and stock from its own feed import.
+- **What is sent**: rejected items, and accepted items whose product has a description (`--unwritten` adds the others, `--sku` picks one whatever it has). A product's name, both descriptions, writer, category, attribute values, tags, and its photos with their alt text and order. Prices, stock, sizes, tiers, the publish state and stories are not sent; production takes prices and stock from its own feed import, and tiers are set in its admin.
 - **Only changes**: both sides keep a digest of what a push or a pull last carried in `SupplierItem.pushed_digest`. The sending side skips an item that did not change since production applied it or it was pulled; `--all` sends everything again.
-- **Edits on production stay**: an item whose decision, copy or photos changed on production since this machine last saw it is left as it is and listed as kept; `--force` replaces it. A pull and a push both count as seeing it: `SupplierItem.base_digest` holds the digest of production's copy at that moment, a push sends it along, and production compares. So with two development machines the second never replaces what the first one pushed; it has to pull first. An item this machine never saw is held to the last push from any machine. Publishing is not such a change. A product that was published keeps its name, as with `describe_products`. A rejection never deletes a product: while production has one for the item, the item is kept, with `--force` too; delete the product there first.
-- **Photos** have the same file name on both sides and are stored as they were sent, so nothing is encoded twice. A file goes up once, when production asks for it, and production's worker makes the renditions. A photo that left the product on the sending side leaves its gallery on production; the file stays.
+- **Edits on production stay**: an item whose decision, copy, photos or tags changed on production since this machine last saw it is left as it is and listed as kept; `--force` replaces it. A pull and a push both count as seeing it: `SupplierItem.base_digest` holds the digest of production's copy at that moment, a push sends it along, and production compares. So with two development machines the second never replaces what the first one pushed; it has to pull first. An item this machine never saw is held to the last push from any machine. Publishing is not such a change. A product that was published keeps its name, as with `describe_products`. A rejection never deletes a product: while production has one for the item, the item is kept, with `--force` too; delete the product there first.
+- **Photos** have the same file name on both sides and are stored as they were sent, so nothing is encoded twice. A file goes up once, when production asks for it, and production's worker makes the renditions. A photo that left the product on the sending side leaves its gallery on production; the file stays. Tags are replaced the same way: production's product ends up with exactly the tags sent.
 - **Gaps**: a category or attribute production lacks is listed as incomplete, the rest is applied, and the item is sent again by the next push.
 - **What the token allows**: marking items, making unpublished products from production's own items, writing copy and photos, queueing a feed import, and replacing the highlights below. It cannot publish, delete a product or a file, or read orders, customers or prices. A photo must be a JPEG, PNG or WebP of at most 20 MB and 2048 px (2560 px for the hero) under a `catalog/productimage/`, `catalog/category/`, `content/hero/`, `content/spotlight/`, `content/selectedpiece/` or `content/room/` name; a feed file at most 50 MB, kept in `feed-uploads/` until it is imported.
 - **On the server**: serve `transfer/` over HTTPS only (plain HTTP is refused unless `DEBUG` is on), allow request bodies of 50 MB there (nginx: `client_max_body_size`), and give the web process and the worker the same `media/` and `feed-uploads/` folders. The system checks `transfer.E001` and `transfer.E002` fail for a token under 32 characters or a remote that is not HTTPS (localhost aside). If the token leaks, replace it in `.env` and restart.
@@ -120,7 +157,7 @@ make pull ARGS="--force"                     # even with work that was not pushe
 
 It needs `DEBUG` on, the compose database running, `ssh` and `rsync` on this machine, and `TRANSFER_SSH_HOST` in `.env` (`sammy@SERVER_IP`; a name from `~/.ssh/config` works too). `TRANSFER_SSH_PATH` is the project's folder on the server, `/home/sammy/ecommerce` unless you set another. The server needs `rsync` and code that has `dump_content`.
 
-- **What comes**: every table listed in `transfer.selectors.CONTENT_MODELS`: the catalogue, page content, journal, shipping, and the suppliers with their feeds, sync runs, stock and items. Beside it, in part: stock changes made by imports and by hand, without the account that made them; vouchers that are not tied to an address; and published reviews, under made-up names and on one canceled stand-in order. Ids stay the same, except those of reviews.
+- **What comes**: every table listed in `transfer.selectors.CONTENT_MODELS`: the catalogue with its tiers and tags, page content, journal, shipping, and the suppliers with their feeds, sync runs, stock and items. Beside it, in part: stock changes made by imports and by hand, without the account that made them; vouchers that are not tied to an address; and published reviews, under made-up names and on one canceled stand-in order. Ids stay the same, except those of reviews.
 - **What stays**: every other table arrives with its structure only, so a table added later is empty until someone lists its model. Never list one that holds data about a customer, an order or an account. The id counters do come along, so a dump shows how many orders and accounts there were.
 - **Photos**: all of `media/`, with the generated sizes, so nothing is rendered again. Only new and changed files are fetched, and no local file is ever deleted. After a change to the sizes in the code, run `generateimages`.
 - **The steps**: the server dumps in one database snapshot, which it refuses while a supplier import is running there; the dump is kept as `dumps/content.tar`, and it is restored into a new database, `ecommerce_incoming`. That one is migrated to this checkout, its stock held by orders is released, and it gets an admin account (`admin`, password `admin`). Only then does it take the place of `ecommerce`, which becomes `ecommerce_previous`. When any step fails, the local database is as it was.

@@ -21,10 +21,10 @@ To work with production's catalogue, pages and photos, set `TRANSFER_SSH_HOST` i
 
 To start without production: make a product type, a supplier and its feed with `create_product_type`, `create_supplier` and `create_supplier_feed`, which ask for each value (`seed_shipping_rates` needs the supplier to be named `Baakman`). Import the feed, accept the pieces the pages show (`PRODUCTS` in `seed_catalog.py`) and write their copy with `make describe` (see [Supplier items](operations.md#supplier-items) and [Product copy](operations.md#product-copy)), because a product without a description is not published.
 
-These commands then fill the storefront. They only add what is missing, so they can be run again, with one exception: `seed_catalog` publishes again any of its pieces that was taken off the shop, with its own name, category and attribute values.
+These commands then fill the storefront. They only add what is missing, so they can be run again, with one exception: `seed_catalog` publishes again any of its pieces that was taken off the shop, with its own name, category and attribute values. `seed_catalog --update` also brings the categories and filter lists that exist to what the file says: a category's name, parent, description, noun and place among its siblings, a list's input type and the order of its values. Slugs, photos, headlines and notes stay, and nothing is deleted; run it on production after a change to the tree in `seed_catalog.py`.
 
 ```sh
-uv run python manage.py seed_catalog    # categories, filter attributes, and the pieces the pages show
+uv run python manage.py seed_catalog    # categories with their subcategories, filter attributes, and the pieces the pages show
 uv run python manage.py seed_home       # the home page content and the search panel's popular searches
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
 uv run python manage.py seed_journal    # the journal's sample topics and stories

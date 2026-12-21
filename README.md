@@ -23,10 +23,10 @@ An online store for bronze, glass and brass sculptures, live at **[sculpturesly.
 
 ## Highlights
 
-- **Built to be reused.** Twenty Django apps in fixed layers on PostgreSQL, with the business rules kept apart from the pages that show them.
+- **Built to be reused.** Twenty-one Django apps in fixed layers on PostgreSQL, with the business rules kept apart from the pages that show them.
 - **Pluggable providers.** Payments, email, AI text and image upscaling each sit behind a small interface, with stand-ins that run in development without any keys.
 - **A full Stripe checkout and order lifecycle.** A card form on the checkout page, refunds and disputes, and one place where a payment changes status, so a repeated or late webhook changes nothing.
-- **Automated catalogue ingestion.** XML supplier feeds are imported and reviewed, photos are enlarged with a PyTorch upscaler, and a language model writes SEO product copy from each photo.
+- **Automated catalogue ingestion.** XML supplier feeds are imported and reviewed, photos are enlarged with a PyTorch upscaler, and a language model writes SEO product copy from each photo, files the piece under a category and filters, and tags it.
 - **100/100 on PageSpeed for mobile.** Server-rendered pages, responsive AVIF and WebP images, minified esbuild and Tailwind bundles, and third-party scripts deferred until the page has loaded.
 
 ## Architecture
