@@ -4,7 +4,8 @@ from django import template
 from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
 
-from catalog.models import Product
+from catalog.models import Category, Product, ProductImage
+from catalog.selectors import FEATURED
 from catalog.templatetags.pieces import (
     centimetres,
     dimensions,
@@ -13,6 +14,7 @@ from catalog.templatetags.pieces import (
     specs,
     variant_specs,
 )
+from common.images import Picture
 from common.money import format_money
 from common.search import search_words
 from common.templatetags.formats import money, without_article
@@ -31,6 +33,29 @@ for shared in (
     names,
 ):
     register.filter(shared)
+
+
+@register.filter
+def theme_picture(category: Category) -> Picture | None:
+    """Return the photo for a theme's tile, or None when it has no piece to show.
+
+    That is its page photo, else that of its first subcategory that has one, else
+    the first photo of the piece that leads it in the Featured order.
+
+    Args:
+        category: A top-level category from the categories context, which carries
+            its subcategories.
+    """
+    branch = (category, *category.subcategories)
+    picture = next((row.picture for row in branch if row.picture), None)
+    if picture is not None:
+        return picture
+    image = ProductImage.objects.filter(
+        product__in=Product.objects.filter(
+            category__in=branch, is_published=True, is_adult=False
+        ).order_by(*FEATURED)[:1]
+    ).first()
+    return image and image.picture
 
 
 @register.filter

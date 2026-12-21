@@ -5,7 +5,7 @@ from typing import Any
 from django.contrib import admin, messages
 from django.contrib.admin import ActionLocation
 from django.core.exceptions import ValidationError
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
 from django.forms import ModelForm
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
@@ -30,6 +30,7 @@ from catalog.services import (
     check_category_parent,
     check_product_attribute_values,
     check_variant_attribute_values,
+    delete_attribute_values,
     move_category,
     publish_product,
     remember_category_slug,
@@ -184,10 +185,27 @@ class AttributeAdmin(admin.ModelAdmin):
 
 @admin.register(AttributeValue)
 class AttributeValueAdmin(admin.ModelAdmin):
-    list_display = ["name", "attribute", "slug"]
+    list_display = ["name", "attribute", "slug", "sortable_order", "product_count"]
+    list_filter = ["attribute"]
     list_select_related = ["attribute"]
     search_fields = ["name", "slug", "attribute__name"]
     autocomplete_fields = ["attribute"]
+    actions = ["retire"]
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[AttributeValue]:
+        return super().get_queryset(request).annotate(product_count=Count("products"))
+
+    @admin.display(description="Products", ordering="product_count")
+    def product_count(self, obj: AttributeValue) -> int:
+        return obj.product_count
+
+    @admin.action(
+        description="Take selected values off their products and delete them",
+        permissions=["delete"],
+    )
+    def retire(self, request: HttpRequest, queryset: QuerySet[AttributeValue]) -> None:
+        count = delete_attribute_values(values=queryset)
+        self.message_user(request, f"{count} values deleted.", messages.SUCCESS)
 
     def save_model(
         self, request, obj: AttributeValue, form: ModelForm, change: bool

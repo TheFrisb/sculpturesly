@@ -305,7 +305,8 @@ def get_product_facets(
 
     Returns:
         A facet per filterable attribute with values on these products, then size and
-        price.
+        price. An option that would show no product is left out unless it is
+        selected, and so is a facet without options.
     """
     definitions = [
         *_attribute_definitions(products=products, selected=selected),
@@ -342,7 +343,7 @@ def get_product_facets(
                     products=pool(skipped=definition.key), definitions=[definition]
                 )
             )
-    return [
+    facets = [
         Facet(
             key=definition.key,
             label=definition.label,
@@ -354,10 +355,13 @@ def get_product_facets(
                     is_selected=choice in chosen[definition.key],
                 )
                 for choice in definition.choices
+                if counts[definition.key, choice.value]
+                or choice in chosen[definition.key]
             ],
         )
         for definition in definitions
     ]
+    return [facet for facet in facets if facet.options]
 
 
 def get_category_branches(*, category: Category | None) -> CategoryBranches:

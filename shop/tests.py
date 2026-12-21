@@ -181,6 +181,36 @@ class ListingOrderPageTests(TestCase):
 
 
 @page_settings
+class ShopMenuTests(TestCase):
+    def setUp(self) -> None:
+        garden = Category.objects.create(name="Garden", slug="garden")
+        Category.objects.create(name="Fountains", slug="fountains", parent=garden)
+        Category.objects.create(
+            name="Sundials", slug="sundials", parent=garden, is_active=False
+        )
+        for order in range(1, 7):
+            Category.objects.create(
+                name=f"Theme {order}", slug=f"theme-{order}", sortable_order=order
+            )
+
+    def test_the_menu_lists_every_theme_with_its_active_subcategories(self) -> None:
+        page = self.client.get(reverse("shop:catalog"))
+        menu = page.content.decode().split('id="site-menu"')[1].split("</nav>")[0]
+        self.assertIn(reverse("shop:category", args=["fountains"]), menu)
+        self.assertNotIn(reverse("shop:category", args=["sundials"]), menu)
+        self.assertIn(reverse("shop:category", args=["theme-6"]), menu)
+        self.assertIn("All pieces", menu)
+
+    def test_a_theme_without_a_photo_shows_a_subcategory_s(self) -> None:
+        Category.objects.filter(slug="fountains").update(
+            image=f"catalog/category/{'a' * 32}.webp"
+        )
+        page = self.client.get(reverse("shop:catalog"))
+        menu = page.content.decode().split('id="site-menu"')[1].split("</nav>")[0]
+        self.assertIn(f"CACHE/images/catalog/category/{'a' * 32}/", menu)
+
+
+@page_settings
 class HighlightPhotoPageTests(TestCase):
     """The category banner, the lead tile and the piece in focus, with and without
     the photos made for one screen size."""

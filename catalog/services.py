@@ -144,6 +144,32 @@ def set_products_tier(*, products: QuerySet[Product], tier: Product.Tier) -> int
     return count
 
 
+def delete_attribute_values(*, values: QuerySet[AttributeValue]) -> int:
+    """Take the values off every product and variant that has them, and delete them.
+
+    A value in use cannot be deleted any other way. The search vectors of the
+    products that had one are refreshed. Nothing checks that a required attribute
+    keeps a value.
+
+    Returns:
+        The number of values deleted.
+    """
+    ids = list(values.values_list("pk", flat=True))
+    chosen = ProductAttributeValue.objects.filter(value_id__in=ids)
+    product_ids = list(chosen.values_list("product_id", flat=True).distinct())
+    with transaction.atomic():
+        chosen.delete()
+        VariantAttributeValue.objects.filter(value_id__in=ids).delete()
+        AttributeValue.objects.filter(pk__in=ids).delete()
+        update_search_vectors(products=Product.objects.filter(pk__in=product_ids))
+    logger.info(
+        "%s attribute values deleted, taken off %s products",
+        len(ids),
+        len(product_ids),
+    )
+    return len(ids)
+
+
 def remember_product_slug(*, product: Product, old_slug: str) -> None:
     """Redirect the product's previous slug to the product.
 

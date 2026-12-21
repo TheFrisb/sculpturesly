@@ -1,9 +1,12 @@
+{% load shop %}
 <li>
     <a href="{% url 'shop:category' category.slug %}" class="group block">
         <div class="aspect-3/4 overflow-hidden bg-muted">
-            {% if category.picture %}
-                {% include "common/partials/picture.html" with picture=category.picture sizes="(min-width: 1024px) 15vw, (min-width: 640px) 31vw, 46vw" alt="" class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
-            {% endif %}
+            {% with picture=category|theme_picture %}
+                {% if picture %}
+                    {% include "common/partials/picture.html" with sizes="(min-width: 1024px) 15vw, (min-width: 640px) 31vw, 46vw" alt="" class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
+                {% endif %}
+            {% endwith %}
         </div>
         <p class="mt-2 font-display text-base leading-snug transition-colors group-hover:text-inverse-accent md:text-lg">
             {{ category.name }}

@@ -4,7 +4,7 @@
              class="border-r border-inverse-line px-6 py-10 md:px-12 lg:px-10 lg:py-14">
             <h2 class="eyebrow text-inverse-accent">Shop</h2>
             <ul class="mt-5 space-y-1.5 font-display text-display-sm leading-snug">
-                {% for category in categories|slice:":6" %}
+                {% for category in categories %}
                     <li>
                         <a href="{% url 'shop:category' category.slug %}"
                            class="link-draw link-draw-inverse">{{ category.name }}</a>

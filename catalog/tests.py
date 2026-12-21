@@ -1,5 +1,7 @@
 from hashlib import md5
 from io import StringIO
+from pathlib import Path
+from unittest import mock
 
 from django.contrib import admin
 from django.core.management import CommandError, call_command
@@ -18,11 +20,17 @@ from catalog.models import (
 from catalog.selectors import (
     SEARCH_DEFAULT_SORT,
     SEARCH_SORTS,
+    filter_products,
     get_category_branches,
+    get_product_facets,
     list_products,
     search_products,
 )
-from catalog.services import set_products_tier, update_search_vectors
+from catalog.services import (
+    delete_attribute_values,
+    set_products_tier,
+    update_search_vectors,
+)
 from common.testing import page_settings
 
 
@@ -143,6 +151,161 @@ class ProductAdminListTests(TestCase):
             {"action": "move_to_tier_1", "_selected_action": [self.heron.pk]},
         )
         self.assertEqual(self.shown(tier=1), {self.heron})
+
+
+class FacetTests(TestCase):
+    def setUp(self) -> None:
+        many = Attribute.InputType.MULTISELECT
+        material = Attribute.objects.create(
+            name="Material", slug="material", input_type=many
+        )
+        placement = Attribute.objects.create(
+            name="Placement", slug="placement", input_type=many, sortable_order=1
+        )
+        self.values = {
+            slug: AttributeValue.objects.create(
+                attribute=attribute, name=slug.title(), slug=slug
+            )
+            for attribute, slug in (
+                (material, "bronze"),
+                (material, "glass"),
+                (placement, "indoors"),
+                (placement, "terrace"),
+            )
+        }
+        self.heron = self.piece("Heron", "bronze", "indoors", "terrace")
+        self.vase = self.piece("Vase", "glass", "indoors")
+
+    def piece(self, name: str, *slugs: str) -> Product:
+        product = make_product(name)
+        for slug in slugs:
+            ProductAttributeValue.objects.create(
+                product=product, value=self.values[slug]
+            )
+        return product
+
+    def facets(self, **selected: list[str]) -> dict[str, dict[str, int]]:
+        facets = get_product_facets(products=list_products(), selected=selected)
+        return {
+            facet.key: {option.value: option.count for option in facet.options}
+            for facet in facets
+        }
+
+    def test_a_piece_with_two_placements_is_found_under_each(self) -> None:
+        for slug, found in (
+            ("terrace", {self.heron}),
+            ("indoors", {self.heron, self.vase}),
+        ):
+            with self.subTest(placement=slug):
+                products = filter_products(
+                    products=list_products(), selected={"placement": [slug]}
+                )
+                self.assertEqual(set(products), found)
+
+    def test_an_option_that_would_show_nothing_is_left_out(self) -> None:
+        self.assertEqual(
+            self.facets(placement=["terrace"]),
+            {"material": {"bronze": 1}, "placement": {"indoors": 2, "terrace": 1}},
+        )
+
+    def test_a_selected_option_stays_while_it_shows_nothing(self) -> None:
+        facets = self.facets(material=["glass"], placement=["terrace"])
+        self.assertEqual(facets["material"], {"bronze": 1, "glass": 0})
+
+    def test_deleting_a_value_takes_it_off_its_products(self) -> None:
+        update_search_vectors(products=Product.objects.all())
+        count = delete_attribute_values(
+            values=AttributeValue.objects.filter(slug="bronze")
+        )
+        self.assertEqual(count, 1)
+        self.assertEqual(
+            set(self.heron.attribute_values.all()),
+            {self.values["indoors"], self.values["terrace"]},
+        )
+        self.heron.refresh_from_db()
+        self.assertNotIn("bronz", self.heron.search_words)
+        self.assertEqual(self.facets()["material"], {"glass": 1})
+
+
+class SeedCatalogTests(TestCase):
+    def seed(self, *arguments: str) -> str:
+        out = StringIO()
+        photos = "catalog.management.commands.seed_catalog.SEED_DIR"
+        with mock.patch(photos, Path("no-photos")):
+            call_command("seed_catalog", *arguments, stdout=out)
+        return out.getvalue()
+
+    def old_shape(self) -> None:
+        interiors = Category.objects.create(name="Interiors", slug="interiors")
+        Category.objects.create(name="Figurines", slug="figurines", parent=interiors)
+        Category.objects.create(name="Pop & Colour", slug="pop", description="Loud.")
+        placement = Attribute.objects.create(
+            name="Placement",
+            slug="placement",
+            input_type=Attribute.InputType.DROPDOWN,
+            is_filterable=False,
+        )
+        AttributeValue.objects.create(
+            attribute=placement, name="Outdoors all year", slug="outdoors-all-year"
+        )
+
+    def test_an_empty_catalogue_gets_the_whole_tree_and_lists(self) -> None:
+        self.seed()
+        themes = Category.objects.filter(parent=None)
+        self.assertEqual(
+            [theme.slug for theme in themes],
+            [
+                "bronze",
+                "garden",
+                "glass",
+                "curiosities",
+                "figurines",
+                "lighting",
+                "interiors",
+            ],
+        )
+        self.assertFalse(themes.filter(children=None).exists())
+        self.assertEqual(Category.objects.get(slug="table-lamps").noun, "table lamp")
+        placement = Attribute.objects.get(slug="placement")
+        self.assertEqual(placement.input_type, Attribute.InputType.MULTISELECT)
+        self.assertEqual(
+            [value.name for value in placement.values.all()],
+            ["Indoors", "Sheltered terrace", "Outdoors all year"],
+        )
+
+    def test_rows_that_exist_stay_as_they_are(self) -> None:
+        self.old_shape()
+        self.seed()
+        figurines = Category.objects.get(slug="figurines")
+        self.assertEqual(
+            (figurines.name, figurines.parent.slug), ("Figurines", "interiors")
+        )
+        self.assertEqual(Category.objects.get(slug="pop").parent, None)
+        placement = Attribute.objects.get(slug="placement")
+        self.assertEqual(placement.input_type, Attribute.InputType.DROPDOWN)
+        self.assertEqual(placement.values.count(), 3)
+
+    def test_update_reshapes_the_rows_that_exist(self) -> None:
+        self.old_shape()
+        product = make_product("Bulldog", category=Category.objects.get(slug="pop"))
+        update_search_vectors(products=Product.objects.all())
+        self.seed("--update")
+        figurines = Category.objects.get(slug="figurines")
+        pop = Category.objects.get(slug="pop")
+        self.assertEqual(
+            (figurines.name, figurines.parent), ("Figurines & statues", None)
+        )
+        self.assertEqual(
+            (pop.name, pop.parent, pop.description), ("Pop art", figurines, "Loud.")
+        )
+        placement = Attribute.objects.get(slug="placement")
+        self.assertEqual(placement.input_type, Attribute.InputType.MULTISELECT)
+        self.assertFalse(placement.is_filterable)
+        self.assertEqual(
+            [value.slug for value in placement.values.all()][-1], "outdoors-all-year"
+        )
+        self.assertEqual(list(search_products(query="statues").products), [product])
+        self.assertIn("updated: 0", self.seed("--update"))
 
 
 class AdultProductTests(TestCase):

@@ -1,4 +1,4 @@
-{% load icons %}
+{% load icons shop %}
 <header data-header
         class="group/header top-0 print:hidden z-30 w-full border-b border-inverse-line text-inverse-foreground transition-colors duration-300 {% if overlay %}fixed inset-x-0 bg-linear-to-b from-black/40 to-black/15 bg-no-repeat not-solid:[--color-inverse-line:color-mix(in_oklab,var(--color-inverse-foreground)_30%,transparent)] solid:bg-inverse solid:bg-none{% else %}sticky bg-inverse{% endif %}">
     <div class="grid h-16 grid-cols-[auto_1fr_auto] lg:h-18 lg:grid-cols-[1fr_auto_1fr]">
@@ -28,10 +28,45 @@
                         <a href="{% url 'shop:catalog' %}"
                            class="eyebrow link-draw link-draw-inverse">View all →</a>
                     </div>
-                    <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-6">
-                        {% for category in categories|slice:":6" %}
-                            {% include "shop/partials/search_theme.html" %}
+                    <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-x-5 xl:gap-x-6">
+                        {% for category in categories %}
+                            <li>
+                                <a href="{% url 'shop:category' category.slug %}" class="group block">
+                                    <div class="aspect-3/4 overflow-hidden bg-muted">
+                                        {% with picture=category|theme_picture %}
+                                            {% if picture %}
+                                                {% include "common/partials/picture.html" with sizes="(min-width: 1024px) 12vw, (min-width: 640px) 22vw, 46vw" alt="" class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
+                                            {% endif %}
+                                        {% endwith %}
+                                    </div>
+                                    <p class="mt-2 font-display text-base leading-snug transition-colors group-hover:text-inverse-accent md:text-lg">
+                                        {{ category.name }}
+                                    </p>
+                                </a>
+                                {% if category.subcategories %}
+                                    <ul class="mt-2 space-y-1.5 text-sm text-inverse-muted-foreground max-lg:hidden">
+                                        {% for subcategory in category.subcategories %}
+                                            <li>
+                                                <a href="{% url 'shop:category' subcategory.slug %}"
+                                                   class="link-draw link-draw-inverse">{{ subcategory.name }}</a>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </li>
                         {% endfor %}
+                        {% if not categories|length|divisibleby:2 %}
+                            <li class="lg:hidden">
+                                <a href="{% url 'shop:catalog' %}" class="group block">
+                                    <div class="grid aspect-3/4 place-items-center border border-inverse-line transition-colors group-hover:bg-inverse-wash">
+                                        <span aria-hidden="true" class="font-display text-3xl text-inverse-accent">→</span>
+                                    </div>
+                                    <p class="mt-2 font-display text-base leading-snug transition-colors group-hover:text-inverse-accent md:text-lg">
+                                        All pieces
+                                    </p>
+                                </a>
+                            </li>
+                        {% endif %}
                     </ul>
                     {% if collections %}
                         <p class="eyebrow mt-10 text-inverse-accent">Collections</p>

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db.models import Prefetch
 from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
@@ -16,11 +17,20 @@ POPULAR_SEARCH_LIMIT = 5
 def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     """Expose the active top-level categories to templates as categories.
 
-    Lazy and evaluated at most once per request.
+    Each has its active subcategories as subcategories. Lazy and evaluated at most
+    once per request.
     """
     return {
         "categories": SimpleLazyObject(
-            lambda: list(Category.objects.filter(parent=None, is_active=True))
+            lambda: list(
+                Category.objects.filter(parent=None, is_active=True).prefetch_related(
+                    Prefetch(
+                        "children",
+                        queryset=Category.objects.filter(is_active=True),
+                        to_attr="subcategories",
+                    )
+                )
+            )
         )
     }
 

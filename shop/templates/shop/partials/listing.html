@@ -65,7 +65,7 @@
                             <details name="filter"
                                      id="facet-{{ facet.key }}"
                                      class="group/facet relative max-lg:border-b">
-                                <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none lg:h-14 lg:border-r lg:px-5 lg:py-0 lg:text-xl lg:tracking-display lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:px-7 {% if forloop.first %}lg:pl-20 xl:pl-20{% endif %} [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
+                                <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none lg:h-14 lg:border-r lg:px-4 lg:py-0 lg:text-xl lg:tracking-display lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:px-7 {% if forloop.first %}lg:pl-20 xl:pl-20{% endif %} [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
                                     <span>
                                         {{ facet.label }}
                                         <span class="ml-1 font-body text-xs font-medium tabular-nums text-accent">{{ facet.selected_count|default:"" }}</span>
@@ -75,13 +75,12 @@
                                 <fieldset class="pb-4 lg:absolute lg:top-full lg:mt-px lg:w-64 lg:border lg:bg-card lg:p-2 lg:shadow-lg {% if forloop.first %}lg:left-15{% else %}lg:left-0 xl:left-2{% endif %}">
                                     <legend class="sr-only">{{ facet.label }}</legend>
                                     {% for option in facet.options %}
-                                        <label class="flex cursor-pointer items-center gap-3 py-3 text-sm has-[:disabled]:cursor-default has-[:disabled]:opacity-40 lg:px-3 lg:py-2 lg:hover:bg-muted">
+                                        <label class="flex cursor-pointer items-center gap-3 py-3 text-sm lg:px-3 lg:py-2 lg:hover:bg-muted">
                                             <input type="checkbox"
                                                    id="filter-{{ facet.key }}-{{ option.value }}"
                                                    name="{{ facet.key }}"
                                                    value="{{ option.value }}"
                                                    {% if option.is_selected %}checked{% endif %}
-                                                   {% if not option.count and not option.is_selected %}disabled{% endif %}
                                                    class="check">
                                             <span class="flex-1">{{ option.label }}</span>
                                             <span class="text-xs tabular-nums text-muted-foreground">{{ option.count }}</span>
@@ -96,7 +95,7 @@
                             <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none lg:h-14 lg:border-l lg:py-0 lg:pr-20 lg:pl-5 lg:text-xl lg:tracking-display lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:pl-7 [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
                                 <span>
                                     Sort
-                                    <span class="ml-1.5 font-body text-sm tracking-normal text-muted-foreground">
+                                    <span class="ml-1.5 font-body text-sm tracking-normal text-muted-foreground lg:max-xl:hidden">
                                         {% for value, label in sorts.items %}
                                             {% if value == sort %}{{ label }}{% endif %}
                                         {% endfor %}
@@ -128,7 +127,7 @@
                     </div>
                 </div>
                 <p aria-live="polite"
-                   class="flex items-center px-6 font-display text-xl tracking-display tabular-nums lining-nums md:px-12 lg:order-1 lg:ml-auto lg:px-7">
+                   class="flex items-center px-6 font-display text-xl tracking-display whitespace-nowrap tabular-nums lining-nums md:px-12 lg:order-1 lg:ml-auto lg:px-5 xl:px-7">
                     {{ total }} piece{{ total|pluralize }}
                 </p>
             </form>
