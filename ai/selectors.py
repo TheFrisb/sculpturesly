@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any
@@ -5,7 +6,15 @@ from typing import Any
 from PIL import Image
 
 from ai.exceptions import ProductHasNoPhotoError
-from ai.prompts import PRODUCT_INSTRUCTIONS
+from ai.prompts import (
+    ATTRIBUTE_FIELDS,
+    CATEGORY_FIELD,
+    FIELDS,
+    FILING_INTRODUCTION,
+    MISSING_FIELD,
+    PRODUCT_INSTRUCTIONS,
+    SOURCES,
+)
 from catalog.models import (
     Attribute,
     AttributeValue,
@@ -17,29 +26,50 @@ from catalog.models import (
 )
 
 NONE = "none"
+CATEGORY = "category"
 PHOTO_EDGE = 1024
 FACT_EXAMPLES = 5
 
 
 @dataclass(frozen=True, slots=True)
-class CopyRequest:
-    """What a text provider is asked about one product, and how its answer is read.
+class Request:
+    """What a text provider is asked about one product."""
+
+    product: Product
+    sku: str
+    instructions: str
+    prompt: str
+    photo: bytes
+    schema: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class CopyRequest(Request):
+    """The question that gets a product its copy, and how its answer is read.
 
     categories and choices map the slugs the schema offers back to their rows:
     choices by attribute slug, then value slug. facts holds the attributes that are
     answered in free text, by slug.
     """
 
-    product: Product
     image: ProductImage
-    sku: str
-    instructions: str
-    prompt: str
-    photo: bytes
-    schema: dict[str, Any]
     categories: dict[str, Category]
     choices: dict[str, dict[str, AttributeValue]]
     facts: dict[str, Attribute]
+
+
+@dataclass(frozen=True, slots=True)
+class FilingRequest(Request):
+    """The question that files a product again, and how its answer is read.
+
+    categories is empty when the category is not asked. attributes holds the
+    attributes that are asked and have values, and choices their values by
+    attribute slug, then value slug.
+    """
+
+    categories: dict[str, Category]
+    attributes: list[Attribute]
+    choices: dict[str, dict[str, AttributeValue]]
 
 
 def get_copy_request(*, product: Product) -> CopyRequest:
@@ -62,6 +92,127 @@ def get_copy_request(*, product: Product) -> CopyRequest:
         ProductHasNoPhotoError: when the product has no photo.
         OSError: when the stored file is missing or is not an image.
     """
+    image = _first_photo(product=product)
+    variant = _first_variant(product=product)
+    categories = _categories()
+    attributes = _product_attributes(product=product)
+    choices = _choices(attributes=attributes)
+    return CopyRequest(
+        product=product,
+        image=image,
+        sku=variant.sku if variant else "",
+        instructions=_instructions(
+            rules=PRODUCT_INSTRUCTIONS,
+            categories=categories,
+            attributes=attributes,
+            choices=choices,
+        ),
+        prompt="\n".join(
+            [
+                *_facts(product=product, image=image, variant=variant),
+                *_filing(product=product),
+            ]
+        ),
+        photo=_photo(image=image),
+        schema=_object(
+            {
+                "category": _category_schema(categories=categories),
+                "attributes": _attributes_schema(
+                    attributes=attributes, choices=choices
+                ),
+                "name": {"type": "string"},
+                "description": {"type": "string"},
+                "long_description": {"type": "string"},
+                "alt": {"type": "string"},
+                "missing": {"type": "string"},
+            }
+        ),
+        categories={category.slug: category for category, _ in categories},
+        choices=choices,
+        facts={
+            attribute.slug: attribute
+            for attribute in attributes
+            if not attribute.is_filterable
+        },
+    )
+
+
+def get_filing_request(*, product: Product, parts: Sequence[str]) -> FilingRequest:
+    """Build the question that files a product again, whatever it has on file.
+
+    The provider sees the photo and the names get_copy_request shows, and what the
+    product has on file except the parts it is asked for, so that each of those is
+    chosen afresh. It answers only what parts names.
+
+    Args:
+        product: Product to file.
+        parts: CATEGORY and the slugs of filterable attributes. A slug that is not
+            a filterable product attribute of the product type is left out.
+
+    Returns:
+        The request, the same for every product of a product type except its
+        prompt and photo.
+
+    Raises:
+        ProductHasNoPhotoError: when the product has no photo.
+        OSError: when the stored file is missing or is not an image.
+    """
+    image = _first_photo(product=product)
+    variant = _first_variant(product=product)
+    categories = _categories() if CATEGORY in parts else []
+    attributes = [
+        attribute
+        for attribute in _product_attributes(product=product)
+        if attribute.slug in parts and attribute.is_filterable
+    ]
+    choices = _choices(attributes=attributes)
+    attributes = [attribute for attribute in attributes if attribute.slug in choices]
+    properties: dict[str, Any] = {}
+    if categories:
+        properties["category"] = _category_schema(categories=categories)
+    if choices:
+        properties["attributes"] = _attributes_schema(
+            attributes=attributes, choices=choices
+        )
+    return FilingRequest(
+        product=product,
+        sku=variant.sku if variant else "",
+        instructions=_instructions(
+            rules="".join(
+                [
+                    FILING_INTRODUCTION,
+                    SOURCES,
+                    "\n",
+                    FIELDS,
+                    CATEGORY_FIELD if categories else "",
+                    ATTRIBUTE_FIELDS if choices else "",
+                    MISSING_FIELD,
+                ]
+            ),
+            categories=categories,
+            attributes=attributes,
+            choices=choices,
+        ),
+        prompt="\n".join(
+            [
+                *_facts(product=product, image=image, variant=variant),
+                *_filing(product=product, without=parts),
+            ]
+        ),
+        photo=_photo(image=image),
+        schema=_object({**properties, "missing": {"type": "string"}}),
+        categories={category.slug: category for category, _ in categories},
+        attributes=attributes,
+        choices=choices,
+    )
+
+
+def _first_photo(*, product: Product) -> ProductImage:
+    """Return the product's first cut-out photo, or its first photo.
+
+    Raises:
+        ProductHasNoPhotoError: when the product has no photo.
+    """
     image = (
         ProductImage.objects.filter(product=product)
         .order_by("is_styled", "sortable_order", "pk")
@@ -69,13 +220,21 @@ def get_copy_request(*, product: Product) -> CopyRequest:
     )
     if image is None:
         raise ProductHasNoPhotoError(product=product)
-    variant = (
+    return image
+
+
+def _first_variant(*, product: Product) -> ProductVariant | None:
+    """Return the product's default variant, or its first one."""
+    return (
         ProductVariant.objects.filter(product=product)
         .order_by("-is_default", "sortable_order", "pk")
         .first()
     )
-    categories = _categories()
-    attributes = [
+
+
+def _product_attributes(*, product: Product) -> list[Attribute]:
+    """Return the product attributes of the product's type, in their order."""
+    return [
         assignment.attribute
         for assignment in ProductTypeAttribute.objects.filter(
             product_type_id=product.product_type_id,
@@ -84,31 +243,16 @@ def get_copy_request(*, product: Product) -> CopyRequest:
         .select_related("attribute")
         .order_by("sortable_order", "pk")
     ]
+
+
+def _choices(*, attributes: list[Attribute]) -> dict[str, dict[str, AttributeValue]]:
+    """Return the values of each filterable attribute that has any, by slug."""
     choices = {
         attribute.slug: {value.slug: value for value in attribute.values.all()}
         for attribute in attributes
         if attribute.is_filterable
     }
-    choices = {slug: values for slug, values in choices.items() if values}
-    facts = {
-        attribute.slug: attribute
-        for attribute in attributes
-        if not attribute.is_filterable
-    }
-    return CopyRequest(
-        product=product,
-        image=image,
-        sku=variant.sku if variant else "",
-        instructions=_instructions(
-            categories=categories, attributes=attributes, choices=choices
-        ),
-        prompt=_prompt(product=product, image=image, variant=variant),
-        photo=_photo(image=image),
-        schema=_schema(categories=categories, attributes=attributes, choices=choices),
-        categories={category.slug: category for category, _ in categories},
-        choices=choices,
-        facts=facts,
-    )
+    return {slug: values for slug, values in choices.items() if values}
 
 
 def _categories() -> list[tuple[Category, str]]:
@@ -133,18 +277,25 @@ def _categories() -> list[tuple[Category, str]]:
 
 def _instructions(
     *,
+    rules: str,
     categories: list[tuple[Category, str]],
     attributes: list[Attribute],
     choices: dict[str, dict[str, AttributeValue]],
 ) -> str:
-    """Return the standing rules followed by the categories and attributes offered."""
-    lines = [PRODUCT_INSTRUCTIONS, "Categories, as slug: name"]
-    for category, path in categories:
-        note = f" ({category.description})" if category.description else ""
-        lines.append(f"- {category.slug}: {path}{note}")
-    lines.append(f"- {NONE}: no category clearly fits")
-    lines.append("")
-    lines.append("Attributes")
+    """Return the standing rules followed by the categories and attributes offered.
+
+    A list that is empty gets no heading.
+    """
+    lines = [rules]
+    if categories:
+        lines.append("Categories, as slug: name")
+        for category, path in categories:
+            note = f" ({category.description})" if category.description else ""
+            lines.append(f"- {category.slug}: {path}{note}")
+        lines.append(f"- {NONE}: no category clearly fits")
+        lines.append("")
+    if attributes:
+        lines.append("Attributes")
     for attribute in attributes:
         if attribute.slug in choices:
             many = attribute.input_type == Attribute.InputType.MULTISELECT
@@ -165,13 +316,18 @@ def _instructions(
     return "\n".join(lines)
 
 
-def _schema(
-    *,
-    categories: list[tuple[Category, str]],
-    attributes: list[Attribute],
-    choices: dict[str, dict[str, AttributeValue]],
+def _category_schema(*, categories: list[tuple[Category, str]]) -> dict[str, Any]:
+    """Return the schema of a category answer: an offered slug or NONE."""
+    return {
+        "type": "string",
+        "enum": [*(category.slug for category, _ in categories), NONE],
+    }
+
+
+def _attributes_schema(
+    *, attributes: list[Attribute], choices: dict[str, dict[str, AttributeValue]]
 ) -> dict[str, Any]:
-    """Return the JSON Schema of an answer: the facts first, then the copy."""
+    """Return the schema of the attribute answers: a list, one value or free text."""
     parts: dict[str, Any] = {}
     for attribute in attributes:
         if attribute.slug in choices:
@@ -185,19 +341,7 @@ def _schema(
                 parts[attribute.slug] = {"type": "string", "enum": [*slugs, NONE]}
         elif not attribute.is_filterable:
             parts[attribute.slug] = {"type": "string"}
-    properties: dict[str, Any] = {
-        "category": {
-            "type": "string",
-            "enum": [*(category.slug for category, _ in categories), NONE],
-        },
-        "attributes": _object(parts),
-        "name": {"type": "string"},
-        "description": {"type": "string"},
-        "long_description": {"type": "string"},
-        "alt": {"type": "string"},
-        "missing": {"type": "string"},
-    }
-    return _object(properties)
+    return _object(parts)
 
 
 def _object(properties: dict[str, Any]) -> dict[str, Any]:
@@ -210,10 +354,10 @@ def _object(properties: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _prompt(
+def _facts(
     *, product: Product, image: ProductImage, variant: ProductVariant | None
-) -> str:
-    """Return what is on file for the product, one fact per line."""
+) -> list[str]:
+    """Return the product's names, SKU, size and weight, one per line."""
     lines = []
     if product.original_name:
         lines.append(f"Name on file: {product.original_name}")
@@ -238,11 +382,26 @@ def _prompt(
             lines.append(f"Size: {', '.join(sizes)}")
         if variant.weight_grams:
             lines.append(f"Weight: {variant.weight_grams / 1000:g} kg")
-    if product.category_id:
-        lines.append(f"Category on file: {product.category.slug}")
+    return lines
+
+
+def _filing(*, product: Product, without: Sequence[str] = ()) -> list[str]:
+    """Return the category and attribute values the product has, one per line.
+
+    Args:
+        product: Product whose filing is listed.
+        without: Parts to leave out: CATEGORY and attribute slugs.
+    """
+    lines = []
+    if product.category_id and CATEGORY not in without:
+        path = [product.category.name]
+        if product.category.parent_id:
+            path.insert(0, product.category.parent.name)
+        lines.append(f"Category on file: {product.category.slug} ({' > '.join(path)})")
     for value in product.attribute_values.select_related("attribute"):
-        lines.append(f"{value.attribute.name} on file: {value.name}")
-    return "\n".join(lines)
+        if value.attribute.slug not in without:
+            lines.append(f"{value.attribute.name} on file: {value.name}")
+    return lines
 
 
 def _photo(*, image: ProductImage) -> bytes:

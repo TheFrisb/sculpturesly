@@ -8,8 +8,8 @@ from PIL import Image
 from ai.exceptions import UnusableCopyError
 from ai.providers import get_text_provider, get_upscale_provider
 from ai.providers.base import TextAnswer
-from ai.selectors import NONE, CopyRequest
-from catalog.models import AttributeValue, ProductImage
+from ai.selectors import NONE, CopyRequest, FilingRequest, Request
+from catalog.models import AttributeValue, Category, ProductImage
 from catalog.services import ProductCopy, replace_product_image
 
 NAME_LIMIT = 120
@@ -26,6 +26,22 @@ class WrittenCopy:
     """
 
     copy: ProductCopy
+    missing: str
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True, slots=True)
+class ProductFiling:
+    """Where a provider filed a product, with its token cost.
+
+    category is None when no offered category fitted or none was asked. values
+    holds the chosen values of the attributes that were asked. missing is as in
+    WrittenCopy.
+    """
+
+    category: Category | None
+    values: list[AttributeValue]
     missing: str
     input_tokens: int
     output_tokens: int
@@ -60,8 +76,8 @@ def upscale_product_image(*, image: ProductImage, force: bool = False) -> Produc
     return replace_product_image(image=image, photo=enlarged, upscaler=provider.name)
 
 
-def ask_for_copy(*, request: CopyRequest) -> TextAnswer:
-    """Send a copy request to the configured text provider.
+def ask(*, request: Request) -> TextAnswer:
+    """Send a request about a product to the configured text provider.
 
     Returns:
         The provider's answer, not validated.
@@ -95,13 +111,6 @@ def read_product_copy(*, request: CopyRequest, answer: TextAnswer) -> WrittenCop
     data = answer.data
     answers = data.get("attributes")
     answers = answers if isinstance(answers, dict) else {}
-    values: list[AttributeValue] = []
-    for slug, choices in request.choices.items():
-        picked = answers.get(slug)
-        for pick in picked if isinstance(picked, list) else [picked]:
-            value = choices.get(str(pick).casefold())
-            if value is not None and value not in values:
-                values.append(value)
     facts = {}
     for slug, attribute in request.facts.items():
         text = _text(answers.get(slug))
@@ -117,7 +126,7 @@ def read_product_copy(*, request: CopyRequest, answer: TextAnswer) -> WrittenCop
         ),
         alt=_required(data, "alt", limit=TEXT_LIMIT),
         category=request.categories.get(str(data.get("category")).casefold()),
-        values=values,
+        values=_picked_values(choices=request.choices, answers=answers),
         facts=facts,
     )
     return WrittenCopy(
@@ -126,6 +135,44 @@ def read_product_copy(*, request: CopyRequest, answer: TextAnswer) -> WrittenCop
         input_tokens=answer.input_tokens,
         output_tokens=answer.output_tokens,
     )
+
+
+def read_product_filing(*, request: FilingRequest, answer: TextAnswer) -> ProductFiling:
+    """Convert a provider's answer to the category and values it chose.
+
+    Slugs match case-insensitively. A category or value that was not offered is
+    dropped.
+
+    Args:
+        request: Request the answer belongs to.
+        answer: Unvalidated provider answer.
+    """
+    data = answer.data
+    answers = data.get("attributes")
+    return ProductFiling(
+        category=request.categories.get(str(data.get("category")).casefold()),
+        values=_picked_values(
+            choices=request.choices,
+            answers=answers if isinstance(answers, dict) else {},
+        ),
+        missing=_text(data.get("missing")),
+        input_tokens=answer.input_tokens,
+        output_tokens=answer.output_tokens,
+    )
+
+
+def _picked_values(
+    *, choices: dict[str, dict[str, AttributeValue]], answers: dict[str, Any]
+) -> list[AttributeValue]:
+    """Return the offered values an answer names, per attribute, without repeats."""
+    values: list[AttributeValue] = []
+    for slug, offered in choices.items():
+        picked = answers.get(slug)
+        for pick in picked if isinstance(picked, list) else [picked]:
+            value = offered.get(str(pick).casefold())
+            if value is not None and value not in values:
+                values.append(value)
+    return values
 
 
 def _text(value: Any, *, paragraphs: bool = False) -> str:

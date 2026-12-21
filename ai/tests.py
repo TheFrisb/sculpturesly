@@ -1,15 +1,34 @@
 import json
 import os
 import subprocess
+from collections.abc import Sequence
+from io import BytesIO, StringIO
 from itertools import pairwise
-from typing import Any
+from typing import Any, ClassVar
 from unittest import mock
 
 from django.core.exceptions import ImproperlyConfigured
-from django.test import SimpleTestCase, override_settings
+from django.core.files.base import ContentFile
+from django.core.management import CommandError, call_command
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils.text import slugify
+from PIL import Image
 
-from ai.providers.base import TextProviderError, TextRefusalError
+from ai.providers import get_text_provider
+from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 from ai.providers.claude_code import TIMEOUT_SECONDS, ClaudeCodeProvider
+from catalog.models import (
+    Attribute,
+    AttributeValue,
+    Category,
+    Product,
+    ProductAttributeValue,
+    ProductImage,
+    ProductType,
+    ProductTypeAttribute,
+    ProductVariant,
+)
+from common.testing import page_settings
 
 SCHEMA = {
     "type": "object",
@@ -143,3 +162,205 @@ class ClaudeCodeProviderTests(SimpleTestCase):
             self.assertRaises(ImproperlyConfigured),
         ):
             ClaudeCodeProvider()
+
+
+class FakeProvider:
+    """Text provider that answers from a table by SKU and records what it was asked."""
+
+    name = "fake-model"
+    answers: ClassVar[dict[str, dict[str, Any] | Exception]] = {}
+    asked: ClassVar[list[dict[str, Any]]] = []
+
+    def answer(
+        self,
+        *,
+        instructions: str,
+        prompt: str,
+        images: Sequence[bytes],
+        schema: dict[str, Any],
+    ) -> TextAnswer:
+        self.asked.append(
+            {"instructions": instructions, "prompt": prompt, "schema": schema}
+        )
+        sku = prompt.split("SKU: ")[1].splitlines()[0]
+        answer = self.answers[sku]
+        if isinstance(answer, Exception):
+            raise answer
+        return TextAnswer(data=answer, input_tokens=100, output_tokens=10)
+
+
+@page_settings
+@override_settings(TEXT_PROVIDER="ai.tests.FakeProvider")
+class ProductCommandTests(TestCase):
+    """The commands that ask the provider about products, with its answers faked."""
+
+    def setUp(self) -> None:
+        get_text_provider.cache_clear()
+        self.addCleanup(get_text_provider.cache_clear)
+        FakeProvider.answers = {}
+        FakeProvider.asked = []
+        self.product_type = ProductType.objects.create(name="Sculpture", slug="s")
+        bronze = Category.objects.create(name="Bronze", slug="bronze")
+        self.animals = Category.objects.create(
+            name="Animals", slug="bronze-animals", parent=bronze
+        )
+        self.birds = Category.objects.create(
+            name="Birds", slug="bronze-birds", parent=bronze
+        )
+        self.values = {}
+        for order, (name, is_filterable, names) in enumerate(
+            (
+                ("Material", True, ("Bronze", "Marble")),
+                ("Subject", True, ("Birds", "Horses")),
+                ("Finish", False, ("Brown patina",)),
+            )
+        ):
+            attribute = Attribute.objects.create(
+                name=name,
+                slug=name.lower(),
+                input_type=Attribute.InputType.MULTISELECT,
+                is_filterable=is_filterable,
+                sortable_order=order,
+            )
+            ProductTypeAttribute.objects.create(
+                product_type=self.product_type, attribute=attribute
+            )
+            for value in names:
+                self.values[value] = AttributeValue.objects.create(
+                    attribute=attribute,
+                    name=value,
+                    slug=slugify(value),
+                )
+
+    def piece(self, sku: str, *values: str, **fields: Any) -> Product:
+        product = Product.objects.create(
+            name=f"Bronze {sku}",
+            slug=f"bronze-{sku.lower()}",
+            product_type=self.product_type,
+            **fields,
+        )
+        ProductVariant.objects.create(
+            product=product, sku=sku, price=10, weight_grams=100, is_default=True
+        )
+        content = BytesIO()
+        Image.new("RGB", (8, 8), "white").save(content, "JPEG")
+        ProductImage.objects.create(
+            product=product, image=ContentFile(content.getvalue(), name="p.jpg")
+        )
+        for value in values:
+            ProductAttributeValue.objects.create(
+                product=product, value=self.values[value]
+            )
+        return product
+
+    def run_command(self, name: str, *arguments: str) -> str:
+        out = StringIO()
+        try:
+            call_command(name, *arguments, stdout=out)
+        except CommandError as error:
+            out.write(f"ERROR {error}")
+        return out.getvalue()
+
+    def test_describe_writes_a_product_and_reports_what_was_missing(self) -> None:
+        heron = self.piece("H-1")
+        FakeProvider.answers["H-1"] = {
+            "category": "bronze-birds",
+            "attributes": {
+                "material": ["bronze"],
+                "subject": ["birds"],
+                "finish": "Green patina",
+            },
+            "name": "Heron Mid-Stride",
+            "description": "A heron mid-stride, in bronze.",
+            "long_description": "A heron.\n\nGreen.",
+            "alt": "Bronze heron",
+            "missing": "subject: fish; category: ponds",
+        }
+        output = self.run_command("describe_products")
+        heron.refresh_from_db()
+        self.assertEqual(
+            (heron.name, heron.category, heron.writer),
+            ("Heron Mid-Stride", self.birds, "fake-model"),
+        )
+        self.assertEqual(
+            {value.name for value in heron.attribute_values.all()},
+            {"Bronze", "Birds", "Green patina"},
+        )
+        self.assertIn('[1/1] H-1: written "Heron Mid-Stride" (100 in, 10 out)', output)
+        self.assertIn("written=1 skipped=0 refused=0 failed=0", output)
+        self.assertIn("tokens in=100 out=10", output)
+        self.assertIn("1  subject: fish", output)
+        self.assertIn("No category fitted: 0", output)
+
+    def test_describe_leaves_a_refused_or_failed_product_unwritten(self) -> None:
+        refused, failed = self.piece("R-1"), self.piece("F-1")
+        FakeProvider.answers = {
+            "R-1": TextRefusalError("policy"),
+            "F-1": TextProviderError("Usage limit reached"),
+        }
+        output = self.run_command("describe_products", "--workers", "1")
+        self.assertIn("R-1: refused (policy)", output)
+        self.assertIn("F-1: failed (Usage limit reached)", output)
+        self.assertIn("ERROR Some products failed", output)
+        for product in (refused, failed):
+            product.refresh_from_db()
+            self.assertEqual(product.writer, "")
+
+    def test_refile_asks_only_for_the_named_parts_and_hides_them_on_file(self) -> None:
+        self.piece("H-1", "Marble", writer="m", category=self.animals)
+        FakeProvider.answers["H-1"] = {"category": "bronze-birds", "missing": ""}
+        self.run_command("refile_products", "category")
+        asked = FakeProvider.asked[0]
+        self.assertEqual(list(asked["schema"]["properties"]), ["category", "missing"])
+        self.assertIn("Material on file: Marble", asked["prompt"])
+        self.assertNotIn("Category on file", asked["prompt"])
+        self.assertIn("bronze-birds: Bronze > Birds", asked["instructions"])
+        self.assertNotIn("material (Material", asked["instructions"])
+
+    def test_refile_replaces_the_parts_and_keeps_the_rest(self) -> None:
+        heron = self.piece(
+            "H-1", "Marble", "Horses", "Brown patina", writer="m", category=self.animals
+        )
+        FakeProvider.answers["H-1"] = {
+            "category": "bronze-birds",
+            "attributes": {"subject": ["birds"]},
+            "missing": "",
+        }
+        output = self.run_command("refile_products", "category", "subject")
+        heron.refresh_from_db()
+        self.assertEqual(heron.category, self.birds)
+        self.assertEqual(
+            {value.name for value in heron.attribute_values.all()},
+            {"Marble", "Birds", "Brown patina"},
+        )
+        self.assertEqual(heron.name, "Bronze H-1")
+        self.assertIn(
+            "H-1: filed bronze-animals → bronze-birds; subject: Horses → Birds", output
+        )
+
+    def test_refile_dry_run_and_an_answer_of_none_change_nothing(self) -> None:
+        heron = self.piece("H-1", "Horses", writer="m", category=self.animals)
+        FakeProvider.answers["H-1"] = {
+            "category": "none",
+            "attributes": {"subject": ["birds"]},
+            "missing": "category: herons",
+        }
+        output = self.run_command("refile_products", "category", "subject", "--dry-run")
+        self.assertIn("H-1: drafted subject: Horses → Birds", output)
+        self.assertIn("No category fitted: 1", output)
+        heron.refresh_from_db()
+        self.assertEqual(heron.category, self.animals)
+        self.assertEqual([v.name for v in heron.attribute_values.all()], ["Horses"])
+
+    def test_refile_takes_published_or_written_products_from_skip_on(self) -> None:
+        self.piece("A-1")
+        self.piece("B-1", is_published=True)
+        self.piece("C-1", writer="m")
+        FakeProvider.answers["C-1"] = {"attributes": {"subject": []}, "missing": ""}
+        output = self.run_command("refile_products", "subject", "--skip", "1")
+        self.assertIn("[1/1] C-1: same", output)
+        self.assertIn("Left as they were: 1", output)
+
+    def test_refile_refuses_a_part_that_is_not_a_filter(self) -> None:
+        output = self.run_command("refile_products", "finish")
+        self.assertIn("not finish", output)

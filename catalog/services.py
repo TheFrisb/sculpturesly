@@ -245,6 +245,37 @@ def set_product_attribute_values(
     return product
 
 
+def file_product(
+    *,
+    product: Product,
+    category: Category | None,
+    values: Iterable[AttributeValue],
+    attributes: Iterable[Attribute],
+) -> Product:
+    """File a product again: move it and replace its values of some attributes.
+
+    Args:
+        product: Saved product.
+        category: Category to move it to; None keeps the one it has.
+        values: The complete new set for attributes.
+        attributes: Attributes whose values are replaced; the product's values of
+            every other attribute stay.
+
+    Raises:
+        AttributeNotAssignedError: when a value's attribute is not a product
+            attribute of the product type.
+        SingleValueAttributeError: when a dropdown attribute has several values.
+        RequiredAttributeMissingError: when a required attribute has no value.
+    """
+    kept = product.attribute_values.exclude(attribute__in=list(attributes))
+    with transaction.atomic():
+        if category is not None:
+            product.category = category
+        product.save(update_fields=["category", "last_updated_at"])
+        set_product_attribute_values(product=product, values=[*kept, *values])
+    return product
+
+
 def check_variant_attribute_values(
     *, variant: ProductVariant, values: Iterable[AttributeValue]
 ) -> None:

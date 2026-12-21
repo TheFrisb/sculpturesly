@@ -41,6 +41,9 @@ upscale-renditions:
 describe:
 	uv run python manage.py describe_products $(ARGS)
 
+refile:
+	uv run python manage.py refile_products $(ARGS)
+
 push:
 	uv run python manage.py push_supplier_items $(ARGS)
 
