@@ -170,6 +170,36 @@ def delete_attribute_values(*, values: QuerySet[AttributeValue]) -> int:
     return len(ids)
 
 
+def add_attribute_value(*, products: QuerySet[Product], value: AttributeValue) -> int:
+    """Give a value to every product among products that may take it.
+
+    A product takes it when its product type has the value's attribute as a
+    product attribute and, for a dropdown attribute, when it has no value of that
+    attribute yet. The search vectors of the products that took it are refreshed.
+
+    Returns:
+        The number of products that gained the value.
+    """
+    assigned = ProductTypeAttribute.objects.filter(
+        attribute_id=value.attribute_id, scope=Scope.PRODUCT
+    )
+    products = products.filter(
+        product_type_id__in=assigned.values("product_type_id")
+    ).exclude(attribute_values=value)
+    if value.attribute.input_type == Attribute.InputType.DROPDOWN:
+        products = products.exclude(attribute_values__attribute=value.attribute_id)
+    ids = list(products.values_list("pk", flat=True))
+    with transaction.atomic():
+        ProductAttributeValue.objects.bulk_create(
+            ProductAttributeValue(product_id=pk, value=value) for pk in ids
+        )
+        chosen = Product.objects.filter(pk__in=ids)
+        chosen.update(last_updated_at=timezone.now())
+        update_search_vectors(products=chosen)
+    logger.info("Attribute value %s added to %s products", value.pk, len(ids))
+    return len(ids)
+
+
 def remember_product_slug(*, product: Product, old_slug: str) -> None:
     """Redirect the product's previous slug to the product.
 

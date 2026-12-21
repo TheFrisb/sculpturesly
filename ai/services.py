@@ -8,13 +8,16 @@ from PIL import Image
 from ai.exceptions import UnusableCopyError
 from ai.providers import get_text_provider, get_upscale_provider
 from ai.providers.base import TextAnswer
-from ai.selectors import NONE, CopyRequest, FilingRequest, Request
+from ai.selectors import NONE, CopyRequest, FilingRequest, Request, TagRequest
 from catalog.models import AttributeValue, Category, ProductImage
 from catalog.services import ProductCopy, replace_product_image
+from tagging.selectors import MODEL_KINDS
 
 NAME_LIMIT = 120
 TEXT_LIMIT = 255
 LONG_TEXT_LIMIT = 1500
+TAGS_PER_KIND = 5
+TAG_WORDS = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +46,15 @@ class ProductFiling:
     category: Category | None
     values: list[AttributeValue]
     missing: str
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True, slots=True)
+class ProductTags:
+    """The tags a provider gave a product, as (kind, name), with its token cost."""
+
+    tags: list[tuple[str, str]]
     input_tokens: int
     output_tokens: int
 
@@ -156,6 +168,35 @@ def read_product_filing(*, request: FilingRequest, answer: TextAnswer) -> Produc
             answers=answers if isinstance(answers, dict) else {},
         ),
         missing=_text(data.get("missing")),
+        input_tokens=answer.input_tokens,
+        output_tokens=answer.output_tokens,
+    )
+
+
+def read_product_tags(*, request: TagRequest, answer: TextAnswer) -> ProductTags:
+    """Convert a provider's answer to the tags it gave.
+
+    Names are lower-cased. Per kind, the first TAGS_PER_KIND distinct names of at
+    most TAG_WORDS words are kept; anything else is dropped.
+
+    Args:
+        request: Request the answer belongs to.
+        answer: Unvalidated provider answer.
+    """
+    tags = []
+    for kind in MODEL_KINDS:
+        names = answer.data.get(kind.value)
+        slugs: list[str] = []
+        for name in names if isinstance(names, list) else []:
+            text = _text(name).casefold()
+            slug = slugify(text)
+            if not slug or slug in slugs or len(text.split()) > TAG_WORDS:
+                continue
+            if len(slugs) < TAGS_PER_KIND:
+                slugs.append(slug)
+                tags.append((kind.value, text))
+    return ProductTags(
+        tags=tags,
         input_tokens=answer.input_tokens,
         output_tokens=answer.output_tokens,
     )

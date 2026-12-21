@@ -44,6 +44,9 @@ describe:
 refile:
 	uv run python manage.py refile_products $(ARGS)
 
+tag:
+	uv run python manage.py tag_products $(ARGS)
+
 push:
 	uv run python manage.py push_supplier_items $(ARGS)
 

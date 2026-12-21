@@ -14,6 +14,7 @@ from ai.prompts import (
     MISSING_FIELD,
     PRODUCT_INSTRUCTIONS,
     SOURCES,
+    TAG_INSTRUCTIONS,
 )
 from catalog.models import (
     Attribute,
@@ -24,11 +25,13 @@ from catalog.models import (
     ProductTypeAttribute,
     ProductVariant,
 )
+from tagging.selectors import MODEL_KINDS, get_tag_vocabulary
 
 NONE = "none"
 CATEGORY = "category"
 PHOTO_EDGE = 1024
 FACT_EXAMPLES = 5
+VOCABULARY_LIMIT = 60
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +73,11 @@ class FilingRequest(Request):
     categories: dict[str, Category]
     attributes: list[Attribute]
     choices: dict[str, dict[str, AttributeValue]]
+
+
+@dataclass(frozen=True, slots=True)
+class TagRequest(Request):
+    """The question that gets a product its tags, one list per kind of MODEL_KINDS."""
 
 
 def get_copy_request(*, product: Product) -> CopyRequest:
@@ -204,6 +212,48 @@ def get_filing_request(*, product: Product, parts: Sequence[str]) -> FilingReque
         categories={category.slug: category for category, _ in categories},
         attributes=attributes,
         choices=choices,
+    )
+
+
+def get_tag_request(*, product: Product) -> TagRequest:
+    """Build the question that gets a product its tags.
+
+    The provider sees the photo and the names get_copy_request shows, what the
+    product has on file, and the VOCABULARY_LIMIT most used tags of each kind, which
+    sit in the prompt so that the instructions are the same for every product.
+
+    Args:
+        product: Product to tag.
+
+    Raises:
+        ProductHasNoPhotoError: when the product has no photo.
+        OSError: when the stored file is missing or is not an image.
+    """
+    image = _first_photo(product=product)
+    variant = _first_variant(product=product)
+    in_use = [
+        f"- {vocabulary.kind}: {'; '.join(vocabulary.names)}"
+        for vocabulary in get_tag_vocabulary(limit=VOCABULARY_LIMIT)
+        if vocabulary.names
+    ]
+    return TagRequest(
+        product=product,
+        sku=variant.sku if variant else "",
+        instructions=TAG_INSTRUCTIONS,
+        prompt="\n".join(
+            [
+                *_facts(product=product, image=image, variant=variant),
+                *_filing(product=product),
+                *(["", "Tags in use", *in_use] if in_use else []),
+            ]
+        ),
+        photo=_photo(image=image),
+        schema=_object(
+            {
+                kind.value: {"type": "array", "items": {"type": "string"}}
+                for kind in MODEL_KINDS
+            }
+        ),
     )
 
 

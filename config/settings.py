@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "accounts",
     "common",
     "catalog",
+    "tagging",
     "suppliers",
     "cart",
     "orders",

@@ -29,6 +29,8 @@ from catalog.models import (
     ProductVariant,
 )
 from common.testing import page_settings
+from tagging.models import ProductTag
+from tagging.services import tag_products
 
 SCHEMA = {
     "type": "object",
@@ -364,3 +366,63 @@ class ProductCommandTests(TestCase):
     def test_refile_refuses_a_part_that_is_not_a_filter(self) -> None:
         output = self.run_command("refile_products", "finish")
         self.assertIn("not finish", output)
+
+    def test_tag_gives_the_models_tags_and_shows_them_to_the_next_product(
+        self,
+    ) -> None:
+        heron, horse = self.piece("H-1", writer="m"), self.piece("H-2", writer="m")
+        tag_products(products=Product.objects.all(), kind="note", name="window")
+        FakeProvider.answers["H-1"] = {
+            "material": ["Bronze"],
+            "subject": ["Heron", "bird", "heron", "a very long tag of many words"],
+            "object": ["sculpture"],
+            "style": [],
+            "theme": "water",
+            "colour": ["green patina", "c2", "c3", "c4", "c5", "c6"],
+            "use": ["garden", " "],
+        }
+        FakeProvider.answers["H-2"] = {"subject": ["horse"]}
+        output = self.run_command("tag_products", "--workers", "1")
+        self.assertEqual(
+            sorted(
+                ProductTag.objects.filter(
+                    product=heron, source=ProductTag.Source.MODEL
+                ).values_list("tag__kind", "tag__name")
+            ),
+            [
+                ("colour", "c2"),
+                ("colour", "c3"),
+                ("colour", "c4"),
+                ("colour", "c5"),
+                ("colour", "green patina"),
+                ("material", "bronze"),
+                ("object", "sculpture"),
+                ("subject", "bird"),
+                ("subject", "heron"),
+                ("use", "garden"),
+            ],
+        )
+        self.assertEqual(heron.tags.filter(kind="note").count(), 1)
+        self.assertEqual(horse.tags.filter(kind="subject").count(), 1)
+        first, second = FakeProvider.asked
+        self.assertNotIn("Tags in use", first["prompt"])
+        self.assertIn("- subject: bird; heron", second["prompt"])
+        self.assertNotIn("window", second["prompt"])
+        self.assertEqual(first["instructions"], second["instructions"])
+        self.assertIn("H-1: tagged 10 tags", output)
+        self.assertIn("tagged=2 skipped=0", output)
+        self.assertIn("Tags given: 11", output)
+
+    def test_tag_leaves_tagged_products_alone_unless_forced(self) -> None:
+        heron = self.piece("H-1", is_published=True)
+        self.piece("U-1")
+        FakeProvider.answers["H-1"] = {"subject": ["heron"]}
+        self.run_command("tag_products")
+        FakeProvider.answers["H-1"] = {"subject": ["bird"]}
+        self.assertIn("tagged=0", self.run_command("tag_products"))
+        output = self.run_command("tag_products", "--force", "--dry-run")
+        self.assertIn("H-1: drafted", output)
+        self.assertIn("    subject: bird", output)
+        self.assertEqual([tag.name for tag in heron.tags.all()], ["heron"])
+        self.run_command("tag_products", "--force")
+        self.assertEqual([tag.name for tag in heron.tags.all()], ["bird"])

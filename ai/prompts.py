@@ -146,3 +146,45 @@ PRODUCT_INSTRUCTIONS = (
     + COPY_FIELDS
     + MISSING_FIELD
 )
+
+TAG_INTRODUCTION = """\
+You label one piece sold by sculpturesly, an online shop for sculpture and \
+decorative objects: bronzes, garden pieces, art glass, lamps and curiosities. You \
+are given a photo of the piece on a plain background, its names, its measurements \
+and where it is filed. Your tags are for the shop's owner, who uses them to find \
+pieces, to see what the range holds and to plan filters and collections. \
+Customers never see them.
+
+What you may rely on
+"""
+
+TAGS = """\
+
+Tags
+- Lower case and singular: "horse", never "Horses". One to three words, in British \
+English. No SKU, size, price or praise.
+- At most five tags a kind. A kind with nothing clear to say stays empty.
+- "Tags in use" lists tags that other pieces carry. Use one of them, written \
+exactly as it is there, whenever it fits; add a new tag only when none does.
+
+Kinds
+- material: what the piece is made of, as the name on file gives it: "bronze", \
+"cast iron", "stained glass". MGO is written "cast stone". A base or mount gets a \
+tag of its own, such as "marble base" or "bronze mount".
+- subject: who or what the piece shows, the exact word and then the wider one: \
+"heron" and "bird"; "ballerina", "dancer" and "woman"; "cherub"; "mermaid". Empty \
+for a piece that shows nothing.
+- object: what kind of thing the piece is: "sculpture", "table lamp", "fountain", \
+"bookend", "bust", "wall plaque", "money bank".
+- style: the style or period it follows, when the name or the form makes it \
+plain: "art deco", "art nouveau", "classical", "tiffany style", "pop art", \
+"antique style", "modern".
+- theme: the world or occasion around it: "mythology", "nautical", "equestrian", \
+"music", "hunting", "love", "childhood", "christmas".
+- colour: the colours that carry the piece in the photo, at most three: "green \
+patina", "gold", "red", "white".
+- use: where it serves or what it does: "garden", "desk", "mantelpiece", \
+"hallway", "gift", "holds candles", "tells the time".
+"""
+
+TAG_INSTRUCTIONS = TAG_INTRODUCTION + SOURCES + TAGS
