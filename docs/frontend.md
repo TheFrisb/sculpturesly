@@ -36,7 +36,7 @@ Sources are in `shop/assets/shop/js/`, bundled by esbuild from `app.js`.
 
 | Folder | Holds |
 |---|---|
-| `core/` | `mount.js`, the component registry; `events.js`, with `delegate` and `emit`; `page-lock.js`, the scroll lock; `fields.js`, the field error messages that `components/validate.js` shows; `storage.js`, browser storage that never throws; `consent.js`, the visitor's answer in the `consent` cookie; `analytics.js` and `pixels.js`, which report events to PostHog and the ad platforms. |
+| `core/` | `mount.js`, the component registry; `events.js`, with `delegate`, `emit` and `onRequestFailure`; `page-lock.js`, the scroll lock; `fields.js`, the field error messages that `components/validate.js` shows; `notice.js`, which puts a message in a notice and moves the focus there; `storage.js`, lists in the browser's storage and cookies, read without ever throwing; `idle.js`, which runs work once the page has loaded and the browser is idle; `library.js`, which loads an outside script once and gives up after 20 seconds; `consent.js`, the visitor's answer in the `consent` cookie; `analytics.js` and `pixels.js`, which report events to PostHog and the ad platforms. |
 | `components/` | One behaviour per file. |
 
 - A component is `export function rooms(element, { signal })`, registered in `app.js` with the selector it mounts on: `register("[data-rooms]", rooms)`.

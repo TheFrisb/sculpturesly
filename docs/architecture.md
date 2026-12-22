@@ -7,7 +7,7 @@ How the code is split into apps, which app may import which, and what each file 
 - **Domain apps** (`catalog`, `tagging`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
-- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper and the icon sprite.
+- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper, reading a visitor's address and query parameters, Postgres advisory locks, the admin mixins that keep rows read-only and the icon sprite.
 - **`config`**: settings and root URLs.
 
 ## Layers
@@ -31,7 +31,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `catalog`, `accounts` | Products and variants; users and addresses. |
 | `newsletter` | Newsletter sign-ups and back-in-stock alerts: confirming, leaving, sending an alert, and the nightly sweep of unconfirmed addresses. |
 | `mailer` | The outbound email log, its queued delivery, and the bounces and spam complaints the provider reports. |
-| `notifications` | The messages to Discord: store events, the morning summary and logged errors. |
+| `notifications` | The messages to Discord: store events, the morning summary and logged errors. Its `selectors.py` says which payments need a refund, for the summary and the payments admin alike. |
 | `common` | Shared helpers. |
 
 `admin.py` may import models from any app for its inlines, and a management command may import from any app. `analytics` and `notifications` report what happened in other apps, so they also import models, and only models, from apps above them: `analytics` those of `orders`, `notifications` those of every app it reports on. A string foreign key may point upward (`VoucherUse.order`); any other Python import may not.
@@ -50,6 +50,7 @@ A file that is still empty marks where that logic goes.
 | `providers/`, `feeds/` | Adapters to an outside system: `base.py` defines the interface, `__init__.py` returns the configured one, every other module is one implementation. |
 | `forms.py` | Shape and type checks on submitted data. Presentation apps and `accounts` only. |
 | `views.py`, `views/` | Read input, call a service or selector, render. |
+| `testing.py` | Factories and fakes that the tests of several apps share, such as `catalog.testing.make_product`. |
 
 A plain listing query stays inline in its view; it needs no selector.
 
@@ -75,9 +76,9 @@ Besides `admin.py` and the `analytics` app, five files in domain apps touch HTTP
 - Keep `services.py` one file until it is hard to navigate, then make it a `services/` package split by flow and re-export from `__init__.py`.
 - Presentation apps import from domain apps, never the other way round, and not from each other.
 - Use function views. A page that HTMX also updates in place returns its fragment through `render_page`.
-- A fragment used by one page is a `{% partialdef %}` in that page's template; one used by several goes in `templates/<app>/partials/`.
+- A fragment used by one page is a `{% partialdef %}` in that page's template; one used by several goes in `templates/<app>/partials/`. One that several apps need lives in the domain app it is about (`orders/partials/totals.html`) or in `common/partials/` (`field.html` for a labelled text field with its hint and error, `tile.html` for a piece's small photo in a row).
 - Icons are symbols in `common/static/common/icons.svg`, used with `{% icon "name" %}`.
-- Template filters live where their subject does: `money` and `without_article` in `common` (`{% load formats %}`), the ones that describe a piece, such as `variant_specs`, `specs` and `names`, in `catalog` (`{% load pieces %}`). `{% load shop %}` gives a storefront template all of them plus its own; a domain app's template, such as an order email, loads the first two and never `shop`.
+- Template filters live where their subject does: `money` and `without_article` in `common` (`{% load formats %}`), the ones that describe a piece, such as `variant_specs`, `specs` and `names`, in `catalog` (`{% load pieces %}`). `{% load shop %}` gives a storefront template all of them plus its own; a domain app's template, such as an order email, loads the first two and never `shop`. An email's repeated parts are in `mailer` (`{% load emails %}`): `facts` for the ruled row under the title, `note` for the small print, and `mailer/partials/`.
 - An uploaded photo is an `image_field()` with a `Renditions` attribute beside it, which keeps AVIF, WebP and JPEG copies; templates render it with `common/partials/picture.html`.
 - A product photo is a cut-out on a plain background unless `is_styled` is set. Cut-outs sit padded on a muted tile and are drawn to scale on the product page; styled photos fill their tile, and a product that has any shows only those in its gallery.
 - The wording of the legal and help pages is data in `shop/copy/legal.py` and `shop/copy/help.py`, each legal text with the date it last changed; `shop/views/legal.py` and `help.py` only hand it to the templates. Terms, privacy and cookies share `shop/pages/legal.html`: a section is a `title` with `paragraphs`, and may add `rows` (a `term` and a `text`, for lists a reader scans) and `notes` that follow them. Each outside company is a constant at the top of `legal.py` that links its name to its own privacy page; name a new one the same way. They say what the code does: after a change to a cookie, a retention period, a sweep or an outside service, update them and their date. It stays in git, so the version that applied on an order's date can be found.
