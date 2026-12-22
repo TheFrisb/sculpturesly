@@ -37,7 +37,7 @@ limit="^$nginx_day [0-9:]* \[[a-z]*\] [0-9#]*: \*[0-9]* limiting requests, exces
 
 forms=$(lines "$app_log" | sed -n "s/$refusal/\1/p" | tally)
 limited=$(lines "$nginx_log" | sed -n "s|$limit|\1|p" | tally)
-addresses=$(lines "$nginx_log" | sed -n "s|$limit|\2|p" | tally | head -n 10)
+addresses=$(lines "$nginx_log" | sed -n "s|$limit|\2|p" | tally | awk 'NR <= 10')
 
 form_count=$(total <<<"$forms")
 limited_count=$(total <<<"$limited")

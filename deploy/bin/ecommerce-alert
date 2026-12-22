@@ -6,7 +6,7 @@ unit="$1"
 url=$(sed -n 's/^DISCORD_WEBHOOK_URL=//p' /home/sammy/ecommerce/.env)
 [ -n "$url" ] || exit 0
 
-curl --fail --silent --show-error --max-time 10 \
+curl --fail --silent --show-error --max-time 10 --retry 8 --retry-all-errors \
     --header 'Content-Type: application/json' \
     --data "{\"content\": \"**$(hostname)**: \`$unit\` failed. On the server: \`journalctl -u $unit -n 50\`\"}" \
     "$url"

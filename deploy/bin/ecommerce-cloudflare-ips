@@ -7,8 +7,7 @@ set -euo pipefail
 snippet=/etc/nginx/snippets/cloudflare-ips.conf
 
 fetch() {
-    curl --fail --silent --show-error --max-time 20 "https://www.cloudflare.com/$1"
-    echo
+    curl --fail --silent --show-error --max-time 20 "https://www.cloudflare.com/$1" && echo
 }
 ranges=$(fetch ips-v4 && fetch ips-v6)
 
