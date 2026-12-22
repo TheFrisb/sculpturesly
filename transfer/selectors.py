@@ -52,7 +52,7 @@ CONTENT_MODELS = (
 )
 HIGHLIGHT_PHOTOS = {
     "categories": ("image", "banner_image", "banner_mobile_image", "lead_image"),
-    "hero": ("image", "mobile_image"),
+    "heroes": ("image", "mobile_image"),
     "spotlight": ("image", "wide_image", "detail_image"),
     "selected": ("image",),
     "rooms": ("image",),
@@ -244,20 +244,21 @@ def _product_bundle(*, product: Product) -> dict[str, Any]:
 def get_highlights_bundle() -> dict[str, Any]:
     """Return what the category pages and the home page highlight, as JSON-ready data.
 
-    Covers every category's headline, texts, photos and lead piece, the active hero
-    and piece in focus, the selected pieces and the rooms. Rows are identified by
-    slug, SKU, title and file name, never by id, so bundles are comparable between
+    Covers every category's headline, texts, photos and lead piece, the active
+    heroes and piece in focus, the selected pieces and the rooms. Rows are identified
+    by slug, SKU, title and file name, never by id, so bundles are comparable between
     installations. A piece is named by the SKU of its default variant.
 
     Returns:
-        The bundle; hero and spotlight are None while there is no active one.
+        The bundle; heroes is empty and spotlight is None while there is no active
+        one.
     """
     categories = list(Category.objects.select_related("lead_product").order_by("slug"))
-    hero = Hero.objects.filter(is_active=True).first()
+    heroes = list(Hero.objects.filter(is_active=True).order_by("title", "pk"))
     spotlight = Spotlight.objects.filter(is_active=True).first()
     selected = list(SelectedPiece.objects.all())
     rooms = list(Room.objects.select_related("category").order_by("title", "pk"))
-    rows = [*selected, *rooms, *(row for row in (hero, spotlight) if row is not None)]
+    rows = [*heroes, *selected, *rooms, *([] if spotlight is None else [spotlight])]
     skus = get_product_skus(
         product_ids=[
             *(row.product_id for row in rows),
@@ -283,17 +284,20 @@ def get_highlights_bundle() -> dict[str, Any]:
             }
             for category in categories
         ],
-        "hero": hero
-        and {
-            "title": hero.title,
-            "text": hero.text,
-            "button_label": hero.button_label,
-            "button_url": hero.button_url,
-            "sku": skus.get(hero.product_id),
-            "image": hero.image.name,
-            "mobile_image": hero.mobile_image.name,
-            "alt": hero.alt,
-        },
+        "heroes": [
+            {
+                "title": hero.title,
+                "text": hero.text,
+                "button_label": hero.button_label,
+                "button_url": hero.button_url,
+                "sku": skus.get(hero.product_id),
+                "image": hero.image.name,
+                "mobile_image": hero.mobile_image.name,
+                "alt": hero.alt,
+                "sortable_order": hero.sortable_order,
+            }
+            for hero in heroes
+        ],
         "spotlight": spotlight
         and {
             "sku": skus.get(spotlight.product_id),
@@ -373,9 +377,10 @@ def get_highlight_differences(
 ) -> list[str]:
     """Return what a push of source would change in target, one line per row.
 
-    A category only target has is left out, as is the hero or the piece in focus
-    while source has none: a push leaves those alone. A selected piece or room only
-    target has is listed, because a push removes it.
+    A category only target has is left out, as are the heroes or the piece in focus
+    while source has none: a push leaves those alone. A hero, selected piece or room
+    only target has is listed, because a push switches the hero off and removes the
+    other two.
 
     Args:
         source: Bundle of the sending side, from get_highlights_bundle.
@@ -391,24 +396,47 @@ def get_highlight_differences(
         lines.extend(
             _row_difference(f"category {row['slug']}", row, theirs.get(row["slug"]))
         )
-    for section, label in (("hero", "hero"), ("spotlight", "piece in focus")):
-        if source[section] is not None:
-            lines.extend(_row_difference(label, source[section], target[section]))
+    if source["heroes"]:
+        lines.extend(
+            _list_difference(
+                "hero", "title", source["heroes"], target["heroes"], "switched off"
+            )
+        )
+    if source["spotlight"] is not None:
+        lines.extend(
+            _row_difference("piece in focus", source["spotlight"], target["spotlight"])
+        )
     for section, label, key in (
         ("selected", "selected piece", "sku"),
         ("rooms", "room", "title"),
     ):
-        theirs = {row[key]: row for row in target[section]}
-        ours = {row[key] for row in source[section]}
-        for row in source[section]:
-            lines.extend(
-                _row_difference(f"{label} {row[key]}", row, theirs.get(row[key]))
-            )
         lines.extend(
-            f"{label} {name}: only on the other side, to be removed"
-            for name in theirs
-            if name not in ours
+            _list_difference(label, key, source[section], target[section], "removed")
         )
+    return lines
+
+
+def _list_difference(
+    label: str,
+    key: str,
+    rows: list[dict[str, Any]],
+    others: list[dict[str, Any]],
+    fate: str,
+) -> list[str]:
+    """Return the lines for rows matched to others by key.
+
+    A row of others that rows lacks gets a line saying it is to be fate.
+    """
+    theirs = {row[key]: row for row in others}
+    ours = {row[key] for row in rows}
+    lines = []
+    for row in rows:
+        lines.extend(_row_difference(f"{label} {row[key]}", row, theirs.get(row[key])))
+    lines.extend(
+        f"{label} {name}: only on the other side, to be {fate}"
+        for name in theirs
+        if name not in ours
+    )
     return lines
 
 

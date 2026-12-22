@@ -31,8 +31,9 @@ def preview(obj) -> str:
 
 @admin.register(Hero)
 class HeroAdmin(admin.ModelAdmin):
-    list_display = [preview, "title", "product", "is_active"]
+    list_display = [preview, "title", "product", "is_active", "sortable_order"]
     list_display_links = [preview, "title"]
+    list_editable = ["sortable_order"]
     list_filter = ["is_active"]
     list_select_related = ["product"]
     search_fields = ["title", "text"]

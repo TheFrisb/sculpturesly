@@ -43,7 +43,7 @@
                 {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
                 <button type="button"
                         data-filters-open
-                        class="flex items-center gap-3 border-r pr-5 pl-6 font-display text-xl tracking-display md:pl-12 lg:hidden focus-visible:-outline-offset-2">
+                        class="flex items-center gap-3 border-r pr-5 pl-6 font-display text-xl tracking-display transition-colors hover:bg-muted md:pl-12 lg:hidden focus-visible:-outline-offset-2">
                     {% icon 'sliders' class="size-5" %}
                     Filter &amp; sort
                     <span {% if not chips %}hidden{% endif %}
@@ -58,14 +58,14 @@
                         <button type="button"
                                 data-filters-close
                                 aria-label="Close"
-                                class="-mr-2 grid size-10 place-items-center">{% icon 'close' class="size-5" %}</button>
+                                class="-mr-2 grid size-10 place-items-center transition-colors hover:text-accent">{% icon 'close' class="size-5" %}</button>
                     </div>
                     <div class="max-lg:flex max-lg:flex-1 max-lg:flex-col max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-6 lg:contents">
                         {% for facet in facets %}
                             <details name="filter"
                                      id="facet-{{ facet.key }}"
                                      class="group/facet relative max-lg:border-b">
-                                <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none lg:h-14 lg:border-r lg:px-4 lg:py-0 lg:text-xl lg:tracking-display lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:px-7 {% if forloop.first %}lg:pl-20 xl:pl-20{% endif %} [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
+                                <summary class="flex list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none lg:h-14 lg:border-r lg:px-4 lg:py-0 lg:text-xl lg:tracking-display lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:px-7 {% if forloop.first %}lg:pl-20 xl:pl-20{% endif %} [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
                                     <span>
                                         {{ facet.label }}
                                         <span class="ml-1 font-body text-xs font-medium tabular-nums text-accent">{{ facet.selected_count|default:"" }}</span>
@@ -92,7 +92,7 @@
                         <details name="filter"
                                  id="facet-sort"
                                  class="group/facet relative max-lg:order-first max-lg:border-b lg:order-2">
-                            <summary class="flex cursor-pointer list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none lg:h-14 lg:border-l lg:py-0 lg:pr-20 lg:pl-5 lg:text-xl lg:tracking-display lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:pl-7 [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
+                            <summary class="flex list-none items-center justify-between gap-2.5 py-5 font-display text-2xl leading-none lg:h-14 lg:border-l lg:py-0 lg:pr-20 lg:pl-5 lg:text-xl lg:tracking-display lg:transition-colors lg:hover:bg-muted lg:group-open/facet:bg-muted xl:pl-7 [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
                                 <span>
                                     Sort
                                     <span class="ml-1.5 font-body text-sm tracking-normal text-muted-foreground lg:max-xl:hidden">

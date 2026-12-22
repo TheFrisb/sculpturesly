@@ -180,6 +180,9 @@
   /* Text and icons on the destructive fill */
   --color-destructive-foreground: oklch(0.985 0.003 85);
 
+  /* Filled heart of a saved piece */
+  --color-saved: oklch(0.58 0.2 25);
+
   /* Positive states: in stock, order paid */
   --color-success: oklch(0.56 0.06 175);
   /* Cautionary states: low stock, payment pending */
@@ -238,6 +241,28 @@
       scale: 1.06;
     }
   }
+
+  /* Brief swell of the heart when a piece is saved */
+  --animate-pop: pop 450ms ease-out;
+
+  @keyframes pop {
+    40% {
+      scale: 1.35;
+    }
+  }
+
+  /* Bar that fills while a hero slide is on show; the hero sets --hero-delay */
+  --animate-fill: fill var(--hero-delay, 7s) linear forwards;
+
+  @keyframes fill {
+    from {
+      scale: 0 1;
+    }
+
+    to {
+      scale: 1 1;
+    }
+  }
 }
 
 @layer base {
@@ -268,6 +293,13 @@
 
   body {
     @apply bg-background font-body text-foreground;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 
   :focus-visible {
@@ -384,6 +416,10 @@
 
   .check {
     @apply size-4 accent-primary;
+  }
+
+  .choice {
+    @apply flex cursor-pointer items-start gap-3 border border-input bg-card px-4 py-3.5 transition-colors hover:border-foreground has-checked:border-foreground has-checked:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring;
   }
 
   .chip {

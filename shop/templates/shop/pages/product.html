@@ -162,9 +162,12 @@
                                 data-save-text="Save for later"
                                 data-saved-text="Saved"
                                 aria-pressed="false"
-                                class="btn btn-outline mt-3 flex w-full items-center justify-between aria-pressed:bg-muted">
+                                class="group btn btn-outline mt-3 flex w-full items-center justify-between aria-pressed:bg-muted">
                             <span data-save-label>Save for later</span>
-                            {% icon 'heart' class="size-5" %}
+                            <span class="motion-safe:group-data-pop:animate-pop">
+                                {% icon 'heart' class="size-5 group-aria-pressed:hidden" %}
+                                {% icon 'heart-filled' class="hidden size-5 text-saved group-aria-pressed:block" %}
+                            </span>
                         </button>
                         <ul class="mt-8 space-y-3 border-t pt-6 text-sm text-muted-foreground">
                             <li class="flex items-center gap-3">
@@ -340,7 +343,7 @@
                 </h2>
                 <div class="divide-y border-y">
                     <details class="group" open>
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                        <summary class="flex list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
                             Delivery
                             <span aria-hidden="true"
                                   class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
@@ -361,7 +364,7 @@
                         </div>
                     </details>
                     <details class="group">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                        <summary class="flex list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
                             Returns
                             <span aria-hidden="true"
                                   class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
@@ -378,7 +381,7 @@
                     </details>
                     {% if craft.care_text %}
                         <details id="care" class="group scroll-mt-28">
-                            <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight [&::-webkit-details-marker]:hidden">
+                            <summary class="flex list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
                                 Care
                                 <span aria-hidden="true"
                                       class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>

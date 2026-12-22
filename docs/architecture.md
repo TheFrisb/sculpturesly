@@ -25,7 +25,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks, the discount amount and the newsletter's welcome code. |
 | `transfer` | Moving work between installations: the bundle of a supplier item's decision and its product's copy, photos and tags, applying a pushed bundle, the token-guarded endpoints, and pulling production's content to a development machine. |
 | `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and, through a text provider, writing a product's copy from its photo, filing it again under a category and filter values, and tagging it. |
-| `content` | What editors write: the home page's hero, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
+| `content` | What editors write: the home page's hero slides, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
 | `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
 | `tagging` | Tags on products for the owner's own use, given by a model or by hand: merging them, and turning one into a filter value or a collection. Nothing on the storefront reads them. |
 | `catalog`, `accounts` | Products and variants; users and addresses. |

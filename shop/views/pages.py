@@ -16,7 +16,7 @@ from content.selectors import list_posts
 from mailer.services import send_email
 from notifications.services import notify_contact_message
 from shop.copy import story
-from shop.forms import CONTACT_SUBJECTS, ContactForm
+from shop.forms import CONTACT_SUBJECTS, CONTACT_TOPICS, ContactForm
 from suppliers.selectors import annotate_sold_out
 
 
@@ -110,30 +110,33 @@ def llms(request: HttpRequest) -> HttpResponse:
 def contact(request: HttpRequest) -> HttpResponse:
     """Render the contact page, or email the posted message to the store's inbox.
 
-    ?subject= preselects the subject. A sent message also notifies Discord, by subject
-    and order number only. htmx receives the "form" fragment.
+    ?subject= preselects the topic. The email is about the topic's label, or about
+    the subject the customer typed for "Something else". A sent message also notifies
+    Discord, by the topic's label and the order number only, and the analytics event
+    carries the topic's key; neither gets the typed subject. htmx receives the "form"
+    fragment.
     """
     is_sent = False
     subject_key = sender = ""
     if request.method == "POST":
         form = ContactForm(request.POST)
         if form.is_valid():
-            subject = dict(CONTACT_SUBJECTS)[form.cleaned_data["subject"]]
+            details = dict(form.cleaned_data)
+            subject_key = details["subject"]
+            sender = details["email"]
+            label = dict(CONTACT_SUBJECTS)[subject_key]
+            details["subject"] = details.pop("other_subject") or label
             send_email(
                 to=settings.STORE_INBOX_EMAIL,
                 template="shop/emails/contact_message",
-                context={**form.cleaned_data, "subject": subject},
+                context=details,
             )
-            notify_contact_message(
-                subject=subject, order_number=form.cleaned_data["order_number"]
-            )
-            subject_key = form.cleaned_data["subject"]
-            sender = form.cleaned_data["email"]
+            notify_contact_message(subject=label, order_number=details["order_number"])
             form = ContactForm()
             is_sent = True
     else:
         form = ContactForm(initial={"subject": request.GET.get("subject", "")})
-    context = {"form": form, "is_sent": is_sent}
+    context = {"form": form, "topics": CONTACT_TOPICS, "is_sent": is_sent}
     response = render_page(request, "shop/pages/contact.html", context, partial="form")
     if is_sent:
         track(response, Event.CONTACT_MESSAGE_SENT, subject=subject_key)

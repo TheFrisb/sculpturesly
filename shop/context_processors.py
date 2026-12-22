@@ -4,7 +4,7 @@ from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
 from cart.models import Cart
-from cart.selectors import get_cart_delivery, get_cart_summary, list_cart_suggestions
+from cart.selectors import get_cart_delivery, get_cart_summary
 from cart.session import get_request_cart
 from catalog.models import Category, Collection, Product
 from common.seo import absolute_url
@@ -58,11 +58,10 @@ def collections(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the visitor's cart summary, delivery and suggestions to templates.
+    """Expose the visitor's cart summary and its delivery to templates.
 
-    cart_summary is a CartSummary, cart_delivery the DeliveryEstimate to the visitor's
-    country or None, and cart_suggestions the products from list_cart_suggestions. All
-    are lazy, and a view's own context overrides them.
+    cart_summary is a CartSummary and cart_delivery the DeliveryEstimate to the
+    visitor's country or None. Both are lazy, and a view's own context overrides them.
     """
     summary = SimpleLazyObject(lambda: get_cart_summary(cart=_visitor_cart(request)))
     return {
@@ -71,9 +70,6 @@ def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
             lambda: get_cart_delivery(
                 summary=summary, country=get_visitor_country(request)
             )
-        ),
-        "cart_suggestions": SimpleLazyObject(
-            lambda: list(list_cart_suggestions(summary=summary))
         ),
     }
 

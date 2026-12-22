@@ -88,7 +88,7 @@ PHOTO_NAME = re.compile(
 PHOTO_FIELDS = ("sortable_order", "alt", "is_styled", "source_url", "upscaler")
 HIGHLIGHT_MODELS: dict[str, type[Any]] = {
     "categories": Category,
-    "hero": Hero,
+    "heroes": Hero,
     "spotlight": Spotlight,
     "selected": SelectedPiece,
     "rooms": Room,
@@ -114,7 +114,7 @@ HIGHLIGHT_SHAPES = {
         "lead_image": "photo?",
         "lead_alt": "text",
     },
-    "hero": {
+    "heroes": {
         "title": "key",
         "text": "text",
         "button_label": "label",
@@ -123,6 +123,7 @@ HIGHLIGHT_SHAPES = {
         "image": "photo",
         "mobile_image": "photo",
         "alt": "text",
+        "sortable_order": "order",
     },
     "spotlight": {
         "sku": "sku",
@@ -153,7 +154,12 @@ HIGHLIGHT_SHAPES = {
         "sortable_order": "order",
     },
 }
-HIGHLIGHT_KEYS = {"categories": "slug", "selected": "sku", "rooms": "title"}
+HIGHLIGHT_KEYS = {
+    "categories": "slug",
+    "heroes": "title",
+    "selected": "sku",
+    "rooms": "title",
+}
 FEED_MAX_BYTES = 50 * 1024 * 1024
 BATCH_SIZE = 500
 TEXT_LIMIT = 255
@@ -403,12 +409,13 @@ def queue_highlights(*, bundle: dict[str, Any]) -> PlannedHighlights:
 def apply_highlights(*, bundle: dict[str, Any]) -> PlannedHighlights:
     """Make the category pages and the home page here read as a pushed bundle says.
 
-    Writes every category's headline, texts, photos and lead piece, the active hero
-    and piece in focus, the selected pieces and the rooms; edits made here to those
-    rows are replaced. The renditions of every photo are made first and the rows are
-    then written in one transaction, so a page never names a photo without them.
-    Selected pieces and rooms the bundle lacks are removed; no file is deleted. A
-    category or piece this side lacks is left out and noted.
+    Writes every category's headline, texts, photos and lead piece, the active
+    heroes and piece in focus, the selected pieces and the rooms; edits made here to
+    those rows are replaced. The renditions of every photo are made first and the
+    rows are then written in one transaction, so a page never names a photo without
+    them. An active hero the bundle lacks is switched off, unless the bundle has no
+    hero at all. Selected pieces and rooms the bundle lacks are removed; no file is
+    deleted. A category or piece this side lacks is left out and noted.
 
     Args:
         bundle: Data shaped by get_highlights_bundle on the sending side.
@@ -653,16 +660,17 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """Return a checked highlights bundle as this side can hold it, with notes.
 
     Pieces are renamed to this side's SKU for them. A category this side lacks is
-    dropped. A lead piece or the hero's piece it lacks is cleared, the piece in
+    dropped. A lead piece or a hero's piece it lacks is cleared, the piece in
     focus and a selected piece are dropped, and a room keeps the row this side has
     under its title, if any. A room's unknown category is cleared.
     """
     notes: list[str] = []
     sections = [
         bundle["categories"],
+        bundle["heroes"],
         bundle["selected"],
         bundle["rooms"],
-        *([row] for row in (bundle["hero"], bundle["spotlight"]) if row is not None),
+        [] if bundle["spotlight"] is None else [bundle["spotlight"]],
     ]
     named = {row.get("sku") or row.get("lead_sku") for rows in sections for row in rows}
     products = dict(
@@ -689,10 +697,10 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
         else:
             lead = None if lacks(label, row["lead_sku"]) else row["lead_sku"]
             categories.append(row | {"lead_sku": skus.get(lead)})
-    hero = bundle["hero"]
-    if hero is not None:
-        sku = None if lacks("hero", hero["sku"]) else hero["sku"]
-        hero = hero | {"sku": skus.get(sku)}
+    heroes = []
+    for row in bundle["heroes"]:
+        sku = None if lacks(f"hero {row['title']}", row["sku"]) else row["sku"]
+        heroes.append(row | {"sku": skus.get(sku)})
     spotlight = bundle["spotlight"]
     if spotlight is not None:
         if lacks("piece in focus", spotlight["sku"]):
@@ -719,7 +727,7 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
         rooms.append(row | {"sku": skus[row["sku"]]})
     return {
         "categories": categories,
-        "hero": hero,
+        "heroes": heroes,
         "spotlight": spotlight,
         "selected": selected,
         "rooms": rooms,
@@ -729,8 +737,11 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
 def _write_highlights(rows: dict[str, Any]) -> None:
     """Write receivable highlight rows, bypassing imagekit's save signal.
 
-    Updates the active hero and piece in focus, or creates one when there is none.
-    Deletes the selected pieces and rooms that are not listed.
+    A hero is matched by its title, an active one first: it is updated and switched
+    on, or created when there is none. The active heroes that are not listed are
+    switched off, unless none is listed. Updates the active piece in focus, or
+    creates one when there is none. Deletes the selected pieces and rooms that are
+    not listed.
     """
     now = timezone.now()
     products = dict(ProductVariant.objects.values_list("sku", "product_id"))
@@ -744,18 +755,36 @@ def _write_highlights(rows: dict[str, Any]) -> None:
         Category.objects.filter(slug=row["slug"]).update(
             **fields, lead_product_id=products.get(row["lead_sku"]), last_updated_at=now
         )
-    for section in ("hero", "spotlight"):
-        row = rows[section]
-        if row is None:
-            continue
-        model = HIGHLIGHT_MODELS[section]
+    titles: dict[str, int] = {}
+    for title, pk in Hero.objects.order_by(
+        "is_active", "-sortable_order", "-pk"
+    ).values_list("title", "pk"):
+        titles[title] = pk
+    kept, new = [], []
+    for row in rows["heroes"]:
         fields = {name: value for name, value in row.items() if name != "sku"}
         fields["product_id"] = products.get(row["sku"])
-        active = model.objects.filter(is_active=True).first()
-        if active is None:
-            model.objects.bulk_create([model(**fields)])
+        if row["title"] in titles:
+            kept.append(titles[row["title"]])
+            Hero.objects.filter(pk=titles[row["title"]]).update(
+                **fields, is_active=True, last_updated_at=now
+            )
         else:
-            model.objects.filter(pk=active.pk).update(**fields, last_updated_at=now)
+            new.append(Hero(**fields))
+    if rows["heroes"]:
+        Hero.objects.filter(is_active=True).exclude(pk__in=kept).update(
+            is_active=False, last_updated_at=now
+        )
+    Hero.objects.bulk_create(new)
+    spotlight = rows["spotlight"]
+    if spotlight is not None:
+        fields = {name: value for name, value in spotlight.items() if name != "sku"}
+        fields["product_id"] = products.get(spotlight["sku"])
+        active = Spotlight.objects.filter(is_active=True).first()
+        if active is None:
+            Spotlight.objects.bulk_create([Spotlight(**fields)])
+        else:
+            Spotlight.objects.filter(pk=active.pk).update(**fields, last_updated_at=now)
     pieces = dict(SelectedPiece.objects.values_list("product_id", "pk"))
     kept, new = [], []
     for row in rows["selected"]:
@@ -770,7 +799,7 @@ def _write_highlights(rows: dict[str, Any]) -> None:
             new.append(SelectedPiece(product_id=product_id, **fields))
     SelectedPiece.objects.exclude(pk__in=kept).delete()
     SelectedPiece.objects.bulk_create(new)
-    titles: dict[str, int] = {}
+    titles = {}
     for title, pk in Room.objects.order_by("-sortable_order", "-pk").values_list(
         "title", "pk"
     ):

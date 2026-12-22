@@ -52,6 +52,7 @@
                   action="{% url 'shop:contact' %}"
                   novalidate
                   data-validate
+                  data-contact
                   data-human="contact"
                   hx-post="{% url 'shop:contact' %}"
                   hx-target="this"
@@ -64,34 +65,66 @@
                         {% include "common/partials/field.html" with name="name" label="Your name" autocomplete="name" missing="Enter your name" %}
                         {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
                     </div>
-                    <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                        <div data-field>
-                            <label for="subject" class="label">What is it about?</label>
-                            <div class="relative mt-2">
-                                <select id="subject"
-                                        name="subject"
-                                        required
-                                        aria-describedby="subject-error"
-                                        {% if form.subject.errors %}aria-invalid="true"{% endif %}
-                                        data-missing="Choose a subject"
-                                        class="input appearance-none pr-12">
-                                    <option value="">Choose a subject</option>
-                                    {% for value, label in form.fields.subject.choices %}
-                                        <option value="{{ value }}"
-                                                {% if form.subject.value == value %}selected{% endif %}>
-                                            {{ label }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                                {% icon 'chevron-down' class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" %}
-                            </div>
-                            <p data-error
-                               {% if not form.subject.errors %}hidden{% endif %}
-                               id="subject-error"
-                               class="field-error">{{ form.subject.errors.0 }}</p>
+                    <fieldset data-field
+                              role="radiogroup"
+                              aria-labelledby="subject-label"
+                              aria-required="true"
+                              aria-describedby="subject-error"
+                              {% if form.subject.errors %}aria-invalid="true"{% endif %}
+                              class="min-w-0">
+                        <legend id="subject-label" class="label">What is it about?</legend>
+                        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                            {% for topic in topics %}
+                                <label class="choice group">
+                                    <input type="radio"
+                                           name="subject"
+                                           value="{{ topic.key }}"
+                                           required
+                                           data-contact-topic
+                                           data-missing="Choose a subject"
+                                           {% if form.subject.value == topic.key %}checked{% endif %}
+                                           class="sr-only scroll-mt-28">
+                                    {% icon topic.icon class="mt-0.5 size-5 shrink-0 text-accent" %}
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-sm leading-snug font-medium">{{ topic.label }}</span>
+                                        <span class="mt-1 block text-xs text-muted-foreground">{{ topic.hint }}</span>
+                                    </span>
+                                    {% icon 'check' class="invisible mt-0.5 size-4 shrink-0 text-accent group-has-checked:visible" %}
+                                </label>
+                            {% endfor %}
                         </div>
+                        <p data-error
+                           {% if not form.subject.errors %}hidden{% endif %}
+                           id="subject-error"
+                           class="field-error">{{ form.subject.errors.0 }}</p>
+                    </fieldset>
+                    <fieldset data-contact-for="other"
+                              {% if form.subject.value != "other" %}hidden disabled{% endif %}
+                              class="min-w-0">
+                        <div data-field>
+                            <label for="other_subject" class="label">Subject</label>
+                            <input id="other_subject"
+                                   name="other_subject"
+                                   type="text"
+                                   {% if form.other_subject.value %}value="{{ form.other_subject.value }}"{% endif %}
+                                   maxlength="120"
+                                   autocomplete="off"
+                                   required
+                                   aria-describedby="other_subject-error"
+                                   {% if form.other_subject.errors %}aria-invalid="true"{% endif %}
+                                   data-missing="Tell us what it is about"
+                                   class="input mt-2">
+                            <p data-error
+                               {% if not form.other_subject.errors %}hidden{% endif %}
+                               id="other_subject-error"
+                               class="field-error">{{ form.other_subject.errors.0 }}</p>
+                        </div>
+                    </fieldset>
+                    <fieldset data-contact-for="order delivery"
+                              {% if form.subject.value != "order" and form.subject.value != "delivery" %}hidden disabled{% endif %}
+                              class="grid min-w-0 gap-x-4 sm:grid-cols-2">
                         {% include "common/partials/field.html" with name="order_number" label="Order number" autocomplete="off" inputmode="numeric" optional=True %}
-                    </div>
+                    </fieldset>
                     <div data-field>
                         <label for="message" class="label">Your message</label>
                         <textarea id="message"

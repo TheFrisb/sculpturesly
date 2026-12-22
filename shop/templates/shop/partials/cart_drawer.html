@@ -43,11 +43,34 @@
             {% partialdef region inline %}
                 <div data-cart-notice
                      role="status"
-                     {% if is_added or removed %}data-shown{% endif %}
-                     class="shrink-0 items-center gap-2.5 border-inverse-line bg-inverse-wash px-6 text-sm data-shown:flex data-shown:border-b data-shown:py-3 sm:px-8">
-                    {% if is_added %}
-                        <span class="size-2 rounded-full bg-inverse-accent"></span>
-                        Added to your cart
+                     {% if added or removed %}data-shown{% endif %}
+                     class="shrink-0 items-center gap-3.5 border-inverse-line bg-inverse-wash px-6 text-sm data-shown:flex data-shown:border-b data-shown:py-3 sm:px-8">
+                    {% if added %}
+                        {% with line=added.line variant=added.line.variant product=added.line.variant.product %}
+                            {% with image=product.images.all.0 detail=variant|variant_specs %}
+                                <span class="block aspect-4/5 w-12 shrink-0 overflow-hidden bg-muted">
+                                    {% if image.is_styled %}
+                                        {% include "common/partials/picture.html" with picture=image.picture sizes="3rem" alt="" class="size-full object-cover" %}
+                                    {% elif image %}
+                                        {% include "common/partials/picture.html" with picture=image.picture sizes="3rem" alt="" class="size-full object-contain p-1 mix-blend-multiply" %}
+                                    {% endif %}
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="eyebrow flex items-center gap-1.5 text-inverse-accent">
+                                        {% icon 'check' class="size-3.5 shrink-0" %}
+                                        Added to your cart
+                                    </p>
+                                    <p class="mt-1.5 truncate font-display text-lg leading-tight">{{ product.name|without_article }}</p>
+                                    {% if detail or line.quantity > added_quantity %}
+                                        <p class="mt-0.5 truncate text-xs text-inverse-muted-foreground">
+                                            {{ detail }}
+                                            {% if detail and line.quantity > added_quantity %}<span aria-hidden="true">·</span>{% endif %}
+                                            {% if line.quantity > added_quantity %}{{ line.quantity }} in your cart{% endif %}
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            {% endwith %}
+                        {% endwith %}
                     {% elif removed %}
                         <span class="min-w-0 flex-1">{{ removed.variant.product.name|without_article }} removed.</span>
                         <form method="post"
@@ -72,37 +95,11 @@
                 </p>
                 {% if cart_summary.lines %}
                     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain transition-opacity duration-200 group-[.htmx-request]/region:opacity-60">
-                        <ul>
+                        <ul class="*:last:border-b-0">
                             {% for priced in cart_summary.lines reversed %}
                                 {% include "shop/partials/cart_line.html" %}
                             {% endfor %}
                         </ul>
-                        {% if cart_suggestions %}
-                            <section aria-labelledby="cart-suggestions-title"
-                                     class="px-6 py-6 sm:px-8 sm:py-7">
-                                <h3 id="cart-suggestions-title"
-                                    class="eyebrow text-inverse-accent">From the same theme</h3>
-                                <ul class="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
-                                    {% for product in cart_suggestions %}
-                                        {% with image=product.images.all.0 %}
-                                            <li>
-                                                <a href="{% url 'shop:product' product.slug %}" class="group block">
-                                                    <span class="block aspect-4/5 overflow-hidden bg-muted">
-                                                        {% if image.is_styled %}
-                                                            {% include "common/partials/picture.html" with picture=image.picture sizes="9rem" alt="" class="size-full object-cover" %}
-                                                        {% elif image %}
-                                                            {% include "common/partials/picture.html" with picture=image.picture sizes="9rem" alt="" class="size-full object-contain p-1.5 mix-blend-multiply" %}
-                                                        {% endif %}
-                                                    </span>
-                                                    <span class="mt-2.5 block text-sm leading-snug underline-offset-4 group-hover:underline">{{ product.name|without_article }}</span>
-                                                    <span class="mt-1 block text-xs text-inverse-muted-foreground tabular-nums">{{ product|price }}</span>
-                                                </a>
-                                            </li>
-                                        {% endwith %}
-                                    {% endfor %}
-                                </ul>
-                            </section>
-                        {% endif %}
                     </div>
                     <div class="shrink-0 border-t border-inverse-line">
                         <div class="flex items-baseline justify-between gap-4 px-6 pt-5 sm:px-8 sm:pt-6">

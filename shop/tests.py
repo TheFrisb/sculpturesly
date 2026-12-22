@@ -7,20 +7,27 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from cart.models import CartLine
 from catalog.models import (
     Category,
     Collection,
     CollectionProduct,
     Product,
+    ProductImage,
     ProductType,
     ProductVariant,
 )
 from catalog.selectors import ProductDetail
 from common.testing import page_settings
-from content.models import Post, Spotlight, Topic
+from content.models import Hero, Post, SelectedPiece, Spotlight, Topic
+from mailer.models import OutboundEmail
 from reviews.selectors import ProductReviews
 from shipping.selectors import DeliveryDestination
 from shop.markup import product_data
+from suppliers.models import Supplier, SupplierStock
+
+FRAGMENT = {"HX-Request-Type": "partial"}
+CONTACT_DETAILS = {"name": "Ada", "email": "ada@example.com", "message": "Hello."}
 
 
 class ProductDataTests(SimpleTestCase):
@@ -323,6 +330,85 @@ class HighlightPhotoPageTests(TestCase):
 
 
 @page_settings
+class HomeHeroPageTests(TestCase):
+    """The home page's hero: one slide as a plain photo, several as a carousel whose
+    later slides wait in templates."""
+
+    def setUp(self) -> None:
+        self.product = Product.objects.create(
+            name="Fountain",
+            slug="fountain",
+            product_type=ProductType.objects.create(name="T", slug="t"),
+            is_published=True,
+        )
+        ProductVariant.objects.create(
+            product=self.product,
+            sku="F-1",
+            price=Decimal(100),
+            weight_grams=1000,
+            is_default=True,
+        )
+
+    def photo(self, folder: str, name: str) -> str:
+        return f"{folder}/{name * 32}.webp"
+
+    def home_page(self, *titles: str) -> str:
+        Hero.objects.bulk_create(
+            [
+                Hero(
+                    title=title,
+                    button_label="Explore",
+                    button_url="/category/",
+                    image=self.photo("content/hero", "a"),
+                    mobile_image=self.photo("content/hero", "b"),
+                    sortable_order=order,
+                )
+                for order, title in enumerate(titles)
+            ]
+        )
+        page = self.client.get(reverse("shop:home"))
+        self.assertEqual(page.status_code, 200)
+        return page.content.decode()
+
+    def test_one_hero_is_a_plain_photo_without_a_carousel(self) -> None:
+        page = self.home_page("Say *less.*")
+        self.assertEqual(page.count('fetchpriority="high"'), 1)
+        self.assertEqual(page.count("<h1"), 1)
+        self.assertNotIn("data-hero-template", page)
+        self.assertNotIn("data-hero-controls", page)
+        self.assertNotIn('aria-roledescription="carousel"', page)
+
+    def test_later_heroes_wait_in_templates_with_a_dot_each(self) -> None:
+        page = self.home_page("Say *less.*", "Stand *still.*", "Cast *once.*")
+        lead, later = page.split("<template data-hero-template>", 1)
+        self.assertEqual(page.count("<template data-hero-template>"), 2)
+        self.assertEqual(page.count('fetchpriority="high"'), 1)
+        self.assertIn('fetchpriority="high"', lead)
+        self.assertEqual(page.count("<h1"), 1)
+        self.assertIn("<h1", lead)
+        self.assertEqual(page.count("data-hero-dot"), 3)
+        self.assertIn('aria-label="Slide 2: Stand still."', page)
+        self.assertIn('aria-label="2 of 3"', later)
+        self.assertIn('aria-roledescription="carousel"', page)
+
+    def test_selected_piece_shows_its_own_photo_before_the_cut_out(self) -> None:
+        cover = self.photo("content/selectedpiece", "c")
+        cut_out = self.photo("catalog/productimage", "d")
+        ProductImage.objects.bulk_create(
+            [ProductImage(product=self.product, image=cut_out)]
+        )
+        SelectedPiece.objects.bulk_create(
+            [SelectedPiece(product=self.product, image=cover)]
+        )
+        page = self.home_page("Say *less.*")
+        card = page.split("Four we would")[1].split("</article>")[0]
+        first, second = re.findall(r"<picture.*?</picture>", card, re.DOTALL)
+        self.assertIn(cover.removesuffix(".webp"), first)
+        self.assertIn(cut_out.removesuffix(".webp"), second)
+        self.assertIn("pointer-coarse:hidden", card)
+
+
+@page_settings
 class OurStoryPageTests(TestCase):
     """The museum page: a label for each listed piece, a link for each room that
     has somewhere to lead."""
@@ -502,3 +588,172 @@ class ConsentBannerTests(TestCase):
     def test_nothing_is_asked_while_statistics_and_ads_are_off(self) -> None:
         page = self.client.get(reverse("shop:contact")).content.decode()
         self.assertNotIn("data-consent", page)
+
+
+@page_settings
+class CartNoticeTests(TestCase):
+    """The drawer names the piece that was just added and suggests no other."""
+
+    def setUp(self) -> None:
+        category = Category.objects.create(name="Garden", slug="garden")
+        product_type = ProductType.objects.create(name="T", slug="t")
+        self.heron, self.crane = (
+            ProductVariant.objects.create(
+                product=Product.objects.create(
+                    name=name,
+                    slug=slug,
+                    category=category,
+                    product_type=product_type,
+                    description="A bronze piece.",
+                    is_published=True,
+                ),
+                sku=slug,
+                price=Decimal(100),
+                weight_grams=1000,
+                is_default=True,
+            )
+            for name, slug in (
+                ("The Standing Heron", "standing-heron"),
+                ("Dancing Crane", "dancing-crane"),
+            )
+        )
+        supplier = Supplier.objects.create(
+            name="Foundry", slug="foundry", code="F", country="NL"
+        )
+        for variant in (self.heron, self.crane):
+            SupplierStock.objects.create(supplier=supplier, variant=variant, quantity=5)
+
+    def add(self, variant: ProductVariant, quantity: int = 1) -> str:
+        response = self.client.post(
+            reverse("shop:cart-add"),
+            {"variant": variant.pk, "quantity": quantity},
+            headers=FRAGMENT,
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode()
+
+    def notice(self, drawer: str) -> str:
+        found = re.search(
+            r"<div data-cart-notice.*?(?=<p data-cart-error)", drawer, re.DOTALL
+        )
+        return found.group() if found else ""
+
+    def test_the_notice_names_the_piece_that_was_added(self) -> None:
+        notice = self.notice(self.add(self.heron))
+        self.assertIn("data-shown", notice)
+        self.assertIn("Added to your cart", notice)
+        self.assertIn("Standing Heron", notice)
+        self.assertNotIn("in your cart", notice)
+
+    def test_the_notice_counts_a_line_that_already_held_the_piece(self) -> None:
+        self.add(self.heron)
+        notice = self.notice(self.add(self.heron))
+        self.assertIn("Standing Heron", notice)
+        self.assertIn("2 in your cart", notice)
+
+    def test_the_notice_leaves_the_count_out_when_several_start_a_line(self) -> None:
+        self.assertNotIn("in your cart", self.notice(self.add(self.heron, quantity=2)))
+
+    def test_a_removed_piece_can_still_be_put_back(self) -> None:
+        self.add(self.heron)
+        line = CartLine.objects.get()
+        response = self.client.post(
+            reverse("shop:cart-line", args=[line.pk]),
+            {"quantity": 0},
+            headers=FRAGMENT,
+        )
+        notice = self.notice(response.content.decode())
+        self.assertIn("Standing Heron removed.", notice)
+        self.assertIn("Undo", notice)
+        self.assertNotIn("Added to your cart", notice)
+
+    def test_the_drawer_suggests_no_other_piece(self) -> None:
+        drawer = self.add(self.heron)
+        self.assertNotIn("cart-suggestions-title", drawer)
+        self.assertNotIn("Dancing Crane", drawer)
+
+
+@page_settings
+class ContactPageTests(TestCase):
+    """The topic cards, and the subject a customer types for "Something else"."""
+
+    def checked(self, page: str) -> list[str]:
+        radios = re.findall(r'<input type="radio"[^>]*name="subject"[^>]*>', page)
+        self.assertEqual(len(radios), 4)
+        return [
+            value
+            for radio in radios
+            if re.search(r"\schecked\s", radio)
+            for value in re.findall(r'value="(.+?)"', radio)
+        ]
+
+    def block(self, page: str, topics: str) -> str:
+        found = re.search(rf'<fieldset data-contact-for="{topics}"[^>]*>', page)
+        return found.group() if found else ""
+
+    def send(self, **fields: str) -> tuple[str, list[str]]:
+        with patch("shop.views.pages.notify_contact_message") as notify:
+            response = self.client.post(
+                reverse("shop:contact"), {**CONTACT_DETAILS, **fields}, headers=FRAGMENT
+            )
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode(), [
+            call.kwargs["subject"] for call in notify.call_args_list
+        ]
+
+    def test_a_link_preselects_its_topic_and_shows_the_order_number(self) -> None:
+        page = self.client.get(reverse("shop:contact"), {"subject": "order"})
+        page = page.content.decode()
+        self.assertEqual(self.checked(page), ["order"])
+        self.assertNotRegex(self.block(page, "order delivery"), r"\shidden\s")
+        self.assertRegex(self.block(page, "other"), r"\shidden\s+disabled\s")
+
+    def test_the_page_opens_with_no_topic_and_neither_extra_field(self) -> None:
+        page = self.client.get(reverse("shop:contact")).content.decode()
+        self.assertEqual(self.checked(page), [])
+        for topics in ("other", "order delivery"):
+            with self.subTest(block=topics):
+                self.assertRegex(self.block(page, topics), r"\shidden\s+disabled\s")
+
+    def test_something_else_needs_a_subject(self) -> None:
+        form, notified = self.send(subject="other", other_subject="  ")
+        self.assertIn("Tell us what it is about", form)
+        self.assertEqual(self.checked(form), ["other"])
+        self.assertNotRegex(self.block(form, "other"), r"\shidden\s")
+        self.assertNotIn("Message sent", form)
+        self.assertEqual(notified, [])
+        self.assertFalse(OutboundEmail.objects.exists())
+
+    def test_the_typed_subject_goes_to_the_inbox_and_nowhere_else(self) -> None:
+        form, notified = self.send(subject="other", other_subject="A commission")
+        self.assertIn("Message sent", form)
+        email = OutboundEmail.objects.get()
+        self.assertTrue(email.subject.startswith("A commission: message from Ada"))
+        self.assertIn("About: A commission", email.body_text)
+        self.assertNotIn("other_subject", email.body_text)
+        self.assertEqual(notified, ["Something else"])
+        self.assertNotIn("A commission", form)
+
+    def test_a_typed_subject_arrives_as_one_line(self) -> None:
+        self.send(subject="other", other_subject="A commission\r\nBcc:  x@example.com")
+        email = OutboundEmail.objects.get()
+        self.assertIn("About: A commission Bcc: x@example.com\n", email.body_text)
+        self.assertTrue(email.subject.startswith("A commission Bcc: x@example.com:"))
+
+    def test_another_topic_asks_for_no_subject_and_drops_a_posted_one(self) -> None:
+        form, notified = self.send(subject="order", order_number="1042")
+        self.assertIn("Message sent", form)
+        self.assertEqual(notified, ["An order I placed"])
+        self.send(subject="piece", other_subject="A commission")
+        first, second = OutboundEmail.objects.order_by("pk")
+        self.assertTrue(first.subject.startswith("An order I placed: message from"))
+        self.assertIn("Order number: 1042", first.body_text)
+        self.assertIn("About: A piece I'm considering", second.body_text)
+        self.assertNotIn("A commission", second.body_text + second.body_html)
+
+    def test_a_message_without_a_topic_is_refused_once_for_the_group(self) -> None:
+        form, notified = self.send()
+        self.assertEqual(form.count("Choose a subject</p>"), 1)
+        self.assertRegex(form, r'<fieldset data-field[^>]*aria-invalid="true"')
+        self.assertEqual(notified, [])
+        self.assertFalse(OutboundEmail.objects.exists())

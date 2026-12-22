@@ -1,0 +1,63 @@
+{% load shop %}
+<div data-hero-slide
+     {% if lead %}data-active{% endif %}
+     {% if count > 1 %}role="group" aria-roledescription="slide" aria-label="{{ position }} of {{ count }}"{% endif %}
+     class="group/slide absolute inset-0 isolate flex items-end opacity-0 transition-opacity delay-500 duration-500 data-active:z-10 data-active:opacity-100 data-active:delay-0 data-active:duration-1000 motion-reduce:transition-none md:items-center">
+    <picture>
+        <source media="(min-width: 768px)"
+                type="image/avif"
+                srcset="{{ hero.picture.avif }}"
+                sizes="100vw">
+        <source media="(min-width: 768px)"
+                type="image/webp"
+                srcset="{{ hero.picture.webp }}"
+                sizes="100vw">
+        <source media="(min-width: 768px)"
+                srcset="{{ hero.picture.jpeg }}"
+                sizes="100vw">
+        <source type="image/avif"
+                srcset="{{ hero.mobile_picture.avif }}"
+                sizes="100vw">
+        <source type="image/webp"
+                srcset="{{ hero.mobile_picture.webp }}"
+                sizes="100vw">
+        <img src="{{ hero.mobile_picture.src }}"
+             srcset="{{ hero.mobile_picture.jpeg }}"
+             sizes="100vw"
+             alt="{{ hero.alt }}"
+             {% if lead %}fetchpriority="high"{% else %}decoding="async"{% endif %}
+             class="absolute inset-0 -z-10 size-full origin-top object-cover object-top motion-safe:animate-drift motion-safe:group-not-data-active/slide:[animation-play-state:paused] md:origin-right md:object-right">
+    </picture>
+    <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/35 to-transparent to-60% md:block"></div>
+    <div class="absolute inset-0 -z-10 bg-linear-to-t from-black/60 to-transparent to-55% md:hidden"></div>
+    <div class="w-full px-6 opacity-0 transition-opacity duration-300 group-data-active/slide:opacity-100 group-data-active/slide:delay-500 group-data-active/slide:duration-700 motion-reduce:transition-none {% if count > 1 %}pb-20 md:pb-16{% else %}pb-10 md:pb-0{% endif %} md:px-12 md:pt-16 lg:px-20">
+        <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
+            {% if lead %}
+                <h1 class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</h1>
+            {% else %}
+                <p class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</p>
+            {% endif %}
+            {% if hero.text %}<p class="mt-4 text-base text-inverse-muted-foreground md:text-lg">{{ hero.text }}</p>{% endif %}
+            <a href="{{ hero.button_url }}" class="btn btn-light mt-8">{{ hero.button_label }}</a>
+            {% if hero.product %}
+                <a href="{% url 'shop:product' hero.product.slug %}"
+                   class="link link-quiet link-inverse mt-6 text-xs text-inverse-muted-foreground md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product|price }} →</a>
+            {% endif %}
+        </div>
+    </div>
+    {% if hero.product %}
+        <div class="absolute right-12 bottom-10 hidden opacity-0 transition-opacity duration-300 group-data-active/slide:opacity-100 group-data-active/slide:delay-500 group-data-active/slide:duration-700 motion-reduce:transition-none md:block lg:right-20 lg:bottom-16">
+            <a href="{% url 'shop:product' hero.product.slug %}"
+               class="group flex flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-muted-foreground transition-colors hover:text-inverse-foreground">
+                <span class="eyebrow text-inverse-muted-foreground">Pictured</span>
+                <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">{{ hero.product.name }}</span>
+                <span class="mt-2">{{ hero.product|specs }}</span>
+                <span class="mt-0.5">
+                    {{ hero.product|price }}
+                    <span aria-hidden="true"
+                          class="ml-1 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
+                </span>
+            </a>
+        </div>
+    {% endif %}
+</div>

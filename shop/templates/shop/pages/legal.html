@@ -37,7 +37,7 @@
                 {% include "shop/partials/legal_tab.html" with label="Cookies" name="cookies" href=cookies_url %}
                 <button type="button"
                         data-print
-                        class="bar-item ml-auto flex cursor-pointer items-center gap-2 border-x border-inverse-line px-10 py-5 max-lg:hidden">
+                        class="bar-item ml-auto flex items-center gap-2 border-x border-inverse-line px-10 py-5 max-lg:hidden">
                     Print this page
                     <span aria-hidden="true">→</span>
                 </button>
@@ -46,7 +46,7 @@
     </section>
     <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:px-20 lg:py-16 print:block print:px-0 print:py-6">
         <details class="panel group lg:hidden print:hidden">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
+            <summary class="flex list-none items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted [&::-webkit-details-marker]:hidden focus-visible:-outline-offset-2">
                 <span class="font-display text-2xl leading-none">On this page</span>
                 <span class="flex items-center gap-2 text-sm text-muted-foreground">
                     {{ sections|length }} sections
@@ -57,7 +57,7 @@
                 {% for section in sections %}
                     <li>
                         <a href="#section-{{ forloop.counter }}"
-                           class="flex gap-3 py-2 text-sm leading-snug">
+                           class="flex gap-3 py-2 text-sm leading-snug transition-colors hover:text-accent">
                             <span class="tabular-nums text-accent">{{ forloop.counter|stringformat:"02d" }}</span>
                             {{ section.title }}
                         </a>

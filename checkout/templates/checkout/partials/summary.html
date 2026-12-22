@@ -11,7 +11,7 @@
 </ul>
 {% if cart_summary.lines and not cart_summary.discount %}
     <details {% if discount_error %}open{% endif %} class="group/discount mt-5">
-        <summary class="link w-fit cursor-pointer list-none text-xs text-muted-foreground group-open/discount:hidden [&::-webkit-details-marker]:hidden">
+        <summary class="link w-fit list-none text-xs text-muted-foreground group-open/discount:hidden [&::-webkit-details-marker]:hidden">
             Add a discount code
         </summary>
         <form method="post"

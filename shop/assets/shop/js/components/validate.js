@@ -1,4 +1,8 @@
-import { fieldMessage, showFieldMessage } from "../core/fields.js";
+import {
+  fieldMessage,
+  isMarkedInvalid,
+  showFieldMessage,
+} from "../core/fields.js";
 
 const FIELDS = "[data-field] :is(input, select, textarea)";
 
@@ -24,7 +28,7 @@ export function validate(form, { signal }) {
     "input",
     (event) => {
       const input = fieldOf(event.target);
-      if (input?.getAttribute("aria-invalid") === "true") check(input);
+      if (input && isMarkedInvalid(input)) check(input);
     },
     { signal },
   );

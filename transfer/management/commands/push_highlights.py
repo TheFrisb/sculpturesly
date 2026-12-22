@@ -14,10 +14,10 @@ class Command(BaseCommand):
     help = (
         "Make the installation at TRANSFER_REMOTE_URL highlight what this one does: "
         "every category's headline, texts, photos and lead piece, and the home "
-        "page's hero, piece in focus, selected pieces and rooms. This side decides: "
-        "edits made there to those rows are replaced, and selected pieces and rooms "
-        "it lacks are removed there. Sends only the photos the other side lacks. "
-        "Safe to run again."
+        "page's heroes, piece in focus, selected pieces and rooms. This side decides: "
+        "edits made there to those rows are replaced, heroes it lacks are switched "
+        "off there, and selected pieces and rooms it lacks are removed there. Sends "
+        "only the photos the other side lacks. Safe to run again."
     )
 
     def add_arguments(self, parser: CommandParser) -> None:
@@ -36,9 +36,13 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         bundle = get_highlights_bundle()
         try:
-            differences = get_highlight_differences(
-                source=bundle, target=fetch_highlights()
-            )
+            remote = fetch_highlights()
+            if set(remote) != set(bundle):
+                raise CommandError(
+                    "The other side runs another version: its highlights hold "
+                    f"{', '.join(sorted(remote))}. Deploy this version there first."
+                )
+            differences = get_highlight_differences(source=bundle, target=remote)
             if not differences:
                 self.stdout.write("The other side already matches.")
                 return

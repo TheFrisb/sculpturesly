@@ -1,5 +1,5 @@
 {% extends "shop/base.html" %}
-{% load shop static %}
+{% load icons shop static %}
 {% block title %}Bronze, glass and brass sculptures · sculpturesly{% endblock %}
 {% block head %}
     <script type="application/ld+json">{{ structured_data }}</script>
@@ -8,59 +8,63 @@
     {% include "shop/partials/header.html" with overlay=True %}
 {% endblock %}
 {% block content %}
-    {% with hero=page.hero %}
-        {% if hero %}
-            <section class="relative isolate flex h-svh min-h-[36rem] items-end overflow-hidden bg-inverse text-inverse-foreground md:h-[80svh] md:max-h-[60vw] md:min-h-[30rem] md:items-center">
-                <picture>
-                    <source media="(min-width: 768px)"
-                            type="image/avif"
-                            srcset="{{ hero.picture.avif }}"
-                            sizes="100vw">
-                    <source media="(min-width: 768px)"
-                            type="image/webp"
-                            srcset="{{ hero.picture.webp }}"
-                            sizes="100vw">
-                    <source media="(min-width: 768px)"
-                            srcset="{{ hero.picture.jpeg }}"
-                            sizes="100vw">
-                    <source type="image/avif"
-                            srcset="{{ hero.mobile_picture.avif }}"
-                            sizes="100vw">
-                    <source type="image/webp"
-                            srcset="{{ hero.mobile_picture.webp }}"
-                            sizes="100vw">
-                    <img src="{{ hero.mobile_picture.src }}"
-                         srcset="{{ hero.mobile_picture.jpeg }}"
-                         sizes="100vw"
-                         alt="{{ hero.alt }}"
-                         fetchpriority="high"
-                         class="absolute inset-0 -z-10 size-full origin-top object-cover object-top motion-safe:animate-drift md:origin-right md:object-right">
-                </picture>
-                <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/35 to-transparent to-60% md:block">
-                </div>
-                <div class="w-full px-6 pb-10 md:px-12 md:pt-16 md:pb-0 lg:px-20">
-                    <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
-                        <h1 class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</h1>
-                        {% if hero.text %}<p class="mt-4 text-base text-inverse-muted-foreground md:text-lg">{{ hero.text }}</p>{% endif %}
-                        <a href="{{ hero.button_url }}" class="btn btn-light mt-8">{{ hero.button_label }}</a>
-                        {% if hero.product %}
-                            <a href="{% url 'shop:product' hero.product.slug %}"
-                               class="link link-quiet link-inverse mt-6 text-xs text-inverse-muted-foreground md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product|price }} →</a>
+    {% with heroes=page.heroes count=page.heroes|length %}
+        {% if heroes %}
+            <section data-hero
+                     data-hero-delay="7000"
+                     {% if count > 1 %}role="region" aria-roledescription="carousel" aria-label="Featured pieces"{% endif %}
+                     class="group/hero relative isolate h-svh min-h-[36rem] overflow-hidden bg-inverse text-inverse-foreground md:h-[80svh] md:max-h-[60vw] md:min-h-[30rem] {% if count > 1 %}touch-pan-y touch-pinch-zoom{% endif %}">
+                <div data-hero-slides {% if count > 1 %}aria-live="polite"{% endif %}>
+                    {% for hero in heroes %}
+                        {% if forloop.first %}
+                            {% include "shop/partials/hero_slide.html" with lead=True position=forloop.counter %}
+                        {% else %}
+                            <template data-hero-template>
+                                {% include "shop/partials/hero_slide.html" with lead=False position=forloop.counter %}
+                            </template>
                         {% endif %}
-                    </div>
+                    {% endfor %}
                 </div>
-                {% if hero.product %}
-                    <a href="{% url 'shop:product' hero.product.slug %}"
-                       class="group absolute right-12 bottom-10 hidden flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-muted-foreground transition-colors hover:text-inverse-foreground md:flex lg:right-20 lg:bottom-16">
-                        <span class="eyebrow text-inverse-muted-foreground">Pictured</span>
-                        <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">{{ hero.product.name }}</span>
-                        <span class="mt-2">{{ hero.product|specs }}</span>
-                        <span class="mt-0.5">
-                            {{ hero.product|price }}
-                            <span aria-hidden="true"
-                                  class="ml-1 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
-                        </span>
-                    </a>
+                {% if count > 1 %}
+                    <div data-hero-controls
+                         hidden
+                         class="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center md:inset-x-auto md:bottom-7 md:left-9 lg:bottom-13 lg:left-17">
+                        <button type="button"
+                                data-hero-step="-1"
+                                aria-label="Previous slide"
+                                class="flex size-11 items-center justify-center transition-colors hover:text-inverse-accent max-md:hidden">
+                            {% icon "chevron-down" class="size-5 rotate-90" %}
+                        </button>
+                        <div role="group" aria-label="Choose a slide" class="flex">
+                            {% for hero in heroes %}
+                                <button type="button"
+                                        data-hero-dot
+                                        aria-label="Slide {{ forloop.counter }}: {{ hero.title|cut:'*' }}"
+                                        {% if forloop.first %}aria-current="true"{% endif %}
+                                        class="group/dot flex h-11 w-11 items-center px-1.5 md:w-12">
+                                    <span class="block h-0.5 w-full overflow-hidden bg-inverse-line transition-colors group-hover/dot:bg-inverse-accent">
+                                        <span class="block h-full origin-left scale-x-0 bg-inverse-foreground group-aria-[current=true]/dot:scale-x-100 group-data-playing/hero:group-aria-[current=true]/dot:animate-fill"></span>
+                                    </span>
+                                </button>
+                            {% endfor %}
+                        </div>
+                        <button type="button"
+                                data-hero-step="1"
+                                aria-label="Next slide"
+                                class="flex size-11 items-center justify-center transition-colors hover:text-inverse-accent max-md:hidden">
+                            {% icon "chevron-down" class="size-5 -rotate-90" %}
+                        </button>
+                        <button type="button"
+                                data-hero-pause
+                                data-label-pause="Pause slides"
+                                data-label-play="Play slides"
+                                aria-label="Pause slides"
+                                hidden
+                                class="group/pause flex size-11 items-center justify-center transition-colors hover:text-inverse-accent">
+                            {% icon "pause" class="size-5 group-data-paused/pause:hidden" %}
+                            {% icon "play" class="hidden size-5 group-data-paused/pause:block" %}
+                        </button>
+                    </div>
                 {% endif %}
             </section>
         {% endif %}
@@ -178,7 +182,7 @@
                  class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
                 {% for piece in page.selected %}
                     <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                        {% include "shop/partials/product_card.html" with product=piece.product hover=piece sizes="(min-width: 768px) 22vw, 50vw" %}
+                        {% include "shop/partials/product_card.html" with product=piece.product cover=piece sizes="(min-width: 768px) 22vw, 62vw" %}
                     </div>
                 {% endfor %}
             </div>

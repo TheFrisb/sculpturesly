@@ -8,10 +8,10 @@ from analytics.events import Event, piece_properties, track
 from analytics.pixels import piece, track_conversion
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart, CartLine
-from cart.selectors import get_cart_delivery, get_cart_summary, list_cart_suggestions
+from cart.selectors import get_cart_delivery, get_cart_summary
 from cart.services import add_to_cart, set_cart_line_quantity
 from cart.session import get_or_create_request_cart, get_request_cart
-from catalog.models import Product
+from catalog.models import Product, ProductVariant
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, wants_fragment
 from common.templatetags.formats import without_article
@@ -31,9 +31,9 @@ def cart_drawer(request: HttpRequest) -> HttpResponse:
 def cart_add(request: HttpRequest) -> HttpResponse:
     """Add the posted variant to the visitor's cart, creating the cart if needed.
 
-    htmx receives the cart region with a cart:open event, and cart:change on success.
-    A plain post redirects to the cart page. Business rule errors are rendered with
-    status 200.
+    htmx receives the cart region with a cart:open event, and on success cart:change
+    and a notice naming the piece. A plain post redirects to the cart page. Business
+    rule errors are rendered with status 200.
 
     Returns:
         The response, or 400 when the posted variant or quantity is malformed.
@@ -54,7 +54,8 @@ def cart_add(request: HttpRequest) -> HttpResponse:
             request,
             cart=cart,
             error=error,
-            is_added=not error,
+            added=None if error else form.cleaned_data["variant"],
+            added_quantity=form.cleaned_data["quantity"],
             is_changed=not error,
             opens=True,
         )
@@ -123,7 +124,8 @@ def _render_cart(
     *,
     cart: Cart | None,
     error: str = "",
-    is_added: bool = False,
+    added: ProductVariant | None = None,
+    added_quantity: int = 0,
     removed: CartLine | None = None,
     is_changed: bool = False,
     opens: bool = False,
@@ -134,20 +136,25 @@ def _render_cart(
         request: The current request.
         cart: Cart to show; None for the empty state.
         error: Customer-facing reason a change was refused.
-        is_added: Show the "added" notice.
+        added: Variant just added, whose line the "added" notice shows.
+        added_quantity: Units of it that were added.
         removed: Deleted line to offer an undo for.
         is_changed: Trigger cart:change on an htmx response.
         opens: Trigger cart:open on an htmx response.
     """
     summary = get_cart_summary(cart=cart)
+    added_id = added.pk if added else None
     context = {
         "cart_summary": summary,
         "cart_delivery": get_cart_delivery(
             summary=summary, country=get_visitor_country(request)
         ),
-        "cart_suggestions": list_cart_suggestions(summary=summary),
         "cart_error": error,
-        "is_added": is_added,
+        "added": next(
+            (priced for priced in summary.lines if priced.line.variant_id == added_id),
+            None,
+        ),
+        "added_quantity": added_quantity,
         "removed": removed,
     }
     if not wants_fragment(request):

@@ -1,14 +1,37 @@
+from typing import Any, NamedTuple
+
 from django import forms
 
 from catalog.models import ProductVariant
 
 MAX_QUANTITY = 999
-CONTACT_SUBJECTS = (
-    ("order", "An order I placed"),
-    ("piece", "A piece I'm considering"),
-    ("delivery", "A delivery or a return"),
-    ("other", "Something else"),
+
+
+class ContactTopic(NamedTuple):
+    """What a contact message is about, as its card on the contact page shows it."""
+
+    key: str
+    label: str
+    hint: str
+    icon: str
+
+
+OTHER_TOPIC = "other"
+CONTACT_TOPICS = (
+    ContactTopic(
+        "order", "An order I placed", "Status, a change, an invoice", "receipt"
+    ),
+    ContactTopic(
+        "piece", "A piece I'm considering", "Size, material, availability", "search"
+    ),
+    ContactTopic(
+        "delivery", "A delivery or a return", "Tracking, damage, sending back", "truck"
+    ),
+    ContactTopic(
+        OTHER_TOPIC, "Something else", "Anything that fits none of these", "mail"
+    ),
 )
+CONTACT_SUBJECTS = tuple((topic.key, topic.label) for topic in CONTACT_TOPICS)
 
 
 class AddToCartForm(forms.Form):
@@ -63,10 +86,33 @@ class ReviewForm(forms.Form):
 
 
 class ContactForm(forms.Form):
-    """Message to the store from the contact page."""
+    """Message to the store from the contact page.
+
+    subject is the key of a topic. other_subject is the customer's own subject line,
+    asked for only when the topic is "Something else" and empty for every other one.
+    """
 
     name = forms.CharField(max_length=255)
     email = forms.EmailField(max_length=254)
-    subject = forms.ChoiceField(choices=CONTACT_SUBJECTS)
+    subject = forms.ChoiceField(
+        choices=CONTACT_SUBJECTS,
+        error_messages={
+            "required": "Choose a subject",
+            "invalid_choice": "Choose a subject",
+        },
+    )
+    other_subject = forms.CharField(max_length=120, required=False)
     order_number = forms.CharField(max_length=32, required=False)
     message = forms.CharField(max_length=5000)
+
+    def clean(self) -> dict[str, Any]:
+        """Keep other_subject as one line, and require it for "Something else"."""
+        cleaned = super().clean() or self.cleaned_data
+        if "other_subject" not in cleaned:
+            return cleaned
+        typed = " ".join(cleaned["other_subject"].split())
+        is_other = cleaned.get("subject") == OTHER_TOPIC
+        cleaned["other_subject"] = typed if is_other else ""
+        if is_other and not typed:
+            self.add_error("other_subject", "Tell us what it is about")
+        return cleaned

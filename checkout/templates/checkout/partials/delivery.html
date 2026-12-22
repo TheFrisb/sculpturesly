@@ -21,7 +21,7 @@
     {% include "checkout/partials/address.html" with section="billing" %}
 </fieldset>
 <details {% if form.customer_note.value %}open{% endif %} class="group/note">
-    <summary class="link w-fit cursor-pointer list-none text-xs text-muted-foreground group-open/note:hidden [&::-webkit-details-marker]:hidden">
+    <summary class="link w-fit list-none text-xs text-muted-foreground group-open/note:hidden [&::-webkit-details-marker]:hidden">
         Add a note to your order
     </summary>
     <div data-field>

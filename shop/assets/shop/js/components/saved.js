@@ -39,11 +39,18 @@ export function saveButton(button, { signal }) {
   button.addEventListener(
     "click",
     () => {
+      const saving = button.getAttribute("aria-pressed") !== "true";
       const ids = readIds(SAVED_KEY).filter((saved) => saved !== id());
-      if (button.getAttribute("aria-pressed") !== "true") ids.unshift(id());
+      if (saving) ids.unshift(id());
       writeStorage("localStorage", SAVED_KEY, ids.slice(0, SAVED_LIMIT));
+      button.toggleAttribute("data-pop", saving);
       announce();
     },
+    { signal },
+  );
+  button.addEventListener(
+    "animationend",
+    () => button.removeAttribute("data-pop"),
     { signal },
   );
   onChange(render, signal);

@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import models
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -527,15 +527,7 @@ class HighlightsTestCase(TestCase):
                 is_default=True,
             )
         Category.objects.filter(pk=self.garden.pk).update(lead_product=self.fountain)
-        self.make(
-            Hero,
-            title="Say *less.*",
-            button_label="Explore",
-            button_url="/category/",
-            product=self.diana,
-            image=self.photo(Hero),
-            mobile_image=self.photo(Hero),
-        )
+        self.hero("Say *less.*", product=self.diana)
         self.make(
             Spotlight,
             product=self.diana,
@@ -569,12 +561,23 @@ class HighlightsTestCase(TestCase):
         Image.new("RGB", size, "gray").save(content, "PNG")
         return content.getvalue()
 
+    def hero(self, title: str, **fields: Any) -> Hero:
+        return self.make(
+            Hero,
+            title=title,
+            button_label="Explore",
+            button_url="/category/",
+            image=self.photo(Hero),
+            mobile_image=self.photo(Hero),
+            **fields,
+        )
+
     def bundle(self) -> dict[str, Any]:
         return json.loads(json.dumps(get_highlights_bundle()))
 
     def change_everything(self) -> None:
         Category.objects.update(heading="Changed", banner_image="", lead_product=None)
-        Hero.objects.update(title="Changed", product=None)
+        Hero.objects.update(text="Changed", product=None)
         Spotlight.objects.update(title="Changed", product=self.heron)
         SelectedPiece.objects.update(product=self.diana, alt="Changed")
         Room.objects.update(text="Changed", category=None)
@@ -593,7 +596,7 @@ class HighlightsBundleTests(HighlightsTestCase):
         bundle = self.bundle()
         self.assertEqual(bundle["categories"][0]["slug"], "garden")
         self.assertEqual(bundle["categories"][0]["lead_sku"], "F-1")
-        self.assertEqual(bundle["hero"]["sku"], "D-1")
+        self.assertEqual([row["sku"] for row in bundle["heroes"]], ["D-1"])
         self.assertEqual(bundle["spotlight"]["sku"], "D-1")
         self.assertEqual([row["sku"] for row in bundle["selected"]], ["H-1"])
         self.assertEqual(bundle["rooms"][0]["category"], "garden")
@@ -607,13 +610,35 @@ class HighlightsBundleTests(HighlightsTestCase):
             get_highlight_differences(source=bundle, target=self.bundle()),
             [
                 "category garden: heading, banner_image, lead_sku",
-                "hero: title, sku",
+                "hero Say *less.*: text, sku",
                 "piece in focus: sku, title",
                 "selected piece H-1: not on the other side",
                 "selected piece D-1: only on the other side, to be removed",
                 "room Terrace: text, category",
                 "room Only here: only on the other side, to be removed",
             ],
+        )
+
+    def test_only_active_heroes_are_sent(self) -> None:
+        self.hero("Stand *still.*", sortable_order=2)
+        self.hero("Asleep", is_active=False)
+        self.assertEqual(
+            [(row["title"], row["sortable_order"]) for row in self.bundle()["heroes"]],
+            [("Say *less.*", 0), ("Stand *still.*", 2)],
+        )
+
+    def test_hero_only_on_the_other_side_is_named_unless_none_is_sent(self) -> None:
+        bundle = self.bundle()
+        self.hero("Only here")
+        self.assertEqual(
+            get_highlight_differences(source=bundle, target=self.bundle()),
+            ["hero Only here: only on the other side, to be switched off"],
+        )
+        self.assertEqual(
+            get_highlight_differences(
+                source=bundle | {"heroes": []}, target=self.bundle()
+            ),
+            [],
         )
 
 
@@ -635,13 +660,66 @@ class ApplyHighlightsTests(HighlightsTestCase):
         apply_highlights(bundle=bundle)
         self.assertEqual(self.bundle(), bundle)
 
-    def test_bundle_without_hero_leaves_the_hero_alone(self) -> None:
-        bundle = self.bundle() | {"hero": None, "spotlight": None}
+    def test_bundle_without_heroes_leaves_the_heroes_alone(self) -> None:
+        bundle = self.bundle() | {"heroes": [], "spotlight": None}
         Hero.objects.update(title="Kept")
         Spotlight.objects.update(title="Kept")
-        apply_highlights(bundle=bundle)
-        self.assertEqual(Hero.objects.get().title, "Kept")
+        self.hero("Also kept", sortable_order=1)
+        planned = apply_highlights(bundle=bundle)
+        self.assertEqual(planned.differences, [])
+        self.assertEqual(
+            list(Hero.objects.filter(is_active=True).values_list("title", flat=True)),
+            ["Kept", "Also kept"],
+        )
         self.assertEqual(Spotlight.objects.get().title, "Kept")
+
+    def test_heroes_come_over_in_their_order(self) -> None:
+        Hero.objects.update(sortable_order=1)
+        self.hero("Stand *still.*", product=self.heron)
+        bundle = self.bundle()
+        Hero.objects.filter(title="Stand *still.*").delete()
+        Hero.objects.update(sortable_order=0, text="Changed")
+        planned = apply_highlights(bundle=bundle)
+        self.assertEqual(
+            planned.differences,
+            [
+                "hero Say *less.*: text, sortable_order",
+                "hero Stand *still.*: not on the other side",
+            ],
+        )
+        self.assertEqual(self.bundle(), bundle)
+        self.assertEqual(
+            [(hero.title, hero.product) for hero in Hero.objects.all()],
+            [("Stand *still.*", self.heron), ("Say *less.*", self.diana)],
+        )
+
+    def test_hero_only_here_is_switched_off_and_kept(self) -> None:
+        bundle = self.bundle()
+        only_here = self.hero("Only here")
+        apply_highlights(bundle=bundle)
+        self.assertEqual(self.bundle(), bundle)
+        only_here.refresh_from_db()
+        self.assertFalse(only_here.is_active)
+        self.assertEqual(Hero.objects.count(), 2)
+
+    def test_hero_switched_off_here_is_switched_on_again(self) -> None:
+        bundle = self.bundle()
+        Hero.objects.update(is_active=False)
+        apply_highlights(bundle=bundle)
+        self.assertEqual(self.bundle(), bundle)
+        self.assertTrue(Hero.objects.get().is_active)
+
+    def test_hero_keeps_showing_without_a_piece_this_side_lacks(self) -> None:
+        bundle = self.bundle()
+        bundle["heroes"][0]["sku"] = "GONE-1"
+        planned = apply_highlights(bundle=bundle)
+        self.assertEqual(
+            planned.notes,
+            ["hero Say *less.*: piece GONE-1 is missing on the receiving side"],
+        )
+        hero = Hero.objects.get()
+        self.assertTrue(hero.is_active)
+        self.assertIsNone(hero.product)
 
     def test_unknown_category_and_pieces_are_left_out_and_noted(self) -> None:
         bundle = self.bundle()
@@ -691,7 +769,16 @@ class ApplyHighlightsTests(HighlightsTestCase):
             "photo of another folder": lambda bundle: bundle["categories"][0].update(
                 image=elsewhere
             ),
-            "unknown field": lambda bundle: bundle["hero"].update(is_active=False),
+            "unknown field": lambda bundle: bundle["heroes"][0].update(is_active=False),
+            "one hero instead of a list": lambda bundle: bundle.update(
+                heroes=bundle["heroes"][0]
+            ),
+            "the hero of an older version": lambda bundle: bundle.update(
+                hero=bundle.pop("heroes")[0]
+            ),
+            "two heroes with one title": lambda bundle: bundle["heroes"].append(
+                bundle["heroes"][0]
+            ),
             "missing section": lambda bundle: bundle.pop("rooms"),
             "pin out of range": lambda bundle: bundle["rooms"][0].update(pin_left=101),
             "two rooms with one title": lambda bundle: bundle["rooms"].append(
@@ -817,3 +904,9 @@ class PushHighlightsCommandTests(HighlightsTestCase):
         push.assert_called_once_with(bundle=get_highlights_bundle())
         self.assertIn("room Terrace: not on the other side", output)
         self.assertIn("left out: a note", output)
+
+    def test_remote_of_an_older_version_is_named_and_nothing_is_sent(self) -> None:
+        remote = self.bundle()
+        remote["hero"] = remote.pop("heroes")[0]
+        with self.assertRaisesMessage(CommandError, "Deploy this version there"):
+            self.run_command(remote=remote)

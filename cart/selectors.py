@@ -1,17 +1,11 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Prefetch
 
 from cart.models import Cart, CartLine
-from catalog.models import AttributeValue, Category, Product
-from catalog.selectors import (
-    DEFAULT_SORT,
-    MATERIAL_SLUG,
-    SORTS,
-    get_category_path,
-    list_products,
-)
+from catalog.models import AttributeValue
+from catalog.selectors import MATERIAL_SLUG
 from common.exceptions import BusinessError
 from common.money import ZERO, quantize
 from discounts.models import Voucher
@@ -24,12 +18,9 @@ from shipping.selectors import (
 )
 from suppliers.selectors import (
     AllocationPlan,
-    annotate_sold_out,
     get_allocation_plan,
     get_available_quantities,
 )
-
-SUGGESTION_LIMIT = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,46 +180,6 @@ def get_cart_delivery(*, summary: CartSummary, country: str) -> DeliveryEstimate
         return None
     return estimate_shipping(
         quote=get_cart_totals(summary=summary, country=country).shipping
-    )
-
-
-def list_cart_suggestions(
-    *, summary: CartSummary, limit: int = SUGGESTION_LIMIT
-) -> QuerySet[Product]:
-    """Return products to suggest alongside a cart.
-
-    Args:
-        summary: Summary from get_cart_summary.
-        limit: Maximum number of products.
-
-    Returns:
-        Published, in-stock products that are not in the cart, in the Featured
-        order, with
-        list_products' annotations. They come from the top-level active category of
-        the latest line whose product has a category; empty when there is none.
-    """
-    products = [priced.line.variant.product for priced in summary.lines]
-    latest = next(
-        (product for product in reversed(products) if product.category_id), None
-    )
-    category = (
-        Category.objects.filter(pk=latest.category_id).first() if latest else None
-    )
-    path = (
-        [step for step in get_category_path(category=category) if step.is_active]
-        if category
-        else []
-    )
-    if not path:
-        return Product.objects.none()
-    return (
-        annotate_sold_out(
-            products=list_products(category=path[0]).exclude(
-                pk__in=[product.pk for product in products]
-            )
-        )
-        .filter(is_sold_out=False)
-        .order_by(*SORTS[DEFAULT_SORT])[:limit]
     )
 
 

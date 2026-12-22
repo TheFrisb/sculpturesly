@@ -32,11 +32,16 @@ class Hero(TimestampedModel):
     mobile_image = image_field()
     alt = models.CharField(max_length=255, blank=True)
     is_active = models.BooleanField(default=True)
+    sortable_order = models.PositiveIntegerField(
+        default=0,
+        db_default=0,
+        help_text="The active heroes are the slides of the home page, lowest first.",
+    )
     picture = Renditions(source="image", widths=(1600, 2560))
     mobile_picture = Renditions(source="mobile_image", widths=(720, 1080))
 
     class Meta:
-        ordering = ["-pk"]
+        ordering = ["sortable_order", "pk"]
         verbose_name_plural = "heroes"
 
     def __str__(self) -> str:

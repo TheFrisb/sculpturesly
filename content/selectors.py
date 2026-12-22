@@ -20,6 +20,7 @@ from content.models import (
 )
 from suppliers.selectors import annotate_sold_out
 
+HERO_LIMIT = 5
 SELECTED_LIMIT = 4
 MARK_START = "\ue000"
 MARK_END = "\ue001"
@@ -31,13 +32,14 @@ EXCERPT_MAX_WORDS = 34
 class HomePage:
     """What the home page shows besides the category tiles.
 
-    Every product is a list_products row with is_sold_out. The hero keeps showing
-    with product None when its piece is unpublished; spotlight is None and selected
-    and rooms skip their row in that case. spotlight_variant carries the height and
-    weight of the spotlight's piece.
+    heroes are the slides of the hero, at most HERO_LIMIT. Every product is a
+    list_products row with is_sold_out. A hero keeps showing with product None when
+    its piece is unpublished; spotlight is None and selected and rooms skip their
+    row in that case. spotlight_variant carries the height and weight of the
+    spotlight's piece.
     """
 
-    hero: Hero | None
+    heroes: list[Hero]
     spotlight: Spotlight | None
     spotlight_variant: ProductVariant | None
     selected: list[SelectedPiece]
@@ -56,12 +58,12 @@ class ProductEditorial:
 
 
 def get_home_page() -> HomePage:
-    """Collect the active hero and spotlight, the selected pieces and the rooms."""
-    hero = Hero.objects.filter(is_active=True).first()
+    """Collect the active heroes and spotlight, the selected pieces and the rooms."""
+    heroes = list(Hero.objects.filter(is_active=True)[:HERO_LIMIT])
     spotlight = Spotlight.objects.filter(is_active=True).first()
     selected = list(SelectedPiece.objects.all()[:SELECTED_LIMIT])
     rooms = list(Room.objects.select_related("category"))
-    rows = [row for row in (hero, spotlight, *selected, *rooms) if row is not None]
+    rows = [row for row in (*heroes, spotlight, *selected, *rooms) if row is not None]
     products = {
         product.pk: product
         for product in annotate_sold_out(
@@ -71,8 +73,9 @@ def get_home_page() -> HomePage:
     for row in rows:
         if row.product_id in products:
             row.product = products[row.product_id]
-    if hero is not None and hero.product_id not in products:
-        hero.product = None
+    for hero in heroes:
+        if hero.product_id not in products:
+            hero.product = None
     if spotlight is not None and spotlight.product_id not in products:
         spotlight = None
     variant = None
@@ -83,7 +86,7 @@ def get_home_page() -> HomePage:
             .first()
         )
     return HomePage(
-        hero=hero,
+        heroes=heroes,
         spotlight=spotlight,
         spotlight_variant=variant,
         selected=[piece for piece in selected if piece.product_id in products],
