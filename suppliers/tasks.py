@@ -4,6 +4,7 @@ from django.tasks import task
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
 
+from common.tasks import error_note
 from suppliers.models import SupplierFeed
 from suppliers.services import import_feed, remind_stale_feeds, send_due_stock_alerts
 
@@ -22,13 +23,10 @@ def import_supplier_feed_task(feed_id: int, path: str, force: bool = False) -> N
     """
     file = Path(path)
     try:
-        with file.open("rb") as source:
+        with error_note(feed_id=feed_id, path=path), file.open("rb") as source:
             import_feed(
                 feed=SupplierFeed.objects.get(pk=feed_id), source=source, force=force
             )
-    except Exception as exc:
-        exc.add_note(f"feed_id={feed_id} path={path}")
-        raise
     finally:
         file.unlink(missing_ok=True)
 

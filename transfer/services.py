@@ -1,5 +1,6 @@
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from io import BytesIO
 from pathlib import Path
@@ -14,14 +15,13 @@ from django.utils import timezone
 from PIL import Image
 
 from catalog.models import (
-    Attribute,
     AttributeValue,
     Category,
     Product,
     ProductImage,
-    ProductTypeAttribute,
     ProductVariant,
 )
+from catalog.selectors import list_product_attributes
 from catalog.services import (
     ProductCopy,
     replace_product_copy,
@@ -51,6 +51,7 @@ from transfer.exceptions import (
 )
 from transfer.remote import RemoteError, send_highlights, send_item, send_photo
 from transfer.selectors import (
+    HIGHLIGHT_SHAPES,
     ChangedItem,
     get_bundle_digest,
     get_bundle_items,
@@ -81,10 +82,6 @@ def _folder(model: type[Any]) -> str:
     return f"{model._meta.app_label}/{model._meta.model_name}"
 
 
-PHOTO_NAME = re.compile(
-    re.escape(f"{ProductImage._meta.app_label}/{ProductImage._meta.model_name}/")
-    + r"[0-9a-f]{32}\.(jpg|jpeg|png|webp)"
-)
 PHOTO_FIELDS = ("sortable_order", "alt", "is_styled", "source_url", "upscaler")
 HIGHLIGHT_MODELS: dict[str, type[Any]] = {
     "categories": Category,
@@ -97,63 +94,10 @@ PHOTO_EDGES = {
     _folder(model): 2560 if model is Hero else PHOTO_MAX_EDGE
     for model in (ProductImage, *HIGHLIGHT_MODELS.values())
 }
-STORED_NAME = re.compile(r"(?P<folder>[a-z]+/[a-z]+)/[0-9a-f]{32}\.(jpg|jpeg|png|webp)")
-HIGHLIGHT_SHAPES = {
-    "categories": {
-        "slug": "key",
-        "heading": "text",
-        "description": "long",
-        "note_title": "text",
-        "note_text": "long",
-        "image": "photo?",
-        "alt": "text",
-        "banner_image": "photo?",
-        "banner_mobile_image": "photo?",
-        "banner_alt": "text",
-        "lead_sku": "sku?",
-        "lead_image": "photo?",
-        "lead_alt": "text",
-    },
-    "heroes": {
-        "title": "key",
-        "text": "text",
-        "button_label": "label",
-        "button_url": "key",
-        "sku": "sku?",
-        "image": "photo",
-        "mobile_image": "photo",
-        "alt": "text",
-        "sortable_order": "order",
-    },
-    "spotlight": {
-        "sku": "sku",
-        "title": "key",
-        "text": "long",
-        "button_label": "label",
-        "image": "photo",
-        "wide_image": "photo?",
-        "alt": "text",
-        "detail_image": "photo?",
-        "detail_alt": "text",
-    },
-    "selected": {
-        "sku": "sku",
-        "image": "photo",
-        "alt": "text",
-        "sortable_order": "order",
-    },
-    "rooms": {
-        "title": "key",
-        "text": "text",
-        "image": "photo",
-        "alt": "text",
-        "sku": "sku",
-        "pin_left": "percent",
-        "pin_top": "percent",
-        "category": "slug?",
-        "sortable_order": "order",
-    },
-}
+STORED_NAME = re.compile(
+    r"(?P<folder>[a-z]+/[a-z]+)/[0-9a-f]{32}"
+    rf"({'|'.join(map(re.escape, PHOTO_FORMATS))})"
+)
 HIGHLIGHT_KEYS = {
     "categories": "slug",
     "heroes": "title",
@@ -352,15 +296,25 @@ def _send_bundle(*, bundle: dict[str, Any], base: str, force: bool) -> dict[str,
     try:
         return send_item(bundle=bundle, base=base, force=force)
     except RemoteError as exc:
-        if exc.code != "missing_photos":
-            raise
-        asked = set(exc.data.get("missing", []))
-    product = bundle["product"] or {}
-    for row in product.get("images", []):
-        if row["name"] in asked:
-            with default_storage.open(row["name"], "rb") as file:
-                send_photo(name=row["name"], content=file.read())
+        product = bundle["product"] or {}
+        names = [row["name"] for row in product.get("images", [])]
+        _send_missing_photos(refusal=exc, names=names)
     return send_item(bundle=bundle, base=base, force=force)
+
+
+def _send_missing_photos(*, refusal: RemoteError, names: Iterable[str]) -> None:
+    """Upload the photos among names that the other side refused a bundle for.
+
+    Raises:
+        RemoteError: the refusal itself when it is about anything else, or when an
+            upload is refused or the remote side is unreachable.
+        OSError: when a local photo file cannot be read.
+    """
+    if refusal.code != "missing_photos":
+        raise refusal
+    for name in sorted(set(names).intersection(refusal.data.get("missing", []))):
+        with default_storage.open(name, "rb") as file:
+            send_photo(name=name, content=file.read())
 
 
 def plan_highlights(*, bundle: dict[str, Any]) -> PlannedHighlights:
@@ -375,15 +329,7 @@ def plan_highlights(*, bundle: dict[str, Any]) -> PlannedHighlights:
     """
     _check_highlights(bundle)
     rows, notes = _receivable(bundle)
-    missing = sorted(
-        {
-            name
-            for _, _, name in get_highlight_photos(bundle=rows)
-            if not default_storage.exists(name)
-        }
-    )
-    if missing:
-        raise MissingPhotosError(names=missing)
+    _check_photos(name for _, _, name in get_highlight_photos(bundle=rows))
     differences = get_highlight_differences(source=rows, target=get_highlights_bundle())
     return PlannedHighlights(bundle=rows, notes=notes, differences=differences)
 
@@ -436,9 +382,9 @@ def apply_highlights(*, bundle: dict[str, Any]) -> PlannedHighlights:
         rows, _ = _receivable(bundle)
         _write_highlights(rows)
     logger.info(
-        "Pushed highlights applied, %s rows differed%s",
+        "Pushed highlights applied, %s rows differed: %s",
         len(planned.differences),
-        f": {'; '.join(planned.notes)}" if planned.notes else "",
+        "; ".join([*planned.differences, *planned.notes]),
     )
     return planned
 
@@ -460,13 +406,8 @@ def push_highlights(*, bundle: dict[str, Any]) -> dict[str, Any]:
     try:
         return send_highlights(bundle=bundle)
     except RemoteError as exc:
-        if exc.code != "missing_photos":
-            raise
-        asked = set(exc.data.get("missing", []))
-    ours = {name for _, _, name in get_highlight_photos(bundle=bundle)}
-    for name in sorted(ours & asked):
-        with default_storage.open(name, "rb") as file:
-            send_photo(name=name, content=file.read())
+        names = [name for _, _, name in get_highlight_photos(bundle=bundle)]
+        _send_missing_photos(refusal=exc, names=names)
     return send_highlights(bundle=bundle)
 
 
@@ -474,11 +415,6 @@ def queue_feed_import(
     *, feed: SupplierFeed, content: bytes, force: bool = False
 ) -> None:
     """Store a pushed feed file outside media and queue its import.
-
-    Args:
-        feed: Feed the file belongs to.
-        content: The whole feed file.
-        force: Passed to import_feed.
 
     Raises:
         FeedImportRunningError: when an import of the feed is in progress.
@@ -488,8 +424,12 @@ def queue_feed_import(
     root = Path(settings.TRANSFER_FEED_ROOT)
     root.mkdir(parents=True, exist_ok=True)
     path = root / f"{timezone.now():%Y%m%dT%H%M%S}-{feed.slug}-{token_hex(4)}.xml"
-    path.write_bytes(content)
-    import_supplier_feed_task.enqueue(feed_id=feed.pk, path=str(path), force=force)
+    try:
+        path.write_bytes(content)
+        import_supplier_feed_task.enqueue(feed_id=feed.pk, path=str(path), force=force)
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
     logger.info("Pushed feed file for %s queued for import: %s", feed.slug, path.name)
 
 
@@ -551,11 +491,7 @@ def _accept(*, item: SupplierItem, data: dict[str, Any]) -> AppliedBundle:
     Raises:
         MissingPhotosError: before anything is written.
     """
-    missing = [
-        row["name"] for row in data["images"] if not default_storage.exists(row["name"])
-    ]
-    if missing:
-        raise MissingPhotosError(names=missing)
+    _check_photos(row["name"] for row in data["images"])
     if item.stock_id is None or item.status != Status.ACCEPTED:
         item = review_items(
             items=[item], status=Status.ACCEPTED, download_photos=False
@@ -591,6 +527,13 @@ def _accept(*, item: SupplierItem, data: dict[str, Any]) -> AppliedBundle:
     return AppliedBundle(result=APPLIED, complete=complete, notes=notes)
 
 
+def _check_photos(names: Iterable[str]) -> None:
+    """Raise MissingPhotosError unless every named photo file is in storage."""
+    missing = sorted(name for name in set(names) if not default_storage.exists(name))
+    if missing:
+        raise MissingPhotosError(names=missing)
+
+
 def _category(*, slug: str | None, notes: list[str]) -> Category | None:
     """Return the category with the slug, adding a note when it does not exist."""
     if slug is None:
@@ -611,9 +554,8 @@ def _values(
     """
     attributes = {
         attribute.slug: attribute
-        for attribute in Attribute.objects.filter(
-            producttypeattribute__product_type_id=product.product_type_id,
-            producttypeattribute__scope=ProductTypeAttribute.Scope.PRODUCT,
+        for attribute in list_product_attributes(
+            product_type_id=product.product_type_id
         )
     }
     values = []
@@ -873,8 +815,7 @@ def _is_value(value: Any, *, kind: str, folder: str) -> bool:
         case "sku":
             return _is_text(value, limit=SKU_LIMIT) and bool(value)
         case "photo":
-            named = STORED_NAME.fullmatch(value) if isinstance(value, str) else None
-            return named is not None and named["folder"] == folder
+            return _is_photo_name(value, folder=folder)
         case "percent":
             return type(value) is int and 0 <= value <= 100
         case "order":
@@ -938,11 +879,9 @@ def _is_tag(row: Any) -> bool:
 
 
 def _is_photo(row: Any) -> bool:
-    """Return whether row is a valid photo entry of a bundle."""
     return (
         isinstance(row, dict)
-        and isinstance(row.get("name"), str)
-        and PHOTO_NAME.fullmatch(row["name"]) is not None
+        and _is_photo_name(row.get("name"), folder=_folder(ProductImage))
         and type(row.get("sortable_order")) is int
         and row["sortable_order"] >= 0
         and _is_text(row.get("alt"), limit=TEXT_LIMIT)
@@ -950,6 +889,12 @@ def _is_photo(row: Any) -> bool:
         and _is_text(row.get("source_url"), limit=URL_LIMIT)
         and _is_text(row.get("upscaler"), limit=WRITER_LIMIT)
     )
+
+
+def _is_photo_name(value: Any, *, folder: str) -> bool:
+    """Return whether value is the storage name of a photo in folder."""
+    named = STORED_NAME.fullmatch(value) if isinstance(value, str) else None
+    return named is not None and named["folder"] == folder
 
 
 def _is_text(value: Any, *, limit: int) -> bool:

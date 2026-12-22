@@ -2,7 +2,7 @@ import json
 import os
 import subprocess
 from collections.abc import Sequence
-from io import BytesIO, StringIO
+from io import StringIO
 from itertools import pairwise
 from typing import Any, ClassVar
 from unittest import mock
@@ -14,9 +14,10 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils.text import slugify
 from PIL import Image
 
-from ai.providers import get_text_provider
+from ai.providers import get_text_provider, get_upscale_provider
 from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 from ai.providers.claude_code import TIMEOUT_SECONDS, ClaudeCodeProvider
+from ai.services import read_product_filing
 from catalog.models import (
     Attribute,
     AttributeValue,
@@ -28,10 +29,12 @@ from catalog.models import (
     ProductTypeAttribute,
     ProductVariant,
 )
-from common.testing import page_settings
+from catalog.testing import make_product
+from common.testing import page_settings, png
 from tagging.models import ProductTag
 from tagging.services import tag_products
 
+COMMANDS = "ai.management.commands"
 SCHEMA = {
     "type": "object",
     "properties": {"name": {"type": "string"}},
@@ -166,6 +169,32 @@ class ClaudeCodeProviderTests(SimpleTestCase):
             ClaudeCodeProvider()
 
 
+@page_settings
+@override_settings(UPSCALE_PROVIDER="ai.tests.FakeUpscaler")
+class UpscaleCommandTests(TestCase):
+    def test_a_photo_deleted_while_it_is_enlarged_is_skipped(self) -> None:
+        get_upscale_provider.cache_clear()
+        self.addCleanup(get_upscale_provider.cache_clear)
+        product = make_product("Heron")
+        ProductImage.objects.create(
+            product=product, image=ContentFile(png(), name="p.png")
+        )
+        out = StringIO()
+        call_command("upscale_product_images", stdout=out)
+        self.assertIn("skipped (deleted meanwhile)", out.getvalue())
+        self.assertIn("upscaled=0 skipped=1 failed=0", out.getvalue())
+
+
+class FakeUpscaler:
+    """Upscale provider during whose work the photos are deleted."""
+
+    name = "fake-upscaler"
+
+    def upscale(self, *, image: Image.Image, long_edge: int) -> Image.Image:
+        ProductImage.objects.all().delete()
+        return image
+
+
 class FakeProvider:
     """Text provider that answers from a table by SKU and records what it was asked."""
 
@@ -194,8 +223,6 @@ class FakeProvider:
 @page_settings
 @override_settings(TEXT_PROVIDER="ai.tests.FakeProvider")
 class ProductCommandTests(TestCase):
-    """The commands that ask the provider about products, with its answers faked."""
-
     def setUp(self) -> None:
         get_text_provider.cache_clear()
         self.addCleanup(get_text_provider.cache_clear)
@@ -244,10 +271,8 @@ class ProductCommandTests(TestCase):
         ProductVariant.objects.create(
             product=product, sku=sku, price=10, weight_grams=100, is_default=True
         )
-        content = BytesIO()
-        Image.new("RGB", (8, 8), "white").save(content, "JPEG")
         ProductImage.objects.create(
-            product=product, image=ContentFile(content.getvalue(), name="p.jpg")
+            product=product, image=ContentFile(png(), name="p.png")
         )
         for value in values:
             ProductAttributeValue.objects.create(
@@ -383,6 +408,39 @@ class ProductCommandTests(TestCase):
         output = self.run_command("refile_products", "subject", "--skip", "1")
         self.assertIn("[2/2] C-1: same", output)
         self.assertIn("Left as they were: 1", output)
+
+    def test_refile_skips_a_product_deleted_while_the_model_answers(self) -> None:
+        heron = self.piece("H-1", "Horses", writer="m")
+        FakeProvider.answers["H-1"] = {
+            "attributes": {"subject": ["birds"]},
+            "missing": "",
+        }
+
+        def delete(*, request: Any, answer: TextAnswer) -> Any:
+            Product.objects.filter(pk=heron.pk).delete()
+            return read_product_filing(request=request, answer=answer)
+
+        with mock.patch(f"{COMMANDS}.refile_products.read_product_filing", delete):
+            output = self.run_command("refile_products", "subject")
+        self.assertIn("H-1: skipped (deleted meanwhile)", output)
+        self.assertIn("filed=0 skipped=1 refused=0 failed=0", output)
+
+    def test_refile_keeps_a_category_changed_while_the_model_answers(self) -> None:
+        heron = self.piece("H-1", "Horses", writer="m", category=self.animals)
+        FakeProvider.answers["H-1"] = {
+            "attributes": {"subject": ["birds"]},
+            "missing": "",
+        }
+
+        def move(*, request: Any, answer: TextAnswer) -> Any:
+            Product.objects.filter(pk=heron.pk).update(category=self.birds)
+            return read_product_filing(request=request, answer=answer)
+
+        with mock.patch(f"{COMMANDS}.refile_products.read_product_filing", move):
+            self.run_command("refile_products", "subject")
+        heron.refresh_from_db()
+        self.assertEqual(heron.category, self.birds)
+        self.assertEqual([v.name for v in heron.attribute_values.all()], ["Birds"])
 
     def test_refile_refuses_a_part_that_is_not_a_filter(self) -> None:
         output = self.run_command("refile_products", "finish")

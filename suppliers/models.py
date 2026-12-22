@@ -6,6 +6,9 @@ from django.db.models import F, Q
 
 from common.models import TimestampedModel
 
+ITEM_SKU_LENGTH = 64
+ITEM_NAME_LENGTH = 255
+
 
 class Supplier(TimestampedModel):
     name = models.CharField(max_length=255)
@@ -171,8 +174,8 @@ class SupplierItem(TimestampedModel):
         on_delete=models.SET_NULL,
         related_name="item",
     )
-    sku = models.CharField(max_length=64)
-    name = models.CharField(max_length=255)
+    sku = models.CharField(max_length=ITEM_SKU_LENGTH)
+    name = models.CharField(max_length=ITEM_NAME_LENGTH)
     cost_price = models.DecimalField(max_digits=12, decimal_places=2)
     quantity = models.PositiveIntegerField(default=0)
     weight_grams = models.PositiveIntegerField(null=True, blank=True)

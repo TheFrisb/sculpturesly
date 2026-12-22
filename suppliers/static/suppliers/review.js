@@ -140,7 +140,7 @@
       const body = new FormData();
       body.set("id", item.id);
       body.set("status", status);
-      let reason = "the server could not be reached";
+      let reason = "the server gave no usable answer. Reload the page.";
       try {
         const response = await fetch(root.dataset.decideUrl, {
           method: "POST",

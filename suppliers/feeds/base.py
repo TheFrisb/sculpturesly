@@ -27,7 +27,9 @@ class FeedParser(Protocol):
         """Parse an open binary feed file lazily.
 
         Yields:
-            One FeedProduct per row in file order; malformed input must raise, which
-            may happen mid-iteration.
+            One FeedProduct per row in file order.
+
+        Raises:
+            BusinessError: on malformed input, which may be found mid-iteration.
         """
         ...

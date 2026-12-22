@@ -101,6 +101,7 @@ class Command(BaseCommand):
             )
         if settings.DATABASES["default"]["HOST"] not in LOCAL_HOSTS:
             raise CommandError("DJANGO_DB_HOST is not this machine.")
+        self.is_swapped = False
         try:
             if options["undo"]:
                 self._undo(force=options["force"])
@@ -113,7 +114,12 @@ class Command(BaseCommand):
         except PullError as exc:
             raise CommandError(str(exc)) from exc
         except KeyboardInterrupt:
-            raise CommandError("Stopped; the local database is as it was.") from None
+            raise CommandError(
+                "Stopped after the swap: the other database is in use now, and --undo "
+                "goes back."
+                if self.is_swapped
+                else "Stopped; the local database is as it was."
+            ) from None
 
     def _undo(self, *, force: bool) -> None:
         """Swap the current database with the one from before the last pull."""
@@ -121,6 +127,7 @@ class Command(BaseCommand):
         self._check_tasks(force=force)
         close_connections()
         pull.swap_back()
+        self.is_swapped = True
         logger.info("Pull undone")
         self.console.print(
             "[green]Done.[/] The earlier database is back; run this again to return. "
@@ -167,6 +174,8 @@ class Command(BaseCommand):
                     with steps.step("Swap") as step:
                         step.update("the new database is in use")
                         pull.swap_in(pulled_at=timezone.now())
+                        self.is_swapped = True
+                        pull.drop_database(pull.SPARE)
                 finally:
                     pull.drop_database(pull.INCOMING)
                     if server:

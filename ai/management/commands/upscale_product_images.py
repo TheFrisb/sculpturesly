@@ -41,7 +41,7 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         try:
             provider = get_upscale_provider()
-        except (ImportError, ImproperlyConfigured) as exc:
+        except (ImportError, ImproperlyConfigured, OSError, RuntimeError) as exc:
             raise CommandError(
                 f"Cannot load {settings.UPSCALE_PROVIDER}: {exc}"
             ) from exc
@@ -85,6 +85,8 @@ class Command(BaseCommand):
         started = time.monotonic()
         try:
             image = upscale_product_image(image=image, force=force)
+        except ProductImage.NotUpdated:
+            return "skipped", "(deleted meanwhile)"
         except (UpscaleProviderError, OSError) as exc:
             return "failed", f"({type(exc).__name__}: {exc})"
         if image.image.name == before:

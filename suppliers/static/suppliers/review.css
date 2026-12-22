@@ -288,9 +288,10 @@ dd {
 }
 
 .last {
-  min-height: 3.6em;
+  flex: none;
+  min-height: 40px;
   margin-top: auto;
-  padding-top: 16px;
+  padding: 10px 24px;
   border-top: 1px solid var(--line);
   font-size: 13px;
   color: var(--soft);
@@ -404,6 +405,8 @@ dd {
 
 @media (max-width: 800px) {
   body {
+    height: auto;
+    min-height: 100%;
     padding-bottom: 68px;
   }
 
@@ -436,6 +439,7 @@ dd {
 
   .split {
     display: flex;
+    flex: 1 0 auto;
     flex-direction: column;
   }
 
@@ -472,9 +476,7 @@ dd {
   }
 
   .last {
-    min-height: 0;
-    margin-top: 14px;
-    padding-top: 12px;
+    padding-inline: 16px;
   }
 
   .strip {

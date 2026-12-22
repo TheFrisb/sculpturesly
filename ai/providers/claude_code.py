@@ -1,4 +1,3 @@
-import base64
 import json
 import os
 import shutil
@@ -10,10 +9,10 @@ from typing import Any
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
+from ai.providers.anthropic import EFFORT, image_block
 from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 
 COMMAND = "claude"
-EFFORT = "low"
 TIMEOUT_SECONDS = 180
 ERROR_LIMIT = 300
 OTHER_LOGINS = frozenset(
@@ -67,7 +66,7 @@ class ClaudeCodeProvider:
             "message": {
                 "role": "user",
                 "content": [
-                    *(_image_block(image) for image in images),
+                    *(image_block(image) for image in images),
                     {"type": "text", "text": prompt},
                 ],
             },
@@ -143,18 +142,6 @@ class ClaudeCodeProvider:
 def _environment() -> dict[str, str]:
     """Return the environment without the variables that replace the CLI's login."""
     return {key: value for key, value in os.environ.items() if key not in OTHER_LOGINS}
-
-
-def _image_block(image: bytes) -> dict[str, Any]:
-    """Return a JPEG as a base64 image block of a message."""
-    return {
-        "type": "image",
-        "source": {
-            "type": "base64",
-            "media_type": "image/jpeg",
-            "data": base64.standard_b64encode(image).decode(),
-        },
-    }
 
 
 def _result(output: str) -> dict[str, Any] | None:

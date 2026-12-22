@@ -50,12 +50,61 @@ CONTENT_MODELS = (
     "suppliers.SupplierStock",
     "suppliers.SupplierItem",
 )
-HIGHLIGHT_PHOTOS = {
-    "categories": ("image", "banner_image", "banner_mobile_image", "lead_image"),
-    "heroes": ("image", "mobile_image"),
-    "spotlight": ("image", "wide_image", "detail_image"),
-    "selected": ("image",),
-    "rooms": ("image",),
+HIGHLIGHT_SHAPES = {
+    "categories": {
+        "slug": "key",
+        "heading": "text",
+        "description": "long",
+        "note_title": "text",
+        "note_text": "long",
+        "image": "photo?",
+        "alt": "text",
+        "banner_image": "photo?",
+        "banner_mobile_image": "photo?",
+        "banner_alt": "text",
+        "lead_sku": "sku?",
+        "lead_image": "photo?",
+        "lead_alt": "text",
+    },
+    "heroes": {
+        "title": "key",
+        "text": "text",
+        "button_label": "label",
+        "button_url": "key",
+        "sku": "sku?",
+        "image": "photo",
+        "mobile_image": "photo",
+        "alt": "text",
+        "sortable_order": "order",
+    },
+    "spotlight": {
+        "sku": "sku",
+        "title": "key",
+        "text": "long",
+        "button_label": "label",
+        "image": "photo",
+        "wide_image": "photo?",
+        "alt": "text",
+        "detail_image": "photo?",
+        "detail_alt": "text",
+    },
+    "selected": {
+        "sku": "sku",
+        "image": "photo",
+        "alt": "text",
+        "sortable_order": "order",
+    },
+    "rooms": {
+        "title": "key",
+        "text": "text",
+        "image": "photo",
+        "alt": "text",
+        "sku": "sku",
+        "pin_left": "percent",
+        "pin_top": "percent",
+        "category": "slug?",
+        "sortable_order": "order",
+    },
 }
 
 
@@ -357,7 +406,8 @@ def get_highlight_photos(*, bundle: dict[str, Any]) -> list[tuple[str, str, str]
         Section, field and storage name per photo; empty fields are left out.
     """
     photos = []
-    for section, fields in HIGHLIGHT_PHOTOS.items():
+    for section, shape in HIGHLIGHT_SHAPES.items():
+        fields = [name for name, kind in shape.items() if kind.startswith("photo")]
         rows = bundle[section]
         if isinstance(rows, dict):
             rows = [rows]

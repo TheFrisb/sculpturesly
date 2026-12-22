@@ -23,9 +23,7 @@ def specs(product: Product, separator: str = " · ") -> str:
 
     Variants of different sizes give a range, such as "Bronze · 30–93 cm".
     """
-    return separator.join(
-        part for part in (names(product.materials), size(product)) if part
-    )
+    return _joined(product.materials, size(product), separator)
 
 
 @register.filter
@@ -51,8 +49,9 @@ def variant_specs(variant: ProductVariant, separator: str = " · ") -> str:
     does.
     """
     sides = (variant.height_mm, variant.width_mm, variant.depth_mm)
-    size = max((side for side in sides if side is not None), default=None)
-    return _specs(variant.product.materials, size, separator)
+    longest = max((side for side in sides if side is not None), default=None)
+    size_text = "" if longest is None else f"{centimetres(longest)} cm"
+    return _joined(variant.product.materials, size_text, separator)
 
 
 @register.filter
@@ -82,16 +81,6 @@ def names(values: list[AttributeValue]) -> str:
     )
 
 
-def _specs(
-    materials: list[AttributeValue], size_mm: int | str | None, separator: str
-) -> str:
-    """Join the material names and the size, omitting empty parts.
-
-    An integer size_mm is converted to centimetres; a string is used as is.
-    """
-    parts = [names(materials)]
-    if isinstance(size_mm, str):
-        parts.append(size_mm)
-    elif size_mm is not None:
-        parts.append(f"{centimetres(size_mm)} cm")
-    return separator.join(part for part in parts if part)
+def _joined(materials: list[AttributeValue], size_text: str, separator: str) -> str:
+    """Join the material names and the size, omitting empty parts."""
+    return separator.join(part for part in (names(materials), size_text) if part)

@@ -107,6 +107,16 @@ class TagServiceTests(TaggingTestCase):
         self.assertEqual(self.tags(self.horse), {("subject", "horse", MODEL)})
         self.assertEqual(self.tags(self.urn), {("subject", "horse", STAFF)})
 
+    def test_a_merge_keeps_a_product_tagged_by_hand_when_the_model_tagged_it_too(
+        self,
+    ) -> None:
+        set_product_tags(product=self.heron, tags=[("subject", "horse")], source=MODEL)
+        tag_products(products=Product.objects.all(), kind="subject", name="stallion")
+        with self.assertLogs("tagging.services", "INFO") as logs:
+            merge_tags(tags=Tag.objects.all(), kind="subject", name="horse")
+        self.assertEqual(self.tags(self.heron), {("subject", "horse", STAFF)})
+        self.assertIn("stallion", logs.output[-1])
+
     def test_a_pushed_set_of_tags_replaces_every_tag_of_the_product(self) -> None:
         set_product_tags(product=self.heron, tags=[("colour", "green")], source=MODEL)
         tag_products(products=Product.objects.all(), kind="note", name="window")

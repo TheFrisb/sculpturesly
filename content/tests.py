@@ -1,37 +1,14 @@
-from decimal import Decimal
 from typing import Any
 
 from django.test import TestCase
 
-from catalog.models import Product, ProductType, ProductVariant
+from catalog.testing import make_piece
 from content.models import Hero
 from content.selectors import HERO_LIMIT, get_home_page
 
 
 class HomePageHeroesTests(TestCase):
-    """The slides of the home page's hero.
-
-    Rows are made with bulk_create, which skips imagekit, so no file is written.
-    """
-
-    def setUp(self) -> None:
-        self.product_type = ProductType.objects.create(name="Piece", slug="piece")
-
-    def piece(self, name: str, *, is_published: bool = True) -> Product:
-        product = Product.objects.create(
-            name=name,
-            slug=name.lower(),
-            product_type=self.product_type,
-            is_published=is_published,
-        )
-        ProductVariant.objects.create(
-            product=product,
-            sku=name.upper(),
-            price=Decimal(100),
-            weight_grams=1000,
-            is_default=True,
-        )
-        return product
+    """Rows are made with bulk_create, which skips imagekit, so no file is written."""
 
     def hero(self, title: str, **fields: Any) -> Hero:
         return Hero.objects.bulk_create(
@@ -73,15 +50,15 @@ class HomePageHeroesTests(TestCase):
         )
 
     def test_hero_shows_its_listed_piece(self) -> None:
-        heron = self.piece("Heron")
+        heron = make_piece("Heron")
         self.hero("With a piece", product=heron)
         hero = get_home_page().heroes[0]
         self.assertEqual(hero.product, heron)
         self.assertTrue(hasattr(hero.product, "is_sold_out"))
 
     def test_hero_keeps_showing_without_an_unlisted_piece(self) -> None:
-        self.hero("Listed", product=self.piece("Heron"))
-        self.hero("Unlisted", product=self.piece("Diana", is_published=False))
+        self.hero("Listed", product=make_piece("Heron"))
+        self.hero("Unlisted", product=make_piece("Diana", is_published=False))
         self.hero("No piece")
         heroes = get_home_page().heroes
         self.assertEqual(

@@ -62,19 +62,16 @@ class ProductTags:
 def upscale_product_image(*, image: ProductImage, force: bool = False) -> ProductImage:
     """Enlarge a product photo with the configured provider and store the result.
 
-    Always starts from the original file, so enlargements never compound. Skips an
-    image whose source's longer side is at least settings.UPSCALE_LONG_EDGE.
+    Always starts from the original file, so enlargements never compound. An image whose
+    source's longer side is at least settings.UPSCALE_LONG_EDGE is returned unchanged.
 
     Args:
-        image: Product photo to enlarge.
         force: Also process an image this provider already enlarged.
-
-    Returns:
-        The image, unchanged when skipped.
 
     Raises:
         UpscaleProviderError: when the provider fails.
         OSError: when the stored file is missing or is not an image.
+        ProductImage.NotUpdated: when the photo was deleted meanwhile.
     """
     provider = get_upscale_provider()
     if image.upscaler == provider.name and not force:

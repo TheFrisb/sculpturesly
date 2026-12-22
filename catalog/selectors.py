@@ -27,6 +27,7 @@ from django.db.models import (
     Value,
 )
 from django.db.models.functions import MD5, Cast, Greatest
+from django.utils.text import capfirst
 
 from catalog.models import (
     Attribute,
@@ -35,6 +36,7 @@ from catalog.models import (
     Product,
     ProductAttributeValue,
     ProductImage,
+    ProductTypeAttribute,
     ProductVariant,
     VariantAttributeValue,
 )
@@ -92,8 +94,8 @@ class ProductDetail:
 
     @property
     def gallery(self) -> list[ProductImage]:
-        """Return the styled photos, or every photo when none is styled."""
-        return [image for image in self.images if image.is_styled] or self.images
+        """Return the photos shown on the product page, as get_gallery picks them."""
+        return get_gallery(images=self.images)
 
     @property
     def cutout(self) -> ProductImage | None:
@@ -218,7 +220,7 @@ def list_products(
         products = products.filter(is_adult=False)
     if category is not None:
         products = products.filter(
-            category_id__in=_category_branch_ids(category=category)
+            category_id__in=get_category_branch_ids(category_id=category.pk)
         )
     return (
         products.annotate(
@@ -239,13 +241,23 @@ def list_products(
         )
         .prefetch_related(
             "images",
-            Prefetch(
-                "attribute_values",
-                queryset=AttributeValue.objects.filter(attribute__slug=MATERIAL_SLUG),
-                to_attr="materials",
-            ),
+            prefetch_materials(),
         )
         .order_by(*SORTS[sort])
+    )
+
+
+def prefetch_materials(path: str = "") -> Prefetch:
+    """Return the prefetch that loads products' material values as materials.
+
+    Args:
+        path: Lookup from the queryset's model to the product, such as
+            "variant__product__"; empty for products themselves.
+    """
+    return Prefetch(
+        f"{path}attribute_values",
+        queryset=AttributeValue.objects.filter(attribute__slug=MATERIAL_SLUG),
+        to_attr="materials",
     )
 
 
@@ -471,6 +483,11 @@ def get_product_detail(
     )
 
 
+def get_gallery(*, images: list[ProductImage]) -> list[ProductImage]:
+    """Return the styled photos among images, or all of them when none is styled."""
+    return [image for image in images if image.is_styled] or images
+
+
 def get_product_title(
     *, name: str, materials: Sequence[AttributeValue], path: Sequence[Category]
 ) -> str:
@@ -480,15 +497,13 @@ def get_product_title(
     noun are each omitted when the name already contains them.
 
     Args:
-        name: Product name.
-        materials: Material values of the product.
         path: Category path from the root down, as get_category_path returns.
     """
     words = name.lower()
     material = " and ".join(value.name.lower() for value in materials)
     noun = next((row.noun.lower() for row in reversed(path) if row.noun), "")
     kind = " ".join(part for part in (material, noun) if part and part not in words)
-    return f"{name} · {kind[:1].upper()}{kind[1:]}" if kind else name
+    return f"{name} · {capfirst(kind)}" if kind else name
 
 
 def get_category_path(*, category: Category) -> list[Category]:
@@ -500,6 +515,52 @@ def get_category_path(*, category: Category) -> list[Category]:
         path.append(parent)
         parent = categories.get(parent.parent_id)
     return path[::-1]
+
+
+def get_active_category_path(*, category: Category) -> list[Category]:
+    """Return get_category_path without the inactive categories."""
+    return [row for row in get_category_path(category=category) if row.is_active]
+
+
+def get_category_branch_ids(*, category_id: int, only_active: bool = True) -> list[int]:
+    """Return the ids of a category and its descendants.
+
+    Args:
+        only_active: Leave out inactive descendants and everything below them.
+    """
+    rows = Category.objects.values_list("pk", "parent_id")
+    if only_active:
+        rows = rows.filter(is_active=True)
+    children = defaultdict(list)
+    for pk, parent_id in rows:
+        children[parent_id].append(pk)
+    ids, pending = [], [category_id]
+    while pending:
+        pk = pending.pop()
+        ids.append(pk)
+        pending.extend(children.pop(pk, []))
+    return ids
+
+
+def get_default_variant(*, product: Product) -> ProductVariant | None:
+    """Return the product's default variant, or its first one while it has none."""
+    return (
+        ProductVariant.objects.filter(product=product)
+        .order_by("-is_default", "sortable_order", "pk")
+        .first()
+    )
+
+
+def list_product_attributes(*, product_type_id: int) -> list[Attribute]:
+    """Return the product attributes of a product type, in their order."""
+    return [
+        assignment.attribute
+        for assignment in ProductTypeAttribute.objects.filter(
+            product_type_id=product_type_id, scope=ProductTypeAttribute.Scope.PRODUCT
+        )
+        .select_related("attribute")
+        .order_by("sortable_order", "pk")
+    ]
 
 
 def search_products(*, query: str) -> ProductSearch:
@@ -584,20 +645,6 @@ def search_categories(*, query: str, limit: int) -> list[Category]:
         .filter(document=text_query(words=words))
         .select_related("parent")[:limit]
     )
-
-
-def _category_branch_ids(*, category: Category) -> list[int]:
-    """Return the ids of the category and its active descendants."""
-    children = defaultdict(list)
-    rows = Category.objects.filter(is_active=True).values_list("pk", "parent_id")
-    for pk, parent_id in rows:
-        children[parent_id].append(pk)
-    ids, pending = [], [category.pk]
-    while pending:
-        pk = pending.pop()
-        ids.append(pk)
-        pending.extend(children.pop(pk, []))
-    return ids
 
 
 def _attribute_definitions(

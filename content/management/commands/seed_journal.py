@@ -2,13 +2,13 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
-from catalog.models import Product
+from catalog.models import Product, ProductVariant
+from common.commands import attach_file
 from content.models import Post, PostSection, Topic
 from content.services import update_post_text
 
@@ -366,6 +366,7 @@ class Command(BaseCommand):
                 defaults={"name": name, "text": text, "sortable_order": order},
             )
         created = []
+        wanted: set[str] = set()
         for story in STORIES:
             slug = slugify(story["title"])
             if Post.objects.filter(slug=slug).exists():
@@ -378,25 +379,26 @@ class Command(BaseCommand):
                 alt=story["alt"],
                 published_at=timezone.now() - timedelta(days=story["days_ago"]),
             )
-            _attach(post, story["image"])
+            attach_file(instance=post, path=SEED_DIR / story["image"])
             post.save()
             for order, row in enumerate(story["sections"]):
                 fields = {key: value for key, value in row.items() if key != "image"}
                 section = PostSection(post=post, sortable_order=order, **fields)
                 if "image" in row:
-                    _attach(section, row["image"])
+                    attach_file(instance=section, path=SEED_DIR / row["image"])
                 section.save()
-            post.products.set(
-                Product.objects.filter(variants__sku__in=story.get("skus", []))
-            )
+            skus = story.get("skus", [])
+            post.products.set(Product.objects.filter(variants__sku__in=skus))
+            wanted.update(skus)
             update_post_text(post=post)
             created.append(slug)
         self.stdout.write(
             self.style.SUCCESS(f"Created: {', '.join(created) or 'nothing'}.")
         )
-
-
-def _attach(instance: Post | PostSection, filename: str) -> None:
-    """Store the seed file as the instance's image without saving the row."""
-    with (SEED_DIR / filename).open("rb") as source:
-        instance.image.save(filename, File(source), save=False)
+        found = ProductVariant.objects.filter(sku__in=wanted)
+        if missing := wanted.difference(found.values_list("sku", flat=True)):
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Not in the catalogue: {', '.join(sorted(missing))}."
+                )
+            )

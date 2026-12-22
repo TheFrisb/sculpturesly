@@ -12,6 +12,7 @@ from django.http import Http404, HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
+from common.requests import read_ip
 from suppliers.models import SupplierFeed
 from transfer.exceptions import (
     FeedImportRunningError,
@@ -50,11 +51,7 @@ def token_required(view: Callable[..., JsonResponse]) -> Callable[..., JsonRespo
         expected = f"Bearer {settings.TRANSFER_TOKEN}".encode()
         given = request.headers.get("Authorization", "").encode()
         if not secrets.compare_digest(given, expected):
-            logger.warning(
-                "Transfer request refused from %s",
-                request.headers.get("X-Forwarded-For")
-                or request.META.get("REMOTE_ADDR"),
-            )
+            logger.warning("Transfer request refused from %s", read_ip(request))
             return _error(401, "unauthorized", "The token is missing or wrong.")
         return view(request, *args, **kwargs)
 

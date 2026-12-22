@@ -13,7 +13,7 @@ from suppliers.models import (
     SupplierFeedRun,
     SupplierStock,
 )
-from suppliers.selectors import get_available_quantities
+from suppliers.selectors import get_available_quantities, is_sellable
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,10 @@ def send_due_stock_alerts() -> int:
     )
     sent = 0
     for alert in alerts:
-        units = available.get(alert.variant_id)
-        if (units is None or units > 0) and send_stock_alert(alert=alert):
-            sent += 1
+        if not is_sellable(available.get(alert.variant_id)):
+            continue
+        try:
+            sent += send_stock_alert(alert=alert)
+        except Exception:
+            logger.exception("Could not send stock alert %s", alert.pk)
     return sent

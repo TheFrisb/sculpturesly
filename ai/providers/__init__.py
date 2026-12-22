@@ -12,6 +12,7 @@ def get_upscale_provider() -> UpscaleProvider:
 
     Raises:
         ImportError: when the configured dotted path cannot be imported.
+        ImproperlyConfigured: when the provider cannot run here, such as without a GPU.
     """
     return import_string(settings.UPSCALE_PROVIDER)()
 
@@ -22,5 +23,7 @@ def get_text_provider() -> TextProvider:
 
     Raises:
         ImportError: when the configured dotted path cannot be imported.
+        ImproperlyConfigured: when the provider cannot run here, such as without its
+            key.
     """
     return import_string(settings.TEXT_PROVIDER)()

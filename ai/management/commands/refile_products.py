@@ -1,13 +1,17 @@
 from typing import Any
 
 from django.core.management.base import CommandError, CommandParser
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import QuerySet
 
-from ai.management.commands._batch import ProductBatchCommand, Skip
+from ai.management.commands._batch import (
+    PUBLISHED_OR_WRITTEN,
+    ProductBatchCommand,
+    Skip,
+)
 from ai.providers.base import TextAnswer
 from ai.selectors import CATEGORY, FilingRequest, get_filing_request
 from ai.services import ProductFiling, read_product_filing
-from catalog.models import Attribute, Product, ProductImage
+from catalog.models import Attribute, Product
 from catalog.services import file_product
 
 SAME = "as it was"
@@ -45,13 +49,9 @@ class Command(ProductBatchCommand[FilingRequest]):
 
     def get_products(self, *, options: dict[str, Any]) -> QuerySet[Product]:
         """Return the published or written products with a photo, oldest first."""
-        products = Product.objects.filter(
-            Q(is_published=True) | ~Q(writer="")
-        ).order_by("pk")
-        if options["sku"]:
-            return self.by_sku(products=products, skus=options["sku"])
-        return products.filter(
-            Exists(ProductImage.objects.filter(product=OuterRef("pk")))
+        return self.chosen(
+            products=Product.objects.filter(PUBLISHED_OR_WRITTEN).order_by("pk"),
+            options=options,
         )
 
     def get_request(

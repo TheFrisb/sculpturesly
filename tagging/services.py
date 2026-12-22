@@ -3,7 +3,8 @@ from collections.abc import Iterable
 
 from django.db import transaction
 from django.db.models import Max, QuerySet
-from django.utils.text import slugify
+from django.utils import timezone
+from django.utils.text import capfirst, slugify
 
 from catalog.models import (
     Attribute,
@@ -31,8 +32,8 @@ def get_tag(*, kind: str, name: str) -> Tag:
         UnusableTagError: when the kind does not exist or the name has no letter
             or digit.
     """
-    name = " ".join(name.split())[:NAME_LENGTH]
-    slug = slugify(name)[:NAME_LENGTH]
+    name = _tag_name(name)
+    slug = _tag_slug(name)
     if kind not in Tag.Kind.values or not slug:
         raise UnusableTagError(name=f"{kind}: {name}")
     tag, _ = Tag.objects.get_or_create(kind=kind, slug=slug, defaults={"name": name})
@@ -121,12 +122,13 @@ def untag_products(*, products: QuerySet[Product], kind: str, name: str) -> int:
     Returns:
         The number of products that had the tag.
     """
+    tag = Tag.objects.filter(kind=kind, slug=_tag_slug(name)).first()
+    if tag is None:
+        return 0
     count, _ = ProductTag.objects.filter(
-        product_id__in=products.values("pk"),
-        tag__kind=kind,
-        tag__slug=slugify(name)[:NAME_LENGTH],
+        product_id__in=products.values("pk"), tag=tag
     ).delete()
-    logger.info("A tag taken off %s products", count)
+    logger.info("Tag %s taken off %s products", tag.pk, count)
     return count
 
 
@@ -135,7 +137,6 @@ def merge_tags(*, tags: QuerySet[Tag], kind: str, name: str) -> Tag:
 
     Args:
         tags: Tags to merge; the target may be among them.
-        kind: Kind of the target tag.
         name: Name of the target tag, which is made when there is none.
 
     Returns:
@@ -143,8 +144,7 @@ def merge_tags(*, tags: QuerySet[Tag], kind: str, name: str) -> Tag:
         any of the merged tags.
 
     Raises:
-        UnusableTagError: when the kind does not exist or the name has no letter
-            or digit.
+        UnusableTagError: as get_tag does.
     """
     with transaction.atomic():
         into = get_tag(kind=kind, name=name)
@@ -155,17 +155,19 @@ def merge_tags(*, tags: QuerySet[Tag], kind: str, name: str) -> Tag:
         )
         ProductTag.objects.bulk_create(
             [
-                ProductTag(
-                    product_id=pk,
-                    tag=into,
-                    source=Source.STAFF if pk in by_staff else Source.MODEL,
-                )
+                ProductTag(product_id=pk, tag=into, source=Source.MODEL)
                 for pk in set(links.values_list("product_id", flat=True))
             ],
             ignore_conflicts=True,
         )
-        count, _ = others.delete()
-    logger.info("Tags merged into tag %s, %s rows deleted", into.pk, count)
+        ProductTag.objects.filter(tag=into, product_id__in=by_staff).update(
+            source=Source.STAFF, last_updated_at=timezone.now()
+        )
+        merged = [str(tag) for tag in others]
+        others.delete()
+    logger.info(
+        "Tags merged into tag %s and deleted: %s", into.pk, ", ".join(merged) or "none"
+    )
     return into
 
 
@@ -188,7 +190,7 @@ def use_as_filter_value(*, tag: Tag, name: str = "") -> int:
     attribute = Attribute.objects.filter(slug=tag.kind).first()
     if attribute is None:
         raise TagHasNoAttributeError(kind=tag.kind, tag=tag)
-    name = " ".join(name.split()) or tag.name[:1].upper() + tag.name[1:]
+    name = " ".join(name.split()) or capfirst(tag.name)
     slug = slugify(name)
     if not slug:
         raise UnusableTagError(name=name)
@@ -216,7 +218,7 @@ def make_collection(*, tag: Tag) -> Collection:
     """
     with transaction.atomic():
         collection, _ = Collection.objects.get_or_create(
-            slug=tag.slug, defaults={"name": tag.name[:1].upper() + tag.name[1:]}
+            slug=tag.slug, defaults={"name": capfirst(tag.name)}
         )
         held = CollectionProduct.objects.filter(collection=collection)
         CollectionProduct.objects.bulk_create(
@@ -227,3 +229,13 @@ def make_collection(*, tag: Tag) -> Collection:
         )
     logger.info("Collection %s filled from tag %s", collection.pk, tag.pk)
     return collection
+
+
+def _tag_name(name: str) -> str:
+    """Return the name with single spaces, cut to NAME_LENGTH."""
+    return " ".join(name.split())[:NAME_LENGTH]
+
+
+def _tag_slug(name: str) -> str:
+    """Return the slug that identifies the tag with this name."""
+    return slugify(_tag_name(name))[:NAME_LENGTH]

@@ -2,9 +2,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from django.core.files import File
-from django.core.management.base import BaseCommand, CommandParser
-from django.db import transaction
+from django.core.management.base import BaseCommand, CommandError, CommandParser
+from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 
 from catalog.models import (
@@ -21,6 +20,7 @@ from catalog.services import (
     set_product_attribute_values,
     update_search_vectors_of,
 )
+from common.commands import attach_file
 from common.exceptions import BusinessError
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
@@ -553,12 +553,18 @@ class Command(BaseCommand):
                 if key not in ("slug", "children")
             }
             parent = categories.get(parent_slug)
-            category, created = Category.objects.get_or_create(
-                slug=row["slug"],
-                defaults={**fields, "parent": parent, "sortable_order": order},
-            )
+            try:
+                category, created = Category.objects.get_or_create(
+                    slug=row["slug"],
+                    defaults={**fields, "parent": parent, "sortable_order": order},
+                )
+            except IntegrityError as exc:
+                raise CommandError(
+                    f"The category {row['name']} exists under another slug than "
+                    f"{row['slug']}; nothing was saved."
+                ) from exc
             if created and (SEED_DIR / f"{row['slug']}.webp").exists():
-                _attach(category, "image", f"{row['slug']}.webp")
+                attach_file(instance=category, path=SEED_DIR / f"{row['slug']}.webp")
                 category.save()
             created_count += created
             if update and not created:
@@ -571,7 +577,9 @@ class Command(BaseCommand):
     def _seed_products(
         self, *, categories: dict[str, Category], values: dict[str, AttributeValue]
     ) -> tuple[int, list[str], list[tuple[str, str]]]:
-        """Name, categorise, tag and publish the unpublished products of PRODUCTS.
+        """Name, file and publish the unpublished products of PRODUCTS.
+
+        Filing sets the category and replaces the attribute values.
 
         Returns:
             The number published, the SKUs not in the catalogue, and the SKU and reason
@@ -600,11 +608,11 @@ class Command(BaseCommand):
             product.name = name
             product.category = categories[category]
             product.save(update_fields=["name", "category", "last_updated_at"])
-            set_product_attribute_values(
-                product=product,
-                values=[values[label] for label in (material, subject) if label],
-            )
             try:
+                set_product_attribute_values(
+                    product=product,
+                    values=[values[label] for label in (material, subject) if label],
+                )
                 publish_product(product=product)
             except BusinessError as exc:
                 held.append((sku, " ".join(exc.messages)))
@@ -621,7 +629,7 @@ class Command(BaseCommand):
             return
         category.lead_product = product
         if not category.lead_image:
-            _attach(category, "lead_image", filename)
+            attach_file(instance=category, path=SEED_DIR / filename, field="lead_image")
         category.save()
 
 
@@ -658,9 +666,3 @@ def _reshape(
     elif "name" in changed:
         update_search_vectors_of(category=category)
     return bool(changed) or is_moved
-
-
-def _attach(instance: Category, field: str, filename: str) -> None:
-    """Store the seed file in the instance's image field without saving the row."""
-    with (SEED_DIR / filename).open("rb") as source:
-        getattr(instance, field).save(filename, File(source), save=False)

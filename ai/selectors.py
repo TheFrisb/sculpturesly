@@ -22,8 +22,12 @@ from catalog.models import (
     Category,
     Product,
     ProductImage,
-    ProductTypeAttribute,
     ProductVariant,
+)
+from catalog.selectors import (
+    get_category_path,
+    get_default_variant,
+    list_product_attributes,
 )
 from tagging.selectors import MODEL_KINDS, get_tag_vocabulary
 
@@ -87,23 +91,17 @@ def get_copy_request(*, product: Product) -> CopyRequest:
     none is a cut-out, as it was before any enlarging and at most PHOTO_EDGE pixels
     on its longer side. It may pick an active category that has no subcategories
     and, per product attribute of the product type, values the attribute already
-    has when it is filterable, or free text when it is not.
-
-    Args:
-        product: Product to describe.
-
-    Returns:
-        The request, the same for every product of a product type except its
-        prompt and photo.
+    has when it is filterable, or free text when it is not. The instructions and
+    the schema are the same for every product of a product type.
 
     Raises:
         ProductHasNoPhotoError: when the product has no photo.
         OSError: when the stored file is missing or is not an image.
     """
     image = _first_photo(product=product)
-    variant = _first_variant(product=product)
+    variant = get_default_variant(product=product)
     categories = _categories()
-    attributes = _product_attributes(product=product)
+    attributes = list_product_attributes(product_type_id=product.product_type_id)
     choices = _choices(attributes=attributes)
     return CopyRequest(
         product=product,
@@ -153,24 +151,21 @@ def get_filing_request(*, product: Product, parts: Sequence[str]) -> FilingReque
     chosen afresh. It answers only what parts names.
 
     Args:
-        product: Product to file.
         parts: CATEGORY and the slugs of filterable attributes. A slug that is not
             a filterable product attribute of the product type is left out.
-
-    Returns:
-        The request, the same for every product of a product type except its
-        prompt and photo.
 
     Raises:
         ProductHasNoPhotoError: when the product has no photo.
         OSError: when the stored file is missing or is not an image.
     """
     image = _first_photo(product=product)
-    variant = _first_variant(product=product)
+    variant = get_default_variant(product=product)
     categories = _categories() if CATEGORY in parts else []
     attributes = [
         attribute
-        for attribute in _product_attributes(product=product)
+        for attribute in list_product_attributes(
+            product_type_id=product.product_type_id
+        )
         if attribute.slug in parts and attribute.is_filterable
     ]
     choices = _choices(attributes=attributes)
@@ -222,15 +217,12 @@ def get_tag_request(*, product: Product) -> TagRequest:
     product has on file, and the VOCABULARY_LIMIT most used tags of each kind, which
     sit in the prompt so that the instructions are the same for every product.
 
-    Args:
-        product: Product to tag.
-
     Raises:
         ProductHasNoPhotoError: when the product has no photo.
         OSError: when the stored file is missing or is not an image.
     """
     image = _first_photo(product=product)
-    variant = _first_variant(product=product)
+    variant = get_default_variant(product=product)
     in_use = [
         f"- {vocabulary.kind}: {'; '.join(vocabulary.names)}"
         for vocabulary in get_tag_vocabulary(limit=VOCABULARY_LIMIT)
@@ -271,28 +263,6 @@ def _first_photo(*, product: Product) -> ProductImage:
     if image is None:
         raise ProductHasNoPhotoError(product=product)
     return image
-
-
-def _first_variant(*, product: Product) -> ProductVariant | None:
-    """Return the product's default variant, or its first one."""
-    return (
-        ProductVariant.objects.filter(product=product)
-        .order_by("-is_default", "sortable_order", "pk")
-        .first()
-    )
-
-
-def _product_attributes(*, product: Product) -> list[Attribute]:
-    """Return the product attributes of the product's type, in their order."""
-    return [
-        assignment.attribute
-        for assignment in ProductTypeAttribute.objects.filter(
-            product_type_id=product.product_type_id,
-            scope=ProductTypeAttribute.Scope.PRODUCT,
-        )
-        .select_related("attribute")
-        .order_by("sortable_order", "pk")
-    ]
 
 
 def _choices(*, attributes: list[Attribute]) -> dict[str, dict[str, AttributeValue]]:
@@ -439,16 +409,13 @@ def _filing(*, product: Product, without: Sequence[str] = ()) -> list[str]:
     """Return the category and attribute values the product has, one per line.
 
     Args:
-        product: Product whose filing is listed.
         without: Parts to leave out: CATEGORY and attribute slugs.
     """
     lines = []
     category = product.category
     if category is not None and CATEGORY not in without:
-        names = [category.name]
-        if category.parent is not None:
-            names.insert(0, category.parent.name)
-        lines.append(f"Category on file: {category.slug} ({' > '.join(names)})")
+        path = " > ".join(step.name for step in get_category_path(category=category))
+        lines.append(f"Category on file: {category.slug} ({path})")
     for value in product.attribute_values.select_related("attribute"):
         if value.attribute.slug not in without:
             lines.append(f"{value.attribute.name} on file: {value.name}")

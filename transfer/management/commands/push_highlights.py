@@ -77,10 +77,23 @@ class Command(BaseCommand):
         self.stdout.write("Applied: the other side now matches.")
 
     def _wait(self, *, planned: dict[str, Any], seconds: int) -> list[str]:
-        """Poll the other side until it holds planned; return what still differs."""
+        """Poll the other side until it holds planned; return what still differs.
+
+        A failed request is tried again until the time is up.
+
+        Raises:
+            RemoteError: when the last request failed too.
+        """
         deadline = time.monotonic() + seconds
         while True:
-            left = get_highlight_differences(source=planned, target=fetch_highlights())
-            if not left or time.monotonic() >= deadline:
-                return left
+            is_last = time.monotonic() >= deadline
+            try:
+                remote = fetch_highlights()
+            except RemoteError:
+                if is_last:
+                    raise
+            else:
+                left = get_highlight_differences(source=planned, target=remote)
+                if is_last or not left:
+                    return left
             time.sleep(POLL_SECONDS)

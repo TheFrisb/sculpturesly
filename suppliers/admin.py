@@ -15,7 +15,9 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import URLPattern, path, reverse
 from django.utils.html import format_html
 
+from common.admin import FixedRowsInline, NoAddMixin, NoDeleteMixin
 from common.exceptions import BusinessError
+from common.requests import read_id
 from orders.models import FulfillmentLine
 from shipping.models import ShippingMethod
 from suppliers.models import (
@@ -69,17 +71,10 @@ class SupplierFeedInline(admin.TabularInline):
     show_change_link = True
 
 
-class FulfillmentLineInline(admin.TabularInline):
+class FulfillmentLineInline(FixedRowsInline):
     model = FulfillmentLine
-    extra = 0
-    can_delete = False
     fields = ["fulfillment", "order_line", "quantity"]
     readonly_fields = fields
-
-    def has_add_permission(
-        self, request: HttpRequest, obj: SupplierStock | None = None
-    ) -> bool:
-        return False
 
 
 @admin.register(Supplier)
@@ -115,7 +110,7 @@ class SupplierFeedAdmin(admin.ModelAdmin):
 
 
 @admin.register(SupplierFeedRun)
-class SupplierFeedRunAdmin(admin.ModelAdmin):
+class SupplierFeedRunAdmin(NoAddMixin, admin.ModelAdmin):
     list_display = [
         "feed",
         "status",
@@ -149,14 +144,9 @@ class SupplierFeedRunAdmin(admin.ModelAdmin):
     ]
     date_hierarchy = "created_at"
 
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
 
-
-class StockMovementInline(admin.TabularInline):
+class StockMovementInline(FixedRowsInline):
     model = StockMovement
-    extra = 0
-    can_delete = False
     fields = [
         "created_at",
         "reason",
@@ -166,11 +156,6 @@ class StockMovementInline(admin.TabularInline):
         "created_by",
     ]
     readonly_fields = fields
-
-    def has_add_permission(
-        self, request: HttpRequest, obj: SupplierStock | None = None
-    ) -> bool:
-        return False
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[StockMovement]:
         return super().get_queryset(request).select_related("created_by")
@@ -285,7 +270,7 @@ class HasProductFilter(admin.SimpleListFilter):
 
 
 @admin.register(SupplierItem)
-class SupplierItemAdmin(admin.ModelAdmin):
+class SupplierItemAdmin(NoAddMixin, NoDeleteMixin, admin.ModelAdmin):
     form = SupplierItemForm
     list_display = [
         "photo",
@@ -394,9 +379,9 @@ class SupplierItemAdmin(admin.ModelAdmin):
         items = queue.filter(
             status=status if status in Status.values else Status.UNDECIDED
         )
-        sku, pk = request.GET.get("after_sku"), request.GET.get("after_id", "")
-        if sku is not None and pk.isdigit():
-            items = items.filter(Q(sku__gt=sku) | Q(sku=sku, pk__gt=int(pk)))
+        sku, pk = request.GET.get("after_sku"), read_id(request, "after_id")
+        if sku is not None and pk is not None:
+            items = items.filter(Q(sku__gt=sku) | Q(sku=sku, pk__gt=pk))
         return JsonResponse(
             {
                 "items": [
@@ -440,9 +425,9 @@ class SupplierItemAdmin(admin.ModelAdmin):
         )
         if request.GET.get("stock") != "all":
             items = items.filter(quantity__gt=0)
-        feed = request.GET.get("feed", "")
-        if feed.isdigit():
-            items = items.filter(feed_id=int(feed))
+        feed_id = read_id(request, "feed")
+        if feed_id is not None:
+            items = items.filter(feed_id=feed_id)
         band = REVIEW_PRICE_BANDS.get(request.GET.get("price", ""))
         if band is not None:
             _, low, high = band
@@ -474,14 +459,6 @@ class SupplierItemAdmin(admin.ModelAdmin):
             if stock
             else "",
         }
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-    def has_delete_permission(
-        self, request: HttpRequest, obj: SupplierItem | None = None
-    ) -> bool:
-        return False
 
     def get_changelist_form(self, request: HttpRequest, **kwargs: Any) -> Any:
         return super().get_changelist_form(request, form=SupplierItemForm, **kwargs)
@@ -544,7 +521,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
     def _review_each(
         self, request, *, queryset: QuerySet[SupplierItem], status: str
     ) -> None:
-        """Review the items that may take status and show an error for each other."""
+        """Review the items that may take status; show why the others may not."""
         allowed = []
         for item in queryset.select_related("feed", "stock__variant__product"):
             try:
@@ -553,7 +530,7 @@ class SupplierItemAdmin(admin.ModelAdmin):
                 self.message_user(request, " ".join(exc.messages), messages.ERROR)
             else:
                 allowed.append(item)
-        if self._review(request, items=allowed, status=status) and allowed:
+        if allowed and self._review(request, items=allowed, status=status):
             self.message_user(
                 request, f"{len(allowed)} items are now {status}.", messages.SUCCESS
             )

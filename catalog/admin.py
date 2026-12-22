@@ -26,6 +26,7 @@ from catalog.models import (
     SlugRedirect,
     VariantAttributeValue,
 )
+from catalog.selectors import get_category_branch_ids
 from catalog.services import (
     check_category_parent,
     check_product_attribute_values,
@@ -315,12 +316,7 @@ class CategoryBranchFilter(admin.SimpleListFilter):
             return queryset.filter(category=None)
         if not value.isdigit():
             return queryset.none()
-        children = _category_children()
-        ids, pending = [], [int(value)]
-        while pending:
-            pk = pending.pop()
-            ids.append(pk)
-            pending.extend(child.pk for child in children.pop(pk, []))
+        ids = get_category_branch_ids(category_id=int(value), only_active=False)
         return queryset.filter(category_id__in=ids)
 
 

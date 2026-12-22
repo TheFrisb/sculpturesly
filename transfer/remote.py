@@ -172,7 +172,7 @@ def _send(
         with _opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             status, body = response.status, response.read()
     except HTTPError as exc:
-        data = _answer(exc.read())
+        data = _answer(exc)
         raise RemoteError(
             status=exc.code,
             code=data.get("error", "http_error"),
@@ -194,10 +194,10 @@ def _send(
     return answer
 
 
-def _answer(body: bytes) -> dict[str, Any]:
-    """Return an error body as a dict, empty when it is not a JSON object."""
+def _answer(error: HTTPError) -> dict[str, Any]:
+    """Return an error's body as a dict, empty when it is no readable JSON object."""
     try:
-        data = json.loads(body)
-    except ValueError:
+        data = json.loads(error.read())
+    except (OSError, HTTPException, ValueError):
         return {}
     return data if isinstance(data, dict) else {}

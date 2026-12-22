@@ -9,6 +9,7 @@ MARK = re.compile(
     r"|\*\*(?=\S)(?P<bold>.+?)(?<=\S)\*\*"
     r"|\*(?=\S)(?P<italic>.+?)(?<=\S)\*"
 )
+STARRED = re.compile(r"\*(.+?)\*")
 ADDRESS_STARTS = ("/", "#", "https://", "http://", "mailto:")
 ITEM = "- "
 WORDS_PER_MINUTE = 220
@@ -40,6 +41,11 @@ def to_plain(text: str) -> str:
     """Return editor text as it reads, on one line and without the marks of to_html."""
     lines = (line.strip().removeprefix(ITEM) for line in text.splitlines())
     return " ".join(_unmark(" ".join(lines)).split())
+
+
+def accent(text: str) -> SafeString:
+    """Escape a title and wrap each *starred* run in an em element."""
+    return mark_safe(STARRED.sub(r"<em>\1</em>", escape(text)))
 
 
 def reading_minutes(text: str) -> int:

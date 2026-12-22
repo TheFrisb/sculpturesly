@@ -399,7 +399,8 @@ def finish_restore(*, folder: Path, on_line: Callable[[str], None]) -> None:
 def swap_in(*, pulled_at: datetime) -> None:
     """Make INCOMING the current database and keep the current one as PREVIOUS.
 
-    The renames are atomic. An existing PREVIOUS database is deleted afterwards.
+    The renames are atomic. An existing PREVIOUS database becomes SPARE, for the caller
+    to drop.
 
     Args:
         pulled_at: Stored as the database's comment, read by get_pulled_at.
@@ -418,7 +419,6 @@ def swap_in(*, pulled_at: datetime) -> None:
     if database_exists(PREVIOUS):
         renames.insert(0, (PREVIOUS, SPARE))
     _rename(renames)
-    drop_database(SPARE)
 
 
 def swap_back() -> None:

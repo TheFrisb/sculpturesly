@@ -60,11 +60,8 @@ def get_allocation_plan(
         if variant.product.product_type.is_shipping_required
     ]
     stocks = (
-        SupplierStock.objects.filter(
-            is_active=True,
-            supplier__is_active=True,
-            variant_id__in=[variant.pk for variant, _ in lines],
-        )
+        _stocks_for_sale()
+        .filter(variant_id__in=[variant.pk for variant, _ in lines])
         .select_related("supplier")
         .order_by("pk")
     )
@@ -117,11 +114,8 @@ def get_available_quantities(
     """
     variants = list(variants)
     totals = dict(
-        SupplierStock.objects.filter(
-            is_active=True,
-            supplier__is_active=True,
-            variant_id__in=[variant.pk for variant in variants],
-        )
+        _stocks_for_sale()
+        .filter(variant_id__in=[variant.pk for variant in variants])
         .values_list("variant_id")
         .annotate(total=Sum("quantity_available"))
         .order_by()
@@ -174,11 +168,9 @@ def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
     shipping never sells out, a tracked variant needs unallocated units and an
     untracked one a stock row, both from active stocks of active suppliers.
     """
-    sellable = SupplierStock.objects.filter(
+    sellable = _stocks_for_sale().filter(
         Q(quantity_available__gt=0) | Q(variant__track_inventory=False),
         variant__product=OuterRef("pk"),
-        is_active=True,
-        supplier__is_active=True,
     )
     return products.annotate(
         is_sold_out=Q(product_type__is_shipping_required=True) & ~Exists(sellable)
@@ -201,6 +193,11 @@ def is_feed_import_running(*, feed: SupplierFeed | None = None) -> bool:
     if feed is not None:
         runs = runs.filter(feed=feed)
     return runs.exists()
+
+
+def _stocks_for_sale() -> QuerySet[SupplierStock]:
+    """Return the active stock rows of active suppliers."""
+    return SupplierStock.objects.filter(is_active=True, supplier__is_active=True)
 
 
 def _priority(stock: SupplierStock) -> tuple[int, int, int]:

@@ -4,7 +4,7 @@ from typing import BinaryIO
 from xml.etree import ElementTree as ET
 
 from common.money import ZERO
-from suppliers.exceptions import UnknownStockStatusError
+from suppliers.exceptions import UnknownStockStatusError, UnreadableFeedError
 from suppliers.feeds.base import FeedProduct
 
 STOCK_QUANTITIES = {
@@ -26,14 +26,17 @@ class BaakmanParser:
             One FeedProduct per <product> element, in file order.
 
         Raises:
-            xml.etree.ElementTree.ParseError: on malformed XML, during iteration.
+            UnreadableFeedError: on malformed XML, during iteration.
             UnknownStockStatusError: for a Stock word missing from
                 STOCK_QUANTITIES, during iteration.
         """
-        for _, element in ET.iterparse(source, events=("end",)):
-            if element.tag == "product":
-                yield _product(element)
-                element.clear()
+        try:
+            for _, element in ET.iterparse(source, events=("end",)):
+                if element.tag == "product":
+                    yield _product(element)
+                    element.clear()
+        except ET.ParseError as exc:
+            raise UnreadableFeedError(reason=exc) from exc
 
 
 def _product(element: ET.Element) -> FeedProduct:

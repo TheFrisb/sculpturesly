@@ -11,7 +11,6 @@ from catalog.models import (
     Attribute,
     Product,
     ProductAttributeValue,
-    ProductImage,
 )
 from catalog.services import replace_product_copy
 
@@ -62,13 +61,7 @@ class Command(ProductBatchCommand[CopyRequest]):
 
     def get_products(self, *, options: dict[str, Any]) -> QuerySet[Product]:
         """Return the products to describe, oldest first."""
-        products = Product.objects.order_by("pk")
-        if options["sku"]:
-            products = self.by_sku(products=products, skus=options["sku"])
-        else:
-            products = products.filter(
-                Exists(ProductImage.objects.filter(product=OuterRef("pk")))
-            )
+        products = self.chosen(products=Product.objects.order_by("pk"), options=options)
         if options["published"] or not options["sku"]:
             products = products.filter(is_published=options["published"])
         if options["gaps"]:

@@ -55,6 +55,13 @@ class UnknownFeedParserError(BusinessError):
     message = "Unknown feed parser %(key)s."
 
 
+class UnreadableFeedError(BusinessError):
+    """A feed file is not XML, or breaks off before its end."""
+
+    code = "unreadable_feed"
+    message = "The feed file is not valid XML: %(reason)s."
+
+
 class UnknownStockStatusError(BusinessError):
     """A feed row has a stock word the parser cannot map to a quantity."""
 

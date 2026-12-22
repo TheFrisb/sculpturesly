@@ -8,15 +8,16 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import IntegrityError
-from django.db.models import QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 
 from ai.exceptions import ProductHasNoPhotoError
 from ai.providers import get_text_provider
 from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 from ai.selectors import Request
 from ai.services import ask
-from catalog.models import Product, ProductVariant
+from catalog.models import Product, ProductImage, ProductVariant
 
+PUBLISHED_OR_WRITTEN = Q(is_published=True) | ~Q(writer="")
 MAX_FAILURES_IN_A_ROW = 5
 MISSING_SHOWN = 20
 
@@ -160,10 +161,15 @@ class ProductBatchCommand[R: Request](BaseCommand):
             for text, count in self.missing.most_common(MISSING_SHOWN):
                 self.stdout.write(f"  {count:>5}  {text}")
 
-    def by_sku(self, *, products: QuerySet[Product], skus: list[str]) -> QuerySet:
-        """Return the products among products that have a variant with one of skus."""
-        variants = ProductVariant.objects.filter(sku__in=skus)
-        return products.filter(pk__in=variants.values("product_id"))
+    def chosen(
+        self, *, products: QuerySet[Product], options: dict[str, Any]
+    ) -> QuerySet[Product]:
+        """Return the products named with --sku, or without it those with a photo."""
+        if options["sku"]:
+            variants = ProductVariant.objects.filter(sku__in=options["sku"])
+            return products.filter(pk__in=variants.values("product_id"))
+        photos = ProductImage.objects.filter(product=OuterRef("pk"))
+        return products.filter(Exists(photos))
 
     def note_missing(self, *, text: str) -> None:
         """Count what a provider needed and was not offered, part by part."""

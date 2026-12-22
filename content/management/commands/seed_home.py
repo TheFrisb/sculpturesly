@@ -1,11 +1,11 @@
 from pathlib import Path
 from typing import Any
 
-from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import models, transaction
 
 from catalog.models import Category, Product, ProductVariant
+from common.commands import attach_file
 from content.models import Hero, PopularSearch, Room, SelectedPiece, Spotlight
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
@@ -162,6 +162,5 @@ def _create(
     instance = model(product=product, **fields)
     for field in IMAGE_FIELDS:
         if field in row:
-            with (SEED_DIR / row[field]).open("rb") as source:
-                getattr(instance, field).save(row[field], File(source), save=False)
+            attach_file(instance=instance, path=SEED_DIR / row[field], field=field)
     instance.save()

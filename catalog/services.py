@@ -85,10 +85,8 @@ def publish_product(*, product: Product) -> Product:
     published_at keeps the first publication date.
 
     Raises:
-        ProductHasNoVariantsError: when the product has no variants.
-        ProductHasNoDescriptionError: when its short description is blank.
-        ProductHasNoCategoryError: when it has no category.
-        ProductHasNoPhotoError: when it has no photo.
+        BusinessError: when it lacks a variant, a short description, a category or a
+            photo.
     """
     if not product.variants.exists():
         raise ProductHasNoVariantsError()
@@ -124,11 +122,13 @@ def set_products_adult(*, products: QuerySet[Product], is_adult: bool) -> int:
     Returns:
         The number of products whose mark changed.
     """
-    count = products.exclude(is_adult=is_adult).update(
-        is_adult=is_adult, last_updated_at=timezone.now()
+    changed = products.exclude(is_adult=is_adult)
+    ids = list(changed.values_list("pk", flat=True))
+    changed.update(is_adult=is_adult, last_updated_at=timezone.now())
+    logger.info(
+        "Products set to is_adult=%s: %s", is_adult, ", ".join(map(str, ids)) or "none"
     )
-    logger.info("%s products set to is_adult=%s", count, is_adult)
-    return count
+    return len(ids)
 
 
 def set_products_tier(*, products: QuerySet[Product], tier: Product.Tier) -> int:
@@ -137,35 +137,43 @@ def set_products_tier(*, products: QuerySet[Product], tier: Product.Tier) -> int
     Returns:
         The number of products whose tier changed.
     """
-    count = products.exclude(tier=tier).update(
-        tier=tier, last_updated_at=timezone.now()
+    changed = products.exclude(tier=tier)
+    ids = list(changed.values_list("pk", flat=True))
+    changed.update(tier=tier, last_updated_at=timezone.now())
+    logger.info(
+        "Products moved to tier %s: %s", tier.value, ", ".join(map(str, ids)) or "none"
     )
-    logger.info("%s products moved to tier %s", count, tier.value)
-    return count
+    return len(ids)
 
 
 def delete_attribute_values(*, values: QuerySet[AttributeValue]) -> int:
     """Take the values off every product and variant that has them, and delete them.
 
-    A value in use cannot be deleted any other way. The search vectors of the
+    A value in use cannot be deleted any other way. Rows that belong to a value are
+    deleted with it, such as the craft text of a material. The search vectors of the
     products that had one are refreshed. Nothing checks that a required attribute
     keeps a value.
 
     Returns:
         The number of values deleted.
     """
-    ids = list(values.values_list("pk", flat=True))
+    names = {
+        pk: f"{attribute}/{slug}"
+        for pk, attribute, slug in values.values_list("pk", "attribute__slug", "slug")
+    }
+    ids = list(names)
     chosen = ProductAttributeValue.objects.filter(value_id__in=ids)
     product_ids = list(chosen.values_list("product_id", flat=True).distinct())
     with transaction.atomic():
         chosen.delete()
         VariantAttributeValue.objects.filter(value_id__in=ids).delete()
-        AttributeValue.objects.filter(pk__in=ids).delete()
+        _, deleted = AttributeValue.objects.filter(pk__in=ids).delete()
         update_search_vectors(products=Product.objects.filter(pk__in=product_ids))
     logger.info(
-        "%s attribute values deleted, taken off %s products",
-        len(ids),
+        "Attribute values taken off %s products and deleted: %s; rows deleted: %s",
         len(product_ids),
+        ", ".join(names.values()) or "none",
+        deleted,
     )
     return len(ids)
 
@@ -228,6 +236,9 @@ def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
         ).exclude(pk=variant.pk).update(is_default=False)
         variant.is_default = True
         variant.save(update_fields=["is_default", "last_updated_at"])
+    logger.info(
+        "Variant %s made the default of product %s", variant.pk, variant.product_id
+    )
     return variant
 
 
@@ -257,14 +268,10 @@ def set_product_attribute_values(
     """Replace the product's attribute values and refresh its search vector.
 
     Args:
-        product: Saved product.
         values: The complete new set; values left out are removed.
 
     Raises:
-        AttributeNotAssignedError: when a value's attribute is not a product
-            attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute has several values.
-        RequiredAttributeMissingError: when a required attribute has no value.
+        BusinessError: as check_product_attribute_values does.
     """
     values = list(values)
     check_product_attribute_values(
@@ -285,20 +292,25 @@ def file_product(
     """File a product again: move it and replace its values of some attributes.
 
     Args:
-        product: Saved product.
+        product: Reloaded and row-locked inside the call.
         category: Category to move it to; None keeps the one it has.
         values: The complete new set for attributes.
         attributes: Attributes whose values are replaced; the product's values of
             every other attribute stay.
 
+    Returns:
+        The reloaded product, as saved.
+
     Raises:
+        Product.DoesNotExist: when the product no longer exists.
         AttributeNotAssignedError: when a value's attribute is not a product
             attribute of the product type.
         SingleValueAttributeError: when a dropdown attribute has several values.
         RequiredAttributeMissingError: when a required attribute has no value.
     """
-    kept = product.attribute_values.exclude(attribute__in=list(attributes))
     with transaction.atomic():
+        product = Product.objects.select_for_update().get(pk=product.pk)
+        kept = product.attribute_values.exclude(attribute__in=list(attributes))
         if category is not None:
             product.category = category
         product.save(update_fields=["category", "last_updated_at"])
@@ -339,17 +351,10 @@ def set_variant_attribute_values(
     """Replace the variant's attribute values.
 
     Args:
-        variant: Saved variant.
         values: The complete new set; values left out are removed.
 
     Raises:
-        AttributeNotAssignedError: when a value's attribute is not a variant
-            attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute has several values.
-        RequiredAttributeMissingError: when a required or variant-selection
-            attribute has no value.
-        DuplicateVariantError: when a sibling variant has the same
-            variant-selection values.
+        BusinessError: as check_variant_attribute_values does.
     """
     values = list(values)
     check_variant_attribute_values(variant=variant, values=values)
@@ -485,6 +490,7 @@ def download_product_image(
         position: sortable_order of the image.
 
     Raises:
+        Product.DoesNotExist: when the product was deleted during the download.
         urllib.error.URLError: including HTTPError, when the request fails.
         TimeoutError: when the server stalls for 30 seconds.
         ValueError: when the URL is not http or https, or the file exceeds
@@ -590,7 +596,6 @@ def replace_product_copy(
         product: Product to update; reloaded and row-locked inside the call.
         image: Photo of the product that copy.alt describes; None leaves every alt
             text unchanged.
-        copy: Copy to apply.
         writer: Name of the copy's author, stored on the product.
         force: Replace fields that already have a value.
 
@@ -599,11 +604,8 @@ def replace_product_copy(
 
     Raises:
         Product.DoesNotExist: when the product no longer exists.
-        AttributeNotAssignedError: when a value's attribute is not a product
-            attribute of the product type.
-        SingleValueAttributeError: when a dropdown attribute has several values.
-        RequiredAttributeMissingError: when a required attribute has no value.
-        IntegrityError: when another product has the new slug.
+        BusinessError: as check_product_attribute_values does.
+        IntegrityError: when another product takes the new slug at the same moment.
     """
     with transaction.atomic():
         product = Product.objects.select_for_update().get(pk=product.pk)

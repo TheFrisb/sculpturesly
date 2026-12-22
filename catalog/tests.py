@@ -9,13 +9,15 @@ from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from accounts.models import User
+from catalog.management.commands.seed_catalog import PRODUCTS
 from catalog.models import (
     Attribute,
     AttributeValue,
     Category,
     Product,
     ProductAttributeValue,
-    ProductType,
+    ProductTypeAttribute,
+    ProductVariant,
 )
 from catalog.selectors import (
     SEARCH_DEFAULT_SORT,
@@ -31,15 +33,9 @@ from catalog.services import (
     set_products_tier,
     update_search_vectors,
 )
+from catalog.tasks import download_product_image_task
+from catalog.testing import make_product
 from common.testing import page_settings
-
-
-def make_product(name: str, **fields: object) -> Product:
-    product_type, _ = ProductType.objects.get_or_create(name="T", slug="t")
-    values = {"slug": name.lower().replace(" ", "-"), "is_published": True}
-    return Product.objects.create(
-        name=name, product_type=product_type, **{**values, **fields}
-    )
 
 
 class AttributeValueAdminTests(TestCase):
@@ -47,12 +43,7 @@ class AttributeValueAdminTests(TestCase):
         shown = Attribute.objects.create(name="Material", slug="m", is_filterable=True)
         hidden = Attribute.objects.create(name="Finish", slug="f", is_filterable=False)
         value = AttributeValue.objects.create(attribute=shown, name="Bronze", slug="b")
-        product = Product.objects.create(
-            name="Heron",
-            slug="heron",
-            is_published=True,
-            product_type=ProductType.objects.create(name="T", slug="t"),
-        )
+        product = make_product("Heron")
         ProductAttributeValue.objects.create(product=product, value=value)
         update_search_vectors(products=Product.objects.all())
         model_admin = admin.site.get_model_admin(AttributeValue)
@@ -115,8 +106,10 @@ class FeaturedOrderTests(TestCase):
 
     def test_moving_products_changes_only_those_in_another_tier(self) -> None:
         products = Product.objects.filter(pk__in=[self.first.pk, self.last.pk])
-        count = set_products_tier(products=products, tier=Product.Tier.FIRST)
+        with self.assertLogs("catalog.services") as logs:
+            count = set_products_tier(products=products, tier=Product.Tier.FIRST)
         self.assertEqual(count, 1)
+        self.assertIn(f"moved to tier 1: {self.last.pk}", logs.output[0])
         self.last.refresh_from_db()
         self.assertEqual(self.last.tier, Product.Tier.FIRST)
 
@@ -214,10 +207,12 @@ class FacetTests(TestCase):
 
     def test_deleting_a_value_takes_it_off_its_products(self) -> None:
         update_search_vectors(products=Product.objects.all())
-        count = delete_attribute_values(
-            values=AttributeValue.objects.filter(slug="bronze")
-        )
+        with self.assertLogs("catalog.services", "INFO") as logs:
+            count = delete_attribute_values(
+                values=AttributeValue.objects.filter(slug="bronze")
+            )
         self.assertEqual(count, 1)
+        self.assertIn("material/bronze", logs.output[-1])
         self.assertEqual(
             set(self.heron.attribute_values.all()),
             {self.values["indoors"], self.values["terrace"]},
@@ -307,6 +302,31 @@ class SeedCatalogTests(TestCase):
         self.assertEqual(list(search_products(query="statues").products), [product])
         self.assertIn("updated: 0", self.seed("--update"))
 
+    def test_a_category_under_another_slug_is_named_and_nothing_is_saved(self) -> None:
+        Category.objects.create(name="Bronze", slug="brass")
+        with self.assertRaisesMessage(CommandError, "Bronze exists under another slug"):
+            self.seed()
+        self.assertEqual(Category.objects.count(), 1)
+
+    def test_a_piece_that_lacks_a_required_value_is_listed_and_the_rest_is_saved(
+        self,
+    ) -> None:
+        sku = next(iter(PRODUCTS))
+        product = make_product("Heron", is_published=False)
+        ProductVariant.objects.create(
+            product=product, sku=sku, price=10, weight_grams=100, is_default=True
+        )
+        finish = Attribute.objects.create(
+            name="Finish", slug="finish", input_type=Attribute.InputType.DROPDOWN
+        )
+        ProductTypeAttribute.objects.create(
+            product_type=product.product_type, attribute=finish, is_required=True
+        )
+        self.assertIn(f"{sku}: ", self.seed())
+        self.assertTrue(Category.objects.filter(slug="bronze").exists())
+        product.refresh_from_db()
+        self.assertFalse(product.is_published)
+
 
 class AdultProductTests(TestCase):
     def setUp(self) -> None:
@@ -391,3 +411,39 @@ class MarkAdultProductsTests(TestCase):
         with self.assertRaisesMessage(CommandError, "no-such-piece"):
             call_command("mark_adult_products", "no-such-piece", stdout=StringIO())
         self.assertEqual(self.marked(), set())
+
+
+class PhotoDownloadTaskTests(TestCase):
+    URL = "https://photos.example/heron.jpg"
+
+    def test_a_product_deleted_before_or_during_the_download_is_no_error(self) -> None:
+        product = make_product("Heron")
+
+        def delete(*args: object, **kwargs: object) -> mock.MagicMock:
+            Product.objects.all().delete()
+            response = mock.MagicMock()
+            response.__enter__.return_value.read.return_value = b"photo"
+            return response
+
+        with mock.patch("catalog.services.urlopen", side_effect=delete) as request:
+            for moment in ("during", "before"):
+                with (
+                    self.subTest(moment=moment),
+                    self.assertLogs("catalog.tasks", "INFO") as logs,
+                ):
+                    download_product_image_task.call(
+                        product_id=product.pk, url=self.URL
+                    )
+                    self.assertIn(f"product {product.pk} was deleted", logs.output[0])
+        request.assert_called_once()
+
+    def test_a_failed_download_names_the_product_and_the_photo(self) -> None:
+        product = make_product("Heron")
+        with (
+            mock.patch("catalog.services.urlopen", side_effect=TimeoutError),
+            self.assertRaises(TimeoutError) as caught,
+        ):
+            download_product_image_task.call(product_id=product.pk, url=self.URL)
+        self.assertEqual(
+            caught.exception.__notes__, [f"product_id={product.pk} url={self.URL}"]
+        )

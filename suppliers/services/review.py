@@ -37,14 +37,15 @@ def review_items(
 ) -> list[SupplierItem]:
     """Set the status of supplier items and create or delete their products.
 
-    Accepting an item without a stock links the stock row with its sku, or creates an
-    unpublished product, a default variant and a stock. Rejecting an item deletes its
-    product, which must be unmodified since the import; photo files stay in storage.
+    Accepting an item without a stock links the stock row with its sku, or makes one
+    for the variant with its prefixed sku, creating that variant and an unpublished
+    product when there is none. Rejecting an item deletes its product, which must be
+    unmodified since the import; photo files stay in storage.
 
     Args:
         items: Items to decide; re-fetched and row-locked in pk order.
         status: SupplierItem.Status value to set.
-        download_photos: Queue downloads of the feed's photos for created products.
+        download_photos: Queue downloads of the feed's photos for new stocks.
 
     Returns:
         The locked, re-fetched items, not the passed instances.
@@ -54,10 +55,11 @@ def review_items(
         ItemHasProductError: when a decided item with a product is set to undecided.
         ItemProductInUseError: when a rejected item's product was published,
             written or given another variant, or a protected row refers to it.
-        ItemConflictError: when an accepted item's SKU already belongs to
-            another variant or stock row.
+        ItemConflictError: when the variant with an accepted item's prefixed sku
+            already has a stock of the supplier, or its sku was taken meanwhile.
     """
     items = list(items)
+    deleted = []
     try:
         with transaction.atomic():
             locked = list(
@@ -77,7 +79,7 @@ def review_items(
             elif status == Status.REJECTED:
                 for item in locked:
                     if item.stock_id is not None:
-                        _delete_product(item=item)
+                        deleted.append(_delete_product(item=item))
             now = timezone.now()
             for item in locked:
                 item.status = status
@@ -88,7 +90,12 @@ def review_items(
     except IntegrityError as exc:
         named = items[0] if len(items) == 1 else "One of the items"
         raise ItemConflictError(item=named) from exc
-    logger.info("Supplier items marked %s: %s", status, len(locked))
+    logger.info(
+        "Supplier item(s) marked %s: %s; products deleted: %s",
+        status,
+        ", ".join(str(item.pk) for item in locked),
+        ", ".join(map(str, deleted)) or "none",
+    )
     return locked
 
 
@@ -107,6 +114,7 @@ def undo_item_decision(*, item: SupplierItem) -> SupplierItem:
     Raises:
         ItemProductInUseError: when the accepted item's product was published,
             written or given another variant, or a protected row refers to it.
+        ItemHasProductError: when a rejected item got a stock since.
     """
     with transaction.atomic():
         if item.status == Status.ACCEPTED:
@@ -225,17 +233,23 @@ def _create_products(*, items: list[SupplierItem], download_photos: bool) -> Non
                 queue_images(product_id=stock.variant.product_id, urls=row.image_urls)
 
 
-def _delete_product(*, item: SupplierItem) -> None:
+def _delete_product(*, item: SupplierItem) -> int:
     """Delete the product of the item's stock and unlink the item in memory.
+
+    Returns:
+        The id of the deleted product.
 
     Raises:
         ItemProductInUseError: when a protected row refers to the product.
     """
+    product = item.stock.variant.product
+    product_id = product.pk
     try:
-        item.stock.variant.product.delete()
+        product.delete()
     except ProtectedError as exc:
         raise ItemProductInUseError(item=item) from exc
     item.stock = None
+    return product_id
 
 
 def _row(*, item: SupplierItem) -> FeedProduct:

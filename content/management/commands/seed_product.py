@@ -1,7 +1,6 @@
 from pathlib import Path
 from typing import Any
 
-from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
@@ -14,6 +13,7 @@ from catalog.models import (
     ProductTypeAttribute,
 )
 from catalog.services import set_product_attribute_values
+from common.commands import attach_file
 from content.models import Craft, CraftStep, Story
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
@@ -139,7 +139,7 @@ class Command(BaseCommand):
             )
         elif not Craft.objects.filter(material=material).exists():
             craft = Craft(material=material, **CRAFT)
-            _attach(craft, CRAFT_IMAGE)
+            attach_file(instance=craft, path=SEED_DIR / CRAFT_IMAGE)
             craft.save()
             CraftStep.objects.bulk_create(
                 CraftStep(craft=craft, title=title, text=text, sortable_order=order)
@@ -162,14 +162,14 @@ class Command(BaseCommand):
                 image = ProductImage(
                     product=product, alt=alt, is_styled=True, sortable_order=order
                 )
-                _attach(image, filename)
+                attach_file(instance=image, path=SEED_DIR / filename)
                 image.save()
             created.append("photos")
         if self._seed_facts(product=product):
             created.append("facts")
         if not Story.objects.filter(product=product).exists():
             story = Story(product=product, **STORY)
-            _attach(story, STORY_IMAGE)
+            attach_file(instance=story, path=SEED_DIR / STORY_IMAGE)
             story.save()
             created.append("story")
         return created
@@ -200,9 +200,3 @@ class Command(BaseCommand):
         if added:
             set_product_attribute_values(product=product, values=[*values, *added])
         return bool(added)
-
-
-def _attach(instance: ProductImage | Story | Craft, filename: str) -> None:
-    """Store the seed file as the instance's image without saving the row."""
-    with (SEED_DIR / filename).open("rb") as source:
-        instance.image.save(filename, File(source), save=False)

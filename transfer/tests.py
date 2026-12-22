@@ -1,12 +1,13 @@
 import json
 from decimal import Decimal
-from io import BytesIO, StringIO
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import call, patch
 from uuid import uuid4
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.management import CommandError, call_command
@@ -14,7 +15,6 @@ from django.db import models
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from PIL import Image
 
 from accounts.models import User
 from catalog.models import (
@@ -24,6 +24,7 @@ from catalog.models import (
     ProductType,
     ProductVariant,
 )
+from common.testing import png
 from content.models import Hero, Room, SelectedPiece, Spotlight
 from discounts.models import Voucher
 from orders.models import Order, OrderLine
@@ -51,6 +52,7 @@ from transfer.pull import (
     RSYNC_PROGRESS,
     VOUCHERS_FILE,
 )
+from transfer.remote import RemoteError
 from transfer.selectors import (
     get_bundle_items,
     get_content_models,
@@ -67,6 +69,7 @@ from transfer.services import (
     KEPT,
     apply_highlights,
     apply_item_bundle,
+    queue_feed_import,
     settle_pulled_content,
     store_photo,
 )
@@ -549,13 +552,8 @@ class HighlightsTestCase(TestCase):
         meta = model._meta
         name = f"{meta.app_label}/{meta.model_name}/{uuid4().hex}.png"
         if stored:
-            default_storage.save(name, ContentFile(self.png()))
+            default_storage.save(name, ContentFile(png()))
         return name
-
-    def png(self, *, size: tuple[int, int] = (8, 10)) -> bytes:
-        content = BytesIO()
-        Image.new("RGB", size, "gray").save(content, "PNG")
-        return content.getvalue()
 
     def hero(self, title: str, **fields: Any) -> Hero:
         return self.make(
@@ -848,8 +846,8 @@ class HighlightsViewTests(HighlightsTestCase):
 class StorePhotoTests(HighlightsTestCase):
     def test_photo_of_a_highlighted_row_is_stored_once(self) -> None:
         name = self.photo(Category, stored=False)
-        self.assertTrue(store_photo(name=name, content=self.png()))
-        self.assertFalse(store_photo(name=name, content=self.png()))
+        self.assertTrue(store_photo(name=name, content=png()))
+        self.assertFalse(store_photo(name=name, content=png()))
         self.assertTrue(default_storage.exists(name))
 
     def test_names_outside_the_pushed_folders_are_refused(self) -> None:
@@ -859,10 +857,10 @@ class StorePhotoTests(HighlightsTestCase):
             "catalog/category/tile.png",
         ):
             with self.subTest(name), self.assertRaises(InvalidPhotoError):
-                store_photo(name=name, content=self.png())
+                store_photo(name=name, content=png())
 
     def test_only_the_hero_takes_a_photo_wider_than_2048(self) -> None:
-        wide = self.png(size=(2100, 4))
+        wide = png(size=(2100, 4))
         self.assertTrue(store_photo(name=self.photo(Hero, stored=False), content=wide))
         with self.assertRaises(InvalidPhotoError):
             store_photo(name=self.photo(Category, stored=False), content=wide)
@@ -906,3 +904,82 @@ class PushHighlightsCommandTests(HighlightsTestCase):
         remote["hero"] = remote.pop("heroes")[0]
         with self.assertRaisesMessage(CommandError, "Deploy this version there"):
             self.run_command(remote=remote)
+
+    def test_a_failed_request_while_waiting_is_tried_again(self) -> None:
+        remote = self.bundle()
+        remote["rooms"] = []
+        down = RemoteError(status=502, code="http_error", message="502 Bad Gateway")
+        command = "transfer.management.commands.push_highlights"
+        out = StringIO()
+        for answers, expected in (
+            ([remote, down, self.bundle()], None),
+            ([remote, down, down], "The other side refused: 502 Bad Gateway"),
+        ):
+            with (
+                self.subTest(expected=expected),
+                patch(f"{command}.fetch_highlights", side_effect=answers),
+                patch(f"{command}.push_highlights") as push,
+                patch(f"{command}.time") as clock,
+            ):
+                clock.monotonic.side_effect = [0, 1, 901]
+                push.return_value = {"queued": True, "planned": self.bundle()}
+                if expected is None:
+                    call_command("push_highlights", stdout=out)
+                    self.assertIn("the other side now matches", out.getvalue())
+                else:
+                    with self.assertRaisesMessage(CommandError, expected):
+                        call_command("push_highlights", stdout=out)
+
+
+class QueueFeedImportTests(StoreTestCase):
+    def test_a_file_that_cannot_be_queued_is_not_left_behind(self) -> None:
+        with (
+            TemporaryDirectory() as folder,
+            override_settings(TRANSFER_FEED_ROOT=folder),
+            patch("transfer.services.import_supplier_feed_task") as task,
+        ):
+            queue_feed_import(feed=self.feed, content=b"<products/>")
+            self.assertEqual(len(list(Path(folder).iterdir())), 1)
+            task.enqueue.side_effect = ConnectionError
+            with self.assertRaises(ConnectionError):
+                queue_feed_import(feed=self.feed, content=b"<products/>")
+            self.assertEqual(len(list(Path(folder).iterdir())), 1)
+
+
+@override_settings(DEBUG=True)
+class PullContentCommandTests(SimpleTestCase):
+    def test_a_stop_tells_which_database_is_in_use(self) -> None:
+        command = "transfer.management.commands.pull_content"
+        for interrupted, message in (
+            ("pull.swap_back", "the local database is as it was"),
+            ("logger.info", "the other database is in use now"),
+        ):
+            with (
+                self.subTest(interrupted=interrupted),
+                patch(
+                    f"{command}.LOCAL_HOSTS", {settings.DATABASES["default"]["HOST"]}
+                ),
+                patch(f"{command}.pull"),
+                patch(f"{command}.close_connections"),
+                patch(f"{command}.Command._check_tasks"),
+                patch(f"{command}.{interrupted}", side_effect=KeyboardInterrupt),
+                self.assertRaisesMessage(CommandError, message),
+            ):
+                call_command("pull_content", "--undo")
+
+    def test_a_stop_while_the_spare_is_dropped_comes_after_the_swap(self) -> None:
+        command = "transfer.management.commands.pull_content"
+        with (
+            patch(f"{command}.LOCAL_HOSTS", {settings.DATABASES["default"]["HOST"]}),
+            patch(f"{command}.pull", ORIGINALS_FILE="originals.json") as pull,
+            patch(f"{command}.Steps"),
+            patch(f"{command}.close_connections"),
+            patch(f"{command}.get_originals", return_value={}),
+            patch(f"{command}.read_manifest"),
+            patch(f"{command}.Command._check"),
+            patch(f"{command}.Command._restore"),
+        ):
+            pull.drop_database.side_effect = [KeyboardInterrupt, None]
+            with self.assertRaisesMessage(CommandError, "is in use now"):
+                call_command("pull_content", "--file", "content.tar")
+            pull.drop_database.assert_has_calls([call(pull.SPARE), call(pull.INCOMING)])

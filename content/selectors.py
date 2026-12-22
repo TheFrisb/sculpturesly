@@ -6,7 +6,7 @@ from django.db.models import F, QuerySet
 from django.utils import timezone
 
 from catalog.models import AttributeValue, Product, ProductVariant
-from catalog.selectors import list_products
+from catalog.selectors import get_default_variant, list_products
 from common.search import SEARCH_CONFIG, search_words, text_query
 from content.models import (
     Craft,
@@ -80,11 +80,7 @@ def get_home_page() -> HomePage:
         spotlight = None
     variant = None
     if spotlight is not None:
-        variant = (
-            ProductVariant.objects.filter(product=spotlight.product)
-            .order_by("-is_default", "sortable_order", "pk")
-            .first()
-        )
+        variant = get_default_variant(product=spotlight.product)
     return HomePage(
         heroes=heroes,
         spotlight=spotlight,

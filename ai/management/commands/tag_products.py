@@ -2,13 +2,17 @@ from itertools import groupby
 from typing import Any
 
 from django.core.management.base import CommandParser
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import Exists, OuterRef, QuerySet
 
-from ai.management.commands._batch import ProductBatchCommand, Skip
+from ai.management.commands._batch import (
+    PUBLISHED_OR_WRITTEN,
+    ProductBatchCommand,
+    Skip,
+)
 from ai.providers.base import TextAnswer
 from ai.selectors import TagRequest, get_tag_request
 from ai.services import read_product_tags
-from catalog.models import Product, ProductImage
+from catalog.models import Product
 from tagging.models import ProductTag
 from tagging.services import set_product_tags
 
@@ -34,15 +38,10 @@ class Command(ProductBatchCommand[TagRequest]):
 
     def get_products(self, *, options: dict[str, Any]) -> QuerySet[Product]:
         """Return the products to tag, oldest first."""
-        products = Product.objects.filter(
-            Q(is_published=True) | ~Q(writer="")
-        ).order_by("pk")
-        if options["sku"]:
-            products = self.by_sku(products=products, skus=options["sku"])
-        else:
-            products = products.filter(
-                Exists(ProductImage.objects.filter(product=OuterRef("pk")))
-            )
+        products = self.chosen(
+            products=Product.objects.filter(PUBLISHED_OR_WRITTEN).order_by("pk"),
+            options=options,
+        )
         if options["force"]:
             return products
         tagged = ProductTag.objects.filter(

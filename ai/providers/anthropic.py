@@ -47,7 +47,7 @@ class AnthropicProvider:
                 not a JSON object.
         """
         content: list[ImageBlockParam | TextBlockParam] = [
-            *(_image_block(image) for image in images),
+            *(image_block(image) for image in images),
             {"type": "text", "text": prompt},
         ]
         try:
@@ -95,7 +95,7 @@ class AnthropicProvider:
         )
 
 
-def _image_block(image: bytes) -> ImageBlockParam:
+def image_block(image: bytes) -> ImageBlockParam:
     """Return a JPEG as a base64 image block of a message."""
     return {
         "type": "image",
