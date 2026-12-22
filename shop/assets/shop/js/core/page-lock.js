@@ -31,6 +31,7 @@ function apply() {
   ) {
     for (const sibling of node.parentElement.children) {
       if (sibling === node || sibling.inert) continue;
+      if (sibling.matches("[data-notices]")) continue;
       sibling.inert = true;
       inerted.push(sibling);
     }

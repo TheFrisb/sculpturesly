@@ -71,6 +71,12 @@
                     </section>
                 {% endif %}
             {% else %}
+                <p data-saved-failure
+                   hidden
+                   role="alert"
+                   class="pt-10 text-sm text-muted-foreground">
+                    We couldn't load your saved pieces. Check your connection and reload the page.
+                </p>
                 <noscript>
                     <p class="pt-10 text-sm text-muted-foreground">Saved pieces need JavaScript, because they are kept in your browser.</p>
                 </noscript>

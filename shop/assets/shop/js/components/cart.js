@@ -38,8 +38,10 @@ export function cart(root, { signal }) {
 
   const showFailure = (event) => {
     if (!isCartRequest(event)) return;
+    if (event.detail.ctx.sourceElement === root) return;
     const error = root.querySelector("[data-cart-error]");
 
+    event.stopPropagation();
     error.textContent = error.dataset.failure;
     error.toggleAttribute("data-shown", true);
     setOpen(true);

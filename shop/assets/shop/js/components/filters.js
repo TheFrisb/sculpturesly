@@ -1,4 +1,4 @@
-import { delegate } from "../core/events.js";
+import { delegate, onRequestFailure } from "../core/events.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
 
 const desktop = window.matchMedia("(min-width: 64rem)");
@@ -72,6 +72,14 @@ export function filters(root, { signal }) {
       syncChecked();
       syncSheet();
       showResults();
+    },
+    { signal },
+  );
+
+  onRequestFailure(
+    listing,
+    (event) => {
+      if (event.detail.ctx?.target === listing) syncChecked();
     },
     { signal },
   );

@@ -16,6 +16,7 @@ export function account(root, { signal }) {
   const showFailure = (event) => {
     const notice = region(event)?.querySelector("[data-account-notice]");
     if (!notice) return;
+    event.stopPropagation();
     showNotice(notice, notice.dataset.failure);
   };
 

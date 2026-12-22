@@ -11,6 +11,7 @@ export function checkout(root, { signal }) {
     const notice = form.querySelector("[data-checkout-notice]");
     const { failure, failurePayment } = notice.dataset;
 
+    event.stopPropagation();
     showNotice(
       notice,
       event.detail.ctx.sourceElement === form ? failurePayment : failure,

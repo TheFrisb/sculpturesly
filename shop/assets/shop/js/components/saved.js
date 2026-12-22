@@ -1,4 +1,4 @@
-import { delegate, emit } from "../core/events.js";
+import { delegate, emit, onRequestFailure } from "../core/events.js";
 import { readList, writeList } from "../core/storage.js";
 
 const SAVED_KEY = "saved-pieces";
@@ -97,10 +97,18 @@ export function savedLists(root, { signal }) {
     });
     window.htmx
       .ajax("GET", `${root.dataset.url}?${params}`, {
+        source: root,
         target: root,
         swap: "innerMorph",
       })
       .then(prune);
+  };
+
+  const showFailure = (event) => {
+    const message = root.querySelector("[data-saved-failure]");
+    if (!message) return;
+    event.stopPropagation();
+    message.hidden = false;
   };
 
   delegate(
@@ -113,6 +121,7 @@ export function savedLists(root, { signal }) {
     },
     { signal },
   );
+  onRequestFailure(root, showFailure, { signal });
   onChange(load, signal);
   load();
 }

@@ -6,6 +6,7 @@ import { consent } from "./components/consent.js";
 import { contact } from "./components/contact.js";
 import { contents } from "./components/contents.js";
 import { enfilade } from "./components/enfilade.js";
+import { failure } from "./components/failure.js";
 import { filters } from "./components/filters.js";
 import { header } from "./components/header.js";
 import { hero } from "./components/hero.js";
@@ -55,6 +56,7 @@ register("[data-account]", account);
 register("[data-contact]", contact);
 register("[data-search]", search);
 register("[data-consent]", consent);
+register("[data-request-failure]", failure);
 
 reportEvents();
 reportConversions();

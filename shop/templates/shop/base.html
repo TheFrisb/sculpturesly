@@ -63,9 +63,10 @@
         {% block consent %}
             {% include "shop/partials/consent_banner.html" %}
         {% endblock %}
-        {% if turnstile_site_key %}
-            <div data-human-holder="{{ turnstile_site_key }}"
-                 class="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-md flex-col items-center gap-3 px-4">
+        <div data-notices
+             {% if turnstile_site_key %}data-human-holder="{{ turnstile_site_key }}"{% endif %}
+             class="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-md flex-col items-center gap-3 px-4">
+            {% if turnstile_site_key %}
                 <p data-human-notice
                    hidden
                    tabindex="-1"
@@ -73,8 +74,14 @@
                    class="notice notice-destructive shadow-2xl focus:outline-none">
                     We couldn't confirm that you're not a robot. If a content blocker is on, let it allow challenges.cloudflare.com here, then reload the page and try again.
                 </p>
-            </div>
-        {% endif %}
+            {% endif %}
+            <p data-request-failure
+               hidden
+               role="alert"
+               class="notice notice-destructive shadow-2xl">
+                That didn't go through. Check your connection and try again. If it keeps failing, reload the page.
+            </p>
+        </div>
         {% block scripts %}{% endblock %}
     </body>
 </html>

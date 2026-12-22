@@ -175,7 +175,7 @@
   /* Veil over the page behind drawers and dialogs */
   --color-scrim: color-mix(in oklab, var(--color-foreground) 50%, transparent);
 
-  /* Errors and destructive actions: form errors, remove */
+  /* Errors and destructive actions: form errors, failed requests, remove */
   --color-destructive: oklch(0.5 0.15 30);
   /* Text and icons on the destructive fill */
   --color-destructive-foreground: oklch(0.985 0.003 85);
