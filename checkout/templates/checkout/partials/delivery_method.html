@@ -5,18 +5,7 @@
             {% if problem == "no_rate" %}
                 We don't deliver to {{ country_name }} yet.
             {% elif problem == "freight" %}
-                {% for piece in freight_pieces %}
-                    {% if not forloop.first %}
-                        {% if forloop.last %}
-                            and
-                        {% else %}
-                            ,
-                        {% endif %}
-                    {% endif %}
-                    {{ piece.name|without_article }}
-                {% empty %}
-                    A piece in your cart
-                {% endfor %}
+                {{ freight_pieces|name_list|default:"A piece in your cart" }}
                 {{ freight_pieces|length|pluralize:"travels,travel" }} by freight carrier and can't be ordered online yet.
             {% else %}
                 This many pieces can't travel in one parcel delivery.

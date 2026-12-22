@@ -3,11 +3,6 @@
 {% block title %}{{ title }} · sculpturesly{% endblock %}
 {% block description %}{% if category.description %}{{ category.description }}{% elif category %}{{ category.name }}{% if branches.root != category %} from our {{ branches.root.name|lower }} pieces{% endif %}: sculpture and decorative objects, chosen one by one and delivered insured across the European Union.{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block og_image %}{% if banner %}{{ site_url }}{{ banner.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block head %}
-    {% if structured_data %}
-        <script type="application/ld+json">{{ structured_data }}</script>
-    {% endif %}
-{% endblock %}
 {% block content %}
     {% include "shop/partials/category_hero.html" %}
     {% include "shop/partials/listing.html" %}

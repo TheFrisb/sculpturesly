@@ -1,0 +1,7 @@
+<div class="mt-8">
+    {% url 'accounts:orders' as orders_url %}
+    {% include "common/partials/action.html" with label="Go to your account" href=orders_url %}
+</div>
+<p class="mt-5 text-center text-sm">
+    <a href="{% url 'shop:home' %}" class="link text-muted-foreground">Continue shopping</a>
+</p>

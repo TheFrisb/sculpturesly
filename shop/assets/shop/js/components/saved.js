@@ -1,4 +1,5 @@
-import { readStorage, writeStorage } from "../core/storage.js";
+import { delegate, emit } from "../core/events.js";
+import { readList, writeList } from "../core/storage.js";
 
 const SAVED_KEY = "saved-pieces";
 const VIEWED_KEY = "viewed-pieces";
@@ -6,12 +7,9 @@ const SAVED_LIMIT = 50;
 const VIEWED_LIMIT = 12;
 const CHANGE = "saved:change";
 
-const readIds = (key) => {
-  const ids = readStorage("localStorage", key, []);
-  return Array.isArray(ids) ? ids.filter(Number.isInteger) : [];
-};
+const readIds = (key) => readList(key, Number.isInteger);
 
-const announce = () => document.dispatchEvent(new CustomEvent(CHANGE));
+const announce = () => emit(document, CHANGE);
 
 const onChange = (handler, signal) => {
   document.addEventListener(CHANGE, handler, { signal });
@@ -42,7 +40,7 @@ export function saveButton(button, { signal }) {
       const saving = button.getAttribute("aria-pressed") !== "true";
       const ids = readIds(SAVED_KEY).filter((saved) => saved !== id());
       if (saving) ids.unshift(id());
-      writeStorage("localStorage", SAVED_KEY, ids.slice(0, SAVED_LIMIT));
+      writeList(SAVED_KEY, ids.slice(0, SAVED_LIMIT));
       button.toggleAttribute("data-pop", saving);
       announce();
     },
@@ -77,7 +75,7 @@ export function savedLink(link, { signal }) {
 export function viewedPiece(element) {
   const id = Number(element.dataset.viewed);
   const ids = readIds(VIEWED_KEY).filter((viewed) => viewed !== id);
-  writeStorage("localStorage", VIEWED_KEY, [id, ...ids].slice(0, VIEWED_LIMIT));
+  writeList(VIEWED_KEY, [id, ...ids].slice(0, VIEWED_LIMIT));
 }
 
 export function savedLists(root, { signal }) {
@@ -89,7 +87,7 @@ export function savedLists(root, { signal }) {
     const ids = readIds(SAVED_KEY);
     if (!ids.some((id) => gone.has(id))) return;
     const kept = ids.filter((id) => !gone.has(id));
-    if (writeStorage("localStorage", SAVED_KEY, kept)) announce();
+    if (writeList(SAVED_KEY, kept)) announce();
   };
 
   const load = () => {
@@ -102,15 +100,15 @@ export function savedLists(root, { signal }) {
         target: root,
         swap: "innerMorph",
       })
-      .then(prune)
-      .catch(() => {});
+      .then(prune);
   };
 
-  root.addEventListener(
+  delegate(
+    root,
     "click",
-    (event) => {
-      if (!event.target.closest("[data-viewed-clear]")) return;
-      writeStorage("localStorage", VIEWED_KEY, []);
+    "[data-viewed-clear]",
+    () => {
+      writeList(VIEWED_KEY, []);
       announce();
     },
     { signal },

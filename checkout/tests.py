@@ -1,7 +1,7 @@
 import json
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
-from io import BytesIO
 from typing import Any
 from unittest.mock import patch
 
@@ -9,36 +9,37 @@ from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from PIL import Image
 
 from accounts.models import User
 from cart.exceptions import CartGoneError
 from cart.models import Cart, CartLine
 from cart.session import SESSION_KEY
-from catalog.models import Product, ProductImage, ProductType, ProductVariant
+from catalog.models import Product, ProductImage, ProductVariant
+from catalog.testing import make_product
 from checkout.views import ORDER_SESSION_KEY, SYNC_SESSION_KEY
-from common.testing import page_settings
+from common.testing import FRAGMENT, page_settings, png
 from discounts.models import Voucher
-from orders.models import Order
+from orders.models import Fulfillment, Order
+from orders.services import ship_fulfillment
 from payments.exceptions import PaymentUnavailableError
 from payments.models import Customer, Payment
 from payments.providers.base import (
     CheckoutContents,
     CheckoutSession,
     CheckoutState,
-    PaymentForm,
     PaymentProviderError,
     PaymentRefusedError,
 )
 from payments.services import LINE_PHOTO
+from payments.testing import FakeOnPageProvider, paid_state
 from shipping.models import ShippingMethod, ShippingRate
 from suppliers.models import Supplier, SupplierStock
 
 CHECKOUT = reverse("checkout:checkout")
 CANCEL = reverse("checkout:cancel")
 FAILED = f"{CHECKOUT}?approval=failed"
-FRAGMENT = {"HX-Request-Type": "partial"}
 TOTAL = 12500
+PAID = paid_state(amount=Decimal("125.00"))
 DETAILS = {
     "email": "anna@example.com",
     "shipping_country": "NL",
@@ -50,80 +51,6 @@ DETAILS = {
     "phone": "+31 20 555 0100",
     "billing_same": "on",
 }
-
-
-def photo() -> ContentFile:
-    content = BytesIO()
-    Image.new("RGB", (8, 10), "gray").save(content, "PNG")
-    return ContentFile(content.getvalue(), name="heron.png")
-
-
-def paid_state() -> CheckoutState:
-    return CheckoutState(
-        status=Payment.Status.PAID,
-        amount=Decimal("125.00"),
-        currency="EUR",
-        payment_reference="pi_1",
-    )
-
-
-class OnPageProvider:
-    name = "stripe"
-
-    def __init__(self) -> None:
-        self.confirmed: CheckoutSession | Exception = CheckoutSession(
-            reference="pi_1", url="", expires_at=None, state=paid_state()
-        )
-        self.closed: CheckoutState | Exception = CheckoutState(
-            status=Payment.Status.CANCELED
-        )
-        self.resumed = CheckoutSession(reference="pi_1", url="", expires_at=None)
-        self.opened = 0
-
-    def payment_form(self) -> PaymentForm:
-        return PaymentForm(script="https://js.example/pay.js", publishable_key="pk_x")
-
-    def save_customer(self, *, customer: Customer) -> str:
-        return "cus_1"
-
-    def start_checkout(self, **kwargs: Any) -> CheckoutSession:
-        raise AssertionError("The hosted page must not be opened.")
-
-    def open_checkout(self, *, payment: Payment, customer: Customer) -> CheckoutSession:
-        self.opened += 1
-        return CheckoutSession(
-            reference=f"pi_{self.opened}",
-            url="",
-            expires_at=timezone.now() + timedelta(hours=1),
-        )
-
-    def confirm_checkout(self, **kwargs: Any) -> CheckoutSession:
-        if isinstance(self.confirmed, Exception):
-            raise self.confirmed
-        return self.confirmed
-
-    def resume_checkout(self, *, payment: Payment) -> CheckoutSession:
-        return self.resumed
-
-    def get_checkout(self, *, payment: Payment) -> CheckoutState:
-        return self.expire_checkout(payment=payment)
-
-    def expire_checkout(self, *, payment: Payment) -> CheckoutState:
-        if isinstance(self.closed, Exception):
-            raise self.closed
-        return self.closed
-
-    def parse_webhook(self, **kwargs: Any) -> None:
-        raise AssertionError
-
-    def checkout_update(self, *, payload: Any) -> None:
-        return None
-
-    def charge_update(self, *, payload: Any) -> None:
-        return None
-
-    def offered_payment_methods(self) -> frozenset[str]:
-        return frozenset({"card"})
 
 
 class HostedProvider:
@@ -168,12 +95,7 @@ class CheckoutTestCase(TestCase):
         supplier = Supplier.objects.create(
             name="Foundry", slug="foundry", code="F", country="NL"
         )
-        self.product = Product.objects.create(
-            name="Heron",
-            slug="heron",
-            is_published=True,
-            product_type=ProductType.objects.create(name="T", slug="t"),
-        )
+        self.product = make_product("Heron")
         self.variant = ProductVariant.objects.create(
             product=self.product,
             sku="HERON",
@@ -211,7 +133,11 @@ class CheckoutTestCase(TestCase):
 
 class OnPageCheckoutTests(CheckoutTestCase):
     def setUp(self) -> None:
-        self.provider = OnPageProvider()
+        self.provider = FakeOnPageProvider()
+        self.provider.resumed = CheckoutSession(
+            reference="pi_1", url="", expires_at=None
+        )
+        self.provider.confirmed = replace(self.provider.resumed, state=PAID)
         super().setUp()
 
     def pay(self, **fields: object) -> Any:
@@ -219,9 +145,16 @@ class OnPageCheckoutTests(CheckoutTestCase):
             **{"confirmation_token": "ctoken_1", "payment_amount": TOTAL, **fields}
         )
 
+    def track_stock(self, is_tracked: bool) -> None:
+        ProductVariant.objects.update(track_inventory=is_tracked)
+
+    def stock(self) -> tuple[int, int]:
+        row = SupplierStock.objects.get()
+        return row.quantity, row.quantity_allocated
+
     def test_the_page_shows_the_payment_form_and_what_is_charged(self) -> None:
         page = self.client.get(CHECKOUT)
-        self.assertContains(page, 'data-payment-key="pk_x"')
+        self.assertContains(page, 'data-payment-key="pk"')
         self.assertContains(page, 'href="https://js.example/pay.js"')
         self.assertContains(page, 'data-payment-script="https://js.example/pay.js"')
         self.assertContains(page, f'value="{TOTAL}"')
@@ -285,7 +218,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
         self.assertEqual(CartLine.objects.count(), 1)
         self.assertNotIn(ORDER_SESSION_KEY, self.client.session)
         self.provider.confirmed = CheckoutSession(
-            reference="pi_2", url="", expires_at=None, state=paid_state()
+            reference="pi_2", url="", expires_at=None, state=PAID
         )
         self.assertIn("HX-Redirect", self.pay().headers)
         self.assertEqual(
@@ -298,21 +231,21 @@ class OnPageCheckoutTests(CheckoutTestCase):
         self.assertContains(response, f'value="{TOTAL}"')
         self.assertIn("cart:change", response["HX-Trigger"])
         self.assertFalse(Order.objects.exists())
-        self.assertEqual(self.provider.opened, 0)
+        self.assertEqual(self.provider.intents, 0)
         self.assertEqual(CartLine.objects.count(), 1)
 
     def test_a_zero_amount_for_a_cart_that_costs_places_nothing(self) -> None:
         response = self.pay(confirmation_token="", payment_amount=0)
         self.assertContains(response, "Your total changed")
         self.assertFalse(Order.objects.exists())
-        self.assertEqual(self.provider.opened, 0)
+        self.assertEqual(self.provider.intents, 0)
 
     def test_stock_gone_since_the_page_opened_creates_no_payment(self) -> None:
         SupplierStock.objects.update(quantity=0)
         response = self.pay()
         self.assertContains(response, "no longer available in that number")
         self.assertFalse(Payment.objects.exists())
-        self.assertEqual(self.provider.opened, 0)
+        self.assertEqual(self.provider.intents, 0)
         self.assertNotIn(ORDER_SESSION_KEY, self.client.session)
 
     def test_an_order_with_nothing_to_pay_posts_without_a_token(self) -> None:
@@ -327,7 +260,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
             response["HX-Redirect"], reverse("checkout:thank-you", args=[order.token])
         )
         self.assertEqual(order.payment_status, Order.PaymentStatus.PAID)
-        self.assertEqual(self.provider.opened, 0)
+        self.assertEqual(self.provider.intents, 0)
 
     def test_a_discount_that_no_longer_holds_disables_the_pay_button(self) -> None:
         Voucher.objects.create(
@@ -348,7 +281,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
 
     def test_an_unknown_outcome_never_reopens_a_paid_order(self) -> None:
         self.provider.confirmed = PaymentProviderError("timeout")
-        self.provider.closed = paid_state()
+        self.provider.closed = PAID
         with patch("checkout.views.queue_order_placed") as placed:
             response = self.pay()
         order = Order.objects.get()
@@ -410,7 +343,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
             reference="pi_1", url="", expires_at=None, client_secret="pi_1_secret_x"
         )
         self.pay()
-        self.provider.closed = paid_state()
+        self.provider.closed = PAID
         order = Order.objects.get()
         page = self.client.get(reverse("checkout:thank-you", args=[order.token]))
         order.refresh_from_db()
@@ -464,7 +397,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
             self.pay(wants_news="on")
             url = reverse("checkout:thank-you", args=[Order.objects.get().token])
             subscribe.assert_not_called()
-            self.provider.closed = paid_state()
+            self.provider.closed = PAID
             self.client.get(url)
             self.client.get(url)
         subscribe.assert_called_once_with(email="anna@example.com")
@@ -475,7 +408,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
         self.pay()
         self.fill_cart()
         self.provider.confirmed = CheckoutSession(
-            reference="pi_2", url="", expires_at=None, state=paid_state()
+            reference="pi_2", url="", expires_at=None, state=PAID
         )
         self.assertEqual(self.pay()["HX-Redirect"], CHECKOUT)
         self.assertEqual(Order.objects.count(), 1)
@@ -499,7 +432,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
             reference="pi_1", url="", expires_at=None, client_secret="pi_1_secret_x"
         )
         self.pay()
-        return Order.objects.get()
+        return Order.objects.latest("pk")
 
     def test_a_reload_during_the_bank_approval_cancels_nothing(self) -> None:
         order = self.approval()
@@ -509,7 +442,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
         self.assertContains(page, "Finish approving your payment")
         self.assertContains(page, "<div data-payment-resume\n")
         self.assertContains(page, 'data-payment-script="https://js.example/pay.js"')
-        self.assertContains(page, 'data-payment-key="pk_x"')
+        self.assertContains(page, 'data-payment-key="pk"')
         self.assertContains(page, 'data-payment-secret="pi_1_secret_x"')
         self.assertContains(
             page,
@@ -541,6 +474,30 @@ class OnPageCheckoutTests(CheckoutTestCase):
         self.assertEqual(CartLine.objects.count(), 1)
         self.assertNotIn(ORDER_SESSION_KEY, self.client.session)
 
+    def test_a_reservation_is_undone_after_stock_tracking_changed(self) -> None:
+        for is_tracked, reserved in ((True, 1), (False, 0)):
+            with self.subTest(is_tracked=is_tracked):
+                self.track_stock(is_tracked)
+                self.approval()
+                self.assertEqual(self.stock(), (3, reserved))
+                self.track_stock(not is_tracked)
+                self.client.post(CANCEL)
+                page = self.client.get(FAILED)
+                self.assertContains(page, "Payment wasn't completed.")
+                self.assertEqual(self.stock(), (3, 0))
+                self.assertEqual(CartLine.objects.count(), 1)
+
+    def test_a_shipment_takes_only_what_its_order_reserved(self) -> None:
+        for is_tracked, taken in ((True, 1), (False, 0)):
+            with self.subTest(is_tracked=is_tracked):
+                self.track_stock(is_tracked)
+                self.fill_cart()
+                quantity, _ = self.stock()
+                self.pay()
+                self.track_stock(not is_tracked)
+                ship_fulfillment(fulfillment=Fulfillment.objects.latest("pk"))
+                self.assertEqual(self.stock(), (quantity - taken, 0))
+
     def test_an_unreachable_provider_never_closes_a_waiting_approval(self) -> None:
         order = self.approval()
         with patch(
@@ -561,7 +518,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
         posted = self.client.post(url, {"password": "a-long-password"})
         self.assertRedirects(posted, url, fetch_redirect_response=False)
         self.assertFalse(User.objects.exists())
-        self.provider.closed = paid_state()
+        self.provider.closed = PAID
         page = self.client.get(url)
         self.assertContains(page, "order-account")
         self.assertContains(page, '<span class="ph-no-capture">anna@example.com</span>')
@@ -576,7 +533,7 @@ class OnPageCheckoutTests(CheckoutTestCase):
         url = reverse("checkout:thank-you", args=[order.token])
         self.provider.closed = CheckoutState(status=Payment.Status.PROCESSING)
         self.client.get(url)
-        self.provider.closed = paid_state()
+        self.provider.closed = PAID
         self.assertEqual(self.client.get(url, headers=FRAGMENT).status_code, 204)
         order.refresh_from_db()
         self.assertEqual(order.payment_status, Order.PaymentStatus.UNPAID)
@@ -609,8 +566,12 @@ class HostedCheckoutTests(CheckoutTestCase):
 
     def test_the_hosted_page_shows_each_piece_and_the_delivery_window(self) -> None:
         ProductVariant.objects.filter(pk=self.variant.pk).update(name="Bronze")
-        first = ProductImage.objects.create(product=self.product, image=photo())
-        ProductImage.objects.create(product=self.product, image=photo())
+        first, _ = (
+            ProductImage.objects.create(
+                product=self.product, image=ContentFile(png(), name="heron.png")
+            )
+            for _ in range(2)
+        )
         self.post()
         contents = self.provider.contents
         line = contents.items[0]

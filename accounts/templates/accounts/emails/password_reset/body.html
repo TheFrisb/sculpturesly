@@ -1,4 +1,5 @@
 {% extends "mailer/base.html" %}
+{% load emails %}
 {% block preheader %}Open the link to choose a new password for your account.{% endblock %}
 {% block eyebrow %}Your account{% endblock %}
 {% block heading %}Choose a new <em style="font-style:italic;color:#865725;">password.</em>{% endblock %}
@@ -7,12 +8,7 @@
     {% include "mailer/partials/button.html" with url=url label="Choose a new password" %}
 {% endblock %}
 {% block content %}
-    <p style="margin:26px auto 0;
-              max-width:420px;
-              text-align:center;
-              font-size:13px;
-              line-height:21px;
-              color:#6a615b">The link works for one hour and only once. If you did not ask for it, you can ignore this email; your password stays as it is.</p>
+    {% note %}The link works for one hour and only once. If you did not ask for it, you can ignore this email; your password stays as it is.{% endnote %}
     {% include "mailer/partials/link_fallback.html" with url=url %}
 {% endblock %}
 {% block reason %}You receive this email because a new password was asked for {{ user.email }} at sculpturesly.{% endblock %}

@@ -5,27 +5,37 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.exceptions import EmailConfirmationInvalidError, WrongPasswordError
-from accounts.models import EmailConfirmation, User
+from accounts.models import Address, EmailConfirmation, User
 from accounts.services import (
     confirm_email,
     delete_unconfirmed_users,
     register_user,
     request_email_change,
 )
-from common.testing import page_settings
+from common.testing import FRAGMENT, page_settings
 from mailer.models import OutboundEmail
 from mailer.services import send_email
-from orders.models import Order
+from orders.testing import make_order
 
 EMAIL = "anna@example.com"
 FIRST_PASSWORD = "first-bronze-heron"
 OWN_PASSWORD = "second-marble-stag"
 
 
-def make_order(*, email: str, user: User | None = None) -> Order:
-    return Order.objects.create(
-        email=email, user=user, currency="EUR", subtotal=10, shipping_price=0, total=10
-    )
+@page_settings
+class SignInRedirectTests(TestCase):
+    def test_a_fragment_leads_back_to_the_page_it_was_asked_from(self) -> None:
+        sign_in = reverse("accounts:sign-in")
+        for page, target in (
+            ("https://shop.example/account/details/", "?next=%2Faccount%2Fdetails%2F"),
+            ("https://[broken", ""),
+        ):
+            with self.subTest(page=page):
+                response = self.client.get(
+                    reverse("accounts:orders"),
+                    headers={**FRAGMENT, "HX-Current-URL": page},
+                )
+                self.assertEqual(response["HX-Redirect"], f"{sign_in}{target}")
 
 
 @page_settings
@@ -139,3 +149,55 @@ class DeleteUnconfirmedUsersTests(TestCase):
         self.assertEqual(delete_unconfirmed_users(), 0)
         User.objects.update(is_staff=False, email_verified_at=timezone.now())
         self.assertEqual(delete_unconfirmed_users(), 0)
+
+
+@page_settings
+class SavedAddressOfAnOrderTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user("anna", EMAIL, OWN_PASSWORD)
+        self.client.force_login(self.user)
+        self.used, self.other = (
+            Address.objects.create(
+                user=self.user,
+                first_name="Anna",
+                last_name="Smit",
+                street_address_1=street,
+                postal_code="1015 BA",
+                city="Amsterdam",
+                country="NL",
+                phone="+31201234567",
+                is_default_shipping=is_default,
+                is_default_billing=is_default,
+            )
+            for street, is_default in (
+                ("Keizersgracht 1", True),
+                ("Prinsengracht 2", False),
+            )
+        )
+        self.order = make_order(user=self.user, shipping_address=self.used)
+
+    def check_kept_by_the_order(self) -> None:
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.shipping_address, self.used)
+        self.used.refresh_from_db()
+        self.assertIsNone(self.used.user)
+        self.assertFalse(self.used.is_default_shipping or self.used.is_default_billing)
+
+    def test_its_owner_can_remove_it(self) -> None:
+        response = self.client.post(
+            reverse("accounts:address-remove", args=[self.used.pk])
+        )
+        self.assertRedirects(response, reverse("accounts:addresses"))
+        self.check_kept_by_the_order()
+        self.other.refresh_from_db()
+        self.assertTrue(self.other.is_default_shipping)
+        self.assertTrue(self.other.is_default_billing)
+
+    def test_its_owner_can_delete_their_account(self) -> None:
+        response = self.client.post(
+            reverse("accounts:delete"), {"current_password": OWN_PASSWORD}
+        )
+        self.assertRedirects(response, reverse("shop:home"))
+        self.assertFalse(User.objects.exists())
+        self.assertEqual(Address.objects.count(), 1)
+        self.check_kept_by_the_order()

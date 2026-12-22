@@ -7,12 +7,8 @@
                 <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
                    tabindex="-1"
                    aria-hidden="true"
-                   class="block aspect-4/5 w-25 shrink-0 self-start overflow-hidden bg-muted sm:w-30">
-                    {% if image.is_styled %}
-                        {% include "common/partials/picture.html" with picture=image.picture sizes="7.5rem" alt="" class="size-full object-cover" %}
-                    {% elif image %}
-                        {% include "common/partials/picture.html" with picture=image.picture sizes="7.5rem" alt="" class="size-full object-contain p-1.5 mix-blend-multiply" %}
-                    {% endif %}
+                   class="block w-25 shrink-0 self-start sm:w-30">
+                    {% include "common/partials/tile.html" with sizes="7.5rem" %}
                 </a>
                 <div class="flex min-w-0 flex-1 flex-col">
                     <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}

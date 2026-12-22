@@ -13,13 +13,7 @@
                         Thank you, you're signed in. Orders placed with <span class="ph-no-capture">{{ confirmed.email }}</span> now appear in your account.
                     </p>
                 </div>
-                <div class="mt-8">
-                    {% url 'accounts:orders' as orders_url %}
-                    {% include "common/partials/action.html" with label="Go to your account" href=orders_url %}
-                </div>
-                <p class="mt-5 text-center text-sm">
-                    <a href="{% url 'shop:home' %}" class="link text-muted-foreground">Continue shopping</a>
-                </p>
+                {% include "accounts/partials/onward.html" %}
             {% elif expired_email %}
                 {% include "accounts/partials/back.html" %}
                 <div data-account-focus tabindex="-1" class="mt-9 focus:outline-none">

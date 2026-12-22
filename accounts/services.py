@@ -9,6 +9,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
@@ -27,6 +28,7 @@ from accounts.exceptions import (
 )
 from accounts.models import Address, EmailConfirmation, User
 from common.emails import normalize_email
+from common.seo import absolute_url
 from mailer.services import delete_emails_to, send_email, was_sent_recently
 
 logger = logging.getLogger(__name__)
@@ -61,7 +63,7 @@ def register_user(
     """
     user = User(
         username=username or uuid.uuid4().hex,
-        email=_normalize_email(email=email),
+        email=normalize_email(email),
         first_name=first_name,
         last_name=last_name,
     )
@@ -83,7 +85,7 @@ def remind_account_owner(*, email: str) -> None:
     link instead. Sends nothing to an inactive or unknown account, or within
     EMAIL_LINK_COOLDOWN_MINUTES of the previous email.
     """
-    user = User.objects.filter(email=_normalize_email(email=email)).first()
+    user = User.objects.filter(email=normalize_email(email)).first()
     if user is None or not user.is_active:
         return
     if user.email_verified_at is None:
@@ -96,8 +98,8 @@ def remind_account_owner(*, email: str) -> None:
         template=ACCOUNT_EXISTS_TEMPLATE,
         context={
             "user": user,
-            "url": _absolute_url("accounts:sign-in"),
-            "reset_url": _absolute_url("accounts:password-forgot"),
+            "url": absolute_url(reverse("accounts:sign-in")),
+            "reset_url": absolute_url(reverse("accounts:password-forgot")),
         },
     )
     logger.info("User %s reminded of their account", user.pk)
@@ -174,7 +176,7 @@ def resend_email_confirmation(*, email: str) -> None:
     Sends nothing to an unknown address, or within EMAIL_LINK_COOLDOWN_MINUTES of
     the previous link. An unexpired link is reused, so earlier emails stay valid.
     """
-    email = _normalize_email(email=email)
+    email = normalize_email(email)
     if _link_sent_recently(
         email=email, templates=(CONFIRM_EMAIL_TEMPLATE, CONFIRM_EMAIL_CHANGE_TEMPLATE)
     ):
@@ -257,7 +259,7 @@ def request_email_change(
         EmailTakenError: when an account already uses the email.
     """
     _check_password(user=user, password=current_password)
-    email = _normalize_email(email=email)
+    email = normalize_email(email)
     if email == user.email:
         raise EmailUnchangedError()
     _check_email_free(email=email)
@@ -293,9 +295,7 @@ def request_password_reset(*, email: str) -> None:
     Sends nothing to an unknown address, or within EMAIL_LINK_COOLDOWN_MINUTES of
     the previous link.
     """
-    user = User.objects.filter(
-        email=_normalize_email(email=email), is_active=True
-    ).first()
+    user = User.objects.filter(email=normalize_email(email), is_active=True).first()
     if user is None:
         return
     if _link_sent_recently(email=user.email, templates=(PASSWORD_RESET_TEMPLATE,)):
@@ -310,7 +310,9 @@ def request_password_reset(*, email: str) -> None:
         template=PASSWORD_RESET_TEMPLATE,
         context={
             "user": user,
-            "url": _absolute_url("accounts:password-reset", uidb64, token),
+            "url": absolute_url(
+                reverse("accounts:password-reset", args=[uidb64, token])
+            ),
         },
         is_sensitive=True,
     )
@@ -365,11 +367,10 @@ def delete_account(*, user: User, current_password: str) -> None:
     """Delete the user with their addresses, cart, confirmation and email log.
 
     The email log covers the account's address and any address pending confirmation.
+    A saved address that an order refers to stays with the order.
 
     Raises:
         WrongPasswordError: when current_password is wrong.
-        ProtectedError: when an order references one of the user's saved addresses
-            instead of a copy from copy_address.
     """
     _check_password(user=user, password=current_password)
     user_id = user.pk
@@ -378,6 +379,8 @@ def delete_account(*, user: User, current_password: str) -> None:
         pending = EmailConfirmation.objects.filter(user=user).first()
         if pending is not None:
             addresses.add(pending.email)
+        for saved in Address.objects.filter(user=user):
+            _drop_address(address=saved)
         user.delete()
         for address in addresses:
             delete_emails_to(address=address)
@@ -408,19 +411,16 @@ def save_address(*, address: Address) -> Address:
 def delete_address(*, address: Address) -> None:
     """Delete a saved address and reassign the defaults it held.
 
-    They move to the user's most recently updated remaining address. Locks the user
-    row to serialize changes to the defaults.
-
-    Raises:
-        ProtectedError: when an order references the address instead of a copy
-            from copy_address.
+    They move to the user's most recently updated remaining address. An address that
+    an order refers to stays with the order. Locks the user row to serialize changes to
+    the defaults.
     """
     with transaction.atomic():
         user_id = address.user_id
         if user_id is not None:
             _lock_user(user_id=user_id)
         flags = [flag for flag in DEFAULT_FLAGS if getattr(address, flag)]
-        address.delete()
+        _drop_address(address=address)
         if user_id is None or not flags:
             return
         heir = (
@@ -432,6 +432,18 @@ def delete_address(*, address: Address) -> None:
             Address.objects.filter(pk=heir.pk).update(
                 **dict.fromkeys(flags, True), last_updated_at=timezone.now()
             )
+
+
+def _drop_address(*, address: Address) -> None:
+    """Delete an address, or only take it from its owner when an order refers to it."""
+    try:
+        address.delete()
+    except ProtectedError:
+        Address.objects.filter(pk=address.pk).update(
+            user=None,
+            **dict.fromkeys(DEFAULT_FLAGS, False),
+            last_updated_at=timezone.now(),
+        )
 
 
 def copy_address(*, address: Address) -> Address:
@@ -484,7 +496,9 @@ def _issue_email_confirmation(*, user: User, email: str) -> EmailConfirmation:
         context={
             "user": user,
             "email": email,
-            "url": _absolute_url("accounts:email-verify", confirmation.token),
+            "url": absolute_url(
+                reverse("accounts:email-verify", args=[confirmation.token])
+            ),
             "expires_at": confirmation.expires_at,
         },
         is_sensitive=True,
@@ -522,13 +536,3 @@ def _check_password(*, user: User, password: str) -> None:
 def _lock_user(*, user_id: int) -> None:
     """Row-lock the user until commit by bumping its last_updated_at."""
     User.objects.filter(pk=user_id).update(last_updated_at=timezone.now())
-
-
-def _normalize_email(*, email: str) -> str:
-    """Return the email trimmed and lowercased, as stored."""
-    return normalize_email(email)
-
-
-def _absolute_url(name: str, *args: str) -> str:
-    """Return the absolute URL of a named route."""
-    return f"{settings.SITE_URL}{reverse(name, args=args)}"

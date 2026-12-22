@@ -1,0 +1,17 @@
+<nav aria-label="On this page"
+     data-contents
+     class="sticky top-28 max-lg:hidden print:hidden">
+    <p class="eyebrow text-accent">On this page</p>
+    <ol class="mt-5 border-l border-line-strong">
+        {% for section in sections %}
+            <li>
+                <a href="#section-{{ forloop.counter }}"
+                   {% if forloop.first %}aria-current="location"{% endif %}
+                   class="group -ml-px flex gap-3 border-l-2 border-transparent py-2 pl-5 text-sm leading-snug text-muted-foreground transition-colors hover:text-foreground aria-[current=location]:border-accent aria-[current=location]:font-medium aria-[current=location]:text-foreground">
+                    <span class="tabular-nums group-aria-[current=location]:text-accent">{{ forloop.counter|stringformat:"02d" }}</span>
+                    {{ section.title }}
+                </a>
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

@@ -4,14 +4,15 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from common.exceptions import BusinessError
-from common.htmx import render_page
+from common.htmx import redirect_page, render_page
 from reviews.exceptions import ReviewLinkInvalidError
+from reviews.models import MAX_RATING
 from reviews.selectors import InviteDetail, get_invite_detail
 from reviews.services import opt_out_of_review_invites, submit_review
 from shop.forms import ReviewForm
 
 PAGE_TEMPLATE = "shop/pages/review.html"
-RATINGS = (5, 4, 3, 2, 1)
+RATINGS = range(MAX_RATING, 0, -1)
 
 
 @require_http_methods(["GET", "POST"])
@@ -20,12 +21,15 @@ def review(request: HttpRequest, token: str) -> HttpResponse:
     """Render the review forms of an invited order, or submit one review on POST.
 
     htmx receives the posted line's card, with status 200 even when the review is
-    refused; a plain post receives the whole page. A GET for an order that no longer
+    refused; a plain post receives the whole page. A post is sent back to the page when
+    the link or the posted line is no longer valid. A GET for an order that no longer
     takes reviews renders the closed state.
     """
     try:
         detail = get_invite_detail(token=token)
     except ReviewLinkInvalidError:
+        if request.method == "POST":
+            return redirect_page(request, "shop:review", token)
         return render(request, PAGE_TEMPLATE, {"state": "invalid"})
     if request.method == "GET":
         if not detail.is_open:
@@ -79,6 +83,8 @@ def _render(
     posted = next(
         (item for item in detail.lines if str(item.line.pk) == str(line_id)), None
     )
+    if request.method == "POST" and posted is None:
+        return redirect_page(request, "shop:review", detail.invite.token)
     entries = [
         {"item": item, "form": form if item is posted else None}
         for item in detail.lines

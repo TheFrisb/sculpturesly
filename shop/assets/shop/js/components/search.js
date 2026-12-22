@@ -1,5 +1,6 @@
+import { delegate } from "../core/events.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
-import { readStorage, writeStorage } from "../core/storage.js";
+import { readList, writeList } from "../core/storage.js";
 
 const STORAGE_KEY = "search-recent";
 const RECENT_LIMIT = 5;
@@ -12,19 +13,14 @@ export function search(dialog, { signal }) {
   const recentList = dialog.querySelector("[data-search-recent-list]");
   const termTemplate = dialog.querySelector("[data-search-term-template]");
 
-  const loadRecent = () => {
-    const saved = readStorage("localStorage", STORAGE_KEY, []);
-    return Array.isArray(saved)
-      ? saved.filter((term) => typeof term === "string")
-      : [];
-  };
+  const loadRecent = () =>
+    readList(STORAGE_KEY, (term) => typeof term === "string");
 
   const remember = () => {
     const query = input.value.trim();
     if (query.length < MIN_LENGTH) return;
 
-    writeStorage(
-      "localStorage",
+    writeList(
       STORAGE_KEY,
       [
         query,
@@ -63,13 +59,7 @@ export function search(dialog, { signal }) {
     input.select();
   };
 
-  document.addEventListener(
-    "click",
-    (event) => {
-      if (event.target.closest("[data-search-open]")) open();
-    },
-    { signal },
-  );
+  delegate(document, "click", "[data-search-open]", open, { signal });
 
   document.addEventListener(
     "keydown",
@@ -100,7 +90,7 @@ export function search(dialog, { signal }) {
       } else if (event.target.closest("[data-search-clear]")) {
         setQuery("");
       } else if (event.target.closest("[data-search-recent-clear]")) {
-        writeStorage("localStorage", STORAGE_KEY, []);
+        writeList(STORAGE_KEY, []);
         renderRecent();
       } else if (term) {
         setQuery(term.textContent.trim());

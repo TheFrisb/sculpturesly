@@ -101,12 +101,7 @@
                         class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
                     </ul>
                     <template data-search-term-template>
-                        <li>
-                            <button type="button"
-                                    data-search-term
-                                    class="chip chip-inverse md:border-0 md:p-0 md:font-display md:text-display-sm md:leading-snug">
-                            </button>
-                        </li>
+                        {% include "shop/partials/search_term.html" with term="" %}
                     </template>
                 </section>
                 {% if popular_searches %}
@@ -124,7 +119,9 @@
                 <h2 class="eyebrow text-inverse-accent">Browse by theme</h2>
                 <ul class="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-5">
                     {% for category in categories|slice:":6" %}
-                        {% include "shop/partials/search_theme.html" %}
+                        <li>
+                            {% include "shop/partials/theme_tile.html" with sizes="(min-width: 1024px) 15vw, (min-width: 640px) 31vw, 46vw" %}
+                        </li>
                     {% endfor %}
                 </ul>
             </section>

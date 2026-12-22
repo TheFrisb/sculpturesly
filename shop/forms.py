@@ -3,6 +3,7 @@ from typing import Any, NamedTuple
 from django import forms
 
 from catalog.models import ProductVariant
+from reviews.models import MAX_RATING
 
 MAX_QUANTITY = 999
 
@@ -70,9 +71,9 @@ class ReviewForm(forms.Form):
 
     line = forms.IntegerField(min_value=1)
     rating = forms.TypedChoiceField(
-        choices=[(value, value) for value in range(1, 6)],
+        choices=[(value, value) for value in range(1, MAX_RATING + 1)],
         coerce=int,
-        error_messages={"required": "Choose a rating from 1 to 5 stars."},
+        error_messages={"required": f"Choose a rating from 1 to {MAX_RATING} stars."},
     )
     title = forms.CharField(max_length=120, required=False)
     body = forms.CharField(max_length=2000, required=False)

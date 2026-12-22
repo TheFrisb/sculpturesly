@@ -1,4 +1,5 @@
 {% extends "mailer/base.html" %}
+{% load emails %}
 {% block preheader %}Someone tried to create an account with your email address. You already have one.{% endblock %}
 {% block eyebrow %}Your account{% endblock %}
 {% block heading %}You already have an <em style="font-style:italic;color:#865725;">account.</em>{% endblock %}
@@ -7,13 +8,8 @@
     {% include "mailer/partials/button.html" with url=url label="Sign in" %}
 {% endblock %}
 {% block content %}
-    <p style="margin:26px auto 0;
-              max-width:420px;
-              text-align:center;
-              font-size:13px;
-              line-height:21px;
-              color:#6a615b">
+    {% note %}
         If you forgot your password, <a href="{{ reset_url }}" style="color:#865725;">choose a new one</a>. If this was not you, you can ignore this email; nobody got into your account.
-    </p>
+    {% endnote %}
 {% endblock %}
 {% block reason %}You receive this email because an account was asked for {{ user.email }} at sculpturesly.{% endblock %}

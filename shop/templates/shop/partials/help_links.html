@@ -1,0 +1,17 @@
+<ul class="grid grid-cols-2 border-t border-inverse-line bg-inverse font-display text-lg leading-none tracking-display lg:flex lg:px-20 lg:text-2xl">
+    <li class="border-r border-b border-inverse-line lg:border-b-0 lg:border-l">
+        {% url 'shop:delivery' as delivery_url %}
+        {% include "shop/partials/help_links_item.html" with label="Delivery" href=delivery_url %}
+    </li>
+    <li class="border-b border-inverse-line lg:border-r lg:border-b-0">
+        {% url 'shop:returns' as returns_url %}
+        {% include "shop/partials/help_links_item.html" with label="Returns" href=returns_url %}
+    </li>
+    <li class="border-r border-inverse-line">
+        {% url 'shop:questions' as questions_url %}
+        {% include "shop/partials/help_links_item.html" with label=questions_label href=questions_url %}
+    </li>
+    <li class="border-inverse-line lg:border-r">
+        {% include "shop/partials/help_links_item.html" with label=last_label href=last_url %}
+    </li>
+</ul>

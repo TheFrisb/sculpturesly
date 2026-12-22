@@ -1,3 +1,6 @@
+import { onRequestFailure } from "../core/events.js";
+import { showNotice } from "../core/notice.js";
+
 export function checkout(root, { signal }) {
   const form = root.querySelector("[data-checkout-form]");
   const summary = root.querySelector("[data-summary]");
@@ -6,16 +9,12 @@ export function checkout(root, { signal }) {
   const showFailure = (event) => {
     if (!root.contains(event.detail.ctx?.sourceElement)) return;
     const notice = form.querySelector("[data-checkout-notice]");
-    const message = document.createElement("p");
+    const { failure, failurePayment } = notice.dataset;
 
-    message.className = "font-medium";
-    message.textContent =
-      event.detail.ctx.sourceElement === form
-        ? notice.dataset.failurePayment
-        : notice.dataset.failure;
-    notice.replaceChildren(message);
-    notice.hidden = false;
-    notice.focus();
+    showNotice(
+      notice,
+      event.detail.ctx.sourceElement === form ? failurePayment : failure,
+    );
   };
 
   const focusOutcome = (event) => {
@@ -62,6 +61,5 @@ export function checkout(root, { signal }) {
   );
 
   document.addEventListener("htmx:after:swap", focusOutcome, { signal });
-  document.addEventListener("htmx:error", showFailure, { signal });
-  document.addEventListener("htmx:response:error", showFailure, { signal });
+  onRequestFailure(document, showFailure, { signal });
 }

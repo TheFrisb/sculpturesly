@@ -14,6 +14,48 @@ ENTRANCE: dict[str, Any] = {
     "exhibits": [{"slug": "stag-on-rock", "left": 60.4, "top": 65, "width": 6.5}],
 }
 
+CASTING_STEPS: list[dict[str, Any]] = [
+    {
+        "title": "Wax",
+        "photo": "wax",
+        "text": (
+            "A wax copy of the figure is coated in a ceramic shell, then "
+            "fired until the wax runs out and leaves a hollow mould."
+        ),
+        "alt": (
+            "A dark red wax model of a heron on a foundry workbench, with "
+            "wax rods attached"
+        ),
+        "left": 37,
+        "top": 15,
+        "width": 9.4,
+    },
+    {
+        "title": "Bronze",
+        "photo": "pour",
+        "text": (
+            "Molten bronze is poured into the shell. Once it cools the shell "
+            "is broken away and the seams are chased by hand."
+        ),
+        "alt": "Molten bronze poured from a crucible into ceramic shell moulds",
+        "left": 47.6,
+        "top": 15,
+        "width": 9.4,
+    },
+    {
+        "title": "Patina",
+        "photo": "patina",
+        "text": (
+            "The surface is coloured with heat and chemicals, then rubbed "
+            "back on the high points and sealed with wax."
+        ),
+        "alt": "Brown patina on the drapery of a bronze figure, seen close",
+        "left": 58.2,
+        "top": 15,
+        "width": 9.4,
+    },
+]
+
 ROOMS: list[dict[str, Any]] = [
     {
         "id": "bronze-hall",
@@ -52,47 +94,7 @@ ROOMS: list[dict[str, Any]] = [
         ),
         "alt": "An empty burnt orange gallery wall beside a doorway into a blue room",
         "place": {"left": 16.5, "top": 23, "width": 18},
-        "steps": [
-            {
-                "name": "Wax",
-                "photo": "wax",
-                "text": (
-                    "A wax copy of the figure is coated in a ceramic shell, then "
-                    "fired until the wax runs out and leaves a hollow mould."
-                ),
-                "alt": (
-                    "A dark red wax model of a heron on a foundry workbench, with "
-                    "wax rods attached"
-                ),
-                "left": 37,
-                "top": 15,
-                "width": 9.4,
-            },
-            {
-                "name": "Bronze",
-                "photo": "pour",
-                "text": (
-                    "Molten bronze is poured into the shell. Once it cools the shell "
-                    "is broken away and the seams are chased by hand."
-                ),
-                "alt": "Molten bronze poured from a crucible into ceramic shell moulds",
-                "left": 47.6,
-                "top": 15,
-                "width": 9.4,
-            },
-            {
-                "name": "Patina",
-                "photo": "patina",
-                "text": (
-                    "The surface is coloured with heat and chemicals, then rubbed "
-                    "back on the high points and sealed with wax."
-                ),
-                "alt": "Brown patina on the drapery of a bronze figure, seen close",
-                "left": 58.2,
-                "top": 15,
-                "width": 9.4,
-            },
-        ],
+        "steps": CASTING_STEPS,
         "post": "how-a-bronze-is-cast",
         "more": "How a bronze is cast, in the Journal",
     },

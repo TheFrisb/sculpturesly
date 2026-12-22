@@ -19,9 +19,20 @@ export function contact(form, { signal }) {
   );
 
   form.addEventListener(
+    "htmx:before:request",
+    (event) => {
+      if (event.detail.ctx.sourceElement !== form) return;
+      form.querySelector("[role=status]")?.remove();
+    },
+    { signal },
+  );
+
+  form.addEventListener(
     "htmx:after:swap",
     (event) => {
-      if (event.detail.ctx?.target !== form) return;
+      const { ctx } = event.detail;
+
+      if (ctx.target !== form || ctx.response.status >= 400) return;
       form.reset();
       showBlocks();
     },

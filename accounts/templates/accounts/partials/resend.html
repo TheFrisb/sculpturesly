@@ -7,6 +7,7 @@
       hx-sync="this:drop"
       {% if not large %}class="inline"{% endif %}>
     {% csrf_token %}
+    {% include "accounts/partials/notice.html" with notice="" failure="Something went wrong and nothing was sent. Reload the page and try again." %}
     <input type="hidden" name="email" value="{{ email }}">
     {% if large %}
         {% include "common/partials/action.html" with label=label %}

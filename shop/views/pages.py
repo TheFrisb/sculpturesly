@@ -87,12 +87,7 @@ def _hang(
 
 def robots(request: HttpRequest) -> HttpResponse:
     """Render robots.txt."""
-    return render(
-        request,
-        "shop/robots.txt",
-        {"site_url": settings.SITE_URL},
-        content_type="text/plain",
-    )
+    return render(request, "shop/robots.txt", content_type="text/plain")
 
 
 def llms(request: HttpRequest) -> HttpResponse:
@@ -100,7 +95,7 @@ def llms(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "shop/llms.txt",
-        {"site_url": settings.SITE_URL, "currency": settings.STORE_CURRENCY},
+        {"currency": settings.STORE_CURRENCY},
         content_type="text/plain; charset=utf-8",
     )
 

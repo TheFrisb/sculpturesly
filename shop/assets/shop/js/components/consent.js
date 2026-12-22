@@ -1,6 +1,7 @@
 import { readConsent, writeConsent } from "../core/consent.js";
 import { delegate } from "../core/events.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
+import { readCookie } from "../core/storage.js";
 
 export function consent(root, { signal }) {
   const purposes = root.dataset.consent.split(" ").filter(Boolean);
@@ -116,10 +117,7 @@ function noteLanding(url) {
     key.startsWith("utm_"),
   );
   if (!url || (!tagged && !document.referrer)) return;
-  const token = document.cookie
-    .split("; ")
-    .find((entry) => entry.startsWith("csrftoken="))
-    ?.slice("csrftoken=".length);
+  const token = readCookie("csrftoken");
   if (!token) return;
   fetch(url, {
     method: "POST",

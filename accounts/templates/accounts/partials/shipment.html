@@ -47,13 +47,13 @@
         {% endwith %}
         <ul class="divide-y divide-line-strong">
             {% for item in parcel.items %}
-                {% include "accounts/partials/line_row.html" with line=item.line quantity=item.quantity total=item.total %}
+                {% include "orders/partials/line_row.html" with line=item.line quantity=item.quantity total=item.total %}
             {% endfor %}
         </ul>
     {% else %}
         <ul class="divide-y divide-line-strong">
             {% for line in detail.lines %}
-                {% include "accounts/partials/line_row.html" with quantity=line.quantity total=line.total_price %}
+                {% include "orders/partials/line_row.html" with quantity=line.quantity total=line.total_price %}
             {% endfor %}
         </ul>
     {% endif %}

@@ -1,22 +1,9 @@
+import { loadLibrary } from "../core/library.js";
+
 const SCRIPT =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const FIELD = "human";
 const REFUSED = 403;
-
-let script;
-
-function load() {
-  script ??= new Promise((resolve, reject) => {
-    const element = document.createElement("script");
-
-    element.src = SCRIPT;
-    element.async = true;
-    element.onload = () => resolve(window.turnstile);
-    element.onerror = reject;
-    document.head.append(element);
-  });
-  return script;
-}
 
 export function human(form, { signal }) {
   const holder = document.querySelector("[data-human-holder]");
@@ -36,6 +23,7 @@ export function human(form, { signal }) {
     const { submitter } = held;
 
     held = null;
+    form.classList.remove("htmx-request");
     if (!form.isConnected) return;
     form.requestSubmit(submitter?.form === form ? submitter : undefined);
   };
@@ -54,8 +42,9 @@ export function human(form, { signal }) {
       return;
     }
     isStarted = true;
+    isUnavailable = false;
     holder.prepend(slot);
-    load()
+    loadLibrary(SCRIPT, "turnstile")
       .then((turnstile) => {
         if (signal.aborted) return;
         widget = turnstile.render(slot, {
@@ -77,7 +66,10 @@ export function human(form, { signal }) {
           },
         });
       })
-      .catch(fail);
+      .catch(() => {
+        isStarted = false;
+        fail();
+      });
   };
 
   form.addEventListener("focusin", prepare, { signal });

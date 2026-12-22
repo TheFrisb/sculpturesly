@@ -13,8 +13,9 @@ from django.utils.http import urlencode
 from django.utils.safestring import SafeString
 from django.views.decorators.http import require_POST
 
-from catalog.selectors import list_products
+from catalog.selectors import SORTS, list_products
 from common.htmx import render_page, wants_fragment
+from common.requests import MIN_QUERY_LENGTH, read_id, read_page, read_query
 from common.seo import SITE_NAME, absolute_url, structured_data
 from content.models import Post, PostSection, Topic
 from content.prose import reading_minutes, to_plain
@@ -25,8 +26,6 @@ FRONT_SIZE = 8
 SIDE_SIZE = 4
 MORE_SIZE = 6
 RESULTS_SIZE = 12
-MIN_QUERY_LENGTH = 2
-MAX_QUERY_LENGTH = 100
 
 
 def index(request: HttpRequest, slug: str | None = None) -> HttpResponse:
@@ -39,13 +38,13 @@ def index(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     nameplate, and the URL of what it shows.
     """
     topic = get_object_or_404(Topic, slug=slug) if slug else None
-    query = _search_query(request)
+    query = read_query(request)
     if len(query) < MIN_QUERY_LENGTH:
         query = ""
     posts = search_posts(query=query, topic=topic) if query else list_posts(topic=topic)
     total = posts.count()
     first, more = (RESULTS_SIZE, RESULTS_SIZE) if query else (FRONT_SIZE, MORE_SIZE)
-    page = _page_number(request, total=total, first=first, more=more)
+    page = read_page(request, last=1 + -(-max(total - first, 0) // more))
     shown = min(first + (page - 1) * more, total)
     stories = list(posts[:shown])
     path = reverse("blog:topic", args=[topic.slug]) if topic else reverse("blog:index")
@@ -112,7 +111,7 @@ def preview(request: HttpRequest) -> HttpResponse:
     under html, for the admin to show in a frame.
     """
     model_admin = admin.site.get_model_admin(Post)
-    saved = Post.objects.filter(pk=_post_id(request)).first()
+    saved = Post.objects.filter(pk=read_id(request, "id")).first()
     is_allowed = (
         model_admin.has_add_permission(request)
         if saved is None
@@ -153,7 +152,7 @@ def _story_context(
     if product_ids:
         pieces = annotate_sold_out(
             products=list_products().filter(pk__in=product_ids)
-        ).order_by("is_sold_out", "-published_at", "-pk")
+        ).order_by("is_sold_out", *SORTS["newest"])
     others = list_posts().exclude(pk=post.pk)
     older = None
     if post.published_at is not None:
@@ -217,20 +216,6 @@ def _index_title(*, topic: Topic | None, query: str) -> str:
     return " · ".join(part for part in parts if part)
 
 
-def _search_query(request: HttpRequest) -> str:
-    """Read ?q= with its spaces collapsed, cut to MAX_QUERY_LENGTH characters."""
-    return " ".join(request.GET.get("q", "").split())[:MAX_QUERY_LENGTH]
-
-
-def _page_number(request: HttpRequest, *, total: int, first: int, more: int) -> int:
-    """Read the page query parameter, kept between 1 and the last page."""
-    last = 1 + -(-max(total - first, 0) // more)
-    try:
-        return min(max(int(request.GET.get("page", 1)), 1), last)
-    except ValueError:
-        return 1
-
-
 def _page_url(path: str, *, query: str, page: int) -> str:
     """Return path with the query of that search and page, leaving out the defaults."""
     params = {}
@@ -239,11 +224,3 @@ def _page_url(path: str, *, query: str, page: int) -> str:
     if page > 1:
         params["page"] = page
     return f"{path}?{urlencode(params)}" if params else path
-
-
-def _post_id(request: HttpRequest) -> int | None:
-    """Read the id query parameter; None when it is missing or no number."""
-    try:
-        return int(request.GET["id"])
-    except (KeyError, ValueError):
-        return None

@@ -1,0 +1,8 @@
+{% load icons %}
+<p role="status"
+   tabindex="-1"
+   data-account-focus
+   class="flex items-center gap-2 text-sm focus:outline-none">
+    {% icon 'check' class="size-4 text-success" %}
+    {{ label }}
+</p>

@@ -1,9 +1,9 @@
+import { loadLibrary } from "../core/library.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
 import { tokenColors, tokenValue } from "../core/tokens.js";
 
 const ACTION = "payment:action";
 const TOKEN_FIELD = "confirmation_token";
-const LOAD_TIMEOUT = 20000;
 const SETTLED = ["succeeded", "processing", "requires_capture"];
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LAYOUT = {
@@ -21,47 +21,6 @@ const COLORS = [
   "--color-line-strong",
   "--color-destructive",
 ];
-
-let library;
-
-function load(url) {
-  library ??= new Promise((resolve, reject) => {
-    if (window.Stripe) {
-      resolve(window.Stripe);
-      return;
-    }
-    const script = document.createElement("script");
-    let timer = 0;
-    let isSettled = false;
-    const settle = (problem) => {
-      if (isSettled) return;
-      isSettled = true;
-      clearTimeout(timer);
-      if (!problem && window.Stripe) {
-        resolve(window.Stripe);
-        return;
-      }
-      script.remove();
-      library = undefined;
-      reject(new Error(problem ?? "The payment script did not start."));
-    };
-
-    script.src = url;
-    script.async = true;
-    script.addEventListener("load", () => settle(), { once: true });
-    script.addEventListener(
-      "error",
-      () => settle("The payment script did not load."),
-      { once: true },
-    );
-    timer = setTimeout(
-      () => settle("The payment script took too long."),
-      LOAD_TIMEOUT,
-    );
-    document.head.append(script);
-  });
-  return library;
-}
 
 function destination(outcome, { done, failed }) {
   return !outcome?.error && SETTLED.includes(outcome?.paymentIntent?.status)
@@ -226,7 +185,7 @@ export function payment(root, { signal }) {
 
   const open = async () => {
     try {
-      const Stripe = await load(root.dataset.paymentScript);
+      const Stripe = await loadLibrary(root.dataset.paymentScript, "Stripe");
 
       if (signal.aborted || due() === 0) return;
       amount = due();
@@ -251,7 +210,10 @@ export function payment(root, { signal }) {
         },
       });
       element.on("ready", () => mountNode.toggleAttribute("data-ready", true));
-      element.on("loaderror", fail);
+      element.on("loaderror", ({ error }) => {
+        fail();
+        reportError(new Error("The card form did not load.", { cause: error }));
+      });
       element.mount(mountNode);
     } catch (error) {
       fail();
@@ -389,8 +351,8 @@ export function payment(root, { signal }) {
       outcome = await stripe.handleNextAction({
         clientSecret: event.detail.secret,
       });
-    } catch {
-      outcome = null;
+    } catch (error) {
+      reportError(error);
     }
     window.location.assign(destination(outcome, event.detail));
   };
@@ -463,7 +425,7 @@ export function paymentResume(root, { signal }) {
     button.disabled = true;
     error.hidden = true;
     try {
-      Stripe = await load(root.dataset.paymentScript);
+      Stripe = await loadLibrary(root.dataset.paymentScript, "Stripe");
     } catch (problem) {
       if (signal.aborted) return;
       error.textContent = root.dataset.paymentFailure;
@@ -478,8 +440,8 @@ export function paymentResume(root, { signal }) {
       outcome = await Stripe(root.dataset.paymentKey).handleNextAction({
         clientSecret: root.dataset.paymentSecret,
       });
-    } catch {
-      outcome = null;
+    } catch (error) {
+      reportError(error);
     }
     if (signal.aborted) return;
     window.location.assign(

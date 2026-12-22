@@ -1,3 +1,6 @@
+import { delegate, onRequestFailure } from "../core/events.js";
+import { showNotice } from "../core/notice.js";
+
 const OUTCOME = "[data-account-focus]:not([hidden]), [aria-invalid=true]";
 
 export function account(root, { signal }) {
@@ -13,25 +16,19 @@ export function account(root, { signal }) {
   const showFailure = (event) => {
     const notice = region(event)?.querySelector("[data-account-notice]");
     if (!notice) return;
-    const message = document.createElement("p");
-
-    message.className = "font-medium";
-    message.textContent = notice.dataset.failure;
-    notice.replaceChildren(message);
-    notice.hidden = false;
-    notice.focus();
+    showNotice(notice, notice.dataset.failure);
   };
 
-  root.addEventListener(
+  delegate(
+    root,
     "click",
-    (event) => {
-      const close = event.target.closest("[data-account-close]");
-      if (close) close.closest("details").open = false;
+    "[data-account-close]",
+    (event, close) => {
+      close.closest("details").open = false;
     },
     { signal },
   );
 
   document.addEventListener("htmx:after:swap", focusOutcome, { signal });
-  document.addEventListener("htmx:error", showFailure, { signal });
-  document.addEventListener("htmx:response:error", showFailure, { signal });
+  onRequestFailure(document, showFailure, { signal });
 }

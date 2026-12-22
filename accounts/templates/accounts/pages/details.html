@@ -119,7 +119,7 @@
                       hx-sync="this:drop"
                       class="panel mt-6 max-w-md space-y-5 p-5 lg:p-6">
                     {% csrf_token %}
-                    {% include "accounts/partials/notice.html" with notice=delete_notice %}
+                    {% include "accounts/partials/notice.html" with notice="" %}
                     {% include "common/partials/field.html" with name="current_password" id="delete_current_password" type="password" label="Current password" autocomplete="current-password" missing="Enter your current password" %}
                     <div class="flex flex-wrap items-center gap-x-6 gap-y-4 pt-1">
                         {% include "common/partials/action.html" with label="Delete my account" tone="destructive" width="max-sm:w-full" %}

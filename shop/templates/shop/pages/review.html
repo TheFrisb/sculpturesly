@@ -1,9 +1,6 @@
 {% extends "shop/base.html" %}
 {% load icons shop %}
 {% block title %}Your review · sculpturesly{% endblock %}
-{% block indexing %}
-    <meta name="robots" content="noindex">
-{% endblock %}
 {% block content %}
     <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
         <div class="mx-auto max-w-3xl">
@@ -125,45 +122,11 @@
                                    {% if not form.rating.errors %}hidden{% endif %}
                                    class="field-error">{{ form.rating.errors.0 }}</p>
                             </fieldset>
-                            <div>
-                                <label for="title-{{ item.line.pk }}" class="label">
-                                    Headline
-                                    <span class="float-right text-xs font-normal text-muted-foreground">Optional</span>
-                                </label>
-                                <input id="title-{{ item.line.pk }}"
-                                       name="title"
-                                       maxlength="120"
-                                       value="{{ form.title.value|default:'' }}"
-                                       class="input mt-2">
-                            </div>
-                            <div>
-                                <label for="body-{{ item.line.pk }}" class="label">
-                                    Your review
-                                    <span class="float-right text-xs font-normal text-muted-foreground">Optional</span>
-                                </label>
-                                <textarea id="body-{{ item.line.pk }}"
-                                          name="body"
-                                          rows="4"
-                                          maxlength="2000"
-                                          class="input mt-2 block resize-y">{{ form.body.value|default:"" }}</textarea>
-                                <p class="hint">How does it look in your home? How was the delivery?</p>
-                            </div>
-                            <div>
-                                <label for="author-{{ item.line.pk }}" class="label">Name shown</label>
-                                <input id="author-{{ item.line.pk }}"
-                                       name="author_name"
-                                       maxlength="60"
-                                       required
-                                       autocomplete="off"
-                                       value="{% if form %}{{ form.author_name.value|default:'' }}{% else %}{{ detail.author_name }}{% endif %}"
-                                       aria-describedby="author-{{ item.line.pk }}-error"
-                                       {% if form.author_name.errors %}aria-invalid="true"{% endif %}
-                                       class="input mt-2">
-                                <p class="hint">Shown with your review, marked as a verified buyer.</p>
-                                <p id="author-{{ item.line.pk }}-error"
-                                   {% if not form.author_name.errors %}hidden{% endif %}
-                                   class="field-error">{{ form.author_name.errors.0 }}</p>
-                            </div>
+                            {% with key=item.line.pk|stringformat:"d" %}
+                                {% include "common/partials/field.html" with id="title-"|add:key name="title" label="Headline" autocomplete="off" maxlength=120 optional=True %}
+                                {% include "common/partials/field.html" with id="body-"|add:key name="body" label="Your review" rows=4 maxlength=2000 optional=True hint="How does it look in your home? How was the delivery?" %}
+                                {% include "common/partials/field.html" with id="author-"|add:key name="author_name" value=detail.author_name label="Name shown" autocomplete="off" maxlength=60 hint="Shown with your review, marked as a verified buyer." %}
+                            {% endwith %}
                             {% include "common/partials/action.html" with label="Post review" width="flex max-sm:w-full sm:w-auto" %}
                         </form>
                     {% endif %}

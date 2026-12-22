@@ -15,9 +15,6 @@
     {% if is_preview %}
         <base target="_blank">
     {% endif %}
-    {% if structured_data %}
-        <script type="application/ld+json">{{ structured_data }}</script>
-    {% endif %}
     {% include "blog/partials/head.html" %}
 {% endblock %}
 {% block content %}

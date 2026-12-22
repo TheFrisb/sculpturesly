@@ -1,3 +1,5 @@
+import { whenIdle } from "../core/idle.js";
+
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 const HOVER = window.matchMedia("(hover: hover)");
 const SWIPE = 40;
@@ -203,21 +205,9 @@ export function hero(element, { signal }) {
     { threshold: ON_SCREEN },
   );
 
-  const whenIdle = () => {
-    if (window.requestIdleCallback) {
-      requestIdleCallback(start, { timeout: 2000 });
-    } else {
-      setTimeout(start, 200);
-    }
-  };
-
   signal.addEventListener("abort", () => {
     clearTimeout(timer);
     observer.disconnect();
   });
-  if (document.readyState === "complete") {
-    whenIdle();
-  } else {
-    window.addEventListener("load", whenIdle, { once: true, signal });
-  }
+  whenIdle(start);
 }

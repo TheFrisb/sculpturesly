@@ -1,16 +1,13 @@
 import { emit } from "./events.js";
+import { readCookie } from "./storage.js";
 
 const COOKIE = "consent";
 const REFUSED = "no-";
 const YEAR_SECONDS = 31536000;
 
 export function readConsent() {
-  const cookie = document.cookie
-    .split("; ")
-    .find((entry) => entry.startsWith(`${COOKIE}=`));
   const answers = {};
-  if (!cookie) return answers;
-  for (const token of cookie.slice(COOKIE.length + 1).split(".")) {
+  for (const token of readCookie(COOKIE)?.split(".") ?? []) {
     if (token.startsWith(REFUSED)) answers[token.slice(REFUSED.length)] = false;
     else if (token) answers[token] = true;
   }

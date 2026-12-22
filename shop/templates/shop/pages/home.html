@@ -1,9 +1,6 @@
 {% extends "shop/base.html" %}
 {% load icons shop static %}
 {% block title %}Bronze, glass and brass sculptures · sculpturesly{% endblock %}
-{% block head %}
-    <script type="application/ld+json">{{ structured_data }}</script>
-{% endblock %}
 {% block header %}
     {% include "shop/partials/header.html" with overlay=True %}
 {% endblock %}
@@ -147,10 +144,7 @@
                                     <div class="px-4 first:pl-0 last:pr-0">
                                         <dt class="eyebrow text-muted-foreground">Material</dt>
                                         <dd class="mt-1.5 font-display text-2xl leading-none">
-                                            {% for material in spotlight.product.materials %}
-                                                {{ material.name }}
-                                                {% if not forloop.last %}and{% endif %}
-                                            {% endfor %}
+                                            {{ spotlight.product.materials|names }}
                                         </dd>
                                     </div>
                                 {% endif %}
@@ -171,13 +165,8 @@
     {% endwith %}
     {% if page.selected %}
         <section class="px-6 py-20 md:px-12 md:py-28 lg:px-20">
-            <div data-reveal class="flex items-end justify-between gap-6">
-                <h2 class="font-display text-5xl leading-none md:text-6xl">
-                    Four we would <em class="text-accent">keep.</em>
-                </h2>
-                <a href="{% url 'shop:catalog' %}"
-                   class="eyebrow link link-quiet hidden shrink-0 text-muted-foreground sm:inline">View all →</a>
-            </div>
+            {% url 'shop:catalog' as catalog_url %}
+            {% include "shop/partials/section_heading.html" with lead="Four we would" tail="keep." label="View all" href=catalog_url %}
             <div data-reveal
                  class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
                 {% for piece in page.selected %}
@@ -253,24 +242,9 @@
     <section class="bg-inverse text-inverse-foreground">
         <div class="grid md:grid-cols-2">
             <div class="relative aspect-4/3 md:aspect-auto md:min-h-[32rem]">
-                <picture>
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/feature/chosen-800.avif' %} 800w,
-                                    {% static 'shop/images/feature/chosen-1400.avif' %} 1400w"
-                            sizes="(min-width: 768px) 50vw,
-                                   100vw">
-                    <source type="image/webp"
-                            srcset="{% static 'shop/images/feature/chosen-800.webp' %} 800w,
-                                    {% static 'shop/images/feature/chosen-1400.webp' %} 1400w"
-                            sizes="(min-width: 768px) 50vw,
-                                   100vw">
-                    <img src="{% static 'shop/images/feature/chosen-1000.jpg' %}"
-                         alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf"
-                         width="1000"
-                         height="750"
-                         loading="lazy"
-                         class="absolute inset-0 size-full object-cover">
-                </picture>
+                {% with slug="chosen" alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf" height="750" %}
+                    {% partial feature_photo %}
+                {% endwith %}
             </div>
             <div class="flex items-center px-6 py-16 md:px-12 md:py-24 lg:px-20">
                 <div data-reveal class="w-full">
@@ -295,55 +269,12 @@
                         Lost-wax casting has barely changed in five thousand years. It is slow, and no two casts come out quite alike, which is the point.
                     </p>
                 </div>
-                <ol data-reveal class="mt-12 border-t border-inverse-line">
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-inverse-line py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">1</p>
-                        <div>
-                            <h4 class="font-display text-3xl leading-tight">Wax</h4>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-muted-foreground">
-                                A wax copy of the figure is coated in a ceramic shell, then fired until the wax runs out and leaves a hollow mould.
-                            </p>
-                        </div>
-                    </li>
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-inverse-line py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">2</p>
-                        <div>
-                            <h4 class="font-display text-3xl leading-tight">Bronze</h4>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-muted-foreground">
-                                Molten bronze is poured into the shell. Once it cools the shell is broken away and the seams are chased by hand.
-                            </p>
-                        </div>
-                    </li>
-                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-inverse-line py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">3</p>
-                        <div>
-                            <h4 class="font-display text-3xl leading-tight">Patina</h4>
-                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-muted-foreground">
-                                The surface is coloured with heat and chemicals, then rubbed back on the high points and sealed with wax.
-                            </p>
-                        </div>
-                    </li>
-                </ol>
+                {% include "shop/partials/steps.html" with steps=casting_steps level=4 %}
             </div>
             <div class="relative aspect-4/5 md:aspect-auto">
-                <picture>
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/feature/pour-800.avif' %} 800w,
-                                    {% static 'shop/images/feature/pour-1400.avif' %} 1400w"
-                            sizes="(min-width: 768px) 50vw,
-                                   100vw">
-                    <source type="image/webp"
-                            srcset="{% static 'shop/images/feature/pour-800.webp' %} 800w,
-                                    {% static 'shop/images/feature/pour-1400.webp' %} 1400w"
-                            sizes="(min-width: 768px) 50vw,
-                                   100vw">
-                    <img src="{% static 'shop/images/feature/pour-1000.jpg' %}"
-                         alt="Molten bronze poured from a crucible into a ceramic shell mould in a dark foundry"
-                         width="1000"
-                         height="1250"
-                         loading="lazy"
-                         class="absolute inset-0 size-full object-cover">
-                </picture>
+                {% with slug="pour" alt="Molten bronze poured from a crucible into a ceramic shell mould in a dark foundry" height="1250" %}
+                    {% partial feature_photo %}
+                {% endwith %}
             </div>
         </div>
     </section>
@@ -377,3 +308,25 @@
 {% block footer %}
     {% include "shop/partials/footer.html" with hide_newsletter=True %}
 {% endblock %}
+{% partialdef feature_photo %}
+    {% with base="shop/images/feature/"|add:slug %}
+        <picture>
+            <source type="image/avif"
+                    srcset="{% static base|add:'-800.avif' %} 800w,
+                            {% static base|add:'-1400.avif' %} 1400w"
+                    sizes="(min-width: 768px) 50vw,
+                           100vw">
+            <source type="image/webp"
+                    srcset="{% static base|add:'-800.webp' %} 800w,
+                            {% static base|add:'-1400.webp' %} 1400w"
+                    sizes="(min-width: 768px) 50vw,
+                           100vw">
+            <img src="{% static base|add:'-1000.jpg' %}"
+                 alt="{{ alt }}"
+                 width="1000"
+                 height="{{ height }}"
+                 loading="lazy"
+                 class="absolute inset-0 size-full object-cover">
+        </picture>
+    {% endwith %}
+{% endpartialdef %}

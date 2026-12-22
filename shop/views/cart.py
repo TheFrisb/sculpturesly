@@ -1,4 +1,5 @@
-from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
+from django.core.exceptions import BadRequest
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -35,12 +36,12 @@ def cart_add(request: HttpRequest) -> HttpResponse:
     and a notice naming the piece. A plain post redirects to the cart page. Business
     rule errors are rendered with status 200.
 
-    Returns:
-        The response, or 400 when the posted variant or quantity is malformed.
+    Raises:
+        BadRequest: when the posted variant or quantity is malformed.
     """
     form = AddToCartForm(request.POST)
     if not form.is_valid():
-        return HttpResponseBadRequest()
+        raise BadRequest("Malformed cart form")
     cart = get_or_create_request_cart(request)
     error = ""
     try:
@@ -85,12 +86,12 @@ def cart_line_update(request: HttpRequest, pk: int) -> HttpResponse:
     template for undo while its product is published. A line that is missing or in
     another cart is ignored, so repeated requests are idempotent.
 
-    Returns:
-        The response, or 400 when the posted quantity is malformed.
+    Raises:
+        BadRequest: when the posted quantity is malformed.
     """
     form = CartLineQuantityForm(request.POST)
     if not form.is_valid():
-        return HttpResponseBadRequest()
+        raise BadRequest("Malformed cart form")
     cart = get_request_cart(request)
     line = (
         CartLine.objects.filter(pk=pk, cart=cart)

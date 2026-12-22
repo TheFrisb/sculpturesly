@@ -4,17 +4,7 @@
      {% if count > 1 %}role="group" aria-roledescription="slide" aria-label="{{ position }} of {{ count }}"{% endif %}
      class="group/slide absolute inset-0 isolate flex items-end opacity-0 transition-opacity delay-500 duration-500 data-active:z-10 data-active:opacity-100 data-active:delay-0 data-active:duration-1000 motion-reduce:transition-none md:items-center">
     <picture>
-        <source media="(min-width: 768px)"
-                type="image/avif"
-                srcset="{{ hero.picture.avif }}"
-                sizes="100vw">
-        <source media="(min-width: 768px)"
-                type="image/webp"
-                srcset="{{ hero.picture.webp }}"
-                sizes="100vw">
-        <source media="(min-width: 768px)"
-                srcset="{{ hero.picture.jpeg }}"
-                sizes="100vw">
+        {% include "common/partials/sources.html" with picture=hero.picture media="(min-width: 768px)" sizes="100vw" %}
         <source type="image/avif"
                 srcset="{{ hero.mobile_picture.avif }}"
                 sizes="100vw">

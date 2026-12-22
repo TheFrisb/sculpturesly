@@ -1,4 +1,5 @@
 import { allows } from "./consent.js";
+import { whenIdle } from "./idle.js";
 import { readJson } from "./json.js";
 
 const META_SCRIPT = "https://connect.facebook.net/en_US/fbevents.js";
@@ -102,15 +103,6 @@ export function reportConversions() {
   sync();
 }
 
-function whenIdle(run) {
-  const schedule = () =>
-    window.requestIdleCallback
-      ? requestIdleCallback(run, { timeout: 2000 })
-      : setTimeout(run, 1);
-  if (document.readyState === "complete") schedule();
-  else window.addEventListener("load", schedule, { once: true });
-}
-
 function inject(source) {
   const script = document.createElement("script");
   script.async = true;
@@ -183,8 +175,14 @@ function loadPinterest(id, match) {
   pintrk("page");
 }
 
+const worth = ({ value, currency }) =>
+  value === null ? {} : { value, currency };
+
+const countPieces = ({ contents }) =>
+  contents.reduce((count, item) => count + item.quantity, 0);
+
 function sendMeta(event) {
-  const parameters = {};
+  const parameters = worth(event);
   if (event.contents.length) {
     parameters.content_type = "product";
     parameters.content_ids = event.contents.map((item) => item.id);
@@ -193,20 +191,13 @@ function sendMeta(event) {
       quantity: item.quantity,
       item_price: item.price,
     }));
-    parameters.num_items = event.contents.reduce(
-      (count, item) => count + item.quantity,
-      0,
-    );
-  }
-  if (event.value !== null) {
-    parameters.value = event.value;
-    parameters.currency = event.currency;
+    parameters.num_items = countPieces(event);
   }
   window.fbq("track", event.meta, parameters, { eventID: event.id });
 }
 
 function sendTiktok(event) {
-  const parameters = {};
+  const parameters = worth(event);
   if (event.contents.length) {
     parameters.content_type = "product";
     parameters.contents = event.contents.map((item) => ({
@@ -217,15 +208,11 @@ function sendTiktok(event) {
       quantity: item.quantity,
     }));
   }
-  if (event.value !== null) {
-    parameters.value = event.value;
-    parameters.currency = event.currency;
-  }
   window.ttq.track(event.tiktok, parameters, { event_id: event.id });
 }
 
 function sendPinterest(event) {
-  const parameters = { event_id: event.id };
+  const parameters = { event_id: event.id, ...worth(event) };
   if (event.contents.length) {
     parameters.line_items = event.contents.map((item) => ({
       product_id: item.id,
@@ -233,14 +220,7 @@ function sendPinterest(event) {
       product_price: item.price,
       product_quantity: item.quantity,
     }));
-    parameters.order_quantity = event.contents.reduce(
-      (count, item) => count + item.quantity,
-      0,
-    );
-  }
-  if (event.value !== null) {
-    parameters.value = event.value;
-    parameters.currency = event.currency;
+    parameters.order_quantity = countPieces(event);
   }
   window.pintrk("track", event.pinterest, parameters);
 }

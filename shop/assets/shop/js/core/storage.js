@@ -1,14 +1,22 @@
-export function readStorage(name, key, fallback) {
+export function readList(key, isItem) {
   try {
-    return JSON.parse(window[name].getItem(key)) ?? fallback;
+    const list = JSON.parse(window.localStorage.getItem(key));
+    return Array.isArray(list) ? list.filter(isItem) : [];
   } catch {
-    return fallback;
+    return [];
   }
 }
 
-export function writeStorage(name, key, value) {
+export function readCookie(name) {
+  return document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+}
+
+export function writeList(key, list) {
   try {
-    window[name].setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(key, JSON.stringify(list));
     return true;
   } catch {
     return false;

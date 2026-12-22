@@ -29,16 +29,7 @@
                 </h1>
                 <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                     {% if is_paid %}
-                        {% for line in detail.lines %}
-                            {% if not forloop.first %}
-                                {% if forloop.last %}
-                                    and
-                                {% else %}
-                                    ,
-                                {% endif %}
-                            {% endif %}
-                            {{ line.product_name|without_article }}
-                        {% endfor %}
+                        {{ piece_names|name_list }}
                         {{ detail.piece_count|pluralize:"is,are" }} yours. We've sent the confirmation to <span class="ph-no-capture">{{ order.email }}</span>.
                     {% elif is_refunded %}
                         This order was refunded in full to the way you paid. Banks take a few working days to show it.
@@ -154,83 +145,16 @@
             <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_26rem]">
                 <ul class="panel divide-y divide-line-strong">
                     {% for line in detail.lines %}
-                        <li class="flex items-center gap-5 px-5 py-5 lg:gap-7 lg:px-8">
-                            <div class="aspect-4/5 w-20 shrink-0 overflow-hidden bg-muted lg:w-28">
-                                {% with image=line.variant.product.images.all.0 %}
-                                    {% if image.is_styled %}
-                                        {% include "common/partials/picture.html" with picture=image.picture sizes="7rem" alt="" class="size-full object-cover" %}
-                                    {% elif image %}
-                                        {% include "common/partials/picture.html" with picture=image.picture sizes="7rem" alt="" class="size-full object-contain p-1.5 mix-blend-multiply" %}
-                                    {% endif %}
-                                {% endwith %}
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <p class="font-display text-2xl leading-tight lg:text-3xl">{{ line.product_name|without_article }}</p>
-                                <p class="mt-1.5 text-sm text-muted-foreground">
-                                    {% if line.variant %}{{ line.variant|variant_specs }} ·{% endif %}
-                                    Quantity {{ line.quantity }}
-                                </p>
-                                <p class="mt-2 text-sm tabular-nums lg:hidden">{{ line.total_price|money }}</p>
-                            </div>
-                            <p class="shrink-0 tabular-nums max-lg:hidden">{{ line.total_price|money }}</p>
-                        </li>
+                        {% include "orders/partials/line_row.html" with quantity=line.quantity total=line.total_price %}
                     {% endfor %}
                 </ul>
                 <div class="bg-muted p-6 lg:p-8">
-                    <dl class="space-y-3 text-sm">
-                        <div class="flex justify-between gap-4">
-                            <dt class="text-muted-foreground">Subtotal</dt>
-                            <dd class="tabular-nums">
-                                {{ order.subtotal|money }}
-                            </dd>
-                        </div>
-                        {% if order.discount_amount %}
-                            <div class="flex justify-between gap-4">
-                                <dt class="text-muted-foreground">
-                                    Discount <span class="text-foreground">{{ order.discount_code }}</span>
-                                </dt>
-                                <dd class="tabular-nums">
-                                    −{{ order.discount_amount|money }}
-                                </dd>
-                            </div>
-                        {% endif %}
-                        <div class="flex justify-between gap-4">
-                            <dt class="text-muted-foreground">Delivery</dt>
-                            <dd class="tabular-nums">
-                                {% if order.shipping_price %}
-                                    {{ order.shipping_price|money }}
-                                {% else %}
-                                    Free
-                                {% endif %}
-                            </dd>
-                        </div>
-                        <div class="flex items-baseline justify-between gap-4 border-t border-line-strong pt-4">
-                            <dt>
-                                <span class="font-display text-2xl leading-none">Total</span>
-                                <span class="ml-1 text-xs text-muted-foreground">VAT included</span>
-                            </dt>
-                            <dd class="text-2xl tabular-nums">
-                                {{ order.total|money }}
-                            </dd>
-                        </div>
-                    </dl>
+                    {% include "orders/partials/totals.html" %}
                     {% with address=order.shipping_address %}
                         {% if address %}
                             <div class="mt-8 border-t border-line-strong pt-6">
                                 <h3 class="font-display text-2xl leading-none">Going to</h3>
-                                <p class="ph-no-capture mt-4 text-sm leading-relaxed">
-                                    {{ address.first_name }} {{ address.last_name }}
-                                    <br>
-                                    {{ address.street_address_1 }}
-                                    <br>
-                                    {% if address.street_address_2 %}
-                                        {{ address.street_address_2 }}
-                                        <br>
-                                    {% endif %}
-                                    {{ address.postal_code }} {{ address.city }}
-                                    <br>
-                                    {{ country_name }}
-                                </p>
+                                {% include "orders/partials/address.html" %}
                             </div>
                         {% endif %}
                     {% endwith %}
@@ -310,20 +234,7 @@
                     <h3 class="font-display text-3xl leading-none">
                         Bought with <em class="text-inverse-accent">care.</em>
                     </h3>
-                    <ul class="mt-5 space-y-2.5 text-sm text-inverse-muted-foreground">
-                        <li class="flex items-center gap-3">
-                            {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-                            Returns within 14 days
-                        </li>
-                        <li class="flex items-center gap-3">
-                            {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-                            Insured, tracked delivery
-                        </li>
-                        <li class="flex items-center gap-3">
-                            {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-                            Damaged pieces replaced
-                        </li>
-                    </ul>
+                    {% include "common/partials/promises.html" with class="mt-5 text-inverse-muted-foreground" tick="size-4 shrink-0 text-inverse-accent" %}
                     <p class="mt-6 font-display text-xl leading-none">
                         <a href="{% url 'shop:contact' %}"
                            class="link-draw link-draw-inverse text-inverse-accent">Write to us about this order <span aria-hidden="true">→</span></a>

@@ -2,7 +2,6 @@ from typing import Any
 
 from django.contrib.auth import logout, update_session_auth_hash
 from django.core.exceptions import ValidationError
-from django.db.models import ProtectedError
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.utils.functional import SimpleLazyObject
@@ -20,8 +19,6 @@ from accounts.models import EmailConfirmation
 from accounts.services import change_password, delete_account, request_email_change
 from accounts.views.base import account_context, account_required
 from common.htmx import redirect_page, render_page, wants_fragment
-
-DELETE_FAILED = "We couldn't delete your account. Write to us and we'll do it for you."
 
 
 @require_GET
@@ -112,7 +109,6 @@ def account_delete(request: HttpRequest) -> HttpResponse:
     Past orders stay, without an owner.
     """
     form = CurrentPasswordForm(request.POST)
-    notice = ""
     if form.is_valid():
         try:
             delete_account(
@@ -121,12 +117,10 @@ def account_delete(request: HttpRequest) -> HttpResponse:
             )
         except WrongPasswordError as exc:
             form.add_error("current_password", exc)
-        except ProtectedError:
-            notice = DELETE_FAILED
         else:
             logout(request)
             return redirect_page(request, "shop:home")
-    return render_details(request, row="delete", delete_form=form, delete_notice=notice)
+    return render_details(request, row="delete", delete_form=form)
 
 
 def render_details(
@@ -138,19 +132,15 @@ def render_details(
     email_form: EmailChangeForm | None = None,
     password_form: PasswordChangeForm | None = None,
     delete_form: CurrentPasswordForm | None = None,
-    delete_notice: str = "",
 ) -> HttpResponse:
     """Render the sign-in details page, or the row htmx asked for.
 
+    A refused form is passed back in, to be shown again with its errors; a form left
+    out is rendered fresh.
+
     Args:
-        request: The current request, from a signed-in visitor.
         row: Partial to render for htmx: name, email, password or delete.
         saved: Row whose change was saved, to confirm it.
-        name_form: Posted name form to show again; None for the saved name.
-        email_form: Posted email form to show again; None for the current email.
-        password_form: Posted password form to show again; None for an empty one.
-        delete_form: Posted delete form to show again; None for an empty one.
-        delete_notice: Why the account could not be deleted.
     """
     user = request.user
     context = {
@@ -159,7 +149,6 @@ def render_details(
         "email_form": email_form or EmailChangeForm(),
         "password_form": password_form or PasswordChangeForm(),
         "delete_form": delete_form or CurrentPasswordForm(),
-        "delete_notice": delete_notice,
         "saved": saved,
         "pending_email": SimpleLazyObject(
             lambda: (

@@ -19,22 +19,6 @@
             {% endif %}
         </div>
     </div>
-    <ul class="grid grid-cols-2 border-t border-inverse-line bg-inverse font-display text-lg leading-none tracking-display lg:flex lg:px-20 lg:text-2xl">
-        <li class="border-r border-b border-inverse-line lg:border-b-0 lg:border-l">
-            {% url 'shop:delivery' as delivery_url %}
-            {% include "shop/partials/error_link.html" with label="Delivery" href=delivery_url %}
-        </li>
-        <li class="border-b border-inverse-line lg:border-r lg:border-b-0">
-            {% url 'shop:returns' as returns_url %}
-            {% include "shop/partials/error_link.html" with label="Returns" href=returns_url %}
-        </li>
-        <li class="border-r border-inverse-line">
-            {% url 'shop:questions' as questions_url %}
-            {% include "shop/partials/error_link.html" with label="Questions" href=questions_url %}
-        </li>
-        <li class="border-inverse-line lg:border-r">
-            {% url 'shop:contact' as contact_url %}
-            {% include "shop/partials/error_link.html" with label="Write to us" href=contact_url %}
-        </li>
-    </ul>
+    {% url 'shop:contact' as contact_url %}
+    {% include "shop/partials/help_links.html" with questions_label="Questions" last_label="Write to us" last_url=contact_url %}
 </section>

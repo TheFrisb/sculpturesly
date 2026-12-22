@@ -42,6 +42,9 @@
         <script type="speculationrules" nonce="{{ csp_nonce }}">
             {"prefetch": [{"where": {"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}]}, "eagerness": "moderate"}]}
         </script>
+        {% if structured_data %}
+            <script type="application/ld+json">{{ structured_data }}</script>
+        {% endif %}
         {% block head %}{% endblock %}
     </head>
     <body hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>

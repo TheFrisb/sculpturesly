@@ -7,27 +7,34 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from cart.models import CartLine
+from accounts.models import Address
+from cart.models import Cart, CartLine
 from catalog.models import (
     Category,
     Collection,
     CollectionProduct,
     Product,
     ProductImage,
-    ProductType,
     ProductVariant,
 )
 from catalog.selectors import ProductDetail
-from common.testing import page_settings
+from catalog.testing import make_piece, make_product
+from common.testing import FRAGMENT, page_settings
 from content.models import Hero, Post, SelectedPiece, Spotlight, Topic
 from mailer.models import OutboundEmail
+from orders.models import Order, OrderLine
+from orders.testing import make_order
+from reviews.models import Review, ReviewInvite
 from reviews.selectors import ProductReviews
 from shipping.selectors import DeliveryDestination
 from shop.markup import product_data
 from suppliers.models import Supplier, SupplierStock
 
-FRAGMENT = {"HX-Request-Type": "partial"}
 CONTACT_DETAILS = {"name": "Ada", "email": "ada@example.com", "message": "Hello."}
+
+
+def photo(folder: str, name: str) -> str:
+    return f"{folder}/{name * 32}.webp"
 
 
 class ProductDataTests(SimpleTestCase):
@@ -78,30 +85,15 @@ class ProductDataTests(SimpleTestCase):
 class AdultProductPageTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name="Statues", slug="statues")
-        product_type = ProductType.objects.create(name="T", slug="t")
-        self.listed, self.adult = (
-            Product.objects.create(
-                name=name,
-                slug=slug,
-                category=category,
-                product_type=product_type,
-                description="A bronze piece.",
-                is_published=True,
-                is_adult=is_adult,
-            )
-            for name, slug, is_adult in (
-                ("Standing Heron", "standing-heron", False),
-                ("Reclining Couple", "reclining-couple", True),
-            )
+        self.listed = make_piece(
+            "Standing Heron", category=category, description="A bronze piece."
         )
-        for product in (self.listed, self.adult):
-            ProductVariant.objects.create(
-                product=product,
-                sku=product.slug,
-                price=Decimal(100),
-                weight_grams=1000,
-                is_default=True,
-            )
+        self.adult = make_piece(
+            "Reclining Couple",
+            category=category,
+            description="A bronze piece.",
+            is_adult=True,
+        )
 
     def test_page_opens_by_link(self) -> None:
         page = self.client.get(reverse("shop:product", args=[self.adult.slug]))
@@ -118,7 +110,16 @@ class AdultProductPageTests(TestCase):
         page = self.client.get(
             reverse("shop:saved"),
             {"saved": str(self.adult.pk)},
-            headers={"HX-Request-Type": "partial"},
+            headers=FRAGMENT,
+        )
+        self.assertEqual(page.context["saved"], [self.adult])
+        self.assertEqual(page.context["saved_missing"], [])
+
+    def test_saved_page_ignores_what_is_no_product_id(self) -> None:
+        page = self.client.get(
+            reverse("shop:saved"),
+            {"saved": f"x,,²,{'9' * 5000},{self.adult.pk},{self.adult.pk}"},
+            headers=FRAGMENT,
         )
         self.assertEqual(page.context["saved"], [self.adult])
         self.assertEqual(page.context["saved_missing"], [])
@@ -128,31 +129,14 @@ class AdultProductPageTests(TestCase):
 class ListingOrderPageTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name="Bronze", slug="bronze")
-        product_type = ProductType.objects.create(name="T", slug="t")
         self.goblin, self.heron, self.hook = (
-            Product.objects.create(
-                name=name,
-                slug=name.lower(),
-                category=category,
-                product_type=product_type,
-                is_published=True,
-                published_at=timezone.now(),
-                tier=tier,
-            )
+            make_piece(name, category=category, tier=tier, published_at=timezone.now())
             for name, tier in (
                 ("Goblin", Product.Tier.STANDARD),
                 ("Heron", Product.Tier.FIRST),
                 ("Hook", Product.Tier.LAST),
             )
         )
-        for product in (self.goblin, self.heron, self.hook):
-            ProductVariant.objects.create(
-                product=product,
-                sku=product.slug,
-                price=Decimal(100),
-                weight_grams=1000,
-                is_default=True,
-            )
 
     def test_a_category_opens_in_the_featured_order(self) -> None:
         page = self.client.get(reverse("shop:category", args=["bronze"]))
@@ -196,20 +180,13 @@ class ShopMenuTests(TestCase):
             for name in ("Fountains", "Benches", "Sundials", "Urns")
         }
         Category.objects.filter(slug="sundials").update(is_active=False)
-        product_type = ProductType.objects.create(name="T", slug="t")
         for name, category, fields in (
             ("Frog fountain", "Fountains", {}),
             ("Dial", "Sundials", {}),
             ("Draft urn", "Urns", {"is_published": False}),
             ("Nude urn", "Urns", {"is_adult": True}),
         ):
-            Product.objects.create(
-                name=name,
-                slug=name.lower().replace(" ", "-"),
-                category=rows[category],
-                product_type=product_type,
-                **{"is_published": True, **fields},
-            )
+            make_product(name, category=rows[category], **fields)
         for order in range(1, 7):
             Category.objects.create(
                 name=f"Theme {order}", slug=f"theme-{order}", sortable_order=order
@@ -243,24 +220,9 @@ class HighlightPhotoPageTests(TestCase):
 
     def setUp(self) -> None:
         self.category = Category.objects.create(name="Garden", slug="garden")
-        self.product = Product.objects.create(
-            name="Fountain",
-            slug="fountain",
-            category=self.category,
-            product_type=ProductType.objects.create(name="T", slug="t"),
-            description="A bronze fountain.",
-            is_published=True,
+        self.product = make_piece(
+            "Fountain", category=self.category, description="A bronze fountain."
         )
-        ProductVariant.objects.create(
-            product=self.product,
-            sku="F-1",
-            price=Decimal(100),
-            weight_grams=1000,
-            is_default=True,
-        )
-
-    def photo(self, folder: str, name: str) -> str:
-        return f"{folder}/{name * 32}.webp"
 
     def renditions(self, name: str) -> str:
         return f"CACHE/images/{name.removesuffix('.webp')}/"
@@ -281,7 +243,7 @@ class HighlightPhotoPageTests(TestCase):
                     product=self.product,
                     title="In *focus.*",
                     button_label="Meet it",
-                    image=self.photo("content/spotlight", "a"),
+                    image=photo("content/spotlight", "a"),
                     **photos,
                 )
             ]
@@ -291,13 +253,13 @@ class HighlightPhotoPageTests(TestCase):
         return page.content.decode()
 
     def test_banner_uses_the_page_photo_until_it_has_its_own(self) -> None:
-        tile = self.photo("catalog/category", "a")
+        tile = photo("catalog/category", "a")
         banner = self.banner(image=tile)
         self.assertEqual(banner.count('media="(min-width: 768px)"'), 3)
         self.assertEqual(banner.count(self.renditions(tile)), banner.count("/media/"))
 
     def test_banner_shows_its_wide_photo_and_its_phone_photo(self) -> None:
-        tile, wide, phone = (self.photo("catalog/category", name) for name in "abc")
+        tile, wide, phone = (photo("catalog/category", name) for name in "abc")
         banner = self.banner(image=tile, banner_image=wide, banner_mobile_image=phone)
         desktop, phones = banner.split("<source type=", 1)
         self.assertNotIn(self.renditions(tile), banner)
@@ -308,7 +270,7 @@ class HighlightPhotoPageTests(TestCase):
         self.assertEqual(self.banner(), "")
 
     def test_lead_tile_shows_the_lead_piece_on_its_photo(self) -> None:
-        lead = self.photo("catalog/category", "d")
+        lead = photo("catalog/category", "d")
         Category.objects.filter(pk=self.category.pk).update(
             lead_product=self.product, lead_image=lead
         )
@@ -318,7 +280,7 @@ class HighlightPhotoPageTests(TestCase):
         self.assertIn("Fountain", tile)
 
     def test_piece_in_focus_adds_the_wide_photo_for_wide_screens(self) -> None:
-        wide = self.photo("content/spotlight", "b")
+        wide = photo("content/spotlight", "b")
         page = self.home_page(wide_image=wide)
         self.assertEqual(page.count('media="(min-width: 1536px)"'), 3)
         self.assertIn(self.renditions(wide), page)
@@ -326,31 +288,13 @@ class HighlightPhotoPageTests(TestCase):
     def test_piece_in_focus_without_a_wide_photo(self) -> None:
         page = self.home_page()
         self.assertNotIn("(min-width: 1536px)", page)
-        self.assertIn(self.renditions(self.photo("content/spotlight", "a")), page)
+        self.assertIn(self.renditions(photo("content/spotlight", "a")), page)
 
 
 @page_settings
 class HomeHeroPageTests(TestCase):
-    """The home page's hero: one slide as a plain photo, several as a carousel whose
-    later slides wait in templates."""
-
     def setUp(self) -> None:
-        self.product = Product.objects.create(
-            name="Fountain",
-            slug="fountain",
-            product_type=ProductType.objects.create(name="T", slug="t"),
-            is_published=True,
-        )
-        ProductVariant.objects.create(
-            product=self.product,
-            sku="F-1",
-            price=Decimal(100),
-            weight_grams=1000,
-            is_default=True,
-        )
-
-    def photo(self, folder: str, name: str) -> str:
-        return f"{folder}/{name * 32}.webp"
+        self.product = make_piece("Fountain")
 
     def home_page(self, *titles: str) -> str:
         Hero.objects.bulk_create(
@@ -359,8 +303,8 @@ class HomeHeroPageTests(TestCase):
                     title=title,
                     button_label="Explore",
                     button_url="/category/",
-                    image=self.photo("content/hero", "a"),
-                    mobile_image=self.photo("content/hero", "b"),
+                    image=photo("content/hero", "a"),
+                    mobile_image=photo("content/hero", "b"),
                     sortable_order=order,
                 )
                 for order, title in enumerate(titles)
@@ -392,8 +336,8 @@ class HomeHeroPageTests(TestCase):
         self.assertIn('aria-roledescription="carousel"', page)
 
     def test_selected_piece_shows_its_own_photo_before_the_cut_out(self) -> None:
-        cover = self.photo("content/selectedpiece", "c")
-        cut_out = self.photo("catalog/productimage", "d")
+        cover = photo("content/selectedpiece", "c")
+        cut_out = photo("catalog/productimage", "d")
         ProductImage.objects.bulk_create(
             [ProductImage(product=self.product, image=cut_out)]
         )
@@ -410,9 +354,6 @@ class HomeHeroPageTests(TestCase):
 
 @page_settings
 class OurStoryPageTests(TestCase):
-    """The museum page: a label for each listed piece, a link for each room that
-    has somewhere to lead."""
-
     def page(self) -> str:
         response = self.client.get(reverse("shop:our-story"))
         self.assertEqual(response.status_code, 200)
@@ -420,23 +361,9 @@ class OurStoryPageTests(TestCase):
 
     def piece(self, slug: str, name: str, **fields: bool) -> Product:
         category, _ = Category.objects.get_or_create(name="Pieces", slug="pieces")
-        product_type, _ = ProductType.objects.get_or_create(name="T", slug="t")
-        product = Product.objects.create(
-            name=name,
-            slug=slug,
-            category=category,
-            product_type=product_type,
-            description="A piece.",
-            **{"is_published": True, **fields},
+        return make_piece(
+            name, slug=slug, category=category, description="A piece.", **fields
         )
-        ProductVariant.objects.create(
-            product=product,
-            sku=slug,
-            price=Decimal(100),
-            weight_grams=1000,
-            is_default=True,
-        )
-        return product
 
     def test_opens_with_every_room_and_no_piece(self) -> None:
         page = self.page()
@@ -588,25 +515,13 @@ class ConsentBannerTests(TestCase):
 
 @page_settings
 class CartNoticeTests(TestCase):
-    """The drawer names the piece that was just added and suggests no other."""
-
     def setUp(self) -> None:
         category = Category.objects.create(name="Garden", slug="garden")
-        product_type = ProductType.objects.create(name="T", slug="t")
         self.heron, self.crane = (
-            ProductVariant.objects.create(
-                product=Product.objects.create(
-                    name=name,
-                    slug=slug,
-                    category=category,
-                    product_type=product_type,
-                    description="A bronze piece.",
-                    is_published=True,
-                ),
-                sku=slug,
-                price=Decimal(100),
-                weight_grams=1000,
-                is_default=True,
+            ProductVariant.objects.get(
+                product=make_piece(
+                    name, slug=slug, category=category, description="A bronze piece."
+                )
             )
             for name, slug in (
                 ("The Standing Heron", "standing-heron"),
@@ -662,6 +577,15 @@ class CartNoticeTests(TestCase):
         self.assertIn("Standing Heron removed.", notice)
         self.assertIn("Undo", notice)
         self.assertNotIn("Added to your cart", notice)
+
+    def test_a_cart_ordered_in_another_tab_says_so(self) -> None:
+        ordered = Cart.objects.create()
+        Cart.objects.filter(pk=ordered.pk).delete()
+        with patch("shop.views.cart.get_or_create_request_cart", return_value=ordered):
+            drawer = self.add(self.heron)
+        self.assertIn("This cart was already ordered.", drawer)
+        self.assertNotIn("Added to your cart", self.notice(drawer))
+        self.assertFalse(CartLine.objects.exists())
 
     def test_the_drawer_suggests_no_other_piece(self) -> None:
         drawer = self.add(self.heron)
@@ -751,3 +675,68 @@ class ContactPageTests(TestCase):
         self.assertRegex(form, r'<fieldset data-field[^>]*aria-invalid="true"')
         self.assertEqual(notified, [])
         self.assertFalse(OutboundEmail.objects.exists())
+
+
+@page_settings
+@override_settings(DEBUG=False)
+class MalformedCartPostTests(TestCase):
+    def test_a_malformed_cart_post_answers_with_the_error_page(self) -> None:
+        for name, args in (("shop:cart-add", ()), ("shop:cart-line", (1,))):
+            with self.subTest(name=name), self.assertLogs("django.request", "WARNING"):
+                response = self.client.post(reverse(name, args=args))
+                self.assertContains(response, "Error 400", status_code=400)
+                self.assertTemplateUsed(response, "400.html")
+
+
+@page_settings
+class ReviewPageTests(TestCase):
+    def setUp(self) -> None:
+        order = make_order(payment_status=Order.PaymentStatus.PAID)
+        self.line = OrderLine.objects.create(
+            order=order,
+            variant=ProductVariant.objects.get(product=make_piece("Heron")),
+            product_name="Heron",
+            quantity=1,
+            unit_price=10,
+            total_price=10,
+        )
+        self.invite = ReviewInvite.objects.create(order=order, token="invite")
+        self.url = reverse("shop:review", args=["invite"])
+        self.fields = {"line": self.line.pk, "rating": 5, "author_name": "Anna V."}
+
+    def test_a_refused_review_keeps_what_was_typed(self) -> None:
+        response = self.client.post(
+            self.url, {**self.fields, "rating": "", "body": "Lovely"}, headers=FRAGMENT
+        )
+        self.assertContains(response, "Choose a rating from 1 to 5 stars.")
+        self.assertContains(response, "Lovely")
+        self.assertFalse(Review.objects.exists())
+
+    def test_a_cleared_name_stays_empty_beside_its_error(self) -> None:
+        address = Address.objects.create(first_name="Anna", last_name="Visser")
+        Order.objects.update(shipping_address=address)
+        self.assertContains(self.client.get(self.url), 'value="Anna V."')
+        response = self.client.post(self.url, {**self.fields, "author_name": ""})
+        self.assertContains(response, "Enter the name to show.")
+        self.assertNotContains(response, 'value="Anna V."')
+
+    def test_a_review_that_is_too_long_says_so(self) -> None:
+        response = self.client.post(self.url, {**self.fields, "body": "a" * 2001})
+        self.assertContains(response, "at most 2000 characters")
+        self.assertFalse(Review.objects.exists())
+
+    def test_a_post_that_no_longer_fits_the_page_goes_back_to_it(self) -> None:
+        posts = {
+            "unknown line": {**self.fields, "line": self.line.pk + 1},
+            "malformed line": {**self.fields, "line": "x"},
+        }
+        for name, fields in posts.items():
+            with self.subTest(name=name):
+                self.assertRedirects(self.client.post(self.url, fields), self.url)
+                response = self.client.post(self.url, fields, headers=FRAGMENT)
+                self.assertEqual(response["HX-Redirect"], self.url)
+        ReviewInvite.objects.update(token="replaced")
+        self.assertRedirects(self.client.post(self.url, self.fields), self.url)
+        response = self.client.post(self.url, self.fields, headers=FRAGMENT)
+        self.assertEqual(response["HX-Redirect"], self.url)
+        self.assertFalse(Review.objects.exists())

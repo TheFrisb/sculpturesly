@@ -1,3 +1,4 @@
+import { onRequestFailure } from "../core/events.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
 
 export function cart(root, { signal }) {
@@ -76,6 +77,5 @@ export function cart(root, { signal }) {
 
   document.addEventListener("cart:open", () => setOpen(true), { signal });
   document.addEventListener("htmx:after:swap", keepFocus, { signal });
-  document.addEventListener("htmx:error", showFailure, { signal });
-  document.addEventListener("htmx:response:error", showFailure, { signal });
+  onRequestFailure(document, showFailure, { signal });
 }

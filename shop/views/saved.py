@@ -1,3 +1,5 @@
+from contextlib import suppress
+
 from django.http import HttpRequest, HttpResponse
 
 from catalog.models import Product
@@ -38,12 +40,11 @@ def saved(request: HttpRequest) -> HttpResponse:
 
 def _ids(value: str, *, limit: int) -> list[int]:
     """Return up to limit distinct product ids from a comma-separated list."""
-    ids: list[int] = []
+    ids: dict[int, None] = {}
     for part in value.split(","):
-        part = part.strip()
-        if part.isdecimal() and int(part) not in ids:
-            ids.append(int(part))
-    return ids[:limit]
+        with suppress(ValueError):
+            ids[int(part)] = None
+    return list(ids)[:limit]
 
 
 def _in_order(products: dict[int, Product], *, ids: list[int]) -> list[Product]:

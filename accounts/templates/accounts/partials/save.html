@@ -1,16 +1,9 @@
-{% load icons %}
 <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
     <button type="submit" class="btn btn-action max-sm:w-full">
         <span class="in-[form.htmx-request]:hidden">{{ label }}</span>
         <span class="hidden in-[form.htmx-request]:inline">One moment…</span>
     </button>
     {% if saved and saved == row %}
-        <p role="status"
-           tabindex="-1"
-           data-account-focus
-           class="flex items-center gap-2 text-sm focus:outline-none">
-            {% icon 'check' class="size-4 text-success" %}
-            {{ saved_label }}
-        </p>
+        {% include "accounts/partials/saved.html" with label=saved_label %}
     {% endif %}
 </div>

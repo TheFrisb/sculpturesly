@@ -14,36 +14,8 @@
                 A question about a piece, an order or a delivery: tell us and we'll write back.
             </p>
         </div>
-        <ul class="grid grid-cols-2 border-t border-inverse-line bg-inverse font-display text-lg leading-none tracking-display lg:flex lg:px-20 lg:text-2xl">
-            <li class="border-r border-b border-inverse-line lg:border-b-0 lg:border-l">
-                <a href="{% url 'shop:delivery' %}"
-                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
-                    Delivery
-                    <span aria-hidden="true">→</span>
-                </a>
-            </li>
-            <li class="border-b border-inverse-line lg:border-r lg:border-b-0">
-                <a href="{% url 'shop:returns' %}"
-                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
-                    Returns
-                    <span aria-hidden="true">→</span>
-                </a>
-            </li>
-            <li class="border-r border-inverse-line">
-                <a href="{% url 'shop:questions' %}"
-                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
-                    Questions &amp; answers
-                    <span aria-hidden="true">→</span>
-                </a>
-            </li>
-            <li class="border-inverse-line lg:border-r">
-                <a href="{% url 'accounts:orders' %}"
-                   class="bar-item flex items-center justify-between gap-3 px-4 py-4 lg:px-8 lg:py-5">
-                    Your orders
-                    <span aria-hidden="true">→</span>
-                </a>
-            </li>
-        </ul>
+        {% url 'accounts:orders' as orders_url %}
+        {% include "shop/partials/help_links.html" with questions_label="Questions &amp; answers" last_label="Your orders" last_url=orders_url %}
     </section>
     <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8 lg:px-20 lg:py-16">
         <section class="panel p-6 lg:p-10">
@@ -101,45 +73,14 @@
                     <fieldset data-contact-for="other"
                               {% if form.subject.value != "other" %}hidden disabled{% endif %}
                               class="min-w-0">
-                        <div data-field>
-                            <label for="other_subject" class="label">Subject</label>
-                            <input id="other_subject"
-                                   name="other_subject"
-                                   type="text"
-                                   {% if form.other_subject.value %}value="{{ form.other_subject.value }}"{% endif %}
-                                   maxlength="120"
-                                   autocomplete="off"
-                                   required
-                                   aria-describedby="other_subject-error"
-                                   {% if form.other_subject.errors %}aria-invalid="true"{% endif %}
-                                   data-missing="Tell us what it is about"
-                                   class="input mt-2">
-                            <p data-error
-                               {% if not form.other_subject.errors %}hidden{% endif %}
-                               id="other_subject-error"
-                               class="field-error">{{ form.other_subject.errors.0 }}</p>
-                        </div>
+                        {% include "common/partials/field.html" with name="other_subject" label="Subject" autocomplete="off" maxlength="120" missing="Tell us what it is about" %}
                     </fieldset>
                     <fieldset data-contact-for="order delivery"
                               {% if form.subject.value != "order" and form.subject.value != "delivery" %}hidden disabled{% endif %}
                               class="grid min-w-0 gap-x-4 sm:grid-cols-2">
                         {% include "common/partials/field.html" with name="order_number" label="Order number" autocomplete="off" inputmode="numeric" optional=True %}
                     </fieldset>
-                    <div data-field>
-                        <label for="message" class="label">Your message</label>
-                        <textarea id="message"
-                                  name="message"
-                                  rows="6"
-                                  required
-                                  aria-describedby="message-error"
-                                  {% if form.message.errors %}aria-invalid="true"{% endif %}
-                                  data-missing="Write your message"
-                                  class="input mt-2 block resize-y">{{ form.message.value|default:"" }}</textarea>
-                        <p data-error
-                           {% if not form.message.errors %}hidden{% endif %}
-                           id="message-error"
-                           class="field-error">{{ form.message.errors.0 }}</p>
-                    </div>
+                    {% include "common/partials/field.html" with name="message" label="Your message" rows=6 missing="Write your message" %}
                     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
                         {% include "common/partials/action.html" with label="Send message" width="max-sm:w-full" %}
                         {% if is_sent %}
@@ -189,20 +130,7 @@
                 <h2 class="font-display text-3xl leading-none">
                     Bought with <em class="text-inverse-accent">care.</em>
                 </h2>
-                <ul class="mt-5 space-y-2.5 text-sm text-inverse-muted-foreground">
-                    <li class="flex items-center gap-3">
-                        {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-                        Returns within 14 days
-                    </li>
-                    <li class="flex items-center gap-3">
-                        {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-                        Insured, tracked delivery
-                    </li>
-                    <li class="flex items-center gap-3">
-                        {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-                        Damaged pieces replaced
-                    </li>
-                </ul>
+                {% include "common/partials/promises.html" with class="mt-5 text-inverse-muted-foreground" tick="size-4 shrink-0 text-inverse-accent" %}
             </section>
         </aside>
     </div>

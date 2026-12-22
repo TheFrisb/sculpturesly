@@ -17,7 +17,8 @@ from catalog.templatetags.pieces import (
 from common.images import Picture
 from common.money import format_money
 from common.search import search_words
-from common.templatetags.formats import money, without_article
+from common.templatetags.formats import money, name_list, without_article
+from content.prose import accent
 from shipping.selectors import DeliveryEstimate
 
 register = template.Library()
@@ -25,12 +26,14 @@ WORD_RUNS = re.compile(r"([^\W_]+)")
 for shared in (
     money,
     without_article,
+    name_list,
     centimetres,
     kilograms,
     specs,
     variant_specs,
     dimensions,
     names,
+    accent,
 ):
     register.filter(shared)
 
@@ -56,12 +59,6 @@ def theme_picture(category: Category) -> Picture | None:
         ).order_by(*FEATURED)[:1]
     ).first()
     return image.picture if image is not None else None
-
-
-@register.filter
-def accent(text: str) -> SafeString:
-    """Escape text and wrap each *starred* run in an em element."""
-    return mark_safe(re.sub(r"\*(.+?)\*", r"<em>\1</em>", escape(text)))
 
 
 @register.filter

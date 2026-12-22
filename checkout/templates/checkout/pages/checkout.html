@@ -32,7 +32,9 @@
                      class="transition-opacity duration-200 [&.htmx-request]:opacity-60">
                     {% include "checkout/partials/summary.html" %}
                 </div>
-                <div class="mt-8 border-t border-line-strong pt-6">{% include "checkout/partials/trust.html" %}</div>
+                <div class="mt-8 border-t border-line-strong pt-6">
+                    {% include "common/partials/promises.html" with class="text-muted-foreground" tick="size-4 shrink-0 text-accent" %}
+                </div>
             </div>
         </aside>
         <form id="checkout-form"

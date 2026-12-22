@@ -1,14 +1,10 @@
-import re
-
 from django import template
-from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
 
-from content.prose import to_html, to_plain
+from content.prose import accent, to_html, to_plain
 from content.selectors import MARK_END, MARK_START
 
 register = template.Library()
-STARRED = re.compile(r"\*(.+?)\*")
 
 
 @register.filter
@@ -26,8 +22,8 @@ def plain(text: str) -> str:
 @register.filter
 def marked(text: str) -> SafeString:
     """Escape a search_posts headline, mark its matches and accent its starred words."""
-    html = escape(text).replace(MARK_START, "<mark>").replace(MARK_END, "</mark>")
-    return mark_safe(STARRED.sub(r"<em>\1</em>", html))
+    html = accent(text).replace(MARK_START, "<mark>").replace(MARK_END, "</mark>")
+    return mark_safe(html)
 
 
 @register.filter

@@ -20,7 +20,12 @@ from accounts.services import register_user
 from analytics.campaigns import get_campaign
 from analytics.conversions import Conversion, Item
 from analytics.events import Event, page_events, track
-from analytics.pixels import page_conversion, read_visitor, track_conversion
+from analytics.pixels import (
+    page_conversion,
+    piece,
+    read_visitor,
+    track_conversion,
+)
 from analytics.services import queue_order_placed, remember_order_visitor
 from cart.exceptions import (
     CartGoneError,
@@ -43,6 +48,7 @@ from common.emails import normalize_email
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, redirect_page, render_page, wants_fragment
 from common.money import from_minor_units, to_minor_units
+from common.seo import absolute_url
 from newsletter.services import subscribe
 from orders.exceptions import DeliveryUnavailableError, OrderCanceledError
 from orders.models import Order
@@ -284,7 +290,6 @@ def _render_thank_you(
     rendered for a guest only once the order is confirmed.
 
     Args:
-        request: The current request.
         order: Order with its shipping address loaded.
         account_form: Bound form to render with its errors; None for an empty one.
     """
@@ -305,7 +310,6 @@ def _render_thank_you(
     }
     if not wants_fragment(request):
         detail = get_order_detail(order=order)
-        address = order.shipping_address
         ordered = [line.variant.product_id for line in detail.lines if line.variant]
         context |= {
             "detail": detail,
@@ -313,7 +317,7 @@ def _render_thank_you(
             "is_refunded": state == PaymentState.REFUNDED,
             "is_mismatch": state == PaymentState.MISMATCH,
             "is_confirming": state == PaymentState.CONFIRMING,
-            "country_name": COUNTRIES.get(address.country, "") if address else "",
+            "piece_names": [line.product_name for line in detail.lines],
             "suggestions": annotate_sold_out(
                 products=list_products().exclude(pk__in=ordered)
             ).filter(is_sold_out=False)[:SUGGESTION_LIMIT],
@@ -365,15 +369,13 @@ def _place(request: HttpRequest) -> HttpResponse:
     amount = form.cleaned_data["payment_amount"]
     if is_on_page and not _is_shown_total(cart=cart, form=form, amount=amount):
         changed = PaymentAmountChangedError()
-        response = _render(
+        logger.info("Order of cart %s refused: %s", cart.pk, changed.code)
+        return _refuse(
             request,
             form=form,
+            reason=changed.code,
             payment_error=changed.messages[0],
-            is_changed=True,
-            partial="form",
         )
-        track(response, Event.CHECKOUT_FAILED, reason=changed.code)
-        return response
     try:
         set_checkout_details(
             cart=cart,
@@ -387,15 +389,7 @@ def _place(request: HttpRequest) -> HttpResponse:
         return _resume(request, form=form, order=earlier, is_on_page=is_on_page)
     except BusinessError as exc:
         logger.info("Order of cart %s refused: %s", cart.pk, exc.code)
-        response = _render(
-            request,
-            form=form,
-            error=_error_text(exc),
-            is_changed=True,
-            partial="form",
-        )
-        track(response, Event.CHECKOUT_FAILED, reason=exc.code)
-        return response
+        return _refuse(request, form=form, reason=exc.code, error=_error_text(exc))
     request.session[ORDER_SESSION_KEY] = str(order.token)
     request.session.pop(NEWS_SESSION_KEY, None)
     if form.cleaned_data["wants_news"]:
@@ -413,22 +407,41 @@ def _place(request: HttpRequest) -> HttpResponse:
     try:
         payment = start_payment(
             order=order,
-            success_url=_absolute_url("checkout:thank-you", order.token),
-            cancel_url=_absolute_url("checkout:checkout"),
+            success_url=absolute_url(reverse("checkout:thank-you", args=[order.token])),
+            cancel_url=absolute_url(reverse("checkout:checkout")),
         )
     except PaymentUnavailableError as exc:
         _reopen(request, order=order)
-        response = _render(
-            request,
-            form=form,
-            error=exc.messages[0],
-            is_changed=True,
-            partial="form",
-        )
-        track(response, Event.CHECKOUT_FAILED, reason=exc.code)
-        return response
+        return _refuse(request, form=form, reason=exc.code, error=exc.messages[0])
     queue_order_placed(order=order)
     return redirect_page(request, payment.checkout_url)
+
+
+def _refuse(
+    request: HttpRequest,
+    *,
+    form: CheckoutForm,
+    reason: str,
+    error: str = "",
+    payment_error: str = "",
+) -> HttpResponse:
+    """Render the posted form with why it was refused, and report the refusal.
+
+    Args:
+        reason: Code of the refusal, for PostHog.
+        error: Why the order could not be placed.
+        payment_error: Why the payment was refused, shown beside the payment form.
+    """
+    response = _render(
+        request,
+        form=form,
+        error=error,
+        payment_error=payment_error,
+        is_changed=True,
+        partial="form",
+    )
+    track(response, Event.CHECKOUT_FAILED, reason=reason)
+    return response
 
 
 def _is_shown_total(*, cart: Cart, form: CheckoutForm, amount: int) -> bool:
@@ -471,7 +484,7 @@ def _pay(
             order=order,
             confirmation=confirmation,
             shown_amount=from_minor_units(amount),
-            return_url=f"{settings.SITE_URL}{thank_you_url}",
+            return_url=absolute_url(thank_you_url),
         )
     except BusinessError as exc:
         try:
@@ -483,19 +496,16 @@ def _pay(
             queue_order_placed(order=order)
             return redirect_page(request, thank_you_url)
         _reopen(request, order=order)
-        response = _render(
+        return _refuse(
             request,
             form=form,
+            reason=exc.code,
             payment_error=(
                 UNREACHABLE_ERROR
                 if isinstance(exc, PaymentUnavailableError)
                 else exc.messages[0]
             ),
-            is_changed=True,
-            partial="form",
         )
-        track(response, Event.CHECKOUT_FAILED, reason=exc.code)
-        return response
     queue_order_placed(order=order)
     if not attempt.client_secret:
         _keep_news(request, order=order)
@@ -734,7 +744,6 @@ def _render(
     """Render the checkout page, or one of its fragments for htmx.
 
     Args:
-        request: The current request.
         form: Bound form to render with its errors; None for one prefilled from the
             cart, the signed-in user and the visitor's country.
         country: Delivery country to quote for, read from the form when empty;
@@ -779,7 +788,7 @@ def _render(
         "total": total,
         "problem": problem,
         "freight_pieces": [
-            item.variant.product
+            item.variant.product.name
             for shipment in (totals.shipping.shipments if totals else [])
             if shipment.problem == DeliveryProblem.FREIGHT
             for item in shipment.items
@@ -830,14 +839,8 @@ def _payment_context(
 
 
 def _cart_items(*, summary: CartSummary) -> list[Item]:
-    """Convert a cart's lines to ad platform event items."""
     return [
-        Item(
-            sku=priced.line.variant.sku,
-            name=priced.line.variant.product.name,
-            quantity=priced.line.quantity,
-            price=priced.unit_price,
-        )
+        piece(priced.line.variant, quantity=priced.line.quantity)
         for priced in summary.lines
     ]
 
@@ -856,8 +859,3 @@ def _error_text(error: BusinessError) -> str:
     if isinstance(error, DeliveryUnavailableError):
         return UNDELIVERABLE_ERROR
     return error.messages[0]
-
-
-def _absolute_url(name: str, *args: object) -> str:
-    """Return the absolute URL of a named route."""
-    return f"{settings.SITE_URL}{reverse(name, args=args)}"

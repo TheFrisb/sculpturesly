@@ -21,12 +21,13 @@ from catalog.models import (
 from catalog.selectors import (
     DEFAULT_SORT,
     SORTS,
-    get_category_path,
+    get_active_category_path,
     get_product_detail,
     get_product_title,
     list_products,
 )
 from catalog.templatetags.pieces import centimetres, names
+from common.requests import read_id
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
 from common.templatetags.formats import without_article
 from content.selectors import get_home_page, get_product_editorial, list_posts
@@ -39,6 +40,7 @@ from shipping.selectors import (
 )
 from shipping.session import get_visitor_country
 from shop import markup
+from shop.copy import story
 from shop.scale import get_scale_drawing
 from suppliers.selectors import (
     annotate_sold_out,
@@ -67,6 +69,7 @@ def home(request: HttpRequest) -> HttpResponse:
     )
     context = {
         "page": get_home_page(),
+        "casting_steps": story.CASTING_STEPS,
         "structured_data": structured_data({"@graph": [site, store]}),
     }
     return render(request, "shop/pages/home.html", context)
@@ -86,7 +89,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
     )
     if product is None or not product.is_published:
         return _moved_product(request, slug=slug, product=product)
-    detail = get_product_detail(product=product, variant_id=_variant_id(request))
+    detail = get_product_detail(product=product, variant_id=read_id(request, "variant"))
     variant = detail.variant
     quantities = get_available_quantities(variants=detail.variants)
     scale = None
@@ -99,11 +102,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
     path = []
     related = []
     if product.category is not None:
-        path = [
-            category
-            for category in get_category_path(category=product.category)
-            if category.is_active
-        ]
+        path = get_active_category_path(category=product.category)
     if path:
         related = (
             annotate_sold_out(
@@ -192,10 +191,9 @@ def _moved_product(
                 request, reverse("shop:product", args=[product.slug])
             )
     if product.category is not None:
-        path = get_category_path(category=product.category)
-        for category in reversed(path):
-            if category.is_active:
-                return redirect("shop:category", slug=category.slug)
+        path = get_active_category_path(category=product.category)
+        if path:
+            return redirect("shop:category", slug=path[-1].slug)
     raise Http404
 
 
@@ -239,11 +237,3 @@ def _delivery(
     variant.product = product
     plan = get_allocation_plan(lines=[(variant, 1)])
     return estimate_shipping(quote=get_shipping_quote(plan=plan, country=country))
-
-
-def _variant_id(request: HttpRequest) -> int | None:
-    """Return ?variant= as an integer; None when missing or malformed."""
-    try:
-        return int(request.GET["variant"])
-    except (KeyError, ValueError):
-        return None

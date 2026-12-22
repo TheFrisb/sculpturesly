@@ -1,5 +1,5 @@
 <div data-account-notice
-     data-failure="Something went wrong and nothing was saved. Reload the page and try again."
+     data-failure="{{ failure|default:'Something went wrong and nothing was saved. Reload the page and try again.' }}"
      {% if notice %}data-account-focus{% else %}hidden{% endif %}
      tabindex="-1"
      role="alert"

@@ -29,14 +29,15 @@ from catalog.selectors import (
     SEARCH_SORTS,
     SORTS,
     filter_products,
+    get_active_category_path,
     get_category_branches,
-    get_category_path,
     get_product_facets,
     list_products,
     search_categories,
     search_products,
 )
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
+from common.requests import MIN_QUERY_LENGTH, read_page, read_query
 from common.seo import moved_permanently, structured_data
 from shop import markup
 from suppliers.selectors import (
@@ -61,8 +62,6 @@ COLLECTION_SORT_LABELS = {
     COLLECTION_DEFAULT_SORT: "Our selection",
     **OTHER_SORT_LABELS,
 }
-MIN_QUERY_LENGTH = 2
-MAX_QUERY_LENGTH = 100
 SUGGESTED_CATEGORIES = 4
 SUGGESTED_PRODUCTS = 4
 
@@ -96,7 +95,7 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     if category is not None and category.seo_title:
         title = category.seo_title
     path = (
-        [row for row in get_category_path(category=category) if row.is_active]
+        get_active_category_path(category=category)
         if category is not None and branches is not None
         else []
     )
@@ -176,7 +175,7 @@ def search(request: HttpRequest) -> HttpResponse:
     are shown when no product matches every word. A query shorter than
     MIN_QUERY_LENGTH redirects to the catalogue.
     """
-    query = _search_query(request)
+    query = read_query(request)
     if len(query) < MIN_QUERY_LENGTH:
         return redirect_page(request, "shop:catalog")
     found = search_products(query=query)
@@ -209,7 +208,7 @@ def search_suggestions(request: HttpRequest) -> HttpResponse:
     The results are empty when the query is shorter than MIN_QUERY_LENGTH. A plain
     request redirects to the search page.
     """
-    query = _search_query(request)
+    query = read_query(request)
     if not wants_fragment(request):
         return redirect(f"{reverse('shop:search')}?{urlencode({'q': query})}")
     panel = None
@@ -276,7 +275,7 @@ def _listing(
         }
     products = filter_products(products=products, selected=selected)
     total = products.count()
-    page = _page_number(request, total=total)
+    page = read_page(request, last=max(-(-total // PAGE_SIZE), 1))
     first = page if is_more else 1
     page = page if is_more else min(page, MAX_RESTORED_PAGES)
     shown = min(page * PAGE_SIZE, total)
@@ -334,20 +333,6 @@ def _render_listing(
     header = "HX-Replace-Url" if context["is_more"] else "HX-Push-Url"
     response[header] = context["url"]
     return response
-
-
-def _search_query(request: HttpRequest) -> str:
-    """Return ?q= with whitespace collapsed, truncated to MAX_QUERY_LENGTH."""
-    return " ".join(request.GET.get("q", "").split())[:MAX_QUERY_LENGTH]
-
-
-def _page_number(request: HttpRequest, *, total: int) -> int:
-    """Return ?page= clamped to the existing pages; 1 when malformed."""
-    last = max(-(-total // PAGE_SIZE), 1)
-    try:
-        return min(max(int(request.GET.get("page", 1)), 1), last)
-    except ValueError:
-        return 1
 
 
 def _listing_url(

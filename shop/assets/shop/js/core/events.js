@@ -9,6 +9,11 @@ export function delegate(root, type, selector, handler, options) {
   );
 }
 
+export function onRequestFailure(target, handler, options) {
+  target.addEventListener("htmx:error", handler, options);
+  target.addEventListener("htmx:response:error", handler, options);
+}
+
 export function emit(target, type, detail) {
   target.dispatchEvent(new CustomEvent(type, { bubbles: true, detail }));
 }

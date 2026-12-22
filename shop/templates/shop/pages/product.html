@@ -10,9 +10,6 @@
               content="{{ variant.price|unlocalize }}">
         <meta property="product:price:currency" content="{{ currency }}">
     {% endif %}
-    {% if structured_data %}
-        <script type="application/ld+json">{{ structured_data }}</script>
-    {% endif %}
 {% endblock %}
 {% block content %}
     {% with name=product.name|without_article story=editorial.story craft=editorial.craft %}
@@ -311,19 +308,7 @@
                             {% endif %}
                         </div>
                         {% if craft.steps.all %}
-                            <ol data-reveal class="mt-12 border-t border-inverse-line">
-                                {% for step in craft.steps.all %}
-                                    <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-b border-inverse-line py-7 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                                        <p class="font-display text-6xl leading-none text-inverse-accent italic lining-nums sm:text-7xl">
-                                            {{ forloop.counter }}
-                                        </p>
-                                        <div>
-                                            <h3 class="font-display text-3xl leading-tight">{{ step.title }}</h3>
-                                            <p class="mt-2 max-w-prose text-base leading-relaxed text-inverse-muted-foreground">{{ step.text }}</p>
-                                        </div>
-                                    </li>
-                                {% endfor %}
-                            </ol>
+                            {% include "shop/partials/steps.html" with steps=craft.steps.all level=3 %}
                         {% endif %}
                     </div>
                     <div class="relative aspect-4/5 border-inverse-line md:aspect-auto md:border-l">
@@ -343,11 +328,9 @@
                 </h2>
                 <div class="divide-y border-y">
                     <details class="group" open>
-                        <summary class="flex list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
-                            Delivery
-                            <span aria-hidden="true"
-                                  class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
-                        </summary>
+                        {% with label="Delivery" %}
+                            {% partial summary %}
+                        {% endwith %}
                         <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
                             <p>
                                 Every piece is dispatched within 1 to 2 working days and travels insured and tracked, anywhere in the EU.
@@ -364,11 +347,9 @@
                         </div>
                     </details>
                     <details class="group">
-                        <summary class="flex list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
-                            Returns
-                            <span aria-hidden="true"
-                                  class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
-                        </summary>
+                        {% with label="Returns" %}
+                            {% partial summary %}
+                        {% endwith %}
                         <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
                             <p>
                                 You have 14 days from delivery to change your mind. Send the piece back in its original packaging and we refund the full price.
@@ -381,11 +362,9 @@
                     </details>
                     {% if craft.care_text %}
                         <details id="care" class="group scroll-mt-28">
-                            <summary class="flex list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
-                                Care
-                                <span aria-hidden="true"
-                                      class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
-                            </summary>
+                            {% with label="Care" %}
+                                {% partial summary %}
+                            {% endwith %}
                             <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
                                 {{ craft.care_text|linebreaks }}
                             </div>
@@ -431,13 +410,8 @@
         {% endif %}
         {% if posts %}
             <section class="border-t px-6 py-16 md:px-12 md:py-24 lg:px-20">
-                <div data-reveal class="flex items-end justify-between gap-6">
-                    <h2 class="font-display text-5xl leading-none md:text-6xl">
-                        In the <em class="text-accent">Journal.</em>
-                    </h2>
-                    <a href="{% url 'blog:index' %}"
-                       class="eyebrow link link-quiet hidden shrink-0 text-muted-foreground sm:inline">All stories →</a>
-                </div>
+                {% url 'blog:index' as journal_url %}
+                {% include "shop/partials/section_heading.html" with lead="In the" tail="Journal." label="All stories" href=journal_url %}
                 <ul class="mt-10 grid gap-10 md:mt-14 md:grid-cols-3 md:gap-8">
                     {% for post in posts %}
                         <li>
@@ -458,13 +432,8 @@
         {% endif %}
         {% if related %}
             <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
-                <div data-reveal class="flex items-end justify-between gap-6">
-                    <h2 class="font-display text-5xl leading-none md:text-6xl">
-                        From the same <em class="text-accent">theme.</em>
-                    </h2>
-                    <a href="{% url 'shop:category' path.0.slug %}"
-                       class="eyebrow link link-quiet hidden shrink-0 text-muted-foreground sm:inline">View all →</a>
-                </div>
+                {% url 'shop:category' path.0.slug as theme_url %}
+                {% include "shop/partials/section_heading.html" with lead="From the same" tail="theme." label="View all" href=theme_url %}
                 <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
                     {% for product in related %}
                         <div class="w-[62%] shrink-0 snap-start md:w-auto">
@@ -556,3 +525,10 @@
     {{ block.super }}
     {% if variant and is_available %}<div aria-hidden="true" class="h-16 bg-inverse lg:hidden"></div>{% endif %}
 {% endblock %}
+{% partialdef summary %}
+    <summary class="flex list-none items-center justify-between gap-6 py-5 font-display text-2xl leading-tight transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+        {{ label }}
+        <span aria-hidden="true"
+              class="font-body text-2xl font-light text-muted-foreground transition-transform duration-300 group-open:rotate-45">+</span>
+    </summary>
+{% endpartialdef %}

@@ -48,13 +48,7 @@
                     {% if added %}
                         {% with line=added.line variant=added.line.variant product=added.line.variant.product %}
                             {% with image=product.images.all.0 detail=variant|variant_specs %}
-                                <span class="block aspect-4/5 w-12 shrink-0 overflow-hidden bg-muted">
-                                    {% if image.is_styled %}
-                                        {% include "common/partials/picture.html" with picture=image.picture sizes="3rem" alt="" class="size-full object-cover" %}
-                                    {% elif image %}
-                                        {% include "common/partials/picture.html" with picture=image.picture sizes="3rem" alt="" class="size-full object-contain p-1 mix-blend-multiply" %}
-                                    {% endif %}
-                                </span>
+                                {% include "common/partials/tile.html" with class="w-12" sizes="3rem" %}
                                 <div class="min-w-0 flex-1">
                                     <p class="eyebrow flex items-center gap-1.5 text-inverse-accent">
                                         {% icon 'check' class="size-3.5 shrink-0" %}

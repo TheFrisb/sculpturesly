@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from functools import wraps
 from typing import Any
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db.models import QuerySet
@@ -11,6 +11,7 @@ from django.utils.cache import add_never_cache_headers
 from django.utils.functional import SimpleLazyObject
 
 from accounts.models import Address, User
+from analytics.pixels import split_url
 from common.htmx import redirect_page, wants_fragment
 from orders.selectors import list_account_orders
 
@@ -53,7 +54,7 @@ def list_saved_addresses(*, user: User) -> QuerySet[Address]:
 def _sign_in_url(request: HttpRequest) -> str:
     """Return the sign-in address that leads back to the page being visited."""
     if wants_fragment(request):
-        next_url = urlsplit(request.headers.get("HX-Current-URL", "")).path
+        next_url = split_url(request.headers.get("HX-Current-URL", "")).path
     elif request.method == "GET":
         next_url = request.get_full_path()
     else:
