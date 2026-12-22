@@ -26,8 +26,6 @@ def render_page(
     """Render template_name, or only its partial when htmx asks for a fragment.
 
     Args:
-        request: The current request.
-        template_name: The page template.
         context: Template context shared by the page and the partial.
         partial: Name of a partialdef inside template_name.
 
@@ -48,9 +46,7 @@ def redirect_page(request: HttpRequest, to: str, *args: Any) -> HttpResponse:
     """Send the browser to another page, also when htmx made the request.
 
     Args:
-        request: The current request.
         to: A URL, or a route name resolved with args.
-        *args: Arguments of the route.
     """
     if not wants_fragment(request):
         return redirect(to, *args)

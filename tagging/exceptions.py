@@ -9,7 +9,5 @@ class UnusableTagError(BusinessError):
 
 
 class TagHasNoAttributeError(BusinessError):
-    """Using a tag as a filter value when no attribute is named like its kind."""
-
     code = "tag_has_no_attribute"
     message = "No attribute has the slug %(kind)s, so %(tag)s has no filter to join."

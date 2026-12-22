@@ -129,8 +129,6 @@ class RsyncProgressTests(SimpleTestCase):
 
 
 class StoreTestCase(TestCase):
-    """Base case with a supplier, one feed and object factories."""
-
     def setUp(self) -> None:
         self.product_type = ProductType.objects.create(name="Piece", slug="piece")
         self.supplier = Supplier.objects.create(
@@ -333,8 +331,6 @@ class SettlePulledContentTests(StoreTestCase):
 
 
 class ApplyItemBundleTests(StoreTestCase):
-    """Tests of apply_item_bundle for a sender with a known base digest."""
-
     def setUp(self) -> None:
         super().setUp()
         self.item = self.make_item("A-1", status=Status.ACCEPTED)

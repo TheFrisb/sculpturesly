@@ -34,7 +34,6 @@ def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
 
 
 def _feed_csv(platform: str) -> str:
-    """Return a platform's feed as CSV text."""
     header, rows = build_feed(platform=platform)
     text = StringIO()
     writer = csv.writer(text)

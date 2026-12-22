@@ -178,10 +178,11 @@ def link_stocks(*, items: list[SupplierItem]) -> list[SupplierItem]:
 
 
 def _create_products(*, items: list[SupplierItem], download_photos: bool) -> None:
-    """Create a product, default variant and stock per item and link them in memory.
+    """Create a stock per item and link it in memory.
 
-    Writes an IMPORT movement for each non-zero quantity. The stock takes the item's
-    active flag.
+    The stock goes on the variant with the item's prefixed sku, created with an
+    unpublished product when there is none, and takes the item's active flag. Writes
+    an IMPORT movement for each non-zero quantity.
 
     Raises:
         ItemConflictError: when the item's variant already has a stock of the
@@ -238,7 +239,6 @@ def _delete_product(*, item: SupplierItem) -> None:
 
 
 def _row(*, item: SupplierItem) -> FeedProduct:
-    """Return the item as a feed row."""
     return FeedProduct(
         sku=item.sku,
         name=item.name,
@@ -268,7 +268,6 @@ def _variants_for_rows(
 def _create_variants(
     *, rows: list[FeedProduct], feed: SupplierFeed
 ) -> list[ProductVariant]:
-    """Bulk-create a default variant per row."""
     products = _products_for_rows(rows=rows, feed=feed)
     return ProductVariant.objects.bulk_create(
         [
@@ -311,7 +310,6 @@ def _variant(
 def _stock(
     *, variant: ProductVariant, row: FeedProduct, feed: SupplierFeed, is_active: bool
 ) -> SupplierStock:
-    """Build an unsaved SupplierStock for the variant from the feed row."""
     cost_price = quantize(row.cost_price)
     return SupplierStock(
         supplier_id=feed.supplier_id,

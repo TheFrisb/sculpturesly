@@ -119,12 +119,8 @@ class OrderAccountForm(forms.Form):
 def initial_details(*, cart: Cart | None, user: User | None) -> dict[str, Any]:
     """Return the checkout form's initial data.
 
-    The cart's stored email, addresses and note take precedence over the user's email
-    and default delivery address.
-
-    Args:
-        cart: The visitor's cart, if any.
-        user: The signed-in user; None for a guest.
+    The cart's stored email, addresses and note take precedence over the signed-in
+    user's email and default delivery address.
     """
     shipping = cart.shipping_address if cart else None
     billing = cart.billing_address if cart else None

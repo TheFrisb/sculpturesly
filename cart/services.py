@@ -289,7 +289,6 @@ def _lock_cart(*, cart_id: int) -> None:
 
 
 def _check_quantity(*, quantity: int, minimum: int) -> None:
-    """Raise InvalidQuantityError when quantity is below minimum."""
     if quantity < minimum:
         raise InvalidQuantityError(minimum=minimum)
 

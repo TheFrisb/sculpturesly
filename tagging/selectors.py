@@ -17,10 +17,7 @@ class KindVocabulary:
 
 
 def get_tag_vocabulary(*, limit: int) -> list[KindVocabulary]:
-    """Return the most used tags of each kind the model fills.
-
-    Args:
-        limit: The most names to return per kind.
+    """Return the most used tags of each kind the model fills, at most limit per kind.
 
     Returns:
         One entry per kind of MODEL_KINDS, in that order; a kind no product

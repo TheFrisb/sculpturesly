@@ -24,8 +24,6 @@ PAGES = [
 
 
 class PageSitemap(SiteSitemap):
-    """Sitemap of the static pages."""
-
     def items(self) -> list[str]:
         return PAGES
 
@@ -34,8 +32,6 @@ class PageSitemap(SiteSitemap):
 
 
 class CategorySitemap(SiteSitemap):
-    """Sitemap of the active categories."""
-
     def items(self) -> QuerySet[Category]:
         return Category.objects.filter(is_active=True).order_by("pk")
 
@@ -44,8 +40,6 @@ class CategorySitemap(SiteSitemap):
 
 
 class CollectionSitemap(SiteSitemap):
-    """Sitemap of the published collections."""
-
     def items(self) -> QuerySet[Collection]:
         return Collection.objects.filter(is_published=True).order_by("pk")
 

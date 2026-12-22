@@ -221,7 +221,6 @@ def estimate_shipping(*, quote: ShippingQuote) -> DeliveryEstimate | None:
 
 
 def _add_working_days(start: date, days: int) -> date:
-    """Return the date the given number of working days after start."""
     day = start
     while days > 0:
         day += timedelta(days=1)

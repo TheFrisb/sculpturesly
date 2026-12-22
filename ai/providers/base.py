@@ -66,7 +66,8 @@ class TextProvider(Protocol):
         """Answer a prompt about some photos with data that fits a JSON Schema.
 
         Args:
-            instructions: Standing rules, the same for every call of a run.
+            instructions: Standing rules, the same for every product of a product type
+                and so worth caching.
             prompt: What is asked this time.
             images: JPEG files the prompt is about.
             schema: JSON Schema of the answer, made of objects whose properties are

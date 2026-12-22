@@ -265,7 +265,6 @@ def _parcels(
 
 
 def _stage(*, order: Order, parcels: list[Parcel]) -> OrderStage:
-    """Derive the order's stage from its status and its parcels' statuses."""
     if order.status == Order.Status.CANCELED:
         return OrderStage.CANCELED
     if order.status == Order.Status.UNCONFIRMED:

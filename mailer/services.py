@@ -43,9 +43,10 @@ def send_email(
     """Render an email, store it as queued and enqueue its delivery after commit.
 
     Args:
-        template: Template directory holding subject.txt, body.txt and optionally
-            body.html, such as "accounts/emails/confirm_email"; body.html extends
-            mailer/base.html.
+        template: Template directory holding subject.txt, body.txt and body.html,
+            such as "accounts/emails/confirm_email"; body.html extends
+            mailer/base.html. When a part of the HTML is missing, the email goes out
+            as text only and an error is logged.
         context: Context shared by the templates; site_url is added for absolute
             links.
         is_sensitive: Whether the email holds a one-time link, such as a password

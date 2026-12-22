@@ -17,7 +17,10 @@ WORD = re.compile(r"[^\W_]+")
 
 
 def search_words(query: str) -> list[str]:
-    """Split query into its lowercase words of letters and digits, without repeats."""
+    """Split query into its lowercase words of letters and digits, without repeats.
+
+    Words after the first SEARCH_MAX_WORDS are left out.
+    """
     return list(dict.fromkeys(WORD.findall(query.lower())))[:SEARCH_MAX_WORDS]
 
 

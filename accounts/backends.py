@@ -9,8 +9,6 @@ from common.emails import normalize_email
 
 
 class EmailOrUsernameBackend(ModelBackend):
-    """Authentication backend accepting either the account's email or its username."""
-
     def authenticate(
         self,
         request: HttpRequest | None,

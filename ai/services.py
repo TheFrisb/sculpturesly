@@ -112,10 +112,6 @@ def read_product_copy(*, request: CopyRequest, answer: TextAnswer) -> WrittenCop
     Slugs match case-insensitively. Categories and list values that were not offered
     are dropped.
 
-    Args:
-        request: Request the answer belongs to.
-        answer: Unvalidated provider answer.
-
     Raises:
         UnusableCopyError: when the name, a description or the alt text is
             missing or too long, or a free-text value is too long.
@@ -154,10 +150,6 @@ def read_product_filing(*, request: FilingRequest, answer: TextAnswer) -> Produc
 
     Slugs match case-insensitively. A category or value that was not offered is
     dropped.
-
-    Args:
-        request: Request the answer belongs to.
-        answer: Unvalidated provider answer.
     """
     data = answer.data
     answers = data.get("attributes")
@@ -178,10 +170,6 @@ def read_product_tags(*, request: TagRequest, answer: TextAnswer) -> ProductTags
 
     Names are lower-cased. Per kind, the first TAGS_PER_KIND distinct names of at
     most TAG_WORDS words are kept; anything else is dropped.
-
-    Args:
-        request: Request the answer belongs to.
-        answer: Unvalidated provider answer.
     """
     tags = []
     for kind in MODEL_KINDS:

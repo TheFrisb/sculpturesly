@@ -133,11 +133,9 @@ def _render_cart(
     """Render the cart page, or the cart region for htmx.
 
     Args:
-        request: The current request.
         cart: Cart to show; None for the empty state.
         error: Customer-facing reason a change was refused.
         added: Variant just added, whose line the "added" notice shows.
-        added_quantity: Units of it that were added.
         removed: Deleted line to offer an undo for.
         is_changed: Trigger cart:change on an htmx response.
         opens: Trigger cart:open on an htmx response.

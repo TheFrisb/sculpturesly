@@ -117,11 +117,9 @@ class Renditions:
         return picture
 
     def _srcset(self, instance: Any, key: str) -> str:
-        """Return the srcset of every width in one format."""
         return ", ".join(
             f"{self._url(instance, key, width)} {width}w" for width in self.widths
         )
 
     def _url(self, instance: Any, key: str, width: int) -> str:
-        """Return the URL of one rendition."""
         return getattr(instance, f"{self.name}_{key}_{width}").url

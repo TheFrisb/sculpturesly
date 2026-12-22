@@ -201,10 +201,6 @@ def confirm_email(*, token: str, password: str) -> User:
     password proves that whoever opened the link also owns the account: anyone can
     create an account with another person's address, whose owner then gets the link.
 
-    Args:
-        token: Token of the link.
-        password: The account's password.
-
     Raises:
         EmailConfirmationInvalidError: when no active account has the token pending.
         EmailConfirmationExpiredError: when the link has expired; params carry email.

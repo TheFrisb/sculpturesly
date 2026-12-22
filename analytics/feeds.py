@@ -145,9 +145,6 @@ def build_feed(*, platform: str) -> tuple[list[str], list[list[str]]]:
 
     Args:
         platform: A key of ID_FIELDS.
-
-    Raises:
-        KeyError: when platform is not a key of ID_FIELDS.
     """
     id_field = ID_FIELDS[platform]
     extra = EXTRA_FIELDS.get(platform, ())

@@ -61,8 +61,6 @@ HIGHLIGHT_PHOTOS = {
 
 @dataclass(frozen=True, slots=True)
 class ChangedItem:
-    """Supplier item with its current bundle and that bundle's digest."""
-
     item: SupplierItem
     bundle: dict[str, Any]
     digest: str

@@ -286,7 +286,6 @@ class StripeElementsProvider(StripeProvider):
 
 
 def _is_intent(*, reference: str) -> bool:
-    """Return whether a provider reference is a PaymentIntent's id."""
     return reference.startswith(INTENT_PREFIX)
 
 

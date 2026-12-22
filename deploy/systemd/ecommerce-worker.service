@@ -6,7 +6,7 @@ Description=ecommerce task worker (huey)
 After=network-online.target postgresql.service redis-server.service
 Wants=network-online.target postgresql.service redis-server.service
 OnFailure=ecommerce-alert@%n.service
-# Five failed starts in two minutes count as failed, so a worker that cannot start raises the alert.
+# After five failed starts in two minutes systemd stops trying.
 StartLimitIntervalSec=120
 StartLimitBurst=5
 

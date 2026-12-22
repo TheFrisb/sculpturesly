@@ -224,7 +224,7 @@ def apply_item_bundle(*, bundle: dict[str, Any], force: bool = False) -> Applied
         MissingPhotosError: when a photo file the bundle names is not in storage.
         BusinessError: when accepting the item or writing its attribute values
             breaks a rule, e.g. ItemHasNoFeedError or RequiredAttributeMissingError.
-        IntegrityError: when another product has the slug derived from the new name.
+        IntegrityError: when another request takes the product's new slug meanwhile.
     """
     _check_bundle(bundle)
     with transaction.atomic():
@@ -527,7 +527,6 @@ def settle_pulled_content(*, originals: dict[str, str]) -> None:
 
 
 def _kept(note: str) -> AppliedBundle:
-    """Return the outcome of a bundle that was not applied, with the reason."""
     return AppliedBundle(result=KEPT, complete=True, notes=[note])
 
 
@@ -954,5 +953,4 @@ def _is_photo(row: Any) -> bool:
 
 
 def _is_text(value: Any, *, limit: int) -> bool:
-    """Return whether value is a string of at most limit characters."""
     return isinstance(value, str) and len(value) <= limit

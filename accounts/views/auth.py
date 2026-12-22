@@ -231,7 +231,6 @@ def email_resend(request: HttpRequest) -> HttpResponse:
 
 
 def _sign_in(request: HttpRequest, *, user: User) -> None:
-    """Sign the user in, merge their guest cart and claim their guest orders."""
     login(request, user)
     merge_guest_cart(request)
     claim_guest_orders(user=user)

@@ -9,10 +9,8 @@ def get_visitor_country(request: HttpRequest) -> str:
     """Return the visitor's most likely delivery country.
 
     Checks, in order, the country chosen at checkout, Cloudflare's CF-IPCountry header
-    and the browser's first language.
-
-    Args:
-        request: Request with the session middleware applied.
+    and the browser's first language. Works on a request without a session, such as one
+    refused before the middleware ran.
 
     Returns:
         A two-letter code from COUNTRIES, or "" when none is known.
@@ -31,7 +29,6 @@ def remember_visitor_country(request: HttpRequest, country: str) -> None:
     """Store the visitor's delivery country in the session.
 
     Args:
-        request: Request with the session middleware applied.
         country: Two-letter code; ignored when not in COUNTRIES.
     """
     if country in COUNTRIES and request.session.get(SESSION_KEY) != country:

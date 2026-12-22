@@ -48,7 +48,6 @@ def set_product_tags(
     that gave it first.
 
     Args:
-        product: Saved product.
         tags: The complete new set from this source, as (kind, name).
         source: A ProductTag.Source.
 
@@ -56,8 +55,7 @@ def set_product_tags(
         The tags named, in the order given and without repeats.
 
     Raises:
-        UnusableTagError: when a kind does not exist or a name has no letter or
-            digit.
+        UnusableTagError: as get_tag does.
     """
     with transaction.atomic():
         found = (get_tag(kind=kind, name=name) for kind, name in tags)
@@ -78,7 +76,6 @@ def replace_product_tags(
     """Make a product's tags exactly the rows given, whatever their source.
 
     Args:
-        product: Saved product.
         rows: Each tag as (kind, slug, name, source). A tag that exists keeps the
             name it has.
     """
@@ -106,8 +103,7 @@ def tag_products(*, products: QuerySet[Product], kind: str, name: str) -> int:
         The number of products that did not have the tag before.
 
     Raises:
-        UnusableTagError: when the kind does not exist or the name has no letter
-            or digit.
+        UnusableTagError: as get_tag does.
     """
     tag = get_tag(kind=kind, name=name)
     ids = list(products.exclude(tags=tag).values_list("pk", flat=True))

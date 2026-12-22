@@ -2,7 +2,7 @@ from common.exceptions import BusinessError
 
 
 class ProductHasNoPhotoError(BusinessError):
-    """A product without a photo was asked to be described."""
+    """A text provider cannot be asked about a product without a photo."""
 
     code = "no_photo"
     message = "%(product)s has no photo to describe."

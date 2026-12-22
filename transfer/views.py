@@ -194,12 +194,10 @@ def _body(request: HttpRequest, *, limit: int) -> bytes | None:
 
 
 def _refusal(status: int, exc: ValidationError) -> JsonResponse:
-    """Return a business error's code and message as a JSON error response."""
     return _error(
         status, getattr(exc, "code", None) or "invalid", " ".join(exc.messages)
     )
 
 
 def _error(status: int, code: str, message: str) -> JsonResponse:
-    """Return a JSON error response with a code and message."""
     return JsonResponse({"error": code, "message": message}, status=status)

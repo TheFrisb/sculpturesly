@@ -268,7 +268,7 @@ class PaymentProvider(Protocol):
         ...
 
     def offered_payment_methods(self) -> frozenset[str]:
-        """Return the methods the hosted page offers, as Stripe type names.
+        """Return the methods a customer can pay with, as Stripe type names.
 
         A method, such as card, apple_pay or sepa_debit, is offered when it is
         switched on and the account is eligible for it.

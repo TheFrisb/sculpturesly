@@ -432,15 +432,10 @@ def _place(request: HttpRequest) -> HttpResponse:
 
 
 def _is_shown_total(*, cart: Cart, form: CheckoutForm, amount: int) -> bool:
-    """Return whether the cart still costs what the pay button showed.
+    """Return whether the cart's total is still amount, which is in minor units.
 
     An empty cart passes, so that place_order refuses it with its own reason;
     pay_order checks the placed order's total once more.
-
-    Args:
-        cart: The visitor's cart.
-        form: Valid form, for the delivery country.
-        amount: The posted total, in minor units.
     """
     summary = get_cart_summary(cart=cart)
     if not summary.lines:
@@ -557,10 +552,6 @@ def _is_charged(*, order: Order, state: PaymentState) -> bool:
     """Return whether the order is paid or its payment is processing at the bank.
 
     A payment the customer has yet to approve does not count.
-
-    Args:
-        order: The order.
-        state: Its state from get_order_payment_state.
     """
     if state != PaymentState.CONFIRMING:
         return state == PaymentState.CONFIRMED
@@ -593,12 +584,8 @@ def _open(request: HttpRequest, *, gives_up: bool = False) -> HttpResponse:
 
     An order that is paid or on its way redirects to the thank-you page. An unpaid
     one whose payment the customer can still approve with their bank renders the
-    approval page and closes nothing. Otherwise its payment is closed and the order
-    reopened as a cart, with a notice.
-
-    Args:
-        request: The current request.
-        gives_up: Close the payment even when it could still be approved.
+    approval page and closes nothing, unless gives_up is set. Otherwise its payment
+    is closed and the order reopened as a cart, with a notice.
     """
     notice = error = ""
     order = _session_order(request)
@@ -631,13 +618,7 @@ def _open(request: HttpRequest, *, gives_up: bool = False) -> HttpResponse:
 def _render_approval(
     request: HttpRequest, *, order: Order, secret: str
 ) -> HttpResponse:
-    """Render the page on which a customer finishes approving a payment.
-
-    Args:
-        request: The current request.
-        order: The session's unpaid order.
-        secret: Client secret of the payment that awaits the bank's approval.
-    """
+    """Render the page on which a customer finishes approving a payment."""
     payment_form = get_payment_form()
     return render(
         request,
@@ -675,12 +656,6 @@ def _resume(
     whose GET settles the order waiting for its payment and gives the cart back.
     With a hosted provider, redirects to the payment page still open, or renders the
     form.
-
-    Args:
-        request: The current request.
-        form: The posted form.
-        order: The session's order, if any.
-        is_on_page: Whether the payment form is on the store's page.
     """
     if order is not None and not _is_waiting(order=order):
         return redirect_page(request, "checkout:thank-you", order.token)
@@ -843,12 +818,7 @@ def _render(
 def _payment_context(
     *, payment_form: PaymentForm | None, amount: Decimal
 ) -> dict[str, Any] | None:
-    """Return what the page's payment form is started with; None for a hosted page.
-
-    Args:
-        payment_form: The provider's form, if it has one for the store's page.
-        amount: Total the pay button charges.
-    """
+    """Return what the page's payment form is started with; None for a hosted page."""
     if payment_form is None:
         return None
     return {

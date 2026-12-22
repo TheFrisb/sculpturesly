@@ -149,9 +149,6 @@ def page_conversion(
     the event once.
 
     Args:
-        request: Request for a whole page.
-        conversion: The event.
-        items: Products the event is about.
         value: Value of the event; defaults to the items' total.
         email: Address the visitor just entered; sent hashed and only by the server.
         event_id: Deduplication id; random when empty.
@@ -206,7 +203,6 @@ def track_conversion(
 
 
 def _is_prefetch(request: HttpRequest) -> bool:
-    """Return whether the browser is prefetching the page."""
     return request.headers.get("Sec-Purpose", "").startswith("prefetch")
 
 

@@ -175,7 +175,6 @@ def measure(*, value: int | None, unit: str) -> dict[str, Any] | None:
     """Return a size or weight as a schema.org QuantitativeValue; None for None.
 
     Args:
-        value: The amount.
         unit: UN/CEFACT code, e.g. MMT for millimetres or GRM for grams.
     """
     if value is None:
@@ -199,12 +198,9 @@ def product_data(
     weight and is not freight-only, its delivery rates and times per country.
 
     Args:
-        product: Product the page shows.
-        detail: Its gallery, variants and materials.
         variant: The selected variant.
         path: Categories from the root down to the product's own.
         quantities: Available units per variant pk, from get_available_quantities.
-        description: The page's meta description.
         reviews: The published reviews the page shows.
     """
     name = without_article(product.name)

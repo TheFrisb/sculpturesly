@@ -393,7 +393,6 @@ def _is_charging(*, order: Order) -> bool:
 
 
 def _create_payment(*, order: Order, provider: PaymentProvider) -> Payment:
-    """Create the order's pending payment with its first event."""
     with transaction.atomic():
         payment = Payment.objects.create(
             order=order,
@@ -443,7 +442,10 @@ def _open_payment(
 
 
 def _recent_refusals() -> QuerySet[PaymentEvent]:
-    """Return the refusals by a bank or card within PAYMENT_REFUSAL_WINDOW_MINUTES."""
+    """Return the refusals within PAYMENT_REFUSAL_WINDOW_MINUTES.
+
+    An unknown confirmation token counts as one; a failure without a reason does not.
+    """
     since = timezone.now() - timedelta(minutes=settings.PAYMENT_REFUSAL_WINDOW_MINUTES)
     return PaymentEvent.objects.filter(
         kind=PaymentEvent.Kind.FAILED, created_at__gte=since
@@ -1146,14 +1148,10 @@ def _checkout_contents(*, order: Order) -> CheckoutContents:
 
 
 def _line_photo(*, line: OrderLine) -> str:
-    """Return the absolute URL of the line's product photo, the one the cart shows.
+    """Return the absolute URL of the product's first photo, the one the cart shows.
 
-    Args:
-        line: Line with its variant, product and product images loaded.
-
-    Returns:
-        The URL of the first photo's LINE_PHOTO rendition; empty when the variant was
-        deleted or the product has no photo.
+    Empty when the variant was deleted or the product has no photo. The line needs
+    its variant, product and images loaded.
     """
     if line.variant is None:
         return ""

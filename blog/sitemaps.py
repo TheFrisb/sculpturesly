@@ -11,8 +11,6 @@ from content.selectors import list_posts
 
 
 class PostSitemap(SiteSitemap):
-    """Every published story, for sitemap.xml."""
-
     def items(self) -> QuerySet[Post]:
         return list_posts().order_by("pk")
 

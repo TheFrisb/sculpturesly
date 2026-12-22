@@ -21,9 +21,10 @@ class RealEsrganProvider:
     """Runs Real-ESRGAN x4plus on this machine's NVIDIA GPU in half precision.
 
     The weights are downloaded once into torch's hub cache and checked against
-    WEIGHTS_SHA256. A photo is enlarged in overlapping tiles of TILE pixels, so
-    memory use does not grow with the photo. One photo at a time: the instance is
-    not safe to call from several threads.
+    WEIGHTS_SHA256. A photo is enlarged in overlapping tiles of TILE pixels, so the
+    GPU memory the model takes does not grow with the photo; main memory holds the
+    enlarged photo whole. One photo at a time: the instance is not safe to call from
+    several threads.
     """
 
     name = "real-esrgan-x4plus"

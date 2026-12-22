@@ -51,13 +51,7 @@ def notify_payment_problem(*, payment: Payment, problem: str = "") -> None:
 
 @when_on
 def notify_payment_disputed(*, payment: Payment, status: str, reason: str) -> None:
-    """Queue post_payment_disputed for the payment on commit.
-
-    Args:
-        payment: The disputed payment.
-        status: The provider's dispute status, such as needs_response, won or lost.
-        reason: The bank's reason; may be empty.
-    """
+    """Queue post_payment_disputed for the payment on commit."""
     enqueue_on_commit(
         tasks.post_payment_disputed_task,
         payment_id=payment.pk,
@@ -89,7 +83,7 @@ def notify_payment_refusals(*, count: int, minutes: int) -> None:
     """Notify Discord that many payments were refused in a short while.
 
     Args:
-        count: Payments refused by a bank or card within the window.
+        count: Refusals within the window, unknown confirmation tokens included.
         minutes: Length of the window.
     """
     send_embed(
@@ -164,7 +158,6 @@ def notify_webhook_failed(*, event: WebhookEvent, kind: str) -> None:
     """Notify Discord that a payment webhook could not be applied.
 
     Args:
-        event: The stored event.
         kind: Class name of the error.
     """
     send_embed(

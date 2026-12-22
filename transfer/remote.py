@@ -71,11 +71,10 @@ def send_item(
 
 
 def send_photo(*, name: str, content: bytes) -> None:
-    """Send one product photo file to the other installation.
+    """Send one photo of a product or a highlighted row to the other installation.
 
     Args:
         name: Storage name of the photo, identical on both sides.
-        content: The whole file.
 
     Raises:
         RemoteError: when the request is refused or the remote side is unreachable.
@@ -124,7 +123,6 @@ def send_feed(*, slug: str, content: bytes, force: bool = False) -> None:
 
     Args:
         slug: Slug of the feed, identical on both sides.
-        content: The whole feed file.
         force: Passed to the remote import.
 
     Raises:

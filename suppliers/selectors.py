@@ -204,5 +204,4 @@ def is_feed_import_running(*, feed: SupplierFeed | None = None) -> bool:
 
 
 def _priority(stock: SupplierStock) -> tuple[int, int, int]:
-    """Return the sort key: supplier priority, supplier id, pk."""
     return (stock.supplier.priority, stock.supplier_id, stock.pk)

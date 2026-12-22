@@ -152,7 +152,6 @@ def _import_feed(
 
 
 def _error_text(exc: BaseException) -> str:
-    """Return a ValidationError's joined messages, else str(exc) or the class name."""
     if isinstance(exc, ValidationError):
         return " ".join(exc.messages)
     return str(exc) or type(exc).__name__
@@ -164,7 +163,6 @@ def _source_name(source: BinaryIO) -> str:
 
 
 def _finish_run(*, run: SupplierFeedRun) -> SupplierFeedRun:
-    """Set finished_at, save the run, send its Discord notification and return it."""
     run.finished_at = timezone.now()
     run.save()
     notify_feed_run(run=run)

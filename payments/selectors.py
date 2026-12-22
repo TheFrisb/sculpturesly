@@ -26,7 +26,7 @@ DELAYED_PAYMENT_METHODS = frozenset(
 
 @dataclass(frozen=True, slots=True)
 class PaymentMethodCheck:
-    """Payment methods the hosted page offers, compared with the store's requirements.
+    """Payment methods the provider offers, compared with the store's requirements.
 
     missing lists promised methods that are not offered; delayed lists offered methods
     whose funds arrive days later.
@@ -43,11 +43,11 @@ class PaymentMethodCheck:
 
 
 def get_payment_method_check() -> PaymentMethodCheck:
-    """Fetch the methods the provider's page offers and check them.
+    """Fetch the methods the provider offers and check them.
 
     Card, Apple Pay and Google Pay are required because the checkout, help and legal
-    pages promise them. Delayed methods are flagged because their funds arrive after
-    the unpaid-order sweep cancels the order.
+    pages promise them. Delayed methods are flagged because their money arrives days
+    later, and until then the order holds its stock unpaid.
 
     Raises:
         PaymentProviderError: when the provider refuses or cannot be reached.

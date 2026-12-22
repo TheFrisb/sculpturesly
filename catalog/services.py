@@ -550,11 +550,7 @@ def generate_product_image_renditions(*, image: ProductImage) -> ProductImage:
 def get_free_product_slugs(*, names: list[str]) -> list[str]:
     """Return an unused product slug per name, numbered when the plain slug is taken.
 
-    Args:
-        names: Product names; equal names get different slugs.
-
-    Returns:
-        The slugs, in the order of names.
+    The slugs come in the order of names; equal names get different ones.
     """
     if not names:
         return []

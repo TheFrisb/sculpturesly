@@ -33,10 +33,10 @@ class HomePage:
     """What the home page shows besides the category tiles.
 
     heroes are the slides of the hero, at most HERO_LIMIT. Every product is a
-    list_products row with is_sold_out. A hero keeps showing with product None when
-    its piece is unpublished; spotlight is None and selected and rooms skip their
-    row in that case. spotlight_variant carries the height and weight of the
-    spotlight's piece.
+    list_products row with is_sold_out. When a piece is not listed, because it is
+    unpublished or adult, its hero keeps showing with product None, spotlight is
+    None, and selected and rooms skip its row. spotlight_variant carries the height
+    and weight of the spotlight's piece.
     """
 
     heroes: list[Hero]
@@ -99,10 +99,8 @@ def get_product_editorial(
 ) -> ProductEditorial:
     """Return the product's story and the craft of its material.
 
-    Args:
-        product: Product whose page is shown.
-        materials: The product's material values; the first one that has a craft
-            decides.
+    The craft is that of the first of materials, the product's material values, that
+    has one.
     """
     story = Story.objects.filter(product=product).first()
     craft = None
@@ -120,14 +118,11 @@ def get_product_editorial(
 
 
 def list_posts(*, topic: Topic | None = None) -> QuerySet[Post]:
-    """Return the published posts for story cards as an unevaluated queryset.
-
-    Args:
-        topic: Limit to this topic.
+    """Return the published posts, of one topic or of all, for story cards.
 
     Returns:
-        The posts whose publish date has passed, newest first, with their topic
-        loaded and body_text and search_vector left unloaded.
+        An unevaluated queryset of the posts whose publish date has passed, newest
+        first, with their topic loaded and body_text and search_vector left unloaded.
     """
     posts = Post.objects.filter(published_at__lte=timezone.now())
     if topic is not None:
@@ -136,14 +131,10 @@ def list_posts(*, topic: Topic | None = None) -> QuerySet[Post]:
 
 
 def search_posts(*, query: str, topic: Topic | None = None) -> QuerySet[Post]:
-    """Find the published posts that match query, best match first.
+    """Find the published posts, of one topic or of all, that match query, best first.
 
     Every word must start a word of a post's title, standfirst or section text; the
     last one, still being typed, may also start a stop word.
-
-    Args:
-        query: What the visitor typed.
-        topic: Limit to this topic.
 
     Returns:
         list_posts rows with marked_title, the title, and excerpt, the passage of

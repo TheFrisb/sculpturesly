@@ -67,7 +67,6 @@ def _product(element: ET.Element) -> FeedProduct:
 
 
 def _quantity(stock: str) -> int:
-    """Map a Stock word to its quantity; unmapped words raise unknown_stock_status."""
     try:
         return STOCK_QUANTITIES[stock]
     except KeyError:

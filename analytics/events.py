@@ -57,9 +57,7 @@ def page_events(event: Event, **properties: Any) -> list[dict[str, Any]]:
     visitor's consent.
 
     Args:
-        event: The event to report.
-        **properties: Event properties; must be JSON-serializable and hold no
-            personal data.
+        **properties: Must be JSON-serializable and hold no personal data.
 
     Returns:
         A one-item list, or an empty list while POSTHOG_ENABLED is off.

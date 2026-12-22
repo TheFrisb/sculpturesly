@@ -71,10 +71,8 @@ def get_scale_drawing(
     drawing so that everything still fits.
 
     Args:
-        height_mm: Height of the piece.
-        width_mm: Width of the piece, if known.
-        depth_mm: Depth of the piece, if known; the photo shows the longer of the
-            two, and half the height stands in when both are unknown.
+        width_mm, depth_mm: The photo shows the longer of the two; half the height
+            stands in when both are unknown.
 
     Returns:
         The drawing, or None for a piece without a height.

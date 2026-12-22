@@ -162,10 +162,10 @@ def place_order(*, cart: Cart) -> Order:
 def mark_order_paid(*, order: Order) -> Order:
     """Mark the order paid and queue its emails, notification and purchase reports.
 
-    Idempotent: an order already paid is returned unchanged, and so is one that was
-    paid and then refunded, even in part, which a second payment must not turn back
-    into paid. The store's email goes to NEW_ORDER_EMAIL and is skipped while that
-    setting is empty.
+    Idempotent: an order already paid is returned unchanged, and so is one refunded
+    since, in part or after something shipped, which a second payment must not turn
+    back into paid. The store's email goes to NEW_ORDER_EMAIL and is skipped while
+    that setting is empty.
 
     Args:
         order: Re-fetched and row-locked inside the call.
@@ -175,8 +175,9 @@ def mark_order_paid(*, order: Order) -> Order:
         to ship.
 
     Raises:
-        OrderCanceledError: when the order is already canceled, so the payment must
-            be refunded manually; params carry order.
+        OrderCanceledError: when the order is canceled, also by a full refund before
+            anything shipped, so the payment must be refunded manually; params carry
+            order.
     """
     with transaction.atomic():
         order = _lock_order(order_id=order.pk)
@@ -397,7 +398,6 @@ def record_order_dispute(*, order: Order, status: str, reason: str = "") -> Orde
     """Record a payment dispute as an event on the order.
 
     Args:
-        order: Order whose payment is disputed.
         status: Dispute status at the provider, such as needs_response, won or lost.
         reason: Reason given by the bank, if any.
     """

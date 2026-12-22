@@ -27,9 +27,6 @@ def notify_order_paid(*, order: Order) -> None:
     """Queue post_order_paid for the order on commit.
 
     Runs no queries, so a failure to build the message cannot roll back the payment.
-
-    Args:
-        order: A paid order.
     """
     enqueue_on_commit(tasks.post_order_paid_task, order_id=order.pk)
 
@@ -40,9 +37,6 @@ def post_order_paid(*, order: Order) -> None:
     Includes the products, amounts, supplier cost and margin, parcels, delivery country,
     discount, order count and traffic source. Never includes a name, email, address or
     the text of the customer's note.
-
-    Args:
-        order: A paid order.
     """
     address = order.shipping_address
     lines = list(

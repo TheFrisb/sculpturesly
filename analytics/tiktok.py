@@ -14,13 +14,14 @@ REFUSAL_CODES = frozenset({INVALID_PARAMETERS, INVALID_TOKEN})
 def send_event(*, event: ConversionEvent) -> None:
     """Send one website event to TikTok's Events API.
 
-    TikTok deduplicates by event name and id, also against the browser's pixel. The only
-    customer details sent are the hashed email, phone number and customer id. Does
+    TikTok deduplicates by event name and id, also against the browser's pixel. Does
     nothing while TIKTOK_PIXEL_ENABLED is off. With TIKTOK_TEST_EVENT_CODE set, the
     event shows in the Test events tool.
 
     Args:
-        event: The event; its person holds hashed details only.
+        event: The event. Of its person, the hashed email, phone number and customer id
+            are sent, and the IP address, user agent and TikTok's cookie values as they
+            are.
 
     Raises:
         OutboundError: when TikTok cannot be reached or refuses the event;

@@ -97,7 +97,6 @@ def _pause(*, seconds: float) -> datetime:
 def _enqueue_later(
     *, payload: dict[str, Any], attempt: int, run_after: datetime
 ) -> None:
-    """Queue the message to run at run_after."""
     send_discord_message_task.using(run_after=run_after).enqueue(
         payload=payload, attempt=attempt
     )

@@ -2,7 +2,7 @@ from common.exceptions import BusinessError
 
 
 class EmptyCartError(BusinessError):
-    """The cart has no lines, or was already turned into an order."""
+    """The cart has no lines."""
 
     code = "empty_cart"
     message = "Your cart is empty."

@@ -19,8 +19,6 @@ class TooManyDeactivationsError(BusinessError):
 
 
 class ItemHasNoFeedError(BusinessError):
-    """An item whose feed is gone was asked to become a product."""
-
     code = "item_without_feed"
     message = "%(item)s has no feed to make a product from."
 
@@ -43,8 +41,6 @@ class ItemProductInUseError(BusinessError):
 
 
 class ItemConflictError(BusinessError):
-    """An accepted item's SKU already belongs to another variant or stock row."""
-
     code = "item_conflict"
     message = (
         "%(item)s cannot get a product: its SKU already belongs to another "

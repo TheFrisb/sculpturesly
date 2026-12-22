@@ -9,7 +9,7 @@ class UnknownItemError(BusinessError):
 
 
 class InvalidBundleError(BusinessError):
-    """A bundle is not shaped the way get_item_bundle makes it."""
+    """A bundle lacks the shape of get_item_bundle or get_highlights_bundle."""
 
     code = "invalid_bundle"
     message = "The bundle cannot be read: %(reason)s."
@@ -27,14 +27,10 @@ class MissingPhotosError(BusinessError):
 
 
 class InvalidPhotoError(BusinessError):
-    """A pushed photo file cannot be kept."""
-
     code = "invalid_photo"
     message = "The photo cannot be stored: %(reason)s."
 
 
 class FeedImportRunningError(BusinessError):
-    """A feed file arrived while an import of that feed is still running."""
-
     code = "import_running"
     message = "An import of %(feed)s is still running; send the file again later."

@@ -12,8 +12,6 @@ FEED_SIZE = 20
 
 
 class LatestPostsFeed(Feed):
-    """RSS feed of the newest published stories."""
-
     title = "The Journal · sculpturesly"
     description = "How bronze is cast, where a sculpture sits best and how to keep it."
 

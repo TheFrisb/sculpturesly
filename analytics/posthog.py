@@ -21,11 +21,7 @@ def send_event(
     POSTHOG_ENABLED is off.
 
     Args:
-        event: Name of the event.
-        distinct_id: PostHog id of the visitor.
-        properties: Event properties; must be JSON-serializable.
-        timestamp: When the event happened.
-        uuid: Deduplication id.
+        properties: Must be JSON-serializable.
 
     Raises:
         OutboundError: when PostHog cannot be reached or refuses the event.

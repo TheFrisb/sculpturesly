@@ -7,15 +7,11 @@ PASSWORD_MAX_LENGTH = 4096
 
 
 class SignInForm(forms.Form):
-    """Email address and password posted from the sign-in page."""
-
     email = forms.EmailField(max_length=254)
     password = forms.CharField(strip=False, max_length=PASSWORD_MAX_LENGTH)
 
 
 class CreateAccountForm(forms.Form):
-    """Name, email address and password posted from the create-account page."""
-
     first_name = forms.CharField(max_length=150)
     last_name = forms.CharField(max_length=150)
     email = forms.EmailField(max_length=254)
@@ -41,14 +37,10 @@ class CurrentPasswordForm(forms.Form):
 
 
 class EmailChangeForm(CurrentPasswordForm):
-    """New email address, authorized by the current password."""
-
     email = forms.EmailField(max_length=254)
 
 
 class PasswordChangeForm(CurrentPasswordForm):
-    """New password, authorized by the current one."""
-
     new_password = forms.CharField(strip=False, max_length=PASSWORD_MAX_LENGTH)
 
 

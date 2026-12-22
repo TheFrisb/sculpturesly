@@ -18,9 +18,6 @@ def notify_email_undelivered(*, email: OutboundEmail) -> None:
     """Notify Discord that an email bounced or was reported as spam.
 
     Includes the template name and the provider's reason, never the recipient.
-
-    Args:
-        email: A bounced or complained-about email.
     """
     is_complaint = email.status == OutboundEmail.Status.COMPLAINED
     send_embed(
@@ -41,9 +38,6 @@ def notify_email_failed(*, email: OutboundEmail) -> None:
 
     Never includes the recipient or the provider's error, which can hold the address.
     The caller limits how often a template is alerted.
-
-    Args:
-        email: A failed email with no retry left.
     """
     send_embed(
         title=f"Email not sent: {email.template.rpartition('/')[2]}",

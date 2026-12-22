@@ -9,7 +9,7 @@ LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 
 def check_transfer_settings(**kwargs: Any) -> list[CheckMessage]:
-    """Refuse to start with a guessable token or a remote reached over plain HTTP."""
+    """Return an error for a guessable token or a remote reached over plain HTTP."""
     errors: list[CheckMessage] = []
     for name in ("TRANSFER_TOKEN", "TRANSFER_REMOTE_TOKEN"):
         if 0 < len(getattr(settings, name)) < TOKEN_MIN_LENGTH:

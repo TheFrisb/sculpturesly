@@ -231,5 +231,4 @@ def _columns(model: type[models.Model], fields: tuple[str, ...]) -> str:
 
 
 def _table(model: type[models.Model]) -> str:
-    """Return the model's quoted table name."""
     return connection.ops.quote_name(model._meta.db_table)

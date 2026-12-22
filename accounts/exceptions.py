@@ -16,15 +16,11 @@ class EmailNotVerifiedError(BusinessError):
 
 
 class EmailTakenError(BusinessError):
-    """Another account already uses the email address."""
-
     code = "email_taken"
     message = "An account with this email address already exists."
 
 
 class EmailUnchangedError(BusinessError):
-    """The new email address is the one the account already has."""
-
     code = "email_unchanged"
     message = "This is already your email address."
 

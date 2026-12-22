@@ -84,8 +84,6 @@ def visit(cookie: str | None) -> HttpRequest:
 
 @only_meta
 class ConsentTests(SimpleTestCase):
-    """The server reads the answer the banner writes in the consent cookie."""
-
     def test_only_a_yes_in_the_cookie_allows_a_purpose(self) -> None:
         self.assertEqual(ads_purpose(), "ads-meta")
         for cookie, statistics, ads in (

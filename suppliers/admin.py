@@ -243,8 +243,6 @@ class SupplierStockAdmin(admin.ModelAdmin):
 
 
 class SupplierItemForm(ModelForm):
-    """Supplier item form that validates a status change before saving."""
-
     def clean_status(self) -> str:
         status = self.cleaned_data["status"]
         if "status" in self.changed_data:
@@ -432,7 +430,6 @@ class SupplierItemAdmin(admin.ModelAdmin):
         return JsonResponse(self._review_row(item))
 
     def _check_review_permission(self, request: HttpRequest) -> None:
-        """Raise PermissionDenied unless the user may change supplier items."""
         if not self.has_change_permission(request):
             raise PermissionDenied
 
@@ -457,7 +454,6 @@ class SupplierItemAdmin(admin.ModelAdmin):
         return items
 
     def _review_row(self, item: SupplierItem) -> dict[str, Any]:
-        """Return an item's JSON data for the review page."""
         stock = item.stock
         return {
             "id": item.pk,

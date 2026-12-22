@@ -19,7 +19,7 @@ def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
     Each has as subcategories its active subcategories that hold a listed piece,
     their own or one of a category under them, so a menu never leads to an empty
-    page. Lazy and evaluated at most once per request.
+    page.
     """
     listed = Product.objects.filter(
         Q(category=OuterRef("pk")) | Q(category__parent=OuterRef("pk")),
@@ -44,10 +44,7 @@ def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 
 
 def collections(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the published collections to templates as collections.
-
-    Lazy and evaluated at most once per request.
-    """
+    """Expose the published collections to templates as collections."""
     return {
         "collections": SimpleLazyObject(
             lambda: list(
@@ -82,10 +79,7 @@ def _visitor_cart(request: HttpRequest) -> Cart | None:
 
 
 def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the first popular search terms to templates as popular_searches.
-
-    Lazy and evaluated at most once per request.
-    """
+    """Expose the first popular search terms to templates as popular_searches."""
     return {
         "popular_searches": SimpleLazyObject(
             lambda: list(

@@ -139,7 +139,7 @@ class Facet:
 
 @dataclass(frozen=True, slots=True)
 class CategoryLink:
-    """A category with the number of published products in its branch."""
+    """A category with the number of listed products in its branch."""
 
     category: Category
     count: int
@@ -160,7 +160,7 @@ class CategoryBranches:
 
 @dataclass(frozen=True, slots=True)
 class ProductSearch:
-    """Published products matching a query.
+    """Listed products matching a query.
 
     products is a list_products queryset with rank as an alias, so SEARCH_SORTS can
     order by it while counts and facets do not compute it. is_close is True when no
@@ -420,7 +420,6 @@ def get_product_detail(
     """Return a product's variants, selected variant, images and attributes.
 
     Args:
-        product: Product to show.
         variant_id: Requested variant; None or an id of another product selects the
             default variant, or the first one without a default.
 
@@ -575,10 +574,6 @@ def search_categories(*, query: str, limit: int) -> list[Category]:
     """Return the active categories whose name matches query, with parents loaded.
 
     The vector is computed per row, without an index, as there are few categories.
-
-    Args:
-        query: Raw search text.
-        limit: Maximum number of categories.
     """
     words = search_words(query)
     if not words:

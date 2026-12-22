@@ -113,7 +113,6 @@ class ClaudeCodeProvider:
         )
 
     def _arguments(self, *, instructions: str, schema: dict[str, Any]) -> list[str]:
-        """Return the command line of one call, the same for every call of a run."""
         return [
             self.command,
             "--print",

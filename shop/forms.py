@@ -57,14 +57,10 @@ class CartLineQuantityForm(forms.Form):
 
 
 class NewsletterForm(forms.Form):
-    """Email address for a newsletter sign-up."""
-
     email = forms.EmailField(max_length=254)
 
 
 class StockAlertForm(forms.Form):
-    """Email address and variant id for a stock alert."""
-
     email = forms.EmailField(max_length=254)
     variant = forms.IntegerField(min_value=1)
 

@@ -496,8 +496,6 @@ class OurStoryPageTests(TestCase):
 
 @page_settings
 class LegalPagesTests(TestCase):
-    """Terms, privacy and cookies share one layout and leave no draft marks."""
-
     pages = ("terms", "privacy", "cookies")
 
     def test_each_page_uses_the_shared_layout(self) -> None:
@@ -542,8 +540,6 @@ statistics_only = override_settings(
 @page_settings
 @statistics_only
 class ConsentBannerTests(TestCase):
-    """The cookie wall asks for a yes first and keeps refusal under Manage cookies."""
-
     def banner(self, name: str) -> str:
         page = self.client.get(reverse(f"shop:{name}")).content.decode()
         found = re.search(r"<dialog data-consent=.*?</dialog>", page, re.DOTALL)
@@ -675,8 +671,6 @@ class CartNoticeTests(TestCase):
 
 @page_settings
 class ContactPageTests(TestCase):
-    """The topic cards, and the subject a customer types for "Something else"."""
-
     def checked(self, page: str) -> list[str]:
         radios = re.findall(r'<input type="radio"[^>]*name="subject"[^>]*>', page)
         self.assertEqual(len(radios), 4)

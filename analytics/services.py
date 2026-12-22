@@ -100,9 +100,6 @@ def queue_purchase_reports(*, order: Order) -> None:
 
     Uses one task per service so that failures are independent. Includes only enabled
     platforms that the visitor allowed.
-
-    Args:
-        order: An order just marked paid.
     """
     enqueue_on_commit(tasks.capture_purchase_task, order_id=order.pk)
     visitor = OrderVisitor.objects.filter(order=order, has_ads_consent=True).first()
@@ -252,7 +249,6 @@ def capture_refund(*, order: Order, amount: Decimal, total_refunded: Decimal) ->
     POSTHOG_ENABLED is off.
 
     Args:
-        order: A refunded or partially refunded order.
         amount: Amount of this refund.
         total_refunded: Cumulative amount refunded on the order, this refund included;
             distinguishes the order's refunds from each other.
@@ -290,10 +286,8 @@ def send_conversion(*, platform: str, event: ConversionEvent) -> None:
 
     Args:
         platform: A key of SENDERS.
-        event: The event to send.
 
     Raises:
-        KeyError: when platform is not a key of SENDERS.
         OSError: when the platform cannot be reached or refuses the event.
     """
     SENDERS[platform](event=event)

@@ -16,7 +16,8 @@ def send_event(*, event: ConversionEvent) -> None:
     also shows in the Test events tool.
 
     Args:
-        event: The event; its person holds hashed details only.
+        event: The event. Its person's contact details are hashes; the IP address, user
+            agent and cookie values are sent as they are.
 
     Raises:
         OutboundError: when Meta cannot be reached or refuses the event.

@@ -5,17 +5,11 @@ SENTENCE_ENDS = (".", "!", "?", "…", ":")
 
 
 def update_post_text(*, post: Post) -> Post:
-    """Rewrite the post's body_text and reading_minutes from its sections.
+    """Rewrite and save the post's body_text and reading_minutes from its sections.
 
     body_text is what search matches and quotes: each section's heading, text, quote
     and caption without their marks, each closed as a sentence. The database
     rebuilds search_vector from it.
-
-    Args:
-        post: Saved post whose sections changed.
-
-    Returns:
-        The post with both fields saved.
     """
     parts = []
     for section in post.sections.all():

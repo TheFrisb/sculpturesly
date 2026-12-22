@@ -77,7 +77,6 @@ def load_rows(*, model: type[models.Model], source: Path) -> int:
     """Load a CSV file into the model's table and return the number of rows.
 
     Args:
-        model: Model whose table is loaded.
         source: File written by copy_rows; its header names the columns.
     """
     with source.open("rb") as file, connection.cursor() as cursor:

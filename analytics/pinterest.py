@@ -15,7 +15,8 @@ def send_event(*, event: ConversionEvent) -> None:
     nothing while PINTEREST_TAG_ENABLED is off.
 
     Args:
-        event: The event; its person holds hashed details only.
+        event: The event. Its person's contact details are hashes; the IP address, user
+            agent and click id are sent as they are.
 
     Raises:
         OutboundError: when Pinterest cannot be reached or refuses the event.

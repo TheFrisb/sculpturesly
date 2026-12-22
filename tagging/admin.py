@@ -32,8 +32,6 @@ class NamedActionForm(ActionForm):
 
 
 class InUseFilter(admin.SimpleListFilter):
-    """Filters tags by whether any product carries them."""
-
     title = "in use"
     parameter_name = "used"
 

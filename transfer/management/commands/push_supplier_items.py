@@ -100,7 +100,6 @@ class Command(BaseCommand):
 
 
 def _summary(bundle: dict[str, Any]) -> str:
-    """Return a one-line summary of a bundle."""
     product = bundle["product"]
     if product is None:
         return f"({bundle['status']})"
