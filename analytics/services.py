@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from analytics import meta, pinterest, tasks, tiktok
+from analytics.campaigns import UTM_TAGS
 from analytics.conversions import (
     META,
     PINTEREST,
@@ -37,7 +38,15 @@ SENDERS = {
     TIKTOK: tiktok.send_event,
     PINTEREST: pinterest.send_event,
 }
-CAMPAIGN_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "referrer")
+CAMPAIGN_FIELDS = (*UTM_TAGS, "referrer")
+BROWSER_FIELDS = {
+    "user_agent": 500,
+    "fbp": 200,
+    "fbc": 500,
+    "ttp": 200,
+    "ttclid": 500,
+    "epik": 500,
+}
 REPORT_WINDOW = timedelta(days=7)
 REPORT_RETRY_AFTER = timedelta(hours=3)
 
@@ -57,7 +66,6 @@ def remember_order_visitor(
     covers. Creates no row when there is nothing to store.
 
     Args:
-        order: The order just placed.
         distinct_id: PostHog visitor id; empty when unknown.
         session_id: PostHog session id; empty when unknown.
         person: Visitor data from read_visitor; None without ads consent.
@@ -71,12 +79,10 @@ def remember_order_visitor(
             "has_ads_consent": True,
             "ads_platforms": sorted(platforms()),
             "ip_address": person.ip or None,
-            "user_agent": person.user_agent[:500],
-            "fbp": person.fbp[:200],
-            "fbc": person.fbc[:500],
-            "ttp": person.ttp[:200],
-            "ttclid": person.ttclid[:500],
-            "epik": person.epik[:500],
+            **{
+                field: getattr(person, field)[:length]
+                for field, length in BROWSER_FIELDS.items()
+            },
         }
     kept |= {
         field: (campaign or {})[field]
@@ -201,17 +207,11 @@ def capture_purchase(*, order: Order) -> None:
     Carries amounts and products, no name, email or address. Idempotent through a uuid
     derived from the order token. Does nothing while POSTHOG_ENABLED is off.
 
-    Args:
-        order: A paid order.
-
     Raises:
         OSError: when PostHog cannot be reached or refuses the event.
     """
     if not settings.POSTHOG_ENABLED:
         return
-    paid = OrderEvent.objects.filter(order=order, kind=OrderEvent.Kind.PAID).earliest(
-        "created_at"
-    )
     distinct_id, properties = _order_visitor(order=order)
     properties |= {
         "order_number": order.pk,
@@ -235,7 +235,7 @@ def capture_purchase(*, order: Order) -> None:
         event=Event.PURCHASE_COMPLETED,
         distinct_id=distinct_id,
         properties=properties,
-        timestamp=paid.created_at,
+        timestamp=_paid_at(order=order),
         uuid=uuid5(NAMESPACE_URL, f"purchase:{order.token}"),
     )
     logger.info("Purchase of order %s reported to PostHog", order.pk)
@@ -302,7 +302,6 @@ def report_purchase(*, order: Order, platform: str) -> None:
     event URL is the checkout, because the order's own address carries a secret token.
 
     Args:
-        order: A paid order.
         platform: A key of SENDERS.
 
     Raises:
@@ -312,9 +311,6 @@ def report_purchase(*, order: Order, platform: str) -> None:
     visitor = OrderVisitor.objects.filter(order=order, has_ads_consent=True).first()
     if visitor is None or platform not in _report_platforms(visitor=visitor):
         return
-    paid = OrderEvent.objects.filter(order=order, kind=OrderEvent.Kind.PAID).earliest(
-        "created_at"
-    )
     address = order.billing_address or order.shipping_address
     details = hash_details(
         email=order.email,
@@ -329,16 +325,11 @@ def report_purchase(*, order: Order, platform: str) -> None:
     event = ConversionEvent(
         name=Conversion.PURCHASE,
         id=str(uuid5(NAMESPACE_URL, f"purchase:{order.token}")),
-        time=int(paid.created_at.timestamp()),
+        time=int(_paid_at(order=order).timestamp()),
         url=absolute_url(reverse("checkout:checkout")),
         person=Person(
             ip=visitor.ip_address or "",
-            user_agent=visitor.user_agent,
-            fbp=visitor.fbp,
-            fbc=visitor.fbc,
-            ttp=visitor.ttp,
-            ttclid=visitor.ttclid,
-            epik=visitor.epik,
+            **{field: getattr(visitor, field) for field in BROWSER_FIELDS},
             **details,
         ),
         items=tuple(
@@ -362,6 +353,12 @@ def report_purchase(*, order: Order, platform: str) -> None:
         if not _report_platforms(visitor=visitor):
             forget_order_visitor(order=order)
     logger.info("Purchase of order %s reported to %s", order.pk, platform)
+
+
+def _paid_at(*, order: Order) -> datetime:
+    """Return when the order was first marked paid."""
+    paid = OrderEvent.objects.filter(order=order, kind=OrderEvent.Kind.PAID)
+    return paid.earliest("created_at").created_at
 
 
 def _order_visitor(*, order: Order) -> tuple[str, dict[str, Any]]:
@@ -397,11 +394,6 @@ def _forget(visitors: QuerySet[OrderVisitor]) -> int:
     return visitors.update(
         has_ads_consent=False,
         ip_address=None,
-        user_agent="",
-        fbp="",
-        fbc="",
-        ttp="",
-        ttclid="",
-        epik="",
         last_updated_at=timezone.now(),
+        **dict.fromkeys(BROWSER_FIELDS, ""),
     )

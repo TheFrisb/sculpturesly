@@ -8,11 +8,12 @@ from django.forms import ModelForm
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
 
+from common.admin import FixedRowsInline, NoAddMixin, NoDeleteMixin
 from common.exceptions import BusinessError
 from common.forms import NORMALIZED_EMAILS
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, OrderLine
 from orders.selectors import next_fulfillment_status
-from orders.services import deliver_fulfillment, ship_fulfillment
+from orders.services import deliver_fulfillment, order_address, ship_fulfillment
 
 FULFILLMENT_MOVES = {
     Fulfillment.Status.SHIPPED: ship_fulfillment,
@@ -39,10 +40,8 @@ class FulfillmentForm(forms.ModelForm):
         field.disabled = len(choices) == 1
 
 
-class OrderLineInline(admin.TabularInline):
+class OrderLineInline(FixedRowsInline):
     model = OrderLine
-    extra = 0
-    can_delete = False
     fields = [
         "variant",
         "product_name",
@@ -56,17 +55,10 @@ class OrderLineInline(admin.TabularInline):
     ]
     readonly_fields = fields
 
-    def has_add_permission(
-        self, request: HttpRequest, obj: Order | None = None
-    ) -> bool:
-        return False
 
-
-class FulfillmentInline(admin.TabularInline):
+class FulfillmentInline(FixedRowsInline):
     model = Fulfillment
     form = FulfillmentForm
-    extra = 0
-    can_delete = False
     fields = [
         "supplier",
         "status",
@@ -79,30 +71,18 @@ class FulfillmentInline(admin.TabularInline):
     readonly_fields = ["supplier", "shipped_at"]
     show_change_link = True
 
-    def has_add_permission(
-        self, request: HttpRequest, obj: Order | None = None
-    ) -> bool:
-        return False
 
-
-class OrderEventInline(admin.TabularInline):
+class OrderEventInline(FixedRowsInline):
     model = OrderEvent
-    extra = 0
-    can_delete = False
     fields = ["created_at", "kind", "message", "user"]
     readonly_fields = fields
-
-    def has_add_permission(
-        self, request: HttpRequest, obj: Order | None = None
-    ) -> bool:
-        return False
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[OrderEvent]:
         return super().get_queryset(request).select_related("user")
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(NoAddMixin, NoDeleteMixin, admin.ModelAdmin):
     list_display = [
         "__str__",
         "email",
@@ -133,15 +113,14 @@ class OrderAdmin(admin.ModelAdmin):
     formfield_overrides = NORMALIZED_EMAILS
     inlines = [OrderLineInline, FulfillmentInline, OrderEventInline]
 
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-    def has_delete_permission(
-        self, request: HttpRequest, obj: Order | None = None
-    ) -> bool:
-        return False
-
     def save_model(self, request, obj: Order, form: ModelForm, change: bool) -> None:
+        picked = {"shipping_address", "billing_address"} & set(form.changed_data)
+        kept = {
+            address: order_address(address=address)
+            for address in {getattr(obj, name) for name in picked}
+        }
+        for name in picked:
+            setattr(obj, name, kept[getattr(obj, name)])
         if not change:
             super().save_model(request, obj, form, change)
         elif form.changed_data:
@@ -165,21 +144,14 @@ class OrderAdmin(admin.ModelAdmin):
                 _move_fulfillment(request, fulfillment=fulfillment, status=status)
 
 
-class FulfillmentLineInline(admin.TabularInline):
+class FulfillmentLineInline(FixedRowsInline):
     model = FulfillmentLine
-    extra = 0
-    can_delete = False
     fields = ["order_line", "stock", "quantity", "unit_cost_price"]
     readonly_fields = fields
 
-    def has_add_permission(
-        self, request: HttpRequest, obj: Fulfillment | None = None
-    ) -> bool:
-        return False
-
 
 @admin.register(Fulfillment)
-class FulfillmentAdmin(admin.ModelAdmin):
+class FulfillmentAdmin(NoAddMixin, NoDeleteMixin, admin.ModelAdmin):
     form = FulfillmentForm
     list_display = [
         "__str__",
@@ -202,14 +174,6 @@ class FulfillmentAdmin(admin.ModelAdmin):
     readonly_fields = ["order", "supplier", "shipped_at"]
     date_hierarchy = "created_at"
     inlines = [FulfillmentLineInline]
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-    def has_delete_permission(
-        self, request: HttpRequest, obj: Fulfillment | None = None
-    ) -> bool:
-        return False
 
     def save_model(
         self, request, obj: Fulfillment, form: ModelForm, change: bool

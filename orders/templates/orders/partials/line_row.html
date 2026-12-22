@@ -1,0 +1,13 @@
+{% load formats pieces %}
+<li class="flex items-center gap-5 px-5 py-5 lg:gap-7 lg:px-8">
+    {% include "common/partials/tile.html" with image=line.variant.product.images.all.0 class="w-20 lg:w-28" %}
+    <div class="min-w-0 flex-1">
+        <p class="font-display text-2xl leading-tight lg:text-3xl">{{ line.product_name|without_article }}</p>
+        <p class="mt-1.5 text-sm text-muted-foreground">
+            {% if line.variant %}{{ line.variant|variant_specs }} ·{% endif %}
+            Quantity {{ quantity }}
+        </p>
+        <p class="mt-2 text-sm tabular-nums lg:hidden">{{ total|money }}</p>
+    </div>
+    <p class="shrink-0 tabular-nums max-lg:hidden">{{ total|money }}</p>
+</li>

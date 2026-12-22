@@ -1,12 +1,12 @@
 import re
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs
 
 from django.http import HttpRequest
 
-from analytics.pixels import has_ads_consent, has_consent
+from analytics.pixels import has_ads_consent, has_consent, split_url
 
 SESSION_KEY = "analytics_campaign"
-TAGS = ("utm_source", "utm_medium", "utm_campaign")
+UTM_TAGS = ("utm_source", "utm_medium", "utm_campaign")
 TAG_LENGTH = 100
 REFERRER_LENGTH = 255
 IGNORED_REFERRERS = ("stripe.com",)
@@ -46,13 +46,13 @@ def read_campaign(*, url: str, referrer: str, host: str) -> dict[str, str]:
     Returns:
         utm_source, utm_medium, utm_campaign and referrer, each only when found.
     """
-    query = parse_qs(urlsplit(url).query)
+    query = parse_qs(split_url(url).query)
     campaign = {}
-    for tag in TAGS:
+    for tag in UTM_TAGS:
         value = UNSAFE.sub("", (query.get(tag) or [""])[0]).strip()[:TAG_LENGTH]
         if value:
             campaign[tag] = value
-    site = (urlsplit(referrer).hostname or "").removeprefix("www.")
+    site = (split_url(referrer).hostname or "").removeprefix("www.")
     own = host.partition(":")[0].removeprefix("www.")
     if site and site != own and not site.endswith(IGNORED_REFERRERS):
         campaign["referrer"] = site[:REFERRER_LENGTH]

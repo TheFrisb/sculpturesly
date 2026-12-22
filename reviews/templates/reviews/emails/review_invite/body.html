@@ -1,4 +1,5 @@
 {% extends "mailer/base.html" %}
+{% load emails %}
 {% block preheader %}A minute to tell other buyers how {% if lines|length == 1 %}it looks{% else %}they look{% endif %} at home.{% endblock %}
 {% block eyebrow %}Your review{% endblock %}
 {% block heading %}How {{ lines|length|pluralize:"is,are" }} your <em style="font-style:italic;color:#865725;">piece{{ lines|length|pluralize }}?</em>{% endblock %}
@@ -20,12 +21,7 @@
             {% include "orders/emails/partials/line.html" with variant=line.variant name=line.product_name detail=line.variant_name quantity=line.quantity first=forloop.first %}
         {% endfor %}
     </table>
-    <p style="margin:26px auto 0;
-              max-width:420px;
-              text-align:center;
-              font-size:13px;
-              line-height:21px;
-              color:#6a615b">It takes a minute, and every review is read before it appears. This is the only time we ask about this order.</p>
+    {% note %}It takes a minute, and every review is read before it appears. This is the only time we ask about this order.{% endnote %}
     {% url 'shop:review-stop' invite.token as stop_path %}
     {% include "mailer/partials/link.html" with url=site_url|add:stop_path label="Never ask me for reviews" %}
 {% endblock %}

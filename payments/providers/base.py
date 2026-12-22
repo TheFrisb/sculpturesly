@@ -40,6 +40,10 @@ class PaymentProviderError(Exception):
     """A provider refused a request or could not be reached."""
 
 
+class MissingReferenceError(PaymentProviderError):
+    """The provider has no object with an id the store sent, such as a customer."""
+
+
 class PaymentRefusedError(PaymentProviderError):
     """The customer's bank or the provider refused the payment method.
 

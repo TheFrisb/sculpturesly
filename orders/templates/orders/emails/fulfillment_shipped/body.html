@@ -1,5 +1,5 @@
 {% extends "mailer/base.html" %}
-{% load orders %}
+{% load emails orders %}
 {% block preheader %}These pieces from order {{ order }} have shipped.{% endblock %}
 {% block eyebrow %}On its way{% endblock %}
 {% block heading %}Your order has <em style="font-style:italic;color:#865725;">shipped.</em>{% endblock %}
@@ -13,24 +13,15 @@
     {% endif %}
 {% endblock %}
 {% block content %}
-    <div style="height:34px;line-height:34px;font-size:34px;">&zwnj;</div>
-    <table role="presentation"
-           width="100%"
-           cellpadding="0"
-           cellspacing="0"
-           border="0"
-           style="border-top:1px solid #e2ddd5;
-                  border-bottom:1px solid #e2ddd5">
-        <tr>
-            {% include "mailer/partials/fact.html" with label="Order" value=order first=True %}
-            {% if fulfillment.carrier %}
-                {% include "mailer/partials/fact.html" with label="Carrier" value=fulfillment.carrier %}
-            {% endif %}
-            {% if fulfillment.tracking_number %}
-                {% include "mailer/partials/fact.html" with label="Tracking number" value=fulfillment.tracking_number %}
-            {% endif %}
-        </tr>
-    </table>
+    {% facts %}
+        {% include "mailer/partials/fact.html" with label="Order" value=order first=True %}
+        {% if fulfillment.carrier %}
+            {% include "mailer/partials/fact.html" with label="Carrier" value=fulfillment.carrier %}
+        {% endif %}
+        {% if fulfillment.tracking_number %}
+            {% include "mailer/partials/fact.html" with label="Tracking number" value=fulfillment.tracking_number %}
+        {% endif %}
+    {% endfacts %}
     <div style="height:14px;line-height:14px;font-size:14px;">&zwnj;</div>
     <table role="presentation"
            width="100%"

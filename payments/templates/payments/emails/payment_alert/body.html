@@ -1,5 +1,5 @@
 {% extends "mailer/base.html" %}
-{% load formats %}
+{% load emails formats %}
 {% block preheader %}Order {{ order }}: expected {{ payment.amount|money }}, received {{ payment.paid_amount|money }}.{% endblock %}
 {% block eyebrow %}Payment needs you{% endblock %}
 {% block heading %}
@@ -33,19 +33,10 @@
     {% include "mailer/partials/button.html" with url=site_url|add:payment_path label="Open the payment" %}
 {% endblock %}
 {% block content %}
-    <div style="height:34px;line-height:34px;font-size:34px;">&zwnj;</div>
-    <table role="presentation"
-           width="100%"
-           cellpadding="0"
-           cellspacing="0"
-           border="0"
-           style="border-top:1px solid #e2ddd5;
-                  border-bottom:1px solid #e2ddd5">
-        <tr>
-            {% include "mailer/partials/fact.html" with label="Order" value=order first=True %}
-            {% include "mailer/partials/fact.html" with label="Expected" value=payment.amount|money %}
-            {% include "mailer/partials/fact.html" with label="Received" value=payment.paid_amount|money %}
-        </tr>
-    </table>
+    {% facts %}
+        {% include "mailer/partials/fact.html" with label="Order" value=order first=True %}
+        {% include "mailer/partials/fact.html" with label="Expected" value=payment.amount|money %}
+        {% include "mailer/partials/fact.html" with label="Received" value=payment.paid_amount|money %}
+    {% endfacts %}
 {% endblock %}
 {% block reason %}Sent to the store when a payment needs a person at sculpturesly.{% endblock %}

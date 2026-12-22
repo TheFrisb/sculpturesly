@@ -1,4 +1,5 @@
 {% extends "mailer/base.html" %}
+{% load emails %}
 {% block preheader %}{% if is_abandoned %}Your pieces are saved: pick up where you left off.{% else %}Order {{ order }} was canceled before it was paid, so nothing was charged.{% endif %}{% endblock %}
 {% block eyebrow %}Order canceled{% endblock %}
 {% block heading %}{% if is_abandoned %}Still thinking it <em style="font-style:italic;color:#865725;">over?</em>{% else %}Your order was <em style="font-style:italic;color:#865725;">canceled.</em>{% endif %}{% endblock %}
@@ -13,11 +14,6 @@
     {% endif %}
 {% endblock %}
 {% block content %}
-    <p style="margin:26px auto 0;
-              max-width:420px;
-              text-align:center;
-              font-size:13px;
-              line-height:21px;
-              color:#6a615b">{% if is_abandoned %}The pieces are not held for you until you pay, so others can buy them meanwhile.{% else %}If you still want them, you can place a new order at any time.{% endif %}</p>
+    {% note %}{% if is_abandoned %}The pieces are not held for you until you pay, so others can buy them meanwhile.{% else %}If you still want them, you can place a new order at any time.{% endif %}{% endnote %}
 {% endblock %}
 {% block reason %}You receive this email because you placed order {{ order }} at sculpturesly.{% endblock %}

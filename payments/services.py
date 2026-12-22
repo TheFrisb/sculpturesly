@@ -1,24 +1,27 @@
 import logging
-from collections.abc import Callable, Generator, Mapping
-from contextlib import contextmanager
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.db.models.fields.json import KT
 from django.utils import timezone
 
 from accounts.models import User
 from common.emails import normalize_email
+from common.locks import is_locked, lock_until_commit, session_lock
 from common.money import quantize
 from common.seo import absolute_url
 from common.tasks import enqueue_on_commit
 from mailer.services import send_email
+from notifications.selectors import PAID_BEFORE
 from notifications.services import (
+    PROBLEM_DUPLICATE,
+    PROBLEM_REFUND_FAILED,
     notify_payment_disputed,
     notify_payment_problem,
     notify_payment_refusals,
@@ -47,6 +50,7 @@ from payments.providers.base import (
     CheckoutItem,
     CheckoutSession,
     CheckoutState,
+    MissingReferenceError,
     OnPagePaymentProvider,
     PaymentProvider,
     PaymentProviderError,
@@ -70,8 +74,6 @@ DISPUTE_WON = "won"
 ALERT_LATE = "late"
 ALERT_MISMATCH = "mismatch"
 ALERT_DISPUTE = "dispute"
-ALERT_DUPLICATE = "duplicate"
-ALERT_REFUND_FAILED = "refund_failed"
 ALERT_REFUSALS = "refusals"
 ALERT_UNMATCHED = "unmatched"
 PAYMENT_ALERT_EMAIL = "payments/emails/payment_alert"
@@ -83,11 +85,6 @@ CUSTOMER_LOCK = 7_022
 CHARGE_LOCK = 7_023
 REFUSAL_ALERT_LOCK = "refusal-alert"
 OPEN_STATUSES = (Payment.Status.PENDING, Payment.Status.PROCESSING)
-MONEY_STATUSES = (
-    Payment.Status.PAID,
-    Payment.Status.PARTIALLY_REFUNDED,
-    Payment.Status.REFUNDED,
-)
 SETTLED_ORDER_STATUSES = (
     Order.PaymentStatus.PAID,
     Order.PaymentStatus.PARTIALLY_REFUNDED,
@@ -118,11 +115,6 @@ ADVANCES = {
 def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment:
     """Create a payment for an unpaid order and open the provider's payment page.
 
-    Args:
-        order: Order to pay.
-        success_url: Redirect target after payment.
-        cancel_url: Redirect target when the customer cancels.
-
     Returns:
         The pending payment with the page's URL, reference and expiry.
 
@@ -141,13 +133,6 @@ def start_payment(*, order: Order, success_url: str, cancel_url: str) -> Payment
             success_url=success_url,
             cancel_url=cancel_url,
         ),
-    )
-    logger.info(
-        "Payment %s started for order %s: %s %s",
-        payment.token,
-        order.pk,
-        payment.amount,
-        payment.currency,
     )
     return payment
 
@@ -173,7 +158,6 @@ def pay_order(
     An order with nothing to pay is marked paid without the provider.
 
     Args:
-        order: Order to pay.
         confirmation: Token the provider's form gave the browser.
         shown_amount: Total the page showed beside the pay button.
         return_url: Where the customer's bank sends them back to.
@@ -201,8 +185,14 @@ def pay_order(
     if not isinstance(provider, OnPagePaymentProvider):
         raise PaymentUnavailableError()
     if shown_amount != order.total:
+        logger.info(
+            "Order %s not charged: its total is %s, the page showed %s",
+            order.pk,
+            order.total,
+            shown_amount,
+        )
         raise PaymentAmountChangedError()
-    with _session_lock(namespace=CHARGE_LOCK, key=str(order.pk)):
+    with session_lock(namespace=CHARGE_LOCK, key=str(order.pk)):
         payment = _reserve_payment(order=order, provider=provider)
         if not order.total:
             payment = _apply_state(
@@ -233,13 +223,6 @@ def pay_order(
             raise PaymentUnavailableError() from exc
         if session.state is not None:
             payment = _apply_state(payment=payment, state=session.state)
-        logger.info(
-            "Payment %s started for order %s: %s %s",
-            payment.token,
-            order.pk,
-            payment.amount,
-            payment.currency,
-        )
         return PaymentAttempt(payment=payment, client_secret=session.client_secret)
 
 
@@ -301,13 +284,12 @@ def _reserve_payment(*, order: Order, provider: PaymentProvider) -> Payment:
     if not order.total:
         return _create_payment(order=order, provider=provider)
     if order.user_id:
-        key, buyer = f"user:{order.user_id}", Q(order__user_id=order.user_id)
+        buyer = Q(order__user_id=order.user_id)
     else:
-        email = normalize_email(order.email)
-        key, buyer = f"email:{email}", Q(order__user=None, order__email__iexact=email)
+        buyer = Q(order__user=None, order__email=normalize_email(order.email))
     since = timezone.now() - timedelta(minutes=settings.PAYMENT_REFUSAL_WINDOW_MINUTES)
     with transaction.atomic():
-        _lock_until_commit(namespace=ATTEMPT_LOCK, key=key)
+        lock_until_commit(namespace=ATTEMPT_LOCK, key=_buyer_key(order=order))
         payments = Payment.objects.filter(buyer)
         refused = (
             _recent_refusals()
@@ -319,10 +301,22 @@ def _reserve_payment(*, order: Order, provider: PaymentProvider) -> Payment:
             status=Payment.Status.PENDING, created_at__gte=since
         ).count()
         if refused + pending >= settings.PAYMENT_REFUSAL_LIMIT:
+            logger.info(
+                "Order %s not charged: its buyer has %s payment(s) refused or open",
+                order.pk,
+                refused + pending,
+            )
             raise PaymentRefusalsExceededError(
                 minutes=settings.PAYMENT_REFUSAL_WINDOW_MINUTES
             )
         return _create_payment(order=order, provider=provider)
+
+
+def _buyer_key(*, order: Order) -> str:
+    """Return the lock key of an order's buyer: the account, or a guest's email."""
+    if order.user_id:
+        return f"user:{order.user_id}"
+    return f"email:{normalize_email(order.email)}"
 
 
 def _alert_refusals(*, payment: Payment) -> None:
@@ -333,7 +327,7 @@ def _alert_refusals(*, payment: Payment) -> None:
     PAYMENT_REFUSAL_ALERT_COOLDOWN_MINUTES. The alert is kept as a note on the
     payment that set it off, and an advisory lock makes parallel refusals alert once.
     """
-    _lock_until_commit(namespace=ATTEMPT_LOCK, key=REFUSAL_ALERT_LOCK)
+    lock_until_commit(namespace=ATTEMPT_LOCK, key=REFUSAL_ALERT_LOCK)
     count = _recent_refusals().count()
     if count < settings.PAYMENT_REFUSAL_ALERT:
         return
@@ -359,39 +353,6 @@ def _alert_refusals(*, payment: Payment) -> None:
     logger.warning("%s payments refused in the last %s minutes", count, minutes)
 
 
-def _lock_until_commit(*, namespace: int, key: str) -> None:
-    """Take an advisory lock on key that the current transaction holds to its end."""
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT pg_advisory_xact_lock(%s, hashtext(%s))", [namespace, key]
-        )
-
-
-@contextmanager
-def _session_lock(*, namespace: int, key: str) -> Generator[None]:
-    """Hold an advisory lock on key outside any transaction, blocking until free."""
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_lock(%s, hashtext(%s))", [namespace, key])
-    try:
-        yield
-    finally:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT pg_advisory_unlock(%s, hashtext(%s))", [namespace, key]
-            )
-
-
-def _is_charging(*, order: Order) -> bool:
-    """Tell whether pay_order is charging the order in another request right now."""
-    key = [CHARGE_LOCK, str(order.pk)]
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_try_advisory_lock(%s, hashtext(%s))", key)
-        if not cursor.fetchone()[0]:
-            return True
-        cursor.execute("SELECT pg_advisory_unlock(%s, hashtext(%s))", key)
-    return False
-
-
 def _create_payment(*, order: Order, provider: PaymentProvider) -> Payment:
     with transaction.atomic():
         payment = Payment.objects.create(
@@ -411,19 +372,23 @@ def _open_payment(
 ) -> None:
     """Open the payment at its provider and store the reference, page and expiry.
 
-    Args:
-        payment: A payment just created.
-        opener: Opens it at the provider for the order's customer.
+    When the provider no longer has the customer, its reference is dropped, so the next
+    payment creates a new one.
 
     Raises:
-        PaymentUnavailableError: when it cannot be opened for any reason; the
-            payment is marked failed.
+        PaymentUnavailableError: when it cannot be opened for any reason; the payment
+            is marked failed.
     """
+    customer = None
     try:
         customer = _ensure_customer(order=payment.order)
         session = opener(customer)
     except Exception as exc:
         logger.exception("Could not start payment %s", payment.token)
+        if customer is not None and isinstance(exc, MissingReferenceError):
+            Customer.objects.filter(
+                pk=customer.pk, provider_reference=customer.provider_reference
+            ).update(provider_reference="", last_updated_at=timezone.now())
         _apply_state(payment=payment, state=CheckoutState(status=Payment.Status.FAILED))
         raise PaymentUnavailableError() from exc
     payment.provider_reference = session.reference
@@ -438,6 +403,13 @@ def _open_payment(
             "provider_data",
             "last_updated_at",
         ]
+    )
+    logger.info(
+        "Payment %s started for order %s: %s %s",
+        payment.token,
+        payment.order_id,
+        payment.amount,
+        payment.currency,
     )
 
 
@@ -465,18 +437,9 @@ def sync_payment(*, payment: Payment) -> Payment:
     Raises:
         PaymentUnavailableError: when the provider refuses or cannot be reached.
     """
-    if payment.status not in OPEN_STATUSES:
-        return payment
-    if not payment.provider_reference:
-        return _apply_state(
-            payment=payment, state=CheckoutState(status=Payment.Status.FAILED)
-        )
-    try:
-        state = get_payment_provider().get_checkout(payment=payment)
-    except PaymentProviderError as exc:
-        logger.warning("Could not check payment %s: %s", payment.token, exc)
-        raise PaymentUnavailableError() from exc
-    return _apply_state(payment=payment, state=state)
+    return _update_open_payment(
+        payment=payment, ask=lambda provider: provider.get_checkout(payment=payment)
+    )
 
 
 def cancel_payment(*, payment: Payment) -> Payment:
@@ -492,6 +455,15 @@ def cancel_payment(*, payment: Payment) -> Payment:
     Raises:
         PaymentUnavailableError: when the provider refuses or cannot be reached.
     """
+    return _update_open_payment(
+        payment=payment, ask=lambda provider: provider.expire_checkout(payment=payment)
+    )
+
+
+def _update_open_payment(
+    *, payment: Payment, ask: Callable[[PaymentProvider], CheckoutState]
+) -> Payment:
+    """Apply the state that ask gets from the provider for an open payment."""
     if payment.status not in OPEN_STATUSES:
         return payment
     if not payment.provider_reference:
@@ -499,9 +471,9 @@ def cancel_payment(*, payment: Payment) -> Payment:
             payment=payment, state=CheckoutState(status=Payment.Status.FAILED)
         )
     try:
-        state = get_payment_provider().expire_checkout(payment=payment)
+        state = ask(get_payment_provider())
     except PaymentProviderError as exc:
-        logger.warning("Could not close payment %s: %s", payment.token, exc)
+        logger.warning("Could not check or close payment %s: %s", payment.token, exc)
         raise PaymentUnavailableError() from exc
     return _apply_state(payment=payment, state=state)
 
@@ -544,7 +516,7 @@ def close_order_payment(*, order: Order) -> PaymentState | None:
     payment = get_latest_payment(order=order)
     if payment is None:
         return None
-    if _is_charging(order=order):
+    if is_locked(namespace=CHARGE_LOCK, key=str(order.pk)):
         logger.info("Payment %s is being charged; left open", payment.token)
         raise PaymentUnavailableError()
     status = cancel_payment(payment=payment).status
@@ -865,8 +837,8 @@ def _note_failed_refund(
             message=f"{REFUND_FAILED_NOTE}: {charge.refund_failure}",
             webhook=webhook,
         )
-        notify_payment_problem(payment=payment, problem=ALERT_REFUND_FAILED)
-        _email_alert(payment=payment, alert=ALERT_REFUND_FAILED)
+        notify_payment_problem(payment=payment, problem=PROBLEM_REFUND_FAILED)
+        _email_alert(payment=payment, alert=PROBLEM_REFUND_FAILED)
         logger.warning(
             "Refund %s of payment %s of order %s failed: %s",
             charge.refund_reference,
@@ -909,25 +881,10 @@ def _apply_refund(
         amount,
         payment.currency,
     )
-    if not _is_second_payment(payment=payment):
+    if not Payment.objects.filter(PAID_BEFORE, pk=payment.pk).exists():
         mark_order_refunded(order=payment.order, amount=amount, total_refunded=refunded)
     notify_payment_problem(payment=payment)
     return payment
-
-
-def _is_second_payment(*, payment: Payment) -> bool:
-    """Return whether another payment brought money in for the order before this one."""
-    if payment.completed_at is None:
-        return False
-    return (
-        Payment.objects.filter(
-            order_id=payment.order_id,
-            status__in=MONEY_STATUSES,
-            completed_at__lt=payment.completed_at,
-        )
-        .exclude(pk=payment.pk)
-        .exists()
-    )
 
 
 def _apply_state(
@@ -1042,8 +999,8 @@ def _settle_order(*, payment: Payment) -> None:
             payment.token,
             payment.order_id,
         )
-        notify_payment_problem(payment=payment, problem=ALERT_DUPLICATE)
-        _email_alert(payment=payment, alert=ALERT_DUPLICATE)
+        notify_payment_problem(payment=payment, problem=PROBLEM_DUPLICATE)
+        _email_alert(payment=payment, alert=PROBLEM_DUPLICATE)
         return
     try:
         mark_order_paid(order=order)
@@ -1139,6 +1096,12 @@ def _checkout_contents(*, order: Order) -> CheckoutContents:
         max_delivery_days=window[1],
     )
     if contents.total != order.total:
+        logger.error(
+            "Order %s does not add up: its rows make %s, its total is %s",
+            order.pk,
+            contents.total,
+            order.total,
+        )
         return CheckoutContents(
             items=[
                 CheckoutItem(name=f"Order {order}", unit_amount=order.total, quantity=1)
@@ -1173,13 +1136,11 @@ def _ensure_customer(*, order: Order) -> Customer:
         PaymentProviderError: when the provider refuses or cannot be reached.
     """
     provider = get_payment_provider()
-    email = normalize_email(order.email)
-    key = f"user:{order.user_id}" if order.user_id else f"email:{email}"
-    with _session_lock(namespace=CUSTOMER_LOCK, key=key):
+    with session_lock(namespace=CUSTOMER_LOCK, key=_buyer_key(order=order)):
         if order.user is None:
             is_changed = False
             customer, _ = Customer.objects.get_or_create(
-                provider=provider.name, user=None, email=email
+                provider=provider.name, user=None, email=normalize_email(order.email)
             )
         else:
             customer, is_changed = _user_customer(

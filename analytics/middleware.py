@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 from django.http import HttpRequest, HttpResponse
 
-from analytics.campaigns import TAGS, remember_campaign
+from analytics.campaigns import UTM_TAGS, remember_campaign
 
 
 class CampaignMiddleware:
@@ -20,7 +20,7 @@ class CampaignMiddleware:
             request.method == "GET"
             and "HX-Request" not in request.headers
             and (
-                any(tag in request.GET for tag in TAGS)
+                any(tag in request.GET for tag in UTM_TAGS)
                 or request.headers.get("Referer")
             )
         ):

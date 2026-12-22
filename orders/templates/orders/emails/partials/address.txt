@@ -1,0 +1,6 @@
+{% load countries %}{{ address.first_name }} {{ address.last_name }}{% if address.company %}
+{{ address.company }}{% endif %}
+{{ address.street_address_1 }}{% if address.street_address_2 %}
+{{ address.street_address_2 }}{% endif %}
+{{ address.postal_code }} {{ address.city }}
+{{ address.country|country_name }}

@@ -1,11 +1,8 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.db.models import Prefetch
-
 from cart.models import Cart, CartLine
-from catalog.models import AttributeValue
-from catalog.selectors import MATERIAL_SLUG
+from catalog.selectors import prefetch_materials
 from common.exceptions import BusinessError
 from common.money import ZERO, quantize
 from discounts.models import Voucher
@@ -86,6 +83,11 @@ class CartTotals:
     total: Decimal
 
 
+def get_cart_email(*, cart: Cart) -> str:
+    """Return the address an order from the cart goes to: its own, else its user's."""
+    return cart.email or (cart.user.email if cart.user else "")
+
+
 def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
     """Price the cart's lines and validate them against stock and its discount code.
 
@@ -106,11 +108,7 @@ def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
         .select_related("variant__product__product_type")
         .prefetch_related(
             "variant__product__images",
-            Prefetch(
-                "variant__product__attribute_values",
-                queryset=AttributeValue.objects.filter(attribute__slug=MATERIAL_SLUG),
-                to_attr="materials",
-            ),
+            prefetch_materials("variant__product__"),
         )
         .order_by("pk")
     )
@@ -185,13 +183,12 @@ def get_cart_delivery(*, summary: CartSummary, country: str) -> DeliveryEstimate
 
 def _cart_discount(*, cart: Cart, subtotal: Decimal, lock: bool) -> CartDiscount:
     """Validate the cart's code against its subtotal, capturing the broken rule."""
-    user = cart.user
     try:
         discount = get_voucher_discount(
             code=cart.discount_code,
             subtotal=subtotal,
-            user=user,
-            email=cart.email or (user.email if user else ""),
+            user=cart.user,
+            email=get_cart_email(cart=cart),
             lock=lock,
         )
     except BusinessError as error:

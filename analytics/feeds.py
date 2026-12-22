@@ -3,18 +3,23 @@ from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
-from django.db.models import Prefetch
 from django.urls import reverse
 
-from catalog.models import AttributeValue, Category, ProductImage, ProductVariant
-from catalog.selectors import MATERIAL_SLUG, get_category_path, get_product_title
+from analytics.conversions import META, PINTEREST, TIKTOK
+from catalog.models import Category, ProductImage, ProductVariant
+from catalog.selectors import (
+    get_active_category_path,
+    get_gallery,
+    get_product_title,
+    prefetch_materials,
+)
 from common.seo import SITE_NAME, absolute_url
 from shipping.selectors import (
     DeliveryDestination,
     list_delivery_destinations,
     list_rate_weight_limits,
 )
-from suppliers.selectors import get_available_quantities
+from suppliers.selectors import get_available_quantities, is_sellable
 
 FEED_FIELDS = (
     "id",
@@ -30,13 +35,12 @@ FEED_FIELDS = (
     "item_group_id",
     "product_type",
 )
-ID_FIELDS = {"meta": "id", "tiktok": "sku_id", "google": "id", "pinterest": "id"}
-EXTRA_FIELDS = {
-    "google": ("identifier_exists", "adult", "shipping_weight"),
-    "pinterest": ("adult",),
-}
 GOOGLE = "google"
-PINTEREST = "pinterest"
+ID_FIELDS = {META: "id", TIKTOK: "sku_id", GOOGLE: "id", PINTEREST: "id"}
+EXTRA_FIELDS = {
+    GOOGLE: ("identifier_exists", "adult", "shipping_weight"),
+    PINTEREST: ("adult",),
+}
 ADULT_VALUES = {GOOGLE: ("yes", "no"), PINTEREST: ("true", "false")}
 SHIPPING_FIELD = "shipping(country:price:min_transit_time:max_transit_time)"
 PHOTO_RENDITION = "picture_jpeg_1200"
@@ -62,11 +66,7 @@ def list_feed_rows() -> list[dict[str, Any]]:
         .select_related("product__product_type", "product__category")
         .prefetch_related(
             "product__images__variants",
-            Prefetch(
-                "product__attribute_values",
-                queryset=AttributeValue.objects.filter(attribute__slug=MATERIAL_SLUG),
-                to_attr="materials",
-            ),
+            prefetch_materials("product__"),
         )
         .order_by("product_id", "-is_default", "pk")
     )
@@ -81,17 +81,14 @@ def list_feed_rows() -> list[dict[str, Any]]:
         photos = _photos(variant=variant)
         if not photos:
             continue
-        quantity = quantities[variant.pk]
         is_grouped = siblings[variant.product_id] > 1
         link = reverse("shop:product", args=[product.slug])
         if not variant.is_default:
             link += f"?variant={variant.pk}"
         if product.category_id is not None and product.category_id not in paths:
-            paths[product.category_id] = [
-                step
-                for step in get_category_path(category=product.category)
-                if step.is_active
-            ]
+            paths[product.category_id] = get_active_category_path(
+                category=product.category
+            )
         path = paths.get(product.category_id, [])
         title = get_product_title(
             name=product.name, materials=product.materials, path=path
@@ -111,7 +108,9 @@ def list_feed_rows() -> list[dict[str, Any]]:
                 ),
                 "description": " ".join(text.split())[:DESCRIPTION_LENGTH],
                 "availability": (
-                    "in stock" if quantity is None or quantity > 0 else "out of stock"
+                    "in stock"
+                    if is_sellable(quantities[variant.pk])
+                    else "out of stock"
                 ),
                 "condition": "new",
                 "price": f"{variant.price} {settings.STORE_CURRENCY}",
@@ -197,5 +196,7 @@ def _photos(*, variant: ProductVariant) -> list[str]:
         for image in variant.product.images.all()
         if not image.variants.all() or variant in image.variants.all()
     ]
-    shown = [image for image in images if image.is_styled] or images
-    return [absolute_url(getattr(image, PHOTO_RENDITION).url) for image in shown]
+    return [
+        absolute_url(getattr(image, PHOTO_RENDITION).url)
+        for image in get_gallery(images=images)
+    ]

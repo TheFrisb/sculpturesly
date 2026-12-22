@@ -3,18 +3,9 @@
 Thank you for your order. We received your payment and are preparing order {{ order }}.
 
 {% for line in order.lines.all %}{{ line.quantity }} x {{ line.product_name }}{% if line.variant_name %}, {{ line.variant_name }}{% endif %}: {{ line.total_price }} {{ order.currency }}
-{% endfor %}{% if order.discount_amount %}
-Discount{% if order.discount_code %} ({{ order.discount_code }}){% endif %}: -{{ order.discount_amount }} {{ order.currency }}{% endif %}
-Delivery: {% if order.shipping_price %}{{ order.shipping_price }} {{ order.currency }}{% else %}free{% endif %}
-Total, VAT included: {{ order.total }} {{ order.currency }}
-{% if order.shipping_address %}
+{% endfor %}{% include "orders/emails/partials/totals.txt" %}{% if order.shipping_address %}
 Delivery address:
-{{ order.shipping_address.first_name }} {{ order.shipping_address.last_name }}
-{{ order.shipping_address.street_address_1 }}{% if order.shipping_address.street_address_2 %}
-{{ order.shipping_address.street_address_2 }}{% endif %}
-{{ order.shipping_address.postal_code }} {{ order.shipping_address.city }}
-{{ order.shipping_address.country }}
-{% endif %}
+{% include "orders/emails/partials/address.txt" with address=order.shipping_address %}{% endif %}
 We will email you again when your order ships.
 
 Follow your order: {{ site_url }}{% order_path order %}

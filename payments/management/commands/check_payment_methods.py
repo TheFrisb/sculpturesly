@@ -1,5 +1,7 @@
 from typing import Any
 
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.base import BaseCommand, CommandError
 
 from payments.providers.base import PaymentProviderError
@@ -17,6 +19,10 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         try:
             check = get_payment_method_check()
+        except (ImportError, ImproperlyConfigured) as exc:
+            raise CommandError(
+                f"Cannot load {settings.PAYMENT_PROVIDER}: {exc}"
+            ) from exc
         except PaymentProviderError as exc:
             raise CommandError(f"The payment provider refused: {exc}") from exc
         self.stdout.write(f"Offered: {', '.join(check.offered) or 'nothing'}")
@@ -28,8 +34,8 @@ class Command(BaseCommand):
             )
         if check.delayed:
             problems.append(
-                f"Switch off {', '.join(check.delayed)}: the money comes after unpaid "
-                "orders are canceled."
+                f"Switch off {', '.join(check.delayed)}: the money arrives days later, "
+                "and until then the order holds its stock unpaid."
             )
         if problems:
             raise CommandError(" ".join([*problems, f"Settings: {SETTINGS_URL}"]))

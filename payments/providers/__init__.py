@@ -12,5 +12,7 @@ def get_payment_provider() -> PaymentProvider:
 
     Raises:
         ImportError: when the configured dotted path cannot be imported.
+        ImproperlyConfigured: when the provider lacks a setting it needs, or is a
+            development provider and DEBUG is off.
     """
     return import_string(settings.PAYMENT_PROVIDER)()

@@ -4,7 +4,7 @@ from django.conf import settings
 from django.http import HttpRequest
 
 from analytics.conversions import platform_names
-from analytics.pixels import get_pixel_settings
+from analytics.pixels import counted_user, get_pixel_settings
 
 
 def analytics(request: HttpRequest) -> dict[str, Any]:
@@ -16,10 +16,9 @@ def analytics(request: HttpRequest) -> dict[str, Any]:
     """
     match = request.resolver_match
     is_private_page = match is not None and "token" in match.kwargs
-    user = getattr(request, "user", None)
-    is_counted = user is not None and not user.is_staff
+    user = counted_user(request)
     posthog = None
-    if settings.POSTHOG_ENABLED and not is_private_page and is_counted:
+    if settings.POSTHOG_ENABLED and not is_private_page and user is not None:
         posthog = {
             "token": settings.POSTHOG_PROJECT_TOKEN,
             "api_host": settings.POSTHOG_HOST,

@@ -6,11 +6,10 @@ from decimal import Decimal
 from enum import StrEnum
 
 from django.conf import settings
-from django.db.models import Max, Prefetch, QuerySet
+from django.db.models import Max, QuerySet
 
 from accounts.models import User
-from catalog.models import AttributeValue
-from catalog.selectors import MATERIAL_SLUG
+from catalog.selectors import prefetch_materials
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, OrderLine
 from shipping.models import ShippingRate
 
@@ -131,11 +130,7 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
         .select_related("variant__product")
         .prefetch_related(
             "variant__product__images",
-            Prefetch(
-                "variant__product__attribute_values",
-                queryset=AttributeValue.objects.filter(attribute__slug=MATERIAL_SLUG),
-                to_attr="materials",
-            ),
+            prefetch_materials("variant__product__"),
         )
         .order_by("pk")
     ):

@@ -1,6 +1,6 @@
 import re
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.contrib import admin
 from django.core.management import call_command
@@ -8,24 +8,14 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import Address, User
 from common.testing import page_settings
 from discounts.models import Voucher
 from mailer.models import OutboundEmail
 from notifications.services.summary import notify_daily_summary
 from orders.models import Order, OrderEvent
+from orders.testing import make_order
 from payments.models import Payment
-
-
-def make_order(**fields: object) -> Order:
-    values = {
-        "email": "anna@example.com",
-        "currency": "EUR",
-        "subtotal": 10,
-        "shipping_price": 0,
-        "total": 10,
-    }
-    return Order.objects.create(**{**values, **fields})
 
 
 def _count_refunds() -> int:
@@ -100,3 +90,27 @@ class AdminTests(TestCase):
                 page = self.client.get(url, {"needs_refund": "yes"})
                 self.assertEqual(list(page.context["cl"].result_list), listed)
                 self.assertEqual(_count_refunds(), len(listed))
+
+    def test_a_saved_address_picked_for_an_order_is_copied(self) -> None:
+        saved = Address.objects.create(
+            user=self.staff,
+            first_name="Anna",
+            last_name="Smit",
+            street_address_1="Keizersgracht 1",
+            postal_code="1015 BA",
+            city="Amsterdam",
+            country="NL",
+        )
+        order = make_order()
+        order.shipping_address = order.billing_address = saved
+        request = RequestFactory().post("/")
+        request.user = self.staff
+        form = Mock(changed_data=["shipping_address", "billing_address"])
+        admin.site.get_model_admin(Order).save_model(request, order, form, change=True)
+        order.refresh_from_db()
+        copy = order.shipping_address
+        assert copy is not None
+        self.assertNotEqual(copy, saved)
+        self.assertIsNone(copy.user)
+        self.assertEqual(copy.street_address_1, "Keizersgracht 1")
+        self.assertEqual(order.billing_address, copy)

@@ -2,12 +2,13 @@ from django.contrib import admin, messages
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
+from common.admin import NoAddMixin, ReadOnlyMixin
 from reviews.models import Review, ReviewOptOut
 from reviews.services import publish_review, reject_review
 
 
 @admin.register(Review)
-class ReviewAdmin(admin.ModelAdmin):
+class ReviewAdmin(NoAddMixin, admin.ModelAdmin):
     list_display = ["product", "rating", "title", "author_name", "status", "created_at"]
     list_filter = ["status", "rating"]
     list_select_related = ["product"]
@@ -25,9 +26,6 @@ class ReviewAdmin(admin.ModelAdmin):
         "created_at",
     ]
     actions = ["publish", "reject"]
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
 
     @admin.action(description="Publish the selected reviews", permissions=["change"])
     def publish(self, request: HttpRequest, queryset: QuerySet[Review]) -> None:
@@ -49,15 +47,7 @@ class ReviewAdmin(admin.ModelAdmin):
 
 
 @admin.register(ReviewOptOut)
-class ReviewOptOutAdmin(admin.ModelAdmin):
+class ReviewOptOutAdmin(ReadOnlyMixin, admin.ModelAdmin):
     list_display = ["email", "created_at"]
     search_fields = ["email"]
     readonly_fields = ["email", "created_at"]
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-    def has_change_permission(
-        self, request: HttpRequest, obj: ReviewOptOut | None = None
-    ) -> bool:
-        return False

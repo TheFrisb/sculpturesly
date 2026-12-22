@@ -9,7 +9,7 @@ from huey.contrib.djhuey import db_periodic_task
 from analytics import services
 from analytics.conversions import ConversionEvent
 from common.http import OutboundError
-from common.tasks import enqueue_retry
+from common.tasks import enqueue_retry, error_note
 from orders.models import Order
 
 logger = logging.getLogger(__name__)
@@ -19,47 +19,32 @@ MAX_ATTEMPTS = 8
 
 @task
 def capture_purchase_task(order_id: int, attempt: int = 1) -> None:
-    """Call capture_purchase for the order with this id.
-
-    Retries timeouts, connection errors, rate limits and server errors with
-    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
-    """
+    """Call capture_purchase for an order id, up to MAX_ATTEMPTS times."""
     try:
-        services.capture_purchase(order=Order.objects.get(pk=order_id))
+        with error_note(order_id=order_id):
+            services.capture_purchase(order=Order.objects.get(pk=order_id))
     except OSError as exc:
         _retry(capture_purchase_task, exc=exc, attempt=attempt, order_id=order_id)
-    except Exception as exc:
-        exc.add_note(f"order_id={order_id}")
-        raise
 
 
 @task
 def capture_order_placed_task(order_id: int, attempt: int = 1) -> None:
-    """Call capture_order_placed for the order with this id.
-
-    Retries timeouts, connection errors, rate limits and server errors with
-    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
-    """
+    """Call capture_order_placed for an order id, up to MAX_ATTEMPTS times."""
     try:
-        services.capture_order_placed(order=Order.objects.get(pk=order_id))
+        with error_note(order_id=order_id):
+            services.capture_order_placed(order=Order.objects.get(pk=order_id))
     except OSError as exc:
         _retry(capture_order_placed_task, exc=exc, attempt=attempt, order_id=order_id)
-    except Exception as exc:
-        exc.add_note(f"order_id={order_id}")
-        raise
 
 
 @task
 def report_purchase_task(order_id: int, platform: str, attempt: int = 1) -> None:
-    """Call report_purchase for the order with this id and one platform.
-
-    Retries timeouts, connection errors, rate limits and server errors with
-    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
-    """
+    """Call report_purchase for an order id and a platform, up to MAX_ATTEMPTS times."""
     try:
-        services.report_purchase(
-            order=Order.objects.get(pk=order_id), platform=platform
-        )
+        with error_note(order_id=order_id, platform=platform):
+            services.report_purchase(
+                order=Order.objects.get(pk=order_id), platform=platform
+            )
     except OSError as exc:
         _retry(
             report_purchase_task,
@@ -68,30 +53,25 @@ def report_purchase_task(order_id: int, platform: str, attempt: int = 1) -> None
             order_id=order_id,
             platform=platform,
         )
-    except Exception as exc:
-        exc.add_note(f"order_id={order_id} platform={platform}")
-        raise
 
 
 @task
 def capture_refund_task(
     order_id: int, amount: str, total_refunded: str, attempt: int = 1
 ) -> None:
-    """Call capture_refund for the order with this id.
-
-    Retries timeouts, connection errors, rate limits and server errors with
-    exponential backoff, up to MAX_ATTEMPTS. A refused event is logged and dropped.
+    """Call capture_refund for an order id, up to MAX_ATTEMPTS times.
 
     Args:
         amount: Decimal as a string.
         total_refunded: Decimal as a string.
     """
     try:
-        services.capture_refund(
-            order=Order.objects.get(pk=order_id),
-            amount=Decimal(amount),
-            total_refunded=Decimal(total_refunded),
-        )
+        with error_note(order_id=order_id):
+            services.capture_refund(
+                order=Order.objects.get(pk=order_id),
+                amount=Decimal(amount),
+                total_refunded=Decimal(total_refunded),
+            )
     except OSError as exc:
         _retry(
             capture_refund_task,
@@ -101,9 +81,6 @@ def capture_refund_task(
             amount=amount,
             total_refunded=total_refunded,
         )
-    except Exception as exc:
-        exc.add_note(f"order_id={order_id}")
-        raise
 
 
 @task
@@ -114,13 +91,10 @@ def send_conversion_task(platform: str, event: dict[str, Any]) -> None:
         platform: A key of services.SENDERS.
         event: Output of ConversionEvent.to_payload; the event has no database row.
     """
-    try:
+    with error_note(platform=platform, event=event["name"], id=event["id"]):
         services.send_conversion(
             platform=platform, event=ConversionEvent.from_payload(event)
         )
-    except Exception as exc:
-        exc.add_note(f"platform={platform} event={event['name']} id={event['id']}")
-        raise
 
 
 @db_periodic_task(crontab(minute="40"))

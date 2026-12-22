@@ -1,26 +1,16 @@
 from contextlib import suppress
 
 from django.contrib import admin
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.text import Truncator
 
-from orders.models import Order
+from common.admin import FixedRowsInline, NoAddMixin, NoDeleteMixin, ReadOnlyMixin
+from notifications.selectors import NEEDS_REFUND
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
 from payments.services import process_webhook_event
 
 FAILURE_LENGTH = 80
-PAID_BEFORE = Exists(
-    Payment.objects.filter(
-        order=OuterRef("order"),
-        status__in=(
-            Payment.Status.PAID,
-            Payment.Status.PARTIALLY_REFUNDED,
-            Payment.Status.REFUNDED,
-        ),
-        completed_at__lt=OuterRef("completed_at"),
-    )
-)
 
 
 class NeedsRefundFilter(admin.SimpleListFilter):
@@ -41,33 +31,18 @@ class NeedsRefundFilter(admin.SimpleListFilter):
         self, request: HttpRequest, queryset: QuerySet[Payment]
     ) -> QuerySet[Payment]:
         if self.value() == "yes":
-            return queryset.filter(
-                Q(status=Payment.Status.PAID, order__status=Order.Status.CANCELED)
-                | Q(status=Payment.Status.PARTIALLY_PAID)
-                | Q(
-                    status=Payment.Status.PARTIALLY_REFUNDED,
-                    order__payment_status=Order.PaymentStatus.UNPAID,
-                )
-                | Q(PAID_BEFORE, status=Payment.Status.PAID)
-            )
+            return queryset.filter(NEEDS_REFUND)
         return queryset
 
 
-class PaymentEventInline(admin.TabularInline):
+class PaymentEventInline(FixedRowsInline):
     model = PaymentEvent
-    extra = 0
-    can_delete = False
     fields = ["created_at", "kind", "amount", "provider_reference", "message"]
     readonly_fields = fields
 
-    def has_add_permission(
-        self, request: HttpRequest, obj: Payment | None = None
-    ) -> bool:
-        return False
-
 
 @admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
+class PaymentAdmin(ReadOnlyMixin, NoDeleteMixin, admin.ModelAdmin):
     list_display = [
         "token",
         "order",
@@ -85,19 +60,6 @@ class PaymentAdmin(admin.ModelAdmin):
     date_hierarchy = "created_at"
     inlines = [PaymentEventInline]
 
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-    def has_change_permission(
-        self, request: HttpRequest, obj: Payment | None = None
-    ) -> bool:
-        return False
-
-    def has_delete_permission(
-        self, request: HttpRequest, obj: Payment | None = None
-    ) -> bool:
-        return False
-
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
@@ -111,7 +73,7 @@ class CustomerAdmin(admin.ModelAdmin):
 
 
 @admin.register(WebhookEvent)
-class WebhookEventAdmin(admin.ModelAdmin):
+class WebhookEventAdmin(NoAddMixin, admin.ModelAdmin):
     list_display = [
         "event_id",
         "provider",
@@ -150,9 +112,6 @@ class WebhookEventAdmin(admin.ModelAdmin):
         self.message_user(
             request, f"Processed {applied} of {len(waiting)} unprocessed events."
         )
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
 
     def has_change_permission(
         self, request: HttpRequest, obj: WebhookEvent | None = None

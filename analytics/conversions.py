@@ -7,6 +7,7 @@ from typing import Any, Self
 
 import phonenumbers
 from django.conf import settings
+from django.utils.text import get_text_list
 
 from common.emails import normalize_email
 
@@ -143,8 +144,7 @@ def platforms() -> tuple[str, ...]:
 
 def platform_names() -> str:
     """Return the enabled ad platforms as text, such as "TikTok and Pinterest"."""
-    names = [PLATFORM_NAMES[platform] for platform in platforms()]
-    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+    return get_text_list([PLATFORM_NAMES[platform] for platform in platforms()], "and")
 
 
 def hash_value(value: str) -> str:

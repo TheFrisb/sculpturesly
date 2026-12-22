@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Iterable
 from contextlib import suppress
 from datetime import timedelta
 from decimal import Decimal
@@ -22,6 +23,7 @@ from cart.models import Cart
 from cart.selectors import (
     CartSummary,
     CartTotals,
+    get_cart_email,
     get_cart_summary,
     get_cart_totals,
 )
@@ -46,6 +48,7 @@ from orders.exceptions import (
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, OrderLine
 from orders.selectors import SHIPPABLE_PAYMENT_STATUSES, abandoned_after
 from shipping.selectors import ShippingQuote
+from suppliers.models import StockMovement
 from suppliers.services import allocate_stock, deallocate_stock, fulfill_stock
 
 logger = logging.getLogger(__name__)
@@ -86,12 +89,7 @@ def place_order(*, cart: Cart) -> Order:
         EmptyCartError: when the cart has no lines.
         CartGoneError: when the cart no longer exists, such as after it was ordered.
         EmailRequiredError: when neither the cart nor its user has an email.
-        VoucherNotFoundError: when the discount code matches no active voucher.
-        VoucherExpiredError: when the voucher has ended.
-        VoucherNotYoursError: when the voucher is restricted to another address.
-        VoucherMinimumError: when the subtotal is below the voucher's minimum;
-            params carry minimum.
-        VoucherUsedUpError: when the voucher reached its usage limit.
+        BusinessError: when the discount code breaks a rule of get_voucher_discount.
         ProductUnavailableError: when a product is not published.
         QuantityUnavailableError: when a line exceeds stock; params carry
             available.
@@ -105,7 +103,7 @@ def place_order(*, cart: Cart) -> Order:
         summary = get_cart_summary(cart=cart, lock=True)
         if not summary.lines:
             raise EmptyCartError()
-        email = cart.email or (cart.user.email if cart.user else "")
+        email = get_cart_email(cart=cart)
         if not email:
             raise EmailRequiredError()
         discount = summary.discount
@@ -117,9 +115,9 @@ def place_order(*, cart: Cart) -> Order:
         )
         if totals.plan.items and cart.shipping_address is None:
             raise ShippingAddressRequiredError()
-        shipping_address = _order_address(address=cart.shipping_address)
+        shipping_address = order_address(address=cart.shipping_address)
         billing_address = (
-            _order_address(address=cart.billing_address) or shipping_address
+            order_address(address=cart.billing_address) or shipping_address
         )
         if cart.user and shipping_address:
             save_first_address(user=cart.user, address=shipping_address)
@@ -304,15 +302,17 @@ def reopen_checkout(*, order: Order) -> Cart:
             )
         if cart is None:
             cart = Cart.objects.create()
-        lines = (
+        lines = list(
             OrderLine.objects.filter(order=order)
             .select_related("variant__product__product_type")
             .order_by("pk")
         )
+        restored = 0
         for line in lines:
             if line.variant is not None:
                 with suppress(ProductUnavailableError, QuantityUnavailableError):
                     add_to_cart(cart=cart, variant=line.variant, quantity=line.quantity)
+                    restored += 1
         shipping_address = order.shipping_address
         billing_address = order.billing_address
         if billing_address == shipping_address:
@@ -331,6 +331,13 @@ def reopen_checkout(*, order: Order) -> Cart:
         if order.discount_code:
             cart.discount_code = order.discount_code
             cart.save(update_fields=["discount_code", "last_updated_at"])
+    logger.info(
+        "Order %s given back as cart %s with %s of %s line(s)",
+        order.pk,
+        cart.pk,
+        restored,
+        len(lines),
+    )
     return cart
 
 
@@ -512,8 +519,9 @@ def ship_fulfillment(
             .select_related("order_line", "stock__variant")
             .order_by("stock_id")
         )
+        reserved = _reserved_stock_ids(order=order, lines=lines)
         for line in lines:
-            if line.stock.variant.track_inventory:
+            if line.stock_id in reserved:
                 fulfill_stock(
                     stock=line.stock,
                     quantity=line.quantity,
@@ -587,6 +595,16 @@ def deliver_fulfillment(
     return fulfillment
 
 
+def order_address(*, address: Address | None) -> Address | None:
+    """Return the address for an order to keep: a user's saved one is copied.
+
+    An address without an owner, such as the cart's own, is returned unchanged.
+    """
+    if address is None or address.user_id is None:
+        return address
+    return copy_address(address=address)
+
+
 def _lock_cart(*, cart_id: int) -> Cart:
     """Return the cart re-fetched and row-locked; raise CartGoneError if deleted."""
     cart = Cart.objects.select_for_update().filter(pk=cart_id).first()
@@ -598,13 +616,6 @@ def _lock_cart(*, cart_id: int) -> Cart:
 def _lock_order(*, order_id: int) -> Order:
     """Return the order re-fetched and row-locked until commit."""
     return Order.objects.select_for_update().get(pk=order_id)
-
-
-def _order_address(*, address: Address | None) -> Address | None:
-    """Return the cart's own address unchanged, or a copy of a user's saved one."""
-    if address is None or address.user_id is None:
-        return address
-    return copy_address(address=address)
 
 
 def _cancel_order(
@@ -629,15 +640,16 @@ def _cancel_order(
 
 def _release_pending_fulfillments(*, order: Order) -> None:
     """Cancel the locked order's pending fulfillments and release their stock."""
-    lines = (
+    lines = list(
         FulfillmentLine.objects.filter(
             fulfillment__order=order, fulfillment__status=Fulfillment.Status.PENDING
         )
-        .select_related("stock__variant")
+        .select_related("stock")
         .order_by("stock_id")
     )
+    reserved = _reserved_stock_ids(order=order, lines=lines)
     for line in lines:
-        if line.stock.variant.track_inventory:
+        if line.stock_id in reserved:
             deallocate_stock(
                 stock=line.stock,
                 quantity=line.quantity,
@@ -645,6 +657,21 @@ def _release_pending_fulfillments(*, order: Order) -> None:
             )
     Fulfillment.objects.filter(order=order, status=Fulfillment.Status.PENDING).update(
         status=Fulfillment.Status.CANCELED, last_updated_at=timezone.now()
+    )
+
+
+def _reserved_stock_ids(*, order: Order, lines: Iterable[FulfillmentLine]) -> set[int]:
+    """Return the lines' stock rows on which the order reserved units.
+
+    Read from the movements, because a variant's track_inventory may have changed
+    since the order was placed.
+    """
+    return set(
+        StockMovement.objects.filter(
+            stock__in=[line.stock_id for line in lines],
+            reason=StockMovement.Reason.ALLOCATE,
+            reference=f"order:{order.pk}",
+        ).values_list("stock_id", flat=True)
     )
 
 

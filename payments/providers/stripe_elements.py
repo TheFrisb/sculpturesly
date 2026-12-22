@@ -11,6 +11,7 @@ from django.utils import timezone
 from stripe.params import PaymentIntentCreateParams
 
 from common.money import from_minor_units, to_minor_units
+from payments.checks import PUBLISHABLE_KEY_PREFIX
 from payments.models import Customer, Payment
 from payments.providers.base import (
     INVALID_CONFIRMATION_REASON,
@@ -18,7 +19,6 @@ from payments.providers.base import (
     CheckoutState,
     CheckoutUpdate,
     PaymentForm,
-    PaymentProviderError,
     PaymentRefusedError,
 )
 from payments.providers.stripe import StripeProvider, _provider_errors
@@ -30,7 +30,6 @@ INTEGRATION = "elements"
 INTENT_PREFIX = "pi_"
 INTENT_EVENT_PREFIX = "payment_intent."
 INTENT_FAILED_EVENT = "payment_intent.payment_failed"
-PUBLISHABLE_KEY_PREFIX = "pk_"
 CARD_ERROR = "card_error"
 WALLETS = frozenset({"apple_pay", "google_pay"})
 REFUSED_REASON = "payment_refused"
@@ -120,27 +119,26 @@ class StripeElementsProvider(StripeProvider):
                 must close it to learn which.
         """
         reference = payment.provider_reference
-        try:
-            intent = self._api.v1.payment_intents.confirm(
-                reference,
-                {"confirmation_token": confirmation, "return_url": return_url},
-                {"idempotency_key": f"confirm-{payment.token}"},
-            ).to_dict()
-        except stripe.CardError as exc:
-            self._cancel(payment=payment)
-            raise PaymentRefusedError(
-                reason=_refusal_code(error=exc),
-                customer_message=exc.user_message or REFUSED_MESSAGE,
-            ) from exc
-        except stripe.InvalidRequestError as exc:
-            if exc.param != TOKEN_PARAMETER:
-                raise PaymentProviderError(str(exc)) from exc
-            self._cancel(payment=payment)
-            raise PaymentRefusedError(
-                reason=TOKEN_REASON, customer_message=TOKEN_MESSAGE
-            ) from exc
-        except stripe.StripeError as exc:
-            raise PaymentProviderError(str(exc)) from exc
+        with _provider_errors():
+            try:
+                intent = self._api.v1.payment_intents.confirm(
+                    reference,
+                    {"confirmation_token": confirmation, "return_url": return_url},
+                    {"idempotency_key": f"confirm-{payment.token}"},
+                ).to_dict()
+            except stripe.CardError as exc:
+                self._cancel(payment=payment)
+                raise PaymentRefusedError(
+                    reason=_refusal_code(error=exc),
+                    customer_message=exc.user_message or REFUSED_MESSAGE,
+                ) from exc
+            except stripe.InvalidRequestError as exc:
+                if exc.param != TOKEN_PARAMETER:
+                    raise
+                self._cancel(payment=payment)
+                raise PaymentRefusedError(
+                    reason=TOKEN_REASON, customer_message=TOKEN_MESSAGE
+                ) from exc
         if intent["status"] == "requires_action":
             return CheckoutSession(
                 reference=reference,
@@ -216,13 +214,11 @@ class StripeElementsProvider(StripeProvider):
         reference = payment.provider_reference
         if not _is_intent(reference=reference):
             return super().expire_checkout(payment=payment)
-        try:
-            intent = self._api.v1.payment_intents.cancel(reference)
-        except stripe.InvalidRequestError:
-            with _provider_errors():
+        with _provider_errors():
+            try:
+                intent = self._api.v1.payment_intents.cancel(reference)
+            except stripe.InvalidRequestError:
                 intent = self._api.v1.payment_intents.retrieve(reference)
-        except stripe.StripeError as exc:
-            raise PaymentProviderError(str(exc)) from exc
         return _intent_state(intent=intent.to_dict())
 
     def checkout_update(self, *, payload: Mapping[str, Any]) -> CheckoutUpdate | None:

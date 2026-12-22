@@ -1,10 +1,8 @@
-import json
 import time
 from collections.abc import Iterable
 from decimal import Decimal
-from ipaddress import ip_address
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit
 from uuid import uuid4
 
 from django.conf import settings
@@ -27,8 +25,9 @@ from analytics.conversions import (
 )
 from analytics.tasks import send_conversion_task
 from catalog.models import ProductVariant
-from common.htmx import add_trigger
+from common.htmx import append_trigger
 from common.money import ZERO
+from common.requests import read_ip
 from common.seo import absolute_url
 from common.tasks import enqueue_on_commit
 
@@ -57,6 +56,20 @@ def has_consent(request: HttpRequest, purpose: str) -> bool:
     return purpose in request.COOKIES.get(CONSENT_COOKIE, "").split(".")
 
 
+def counted_user(request: HttpRequest) -> Any:
+    """Return the request's user, or None for staff and for a request without one."""
+    user = getattr(request, "user", None)
+    return None if user is None or user.is_staff else user
+
+
+def split_url(url: str) -> SplitResult:
+    """Return the parts of an address a browser sent, all empty when malformed."""
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return urlsplit("")
+
+
 def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
     """Return the browser's ad pixel settings for a public page.
 
@@ -67,8 +80,8 @@ def get_pixel_settings(request: HttpRequest) -> dict[str, Any] | None:
         pixel is off.
     """
     enabled = platforms()
-    user = getattr(request, "user", None)
-    if not enabled or user is None or user.is_staff:
+    user = counted_user(request)
+    if not enabled or user is None:
         return None
     pixels: dict[str, Any] = {}
     if META in enabled:
@@ -90,7 +103,6 @@ def read_visitor(request: HttpRequest, *, email: str = "") -> Person | None:
     """Return the visitor's data for ad platform matching.
 
     Args:
-        request: The current request.
         email: Address the visitor just entered; defaults to a signed-in customer's own.
 
     Returns:
@@ -98,10 +110,8 @@ def read_visitor(request: HttpRequest, *, email: str = "") -> Person | None:
         customer id hashed. None for staff, for a request without a user, while every
         pixel is off, and without ads consent.
     """
-    user = getattr(request, "user", None)
-    if not platforms() or user is None or user.is_staff:
-        return None
-    if not has_ads_consent(request):
+    user = counted_user(request)
+    if not platforms() or user is None or not has_ads_consent(request):
         return None
     details = hash_details(email=email)
     if user.is_authenticated:
@@ -112,7 +122,7 @@ def read_visitor(request: HttpRequest, *, email: str = "") -> Person | None:
             external_id=str(user.pk),
         )
     return Person(
-        ip=_client_ip(request),
+        ip=read_ip(request),
         user_agent=request.headers.get("User-Agent", "")[:USER_AGENT_LENGTH],
         fbp=request.COOKIES.get("_fbp", ""),
         fbc=_click_id(request),
@@ -185,21 +195,14 @@ def track_conversion(
     pixel is off, and on a page whose address carries a secret token.
 
     Args:
-        request: The htmx request.
-        response: Response to it; modified in place.
-        conversion: The event.
-        items: Products the event is about.
         value: Value of the event; defaults to the items' total.
         email: Address the visitor just entered; sent hashed and only by the server.
     """
     event = _report(
         request, conversion, items=items, value=value, email=email, event_id=""
     )
-    if event is None:
-        return
-    triggers = json.loads(response.get("HX-Trigger", "{}"))
-    events = triggers.get(TRACK_TRIGGER, {}).get("events", [])
-    add_trigger(response, TRACK_TRIGGER, {"events": [*events, event]})
+    if event is not None:
+        append_trigger(response, TRACK_TRIGGER, event)
 
 
 def _is_prefetch(request: HttpRequest) -> bool:
@@ -218,8 +221,7 @@ def _report(
 ) -> dict[str, Any] | None:
     """Queue the server's copy if is_sent and consented; return the browser's."""
     enabled = platforms()
-    user = getattr(request, "user", None)
-    if not enabled or user is None or user.is_staff:
+    if not enabled or counted_user(request) is None:
         return None
     items = tuple(items)
     if value is None and items:
@@ -267,7 +269,7 @@ def _page_path(request: HttpRequest) -> str:
 
     An htmx request resolves to the page that made it, not to the requested address.
     """
-    parts = urlsplit(request.headers.get("HX-Current-URL") or request.get_full_path())
+    parts = split_url(request.headers.get("HX-Current-URL") or request.get_full_path())
     query = urlencode(
         [
             (key, value)
@@ -281,20 +283,10 @@ def _page_path(request: HttpRequest) -> str:
 def _is_private(path: str) -> bool:
     """Return whether path carries a secret token or matches no URL pattern."""
     try:
-        match = resolve(urlsplit(path).path)
+        match = resolve(split_url(path).path)
     except Resolver404:
         return True
     return "token" in match.kwargs
-
-
-def _client_ip(request: HttpRequest) -> str:
-    """Return the client IP address from the proxy header, or "" when malformed."""
-    forwarded = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-    address = forwarded or request.META.get("REMOTE_ADDR", "")
-    try:
-        return str(ip_address(address))
-    except ValueError:
-        return ""
 
 
 def _click_id(request: HttpRequest) -> str:

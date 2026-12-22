@@ -17,7 +17,7 @@ from cart.exceptions import (
     QuantityUnavailableError,
 )
 from cart.models import Cart, CartLine
-from cart.selectors import get_cart_summary
+from cart.selectors import get_cart_email, get_cart_summary
 from catalog.models import ProductVariant
 from discounts.selectors import get_voucher_discount
 from suppliers.selectors import get_available_quantities
@@ -37,6 +37,7 @@ def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> Ca
 
     Raises:
         InvalidQuantityError: when quantity is below 1.
+        CartGoneError: when the cart was ordered or deleted meanwhile.
         ProductUnavailableError: when the product is not published.
         QuantityUnavailableError: when the summed quantity exceeds stock;
             params carry available.
@@ -62,6 +63,7 @@ def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
 
     Raises:
         InvalidQuantityError: when quantity is negative.
+        CartGoneError: when the cart was ordered or deleted meanwhile.
         ProductUnavailableError: when the product is not published.
         QuantityUnavailableError: when quantity exceeds stock; params
             carry available.
@@ -78,8 +80,9 @@ def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
 def merge_carts(*, source: Cart, target: Cart, keep_addresses: bool = False) -> Cart:
     """Merge the source cart into the target and delete the source.
 
-    Both carts are locked in primary key order. Source addresses without an owner
-    are deleted unless the target keeps them or an order uses them.
+    Both carts are locked in primary key order. A source that a parallel sign-in
+    already merged adds nothing. Source addresses without an owner are deleted unless
+    the target keeps them or an order uses them.
 
     Args:
         source: Cart to delete; its customer note takes precedence when set.
@@ -95,7 +98,8 @@ def merge_carts(*, source: Cart, target: Cart, keep_addresses: bool = False) -> 
         return target
     with transaction.atomic():
         for cart_id in sorted((source.pk, target.pk)):
-            _lock_cart(cart_id=cart_id)
+            with suppress(CartGoneError):
+                _lock_cart(cart_id=cart_id)
         lines = list(
             CartLine.objects.filter(cart_id__in=(source.pk, target.pk)).select_related(
                 "variant__product__product_type"
@@ -168,10 +172,7 @@ def set_checkout_details(
     """
     with transaction.atomic():
         _lock_cart(cart_id=cart.pk)
-        try:
-            cart.refresh_from_db(fields=["shipping_address", "billing_address"])
-        except Cart.DoesNotExist:
-            raise CartGoneError() from None
+        cart.refresh_from_db(fields=["shipping_address", "billing_address"])
         replaced = {cart.shipping_address_id, cart.billing_address_id}
         for address in (shipping_address, billing_address):
             if address is not None and address.pk is None:
@@ -208,24 +209,15 @@ def set_discount_code(*, cart: Cart, code: str) -> Cart:
         The cart holding the voucher's code as written in the admin, or no code.
 
     Raises:
-        VoucherNotFoundError: when no active voucher has the code, or it has not
-            started yet.
-        VoucherExpiredError: when the voucher's end has passed.
-        VoucherNotYoursError: when the voucher is bound to an email other than the
-            customer's known one.
-        VoucherMinimumError: when the subtotal is below the voucher's minimum;
-            params carry minimum.
-        VoucherUsedUpError: when the voucher reached its usage limit, overall or
-            for this customer.
+        BusinessError: when the code breaks a rule of get_voucher_discount.
     """
     code = code.strip()
     if code:
-        user = cart.user
         discount = get_voucher_discount(
             code=code,
             subtotal=get_cart_summary(cart=cart).subtotal,
-            user=user,
-            email=cart.email or (user.email if user else ""),
+            user=cart.user,
+            email=get_cart_email(cart=cart),
         )
         code = discount.voucher.code
     Cart.objects.filter(pk=cart.pk).update(
@@ -284,8 +276,13 @@ def _set_line(*, cart_id: int, variant: ProductVariant, quantity: int) -> CartLi
 
 
 def _lock_cart(*, cart_id: int) -> None:
-    """Row-lock the cart until commit by bumping its last_updated_at."""
-    Cart.objects.filter(pk=cart_id).update(last_updated_at=timezone.now())
+    """Row-lock the cart until commit by bumping its last_updated_at.
+
+    Raises:
+        CartGoneError: when the cart no longer exists.
+    """
+    if not Cart.objects.filter(pk=cart_id).update(last_updated_at=timezone.now()):
+        raise CartGoneError()
 
 
 def _check_quantity(*, quantity: int, minimum: int) -> None:

@@ -1,4 +1,3 @@
-import json
 from enum import StrEnum
 from typing import Any
 
@@ -6,7 +5,7 @@ from django.conf import settings
 from django.http import HttpResponse
 
 from catalog.models import ProductVariant
-from common.htmx import add_trigger
+from common.htmx import append_trigger
 
 CAPTURE_TRIGGER = "analytics:capture"
 
@@ -38,16 +37,11 @@ def track(response: HttpResponse, event: Event, **properties: Any) -> None:
 
     Args:
         response: Response to an htmx request.
-        event: The event to report.
-        **properties: Event properties; must be JSON-serializable and hold no
-            personal data.
+        **properties: Must be JSON-serializable and hold no personal data.
     """
     if not settings.POSTHOG_ENABLED:
         return
-    triggers = json.loads(response.get("HX-Trigger", "{}"))
-    events = triggers.get(CAPTURE_TRIGGER, {}).get("events", [])
-    events.append({"name": event, "properties": properties})
-    add_trigger(response, CAPTURE_TRIGGER, {"events": events})
+    append_trigger(response, CAPTURE_TRIGGER, {"name": event, "properties": properties})
 
 
 def page_events(event: Event, **properties: Any) -> list[dict[str, Any]]:

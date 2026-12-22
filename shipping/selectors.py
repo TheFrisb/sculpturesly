@@ -7,7 +7,7 @@ from enum import StrEnum
 from django.db.models import Max, Min
 from django.utils import timezone
 
-from common.countries import COUNTRIES
+from common.countries import country_name
 from common.money import ZERO
 from shipping.models import ShippingMethod, ShippingRate
 from suppliers.models import Supplier
@@ -164,7 +164,7 @@ def list_delivery_destinations(
     destinations = [
         DeliveryDestination(
             country=row["country"],
-            name=COUNTRIES.get(row["country"], row["country"]),
+            name=country_name(row["country"]),
             min_delivery_days=row["min_days"],
             max_delivery_days=row["max_days"],
             price=row["lowest_price"],
@@ -196,7 +196,7 @@ def estimate_delivery(
     start = today or timezone.localdate()
     return DeliveryEstimate(
         country=country,
-        name=COUNTRIES.get(country, country),
+        name=country_name(country),
         price=price,
         earliest=_add_working_days(start, HANDLING_DAYS[0] + min_delivery_days),
         latest=_add_working_days(start, HANDLING_DAYS[1] + max_delivery_days),

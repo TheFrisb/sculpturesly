@@ -1,0 +1,65 @@
+{% load formats %}
+<table role="presentation"
+       width="100%"
+       cellpadding="0"
+       cellspacing="0"
+       border="0">
+    <tr>
+        <td style="padding:16px 0 6px;
+                   border-top:1px solid #e2ddd5;
+                   font-size:13px;
+                   line-height:20px;
+                   color:#6a615b">Subtotal</td>
+        <td align="right"
+            style="padding:16px 0 6px;
+                   border-top:1px solid #e2ddd5;
+                   font-size:13px;
+                   line-height:20px;
+                   color:#1c1714;
+                   white-space:nowrap">{{ order.subtotal|money }}</td>
+    </tr>
+    {% if order.discount_amount %}
+        <tr>
+            <td style="padding:0 0 6px;
+                       font-size:13px;
+                       line-height:20px;
+                       color:#6a615b">Discount{% if order.discount_code %} ({{ order.discount_code }}){% endif %}</td>
+            <td align="right"
+                style="padding:0 0 6px;
+                       font-size:13px;
+                       line-height:20px;
+                       color:#1c1714;
+                       white-space:nowrap">−{{ order.discount_amount|money }}</td>
+        </tr>
+    {% endif %}
+    <tr>
+        <td style="padding:0 0 16px;
+                   font-size:13px;
+                   line-height:20px;
+                   color:#6a615b">Delivery</td>
+        <td align="right"
+            style="padding:0 0 16px;
+                   font-size:13px;
+                   line-height:20px;
+                   color:#1c1714;
+                   white-space:nowrap">{% if order.shipping_price %}{{ order.shipping_price|money }}{% else %}Free{% endif %}</td>
+    </tr>
+    <tr>
+        <td style="padding:16px 0;
+                   border-top:1px solid #1c1714;
+                   border-bottom:1px solid #e2ddd5"><span class="serif"
+                                                          style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+                                                                 font-size:24px;
+                                                                 line-height:28px;
+                                                                 color:#1c1714">Total</span>&nbsp; <span style="font-size:11px;line-height:16px;color:#6a615b;">VAT included</span></td>
+        <td align="right"
+            style="padding:16px 0;
+                   border-top:1px solid #1c1714;
+                   border-bottom:1px solid #e2ddd5;
+                   font-size:18px;
+                   line-height:28px;
+                   font-weight:500;
+                   color:#1c1714;
+                   white-space:nowrap">{{ order.total|money }}</td>
+    </tr>
+</table>

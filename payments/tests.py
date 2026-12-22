@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import stripe
 from django.contrib import admin
 from django.core.exceptions import ImproperlyConfigured
+from django.core.management import CommandError, call_command
 from django.db import connections
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
@@ -20,6 +21,7 @@ from accounts.models import User
 from common.money import two_decimal_currency
 from mailer.models import OutboundEmail
 from orders.models import Order
+from orders.testing import make_order
 from payments.admin import NeedsRefundFilter, PaymentAdmin
 from payments.checks import check_payment_provider, check_stripe_keys
 from payments.exceptions import (
@@ -29,14 +31,15 @@ from payments.exceptions import (
     PaymentUnavailableError,
 )
 from payments.models import Customer, Payment, PaymentEvent, WebhookEvent
+from payments.providers import get_payment_provider
 from payments.providers.base import (
     CheckoutContents,
     CheckoutItem,
     CheckoutSession,
     CheckoutState,
     CheckoutUpdate,
+    MissingReferenceError,
     OnPagePaymentProvider,
-    PaymentForm,
     PaymentProviderError,
     PaymentRefusedError,
     ResumablePaymentProvider,
@@ -71,107 +74,9 @@ from payments.services import (
     sync_due_payments,
 )
 from payments.tasks import close_refused_payment_task
+from payments.testing import TEN, FakeOnPageProvider, paid_state
 
 RETURN_URL = "https://shop.example/checkout/thank-you/x/"
-TEN = Decimal("10.00")
-
-
-def make_order(**fields: object) -> Order:
-    values = {
-        "email": "anna@example.com",
-        "currency": "EUR",
-        "subtotal": 10,
-        "shipping_price": 0,
-        "total": 10,
-    }
-    return Order.objects.create(**{**values, **fields})
-
-
-def paid_state(*, amount: Decimal = TEN) -> CheckoutState:
-    return CheckoutState(
-        status=Payment.Status.PAID,
-        amount=amount,
-        currency="EUR",
-        payment_reference="pi_1",
-    )
-
-
-class FakeOnPageProvider:
-    name = "stripe"
-
-    def __init__(self) -> None:
-        self.confirmed: CheckoutSession | Exception = CheckoutSession(
-            reference="pi_1", url="", expires_at=None, state=paid_state()
-        )
-        self.opened: CheckoutSession | Exception = CheckoutSession(
-            reference="pi_1",
-            url="",
-            expires_at=timezone.now() + timedelta(hours=1),
-        )
-        self.closed: CheckoutState | Exception = CheckoutState(
-            status=Payment.Status.CANCELED
-        )
-        self.resumed: CheckoutSession | Exception = CheckoutSession(
-            reference="pi_1",
-            url="",
-            expires_at=None,
-            client_secret="pi_1_secret_x",
-            state=CheckoutState(status=Payment.Status.PENDING),
-        )
-        self.calls: list[str] = []
-        self.customers = 0
-        self.intents = 0
-
-    def payment_form(self) -> PaymentForm:
-        return PaymentForm(script="https://js.example/pay.js", publishable_key="pk")
-
-    def save_customer(self, *, customer: Customer) -> str:
-        self.customers += 1
-        return f"cus_{self.customers}"
-
-    def start_checkout(self, **kwargs: Any) -> CheckoutSession:
-        raise AssertionError("The hosted page must not be opened.")
-
-    def open_checkout(self, *, payment: Payment, customer: Customer) -> CheckoutSession:
-        self.calls.append("open")
-        self.intents += 1
-        return replace(_result(self.opened), reference=f"pi_{self.intents}")
-
-    def confirm_checkout(
-        self, *, payment: Payment, confirmation: str, return_url: str
-    ) -> CheckoutSession:
-        self.calls.append(f"confirm:{payment.provider_reference}:{confirmation}")
-        return _result(self.confirmed)
-
-    def resume_checkout(self, *, payment: Payment) -> CheckoutSession:
-        self.calls.append("resume")
-        return _result(self.resumed)
-
-    def get_checkout(self, *, payment: Payment) -> CheckoutState:
-        self.calls.append("get")
-        return _result(self.closed)
-
-    def expire_checkout(self, *, payment: Payment) -> CheckoutState:
-        self.calls.append("expire")
-        return _result(self.closed)
-
-    def parse_webhook(self, **kwargs: Any) -> None:
-        raise AssertionError
-
-    def checkout_update(self, *, payload: Any) -> CheckoutUpdate | None:
-        return CheckoutUpdate(reference="pi_1", state=paid_state())
-
-    def charge_update(self, *, payload: Any) -> None:
-        return None
-
-    def offered_payment_methods(self) -> frozenset[str]:
-        return frozenset({"card"})
-
-
-def _result(value: Any) -> Any:
-    if isinstance(value, Exception):
-        raise value
-    return value
 
 
 class OnPageTestCase(TestCase):
@@ -364,6 +269,18 @@ class PayOrderTests(OnPageTestCase):
         self.assertEqual(Payment.objects.get().status, Payment.Status.FAILED)
         self.notify.assert_called_once()
 
+    def test_a_customer_the_provider_no_longer_has_is_replaced_next_time(self) -> None:
+        self.pay(make_order())
+        self.provider.opened = MissingReferenceError("No such customer")
+        with self.assertRaises(PaymentUnavailableError):
+            self.pay(make_order())
+        self.assertEqual(Customer.objects.get().provider_reference, "")
+        self.provider.opened = CheckoutSession(
+            reference="pi_1", url="", expires_at=None
+        )
+        self.assertEqual(self.pay(make_order()).payment.status, Payment.Status.PAID)
+        self.assertEqual(Customer.objects.get().provider_reference, "cus_2")
+
     def test_a_hosted_provider_cannot_charge_from_the_page(self) -> None:
         hosted = SimpleNamespace(name="hosted")
         with (
@@ -553,6 +470,22 @@ class StripeProviderTests(SimpleTestCase):
         )
         self.assertEqual(line["metadata"], {"sku": "HERON"})
 
+    def test_a_customer_deleted_at_stripe_is_created_again(self) -> None:
+        customers = self.client_mock.v1.customers
+        customers.create.return_value = SimpleNamespace(id="cus_2")
+        customer = Customer(provider_reference="cus_1", email="anna@example.com")
+        gone = stripe.InvalidRequestError(
+            "No such customer", "id", code="resource_missing"
+        )
+        customers.update.side_effect = gone
+        self.assertEqual(self.provider.save_customer(customer=customer), "cus_2")
+        customers.update.side_effect = stripe.InvalidRequestError("No", "email")
+        with self.assertRaises(PaymentProviderError):
+            self.provider.save_customer(customer=customer)
+        self.client_mock.v1.checkout.sessions.create.side_effect = gone
+        with self.assertRaises(MissingReferenceError):
+            self.start(CheckoutContents(items=[]))
+
     def test_empty_fields_and_a_photo_off_https_are_left_out(self) -> None:
         params = self.start(
             CheckoutContents(
@@ -607,7 +540,7 @@ class StripeProviderTests(SimpleTestCase):
     SITE_URL="https://shop.example",
     PAYMENT_CHECKOUT_TTL_MINUTES=60,
 )
-class StripeElementsProviderTests(SimpleTestCase):
+class StripeElementsTestCase(SimpleTestCase):
     def setUp(self) -> None:
         self.provider = StripeElementsProvider()
         self.client_mock = MagicMock()
@@ -621,6 +554,8 @@ class StripeElementsProviderTests(SimpleTestCase):
             expires_at=timezone.now() + timedelta(hours=1),
         )
 
+
+class StripeElementsProviderTests(StripeElementsTestCase):
     def test_it_is_an_on_page_provider_and_the_hosted_one_is_not(self) -> None:
         self.assertIsInstance(self.provider, OnPagePaymentProvider)
         self.assertNotIsInstance(StripeProvider(), OnPagePaymentProvider)
@@ -965,7 +900,7 @@ class RefusalCapTests(OnPageTestCase):
         self.approval(make_order())
         self.approval(make_order())
         with (
-            patch("payments.services._lock_until_commit") as lock,
+            patch("payments.services.lock_until_commit") as lock,
             self.assertRaises(PaymentRefusalsExceededError),
         ):
             self.pay(make_order())
@@ -1167,6 +1102,12 @@ class WebhookEndpointTests(StripeWebhookTestCase):
         self.assertEqual(self.post(b"{}", signature=self.sign(payload)), 400)
         self.assertFalse(WebhookEvent.objects.exists())
         self.enqueue.assert_not_called()
+
+    def test_a_signature_that_is_not_ascii_is_refused_like_a_wrong_one(self) -> None:
+        body = json.dumps(stripe_event("payment_intent.succeeded", {})).encode()
+        signed = self.sign(body).split(",")[0]
+        self.assertEqual(self.post(body, signature=f"{signed},v1=\u00e9"), 400)
+        self.assertFalse(WebhookEvent.objects.exists())
 
     def test_a_valid_event_is_stored_once_and_not_processed_twice(self) -> None:
         body = json.dumps(stripe_event("payment_intent.succeeded", intent_object()))
@@ -1502,25 +1443,7 @@ class WebhookRetentionTests(TestCase):
         )
 
 
-@override_settings(
-    STRIPE_SECRET_KEY="sk_test_x",
-    STRIPE_PUBLISHABLE_KEY="pk_test_x",
-    SITE_URL="https://shop.example",
-)
-class StripeElementsHardeningTests(SimpleTestCase):
-    def setUp(self) -> None:
-        self.provider = StripeElementsProvider()
-        self.client_mock = MagicMock()
-        self.provider._client = self.client_mock
-        self.intents = self.client_mock.v1.payment_intents
-        self.payment = Payment(
-            provider="stripe",
-            provider_reference="pi_1",
-            currency="EUR",
-            amount=TEN,
-            expires_at=timezone.now() + timedelta(hours=1),
-        )
-
+class StripeElementsHardeningTests(StripeElementsTestCase):
     def confirm(self) -> CheckoutSession:
         return self.provider.confirm_checkout(
             payment=self.payment, confirmation="ctoken_1", return_url=RETURN_URL
@@ -1662,3 +1585,14 @@ class PaymentCheckTests(SimpleTestCase):
         for code in ("JPY", "jpy", "KWD", "ISK"):
             with self.subTest(code=code), self.assertRaises(ValueError):
                 two_decimal_currency(code)
+
+    def test_the_command_names_a_provider_that_cannot_be_loaded(self) -> None:
+        for provider in (self.DUMMY, "payments.providers.nowhere.Provider"):
+            with (
+                self.subTest(provider=provider),
+                override_settings(PAYMENT_PROVIDER=provider, DEBUG=False),
+                self.assertRaisesMessage(CommandError, f"Cannot load {provider}"),
+            ):
+                get_payment_provider.cache_clear()
+                self.addCleanup(get_payment_provider.cache_clear)
+                call_command("check_payment_methods")

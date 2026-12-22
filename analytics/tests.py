@@ -1,15 +1,21 @@
 import json
 from unittest.mock import patch
 
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.signed_cookies import SessionStore
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from analytics.campaigns import SESSION_KEY, remember_campaign
 from analytics.conversions import Conversion, ConversionEvent, Person
 from analytics.feeds import FEED_FIELDS, build_feed
-from analytics.pixels import ads_purpose, has_ads_consent, has_consent
+from analytics.pixels import (
+    ads_purpose,
+    has_ads_consent,
+    has_consent,
+    track_conversion,
+)
 from analytics.tiktok import send_event
 from common.http import OutboundError
 
@@ -106,8 +112,6 @@ class ConsentTests(SimpleTestCase):
 
 @only_meta
 class CampaignTests(TestCase):
-    """A landing's campaign is kept only for a visitor who said yes."""
-
     landing = "https://testserver/?utm_source=news&utm_medium=email"
 
     def test_no_campaign_is_kept_without_a_yes(self) -> None:
@@ -127,6 +131,21 @@ class CampaignTests(TestCase):
                     request, url=self.landing, referrer="https://example.com/"
                 )
                 self.assertEqual(dict(request.session), {SESSION_KEY: CAMPAIGN})
+
+    def test_a_malformed_referrer_or_page_address_is_no_error(self) -> None:
+        self.client.cookies["consent"] = "statistics.ads-meta"
+        broken = "https://[broken"
+        response = self.client.get(
+            reverse("analytics:landing"), headers={"Referer": broken}
+        )
+        self.assertEqual(response.status_code, 405)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        request = visit("statistics.ads-meta")
+        request.user = AnonymousUser()
+        request.META["HTTP_HX_CURRENT_URL"] = broken
+        response = HttpResponse()
+        track_conversion(request, response, Conversion.CONTACT)
+        self.assertNotIn("HX-Trigger", response)
 
     def test_the_banner_posts_the_landing_after_a_yes(self) -> None:
         answer = {"url": self.landing, "referrer": "https://example.com/"}

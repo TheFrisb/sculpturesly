@@ -24,6 +24,7 @@ from payments.providers.base import (
     CheckoutSession,
     CheckoutState,
     CheckoutUpdate,
+    MissingReferenceError,
     PaymentProviderError,
     WebhookNotice,
     WebhookSignatureError,
@@ -37,6 +38,7 @@ WAITING_CONNECT_TIMEOUT_SECONDS = 2
 WAITING_READ_TIMEOUT_SECONDS = 9
 INTEGRATION_IDENTIFIER = "hosted_checkout_qmxtrvbz"
 SIGNATURE_HEADER = "Stripe-Signature"
+MISSING_CODE = "resource_missing"
 CHECKOUT_EVENT_PREFIX = "checkout.session."
 PAYMENT_FAILED_EVENT = "checkout.session.async_payment_failed"
 CHARGE_REFUNDED_EVENT = "charge.refunded"
@@ -57,8 +59,9 @@ class StripeProvider:
 
     Calls made while a customer waits (payments.providers.base.customer_waiting) go
     through a client with short time limits and no retry: the longest chain of a
-    checkout request is five calls, which stays under the web server's 60 seconds.
-    The sweeps and webhook tasks use the patient client, which retries once.
+    checkout request is five calls, which stays under the web server's 60 seconds. A
+    customer deleted in Stripe adds one, which Stripe refuses at once. The sweeps and
+    webhook tasks use the patient client, which retries once.
     """
 
     name = "stripe"
@@ -85,15 +88,22 @@ class StripeProvider:
         return self._waiting_client if is_customer_waiting() else self._client
 
     def save_customer(self, *, customer: Customer) -> str:
-        """Create or update the Stripe Customer and return its id."""
+        """Create or update the Stripe Customer and return its id.
+
+        One that was deleted in Stripe is replaced by a new one.
+        """
         metadata = {"user_id": str(customer.user_id)} if customer.user_id else {}
         with _provider_errors():
             if customer.provider_reference:
-                self._api.v1.customers.update(
-                    customer.provider_reference,
-                    {"email": customer.email, "metadata": metadata},
-                )
-                return customer.provider_reference
+                try:
+                    self._api.v1.customers.update(
+                        customer.provider_reference,
+                        {"email": customer.email, "metadata": metadata},
+                    )
+                    return customer.provider_reference
+                except stripe.InvalidRequestError as exc:
+                    if exc.code != MISSING_CODE:
+                        raise
             return self._api.v1.customers.create(
                 {"email": customer.email, "metadata": metadata}
             ).id
@@ -182,12 +192,12 @@ class StripeProvider:
 
     def expire_checkout(self, *, payment: Payment) -> CheckoutState:
         """Expire the Checkout Session; return its current state if Stripe refuses."""
-        try:
-            session = self._api.v1.checkout.sessions.expire(payment.provider_reference)
-        except stripe.InvalidRequestError:
-            return self.get_checkout(payment=payment)
-        except stripe.StripeError as exc:
-            raise PaymentProviderError(str(exc)) from exc
+        sessions = self._api.v1.checkout.sessions
+        with _provider_errors():
+            try:
+                session = sessions.expire(payment.provider_reference)
+            except stripe.InvalidRequestError:
+                session = sessions.retrieve(payment.provider_reference)
         return _state(session=session.to_dict())
 
     def parse_webhook(
@@ -200,7 +210,7 @@ class StripeProvider:
                 headers.get(SIGNATURE_HEADER),
                 settings.STRIPE_WEBHOOK_SECRET,
             )
-        except (ValueError, stripe.SignatureVerificationError) as exc:
+        except (TypeError, ValueError, stripe.SignatureVerificationError) as exc:
             raise WebhookSignatureError(str(exc)) from exc
         event = json.loads(payload)
         return WebhookNotice(
@@ -298,6 +308,8 @@ def _provider_errors() -> Generator[None]:
     try:
         yield
     except stripe.StripeError as exc:
+        if exc.code == MISSING_CODE:
+            raise MissingReferenceError(str(exc)) from exc
         raise PaymentProviderError(str(exc)) from exc
 
 

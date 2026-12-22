@@ -4,7 +4,6 @@ from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Max
-from django.db.models.functions import Lower
 from django.utils import timezone
 
 from common.emails import normalize_email
@@ -44,10 +43,15 @@ def send_due_review_invites() -> int:
             last_shipped__lte=now - INVITE_DELAY,
             last_shipped__gte=now - INVITE_WINDOW,
         )
-        .annotate(email_key=Lower("email"))
-        .exclude(email_key__in=ReviewOptOut.objects.values("email"))
+        .exclude(email__in=ReviewOptOut.objects.values("email"))
     )
-    return sum(send_review_invite(order=order) is not None for order in due)
+    sent = 0
+    for order in due:
+        try:
+            sent += send_review_invite(order=order) is not None
+        except Exception:
+            logger.exception("Could not send the review invite of order %s", order.pk)
+    return sent
 
 
 def send_review_invite(*, order: Order) -> ReviewInvite | None:
