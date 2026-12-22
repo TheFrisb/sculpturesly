@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -9,6 +11,8 @@ from common.models import TimestampedModel
 class User(TimestampedModel, AbstractUser):
     email = models.EmailField(unique=True)
     email_verified_at = models.DateTimeField(null=True, blank=True)
+    carts: models.Manager[Any]
+    orders: models.Manager[Any]
 
 
 class Address(TimestampedModel):

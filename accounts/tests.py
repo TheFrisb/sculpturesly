@@ -1,4 +1,5 @@
 from datetime import timedelta
+from typing import Any
 
 from django.test import TestCase
 from django.urls import reverse
@@ -9,9 +10,12 @@ from accounts.models import Address, EmailConfirmation, User
 from accounts.services import (
     confirm_email,
     delete_unconfirmed_users,
+    delete_user,
     register_user,
     request_email_change,
 )
+from cart.models import Cart
+from cart.services import set_checkout_details
 from common.testing import FRAGMENT, page_settings
 from mailer.models import OutboundEmail
 from mailer.services import send_email
@@ -20,6 +24,19 @@ from orders.testing import make_order
 EMAIL = "anna@example.com"
 FIRST_PASSWORD = "first-bronze-heron"
 OWN_PASSWORD = "second-marble-stag"
+
+
+def make_address(street: str, **fields: Any) -> Address:
+    return Address.objects.create(
+        first_name="Anna",
+        last_name="Smit",
+        street_address_1=street,
+        postal_code="1015 BA",
+        city="Amsterdam",
+        country="NL",
+        phone="+31201234567",
+        **fields,
+    )
 
 
 @page_settings
@@ -150,6 +167,123 @@ class DeleteUnconfirmedUsersTests(TestCase):
         User.objects.update(is_staff=False, email_verified_at=timezone.now())
         self.assertEqual(delete_unconfirmed_users(), 0)
 
+    def test_an_address_that_an_order_uses_does_not_stop_the_others(self) -> None:
+        self.expire_link(hours_ago=25)
+        address = make_address("Keizersgracht 1", user=self.user)
+        make_order(email=EMAIL, shipping_address=address)
+        self.assertEqual(delete_unconfirmed_users(), 1)
+        address.refresh_from_db()
+        self.assertIsNone(address.user)
+
+
+@page_settings
+class DeleteAccountTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(
+            "anna", EMAIL, OWN_PASSWORD, email_verified_at=timezone.now()
+        )
+        make_address("Keizersgracht 1", user=self.user)
+        self.cart = Cart.objects.create(user=self.user)
+        self.typed = make_address("Prinsengracht 2")
+        set_checkout_details(
+            cart=self.cart,
+            email=EMAIL,
+            shipping_address=self.typed,
+            billing_address=make_address("Herengracht 3"),
+        )
+        self.log_order_email(to=EMAIL)
+        neighbour = User.objects.create_user("bram", "bram@example.com")
+        self.kept = [
+            make_address("Singel 4", user=neighbour),
+            make_address("Singel 5"),
+            make_address("Singel 6"),
+        ]
+        Cart.objects.create(user=neighbour, shipping_address=self.kept[1])
+        make_order(shipping_address=self.kept[2])
+
+    def check_nothing_is_left(self) -> None:
+        self.assertFalse(User.objects.filter(email=EMAIL).exists())
+        self.assertFalse(Cart.objects.filter(email=EMAIL).exists())
+        self.assertFalse(OutboundEmail.objects.filter(to=EMAIL).exists())
+        self.assertCountEqual(Address.objects.all(), self.kept)
+
+    def sign_in_as_staff(self) -> None:
+        self.client.force_login(
+            User.objects.create_superuser("boss", "boss@example.com")
+        )
+
+    def log_order_email(self, *, to: str) -> None:
+        OutboundEmail.objects.create(
+            to=to, template="orders/emails/order_confirmation", subject="Order"
+        )
+
+    def check_only_the_order_email_is_left(self) -> None:
+        self.assertEqual(
+            list(OutboundEmail.objects.values_list("template", flat=True)),
+            ["orders/emails/order_confirmation"],
+        )
+
+    def delete_as_its_owner(self, *, password: str) -> None:
+        self.client.force_login(self.user)
+        self.client.post(reverse("accounts:delete"), {"current_password": password})
+
+    def test_its_owner_leaves_nothing_behind(self) -> None:
+        self.delete_as_its_owner(password=OWN_PASSWORD)
+        self.check_nothing_is_left()
+
+    def test_a_wrong_password_changes_nothing(self) -> None:
+        self.delete_as_its_owner(password=FIRST_PASSWORD)
+        self.cart.refresh_from_db()
+        self.assertEqual(self.cart.shipping_address, self.typed)
+        self.assertTrue(OutboundEmail.objects.filter(to=EMAIL).exists())
+        self.assertEqual(Address.objects.count(), len(self.kept) + 3)
+
+    def test_a_typed_address_that_an_order_uses_stays_with_it(self) -> None:
+        order = make_order(user=self.user, shipping_address=self.typed)
+        self.delete_as_its_owner(password=OWN_PASSWORD)
+        self.kept.append(self.typed)
+        self.check_nothing_is_left()
+        order.refresh_from_db()
+        self.assertEqual(order.shipping_address, self.typed)
+
+    def test_staff_leave_nothing_behind_either(self) -> None:
+        self.sign_in_as_staff()
+        url = reverse("admin:accounts_user_delete", args=[self.user.pk])
+        with self.assertLogs("accounts.admin", "INFO") as logs:
+            self.client.post(url, {"post": "yes"})
+        self.assertIn(f"User {self.user.pk} deleted by user", logs.output[0])
+        self.check_nothing_is_left()
+
+    def test_staff_can_delete_several_at_once(self) -> None:
+        self.sign_in_as_staff()
+        other = User.objects.create_user("cato", "cato@example.com")
+        make_address("Damrak 7", user=other)
+        data = {
+            "action": "delete_selected",
+            "_selected_action": [self.user.pk, other.pk],
+            "post": "yes",
+        }
+        self.client.post(reverse("admin:accounts_user_changelist"), data)
+        self.assertFalse(User.objects.filter(pk=other.pk).exists())
+        self.check_nothing_is_left()
+
+    def test_an_unconfirmed_address_keeps_emails_not_about_the_account(self) -> None:
+        self.user.email_verified_at = None
+        self.user.save()
+        OutboundEmail.objects.create(
+            to=EMAIL, template="accounts/emails/confirm_email", subject="Confirm"
+        )
+        delete_user(user=self.user)
+        self.check_only_the_order_email_is_left()
+
+    def test_a_pending_address_keeps_the_emails_of_whoever_has_it(self) -> None:
+        request_email_change(
+            user=self.user, email="cato@example.com", current_password=OWN_PASSWORD
+        )
+        self.log_order_email(to="cato@example.com")
+        delete_user(user=self.user)
+        self.check_only_the_order_email_is_left()
+
 
 @page_settings
 class SavedAddressOfAnOrderTests(TestCase):
@@ -157,15 +291,9 @@ class SavedAddressOfAnOrderTests(TestCase):
         self.user = User.objects.create_user("anna", EMAIL, OWN_PASSWORD)
         self.client.force_login(self.user)
         self.used, self.other = (
-            Address.objects.create(
+            make_address(
+                street,
                 user=self.user,
-                first_name="Anna",
-                last_name="Smit",
-                street_address_1=street,
-                postal_code="1015 BA",
-                city="Amsterdam",
-                country="NL",
-                phone="+31201234567",
                 is_default_shipping=is_default,
                 is_default_billing=is_default,
             )

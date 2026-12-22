@@ -2,6 +2,7 @@ import logging
 import secrets
 import uuid
 from datetime import timedelta
+from itertools import chain
 from typing import Any
 
 from django.conf import settings
@@ -9,7 +10,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
@@ -139,9 +140,7 @@ def delete_unconfirmed_users() -> int:
             )
             if user is None:
                 continue
-            address = user.email
-            user.delete()
-            delete_emails_to(address=address, template_prefix=ACCOUNT_EMAILS)
+            delete_user(user=user)
         deleted += 1
     if deleted:
         logger.info("Deleted %s unconfirmed account(s)", deleted)
@@ -364,27 +363,46 @@ def reset_password(*, uidb64: str, token: str, password: str) -> User:
 
 
 def delete_account(*, user: User, current_password: str) -> None:
-    """Delete the user with their addresses, cart, confirmation and email log.
-
-    The email log covers the account's address and any address pending confirmation.
-    A saved address that an order refers to stays with the order.
+    """Delete the account of a user who asks for it, as delete_user does.
 
     Raises:
         WrongPasswordError: when current_password is wrong.
     """
     _check_password(user=user, password=current_password)
     user_id = user.pk
-    with transaction.atomic():
-        addresses = {user.email}
-        pending = EmailConfirmation.objects.filter(user=user).first()
-        if pending is not None:
-            addresses.add(pending.email)
-        for saved in Address.objects.filter(user=user):
-            _drop_address(address=saved)
-        user.delete()
-        for address in addresses:
-            delete_emails_to(address=address)
+    delete_user(user=user)
     logger.info("User %s deleted their account", user_id)
+
+
+def delete_user(*, user: User) -> None:
+    """Delete the user with their addresses, cart, confirmation and email log.
+
+    The addresses are the saved ones and those typed at checkout; one that an order
+    refers to stays with the order. An email address nobody confirmed may be someone
+    else's, so only the emails about this account leave its log.
+
+    Locks the user's orders, then their cart, as reopen_checkout does, so that a
+    checkout in another tab cannot add an address meanwhile.
+    """
+    with transaction.atomic():
+        pending = EmailConfirmation.objects.filter(user=user).first()
+        list(user.orders.select_for_update())
+        typed = user.carts.select_for_update().values_list(
+            "shipping_address", "billing_address"
+        )
+        for address in Address.objects.filter(
+            Q(user=user) | Q(user=None, pk__in=[*chain.from_iterable(typed)])
+        ):
+            _drop_address(address=address)
+        user.delete()
+        if pending is not None:
+            delete_emails_to(
+                address=pending.email, template_prefix=CONFIRM_EMAIL_CHANGE_TEMPLATE
+            )
+        delete_emails_to(
+            address=user.email,
+            template_prefix="" if user.email_verified_at else ACCOUNT_EMAILS,
+        )
 
 
 def save_address(*, address: Address) -> Address:

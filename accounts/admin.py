@@ -1,8 +1,14 @@
+import logging
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import QuerySet
 
 from accounts.models import Address, User
+from accounts.services import delete_user
 from common.forms import NORMALIZED_EMAILS
+
+logger = logging.getLogger(__name__)
 
 
 class AddressInline(admin.StackedInline):
@@ -53,6 +59,15 @@ class UserAdmin(BaseUserAdmin):
     ]
     formfield_overrides = NORMALIZED_EMAILS
     inlines = [AddressInline]
+
+    def delete_model(self, request, obj: User) -> None:
+        user_id = obj.pk
+        delete_user(user=obj)
+        logger.info("User %s deleted by user %s", user_id, request.user.pk)
+
+    def delete_queryset(self, request, queryset: QuerySet[User]) -> None:
+        for user in queryset:
+            self.delete_model(request, user)
 
 
 @admin.register(Address)
