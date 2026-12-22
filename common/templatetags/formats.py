@@ -1,6 +1,8 @@
+from collections.abc import Iterable
 from decimal import Decimal
 
 from django import template
+from django.utils.text import capfirst, get_text_list
 
 from common.money import format_money
 
@@ -22,4 +24,10 @@ def without_article(name: str) -> str:
         if name.lower().startswith(article):
             name = name[len(article) :]
             break
-    return name[:1].upper() + name[1:]
+    return capfirst(name)
+
+
+@register.filter
+def name_list(names: Iterable[str]) -> str:
+    """Join product names without their articles, such as "Heron, Owl and Fox"."""
+    return get_text_list([without_article(name) for name in names], "and")

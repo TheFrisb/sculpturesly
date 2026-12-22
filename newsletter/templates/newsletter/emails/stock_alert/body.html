@@ -1,4 +1,5 @@
 {% extends "mailer/base.html" %}
+{% load emails %}
 {% block preheader %}It can be ordered again, in small numbers.{% endblock %}
 {% block eyebrow %}Back in stock{% endblock %}
 {% block heading %}{{ product.name }} <em style="font-style:italic;color:#865725;">is back.</em>{% endblock %}
@@ -12,11 +13,6 @@
     {% endwith %}
 {% endblock %}
 {% block content %}
-    <p style="margin:26px auto 0;
-              max-width:420px;
-              text-align:center;
-              font-size:13px;
-              line-height:21px;
-              color:#6a615b">This was the one email you asked for; we have deleted the alert.</p>
+    {% note %}This was the one email you asked for; we have deleted the alert.{% endnote %}
 {% endblock %}
 {% block reason %}You receive this email because you asked to hear when this piece is back at sculpturesly.{% endblock %}

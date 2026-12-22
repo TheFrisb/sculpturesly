@@ -5,13 +5,14 @@ from urllib.request import Request, urlopen
 
 from django.conf import settings
 
+from common.http import TOO_MANY_REQUESTS
+
 TIMEOUT_SECONDS = 10
 USER_AGENT = "shop-notifications/1.0"
 TITLE_LIMIT = 256
 DESCRIPTION_LIMIT = 4096
 FIELD_LIMIT = 1024
 MAX_FIELDS = 25
-RATE_LIMITED = 429
 DEFAULT_RETRY_SECONDS = 5.0
 
 GREEN = 0x2E7D32
@@ -96,7 +97,7 @@ def send_message(*, payload: dict[str, Any]) -> float:
                 return 0
             return _seconds(response.headers.get("X-RateLimit-Reset-After"))
     except HTTPError as exc:
-        if exc.code != RATE_LIMITED:
+        if exc.code != TOO_MANY_REQUESTS:
             raise
         raise DiscordRateLimitedError(
             retry_after=_seconds(exc.headers.get("Retry-After"))

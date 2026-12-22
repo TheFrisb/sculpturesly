@@ -1,11 +1,7 @@
 from django import template
 
-from common.countries import COUNTRIES
+from common.countries import country_name
 
 register = template.Library()
 
-
-@register.filter
-def country_name(code: str) -> str:
-    """Return the English name of a country code, or the code when it is unknown."""
-    return COUNTRIES.get(code, code)
+register.filter(country_name)

@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Generator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -32,6 +34,16 @@ def enqueue_on_commit(task: Task, /, **kwargs: Any) -> None:
             logger.exception("Could not queue %s", task.name)
 
     transaction.on_commit(enqueue)
+
+
+@contextmanager
+def error_note(**ids: Any) -> Generator[None]:
+    """Add the ids a task works on to any exception raised inside, for the log."""
+    try:
+        yield
+    except Exception as exc:
+        exc.add_note(" ".join(f"{name}={value}" for name, value in ids.items()))
+        raise
 
 
 def retry_at(*, attempt: int) -> datetime:

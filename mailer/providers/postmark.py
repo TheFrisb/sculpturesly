@@ -2,12 +2,10 @@ import json
 import secrets
 from base64 import b64decode
 from collections.abc import Mapping
-from http.client import HTTPException
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 
+from common.http import OutboundError, post_json
 from mailer.models import OutboundEmail
 from mailer.providers.base import (
     DeliveryNotice,
@@ -19,16 +17,12 @@ API_URL = "https://api.postmarkapp.com/email"
 TIMEOUT_SECONDS = 15
 BOUNCE_RECORD = "Bounce"
 COMPLAINT_RECORD = "SpamComplaint"
-TOO_MANY_REQUESTS = 429
-SERVER_ERROR = 500
 HARMLESS_BOUNCES = frozenset(
     {"Transient", "AutoResponder", "AddressChange", "Subscribe", "Unsubscribe"}
 )
 
 
 class PostmarkProvider:
-    """Email provider using Postmark's email API."""
-
     def send(self, *, email: OutboundEmail) -> str:
         """Send the email from DEFAULT_FROM_EMAIL and return Postmark's MessageID.
 
@@ -50,27 +44,20 @@ class PostmarkProvider:
         }
         if email.body_html:
             message["HtmlBody"] = email.body_html
-        request = Request(
-            API_URL,
-            data=json.dumps(message).encode(),
-            headers={
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-                "X-Postmark-Server-Token": settings.POSTMARK_SERVER_TOKEN,
-            },
-        )
         try:
-            with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-                return json.loads(response.read())["MessageID"]
-        except HTTPError as exc:
-            raise EmailDeliveryError(
-                _refusal(exc),
-                is_transient=exc.code == TOO_MANY_REQUESTS or exc.code >= SERVER_ERROR,
-            ) from exc
-        except (OSError, HTTPException) as exc:
-            raise EmailDeliveryError(
-                f"{type(exc).__name__}: {exc}", is_transient=True
-            ) from exc
+            answer = post_json(
+                API_URL,
+                payload=message,
+                service="Postmark",
+                headers={
+                    "Accept": "application/json",
+                    "X-Postmark-Server-Token": settings.POSTMARK_SERVER_TOKEN,
+                },
+                timeout=TIMEOUT_SECONDS,
+            )
+            return json.loads(answer)["MessageID"]
+        except OutboundError as exc:
+            raise EmailDeliveryError(str(exc), is_transient=exc.is_transient) from exc
         except (ValueError, KeyError, TypeError) as exc:
             raise EmailDeliveryError(f"{type(exc).__name__}: {exc}") from exc
 
@@ -121,12 +108,3 @@ def _is_authorized(headers: Mapping[str, str]) -> bool:
     except ValueError:
         return False
     return secrets.compare_digest(password, secret.encode())
-
-
-def _refusal(error: HTTPError) -> str:
-    """Return Postmark's error code and message, or the HTTP status if unreadable."""
-    try:
-        answer = json.loads(error.read())
-        return f"Postmark error {answer['ErrorCode']}: {answer['Message']}"
-    except (OSError, ValueError, KeyError, TypeError):
-        return f"Postmark HTTP {error.code}: {error.reason}"

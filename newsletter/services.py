@@ -80,9 +80,11 @@ def confirm_subscription(*, token: str) -> Subscriber:
 
 def unsubscribe(*, token: str) -> None:
     """Delete the subscriber with the token; an unknown token is ignored."""
-    deleted, _ = Subscriber.objects.filter(token=token).delete()
-    if deleted:
-        logger.info("A newsletter subscriber unsubscribed")
+    subscriber = Subscriber.objects.filter(token=token).first()
+    if subscriber is not None:
+        subscriber_id = subscriber.pk
+        subscriber.delete()
+        logger.info("Newsletter subscriber %s unsubscribed", subscriber_id)
 
 
 def remove_subscriber(*, email: str) -> None:
@@ -91,9 +93,11 @@ def remove_subscriber(*, email: str) -> None:
     Args:
         email: Address to remove; normalized before use.
     """
-    deleted, _ = Subscriber.objects.filter(email=normalize_email(email)).delete()
-    if deleted:
-        logger.info("A newsletter subscriber was removed by address")
+    subscriber = Subscriber.objects.filter(email=normalize_email(email)).first()
+    if subscriber is not None:
+        subscriber_id = subscriber.pk
+        subscriber.delete()
+        logger.info("Newsletter subscriber %s removed by address", subscriber_id)
 
 
 def delete_unconfirmed_subscribers() -> int:

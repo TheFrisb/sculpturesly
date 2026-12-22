@@ -63,10 +63,18 @@ def add_trigger(
     Events already on the response are kept.
 
     Args:
-        response: Response to an htmx request.
-        name: Name of the event to fire.
         detail: The event's detail; must be JSON-serializable.
     """
-    triggers = json.loads(response.get("HX-Trigger", "{}"))
+    triggers = _triggers(response)
     triggers[name] = {**(detail or {}), "target": "body"}
     response["HX-Trigger"] = json.dumps(triggers)
+
+
+def append_trigger(response: HttpResponse, name: str, event: dict[str, Any]) -> None:
+    """Add event to the list that the htmx trigger name carries as detail.events."""
+    events = _triggers(response).get(name, {}).get("events", [])
+    add_trigger(response, name, {"events": [*events, event]})
+
+
+def _triggers(response: HttpResponse) -> dict[str, Any]:
+    return json.loads(response.get("HX-Trigger", "{}"))

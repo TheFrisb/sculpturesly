@@ -7,6 +7,7 @@ from urllib.error import HTTPError
 from django.test import SimpleTestCase
 
 from common.http import OutboundError, post_json
+from common.templatetags.formats import name_list
 
 
 class CutShort(BytesIO):
@@ -30,3 +31,15 @@ class PostJsonTests(SimpleTestCase):
                     ):
                         post_json("https://example.com", payload={}, service="Test")
                     self.assertEqual(caught.exception.is_transient, is_transient)
+
+
+class NameListTests(SimpleTestCase):
+    def test_names_read_as_a_sentence_without_their_articles(self) -> None:
+        for names, text in (
+            ([], ""),
+            (["A Heron"], "Heron"),
+            (["A Heron", "An Owl"], "Heron and Owl"),
+            (["A Heron", "an owl", "Fox"], "Heron, Owl and Fox"),
+        ):
+            with self.subTest(names=names):
+                self.assertEqual(name_list(names), text)

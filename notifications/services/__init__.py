@@ -6,6 +6,8 @@ from notifications.services.orders import (
     post_order_paid,
 )
 from notifications.services.payments import (
+    PROBLEM_DUPLICATE,
+    PROBLEM_REFUND_FAILED,
     notify_payment_disputed,
     notify_payment_problem,
     notify_payment_refusals,
@@ -21,6 +23,8 @@ from notifications.services.summary import (
 )
 
 __all__ = [
+    "PROBLEM_DUPLICATE",
+    "PROBLEM_REFUND_FAILED",
     "notify_contact_message",
     "notify_daily_summary",
     "notify_email_failed",

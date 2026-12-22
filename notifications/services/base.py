@@ -7,6 +7,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
+from common.seo import absolute_url
 from common.tasks import enqueue_on_commit
 from notifications import tasks
 from notifications.discord import build_embed
@@ -43,7 +44,7 @@ def format_age(moment: datetime) -> str:
 
 def admin_url(name: str, pk: int) -> str:
     """Return the absolute URL of an object's admin change page."""
-    return settings.SITE_URL + reverse(name, args=[pk])
+    return absolute_url(reverse(name, args=[pk]))
 
 
 def order_url(pk: int) -> str:
@@ -53,4 +54,4 @@ def order_url(pk: int) -> str:
 
 def list_url(name: str, query: str) -> str:
     """Return the absolute URL of an admin list filtered by a query string."""
-    return f"{settings.SITE_URL}{reverse(name)}?{query}"
+    return absolute_url(f"{reverse(name)}?{query}")

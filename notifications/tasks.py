@@ -9,6 +9,8 @@ from django.utils import timezone
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
 
+from common.http import SERVER_ERROR
+from common.tasks import enqueue_retry, error_note
 from notifications import services
 from notifications.discord import DiscordRateLimitedError, send_message
 from orders.models import Order
@@ -18,9 +20,7 @@ logger = logging.getLogger(__name__)
 
 PAUSE_KEY = "notifications:discord-paused-until"
 MAX_ATTEMPTS = 5
-RETRY_SECONDS = 60
 MIN_PAUSE_SECONDS = 1.0
-SERVER_ERROR = 500
 
 
 @task
@@ -28,8 +28,8 @@ def send_discord_message_task(payload: dict[str, Any], attempt: int = 1) -> None
     """Send a Discord message, requeueing it on rate limits and transient failures.
 
     A rate limit pauses all messages until it resets and does not count as an attempt.
-    Connection and server errors are retried after RETRY_SECONDS times the attempt, up
-    to MAX_ATTEMPTS. A rejected message, or one out of attempts, is logged and dropped.
+    Connection and server errors are retried up to MAX_ATTEMPTS. A rejected message, or
+    one out of attempts, is logged and dropped.
     """
     paused_until = cache.get(PAUSE_KEY)
     if paused_until and paused_until > timezone.now():
@@ -42,14 +42,13 @@ def send_discord_message_task(payload: dict[str, Any], attempt: int = 1) -> None
         _enqueue_later(payload=payload, attempt=attempt, run_after=run_after)
     except OSError as exc:
         is_rejected = isinstance(exc, HTTPError) and exc.code < SERVER_ERROR
-        if is_rejected or attempt >= MAX_ATTEMPTS:
-            logger.warning("Discord message dropped on attempt %s: %s", attempt, exc)
-            return
-        _enqueue_later(
+        if is_rejected or not enqueue_retry(
+            send_discord_message_task,
+            attempt=attempt,
+            max_attempts=MAX_ATTEMPTS,
             payload=payload,
-            attempt=attempt + 1,
-            run_after=timezone.now() + timedelta(seconds=RETRY_SECONDS * attempt),
-        )
+        ):
+            logger.warning("Discord message dropped on attempt %s: %s", attempt, exc)
     else:
         if pause:
             _pause(seconds=pause)
@@ -58,26 +57,29 @@ def send_discord_message_task(payload: dict[str, Any], attempt: int = 1) -> None
 @task
 def post_order_paid_task(order_id: int) -> None:
     """Call post_order_paid for the order with this id."""
-    services.post_order_paid(order=Order.objects.get(pk=order_id))
+    with error_note(order_id=order_id):
+        services.post_order_paid(order=Order.objects.get(pk=order_id))
 
 
 @task
 def post_payment_problem_task(payment_id: int, status: str) -> None:
     """Call post_payment_problem for the payment with this id."""
-    services.post_payment_problem(
-        payment=Payment.objects.select_related("order").get(pk=payment_id),
-        status=status,
-    )
+    with error_note(payment_id=payment_id):
+        services.post_payment_problem(
+            payment=Payment.objects.select_related("order").get(pk=payment_id),
+            status=status,
+        )
 
 
 @task
 def post_payment_disputed_task(payment_id: int, status: str, reason: str) -> None:
     """Call post_payment_disputed for the payment with this id."""
-    services.post_payment_disputed(
-        payment=Payment.objects.select_related("order").get(pk=payment_id),
-        status=status,
-        reason=reason,
-    )
+    with error_note(payment_id=payment_id):
+        services.post_payment_disputed(
+            payment=Payment.objects.select_related("order").get(pk=payment_id),
+            status=status,
+            reason=reason,
+        )
 
 
 @db_periodic_task(crontab(hour="6", minute="0"))

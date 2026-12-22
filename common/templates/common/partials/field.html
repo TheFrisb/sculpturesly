@@ -9,20 +9,37 @@
             {% endif %}
         </label>
         <div class="relative mt-2">
-            {% firstof field.value value as current %}
-            <input id="{{ field_id }}"
-                   name="{{ name }}"
-                   type="{{ type|default:'text' }}"
-                   {% if current and type != "password" %}value="{{ current }}"{% endif %}
-                   autocomplete="{{ autocomplete }}"
-                   {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
-                   {% if minlength %}minlength="{{ minlength }}"{% endif %}
-                   {% if not optional %}required{% endif %}
-                   aria-describedby="{{ field_id }}-error"
-                   {% if field.errors %}aria-invalid="true"{% endif %}
-                   data-missing="{{ missing }}"
-                   {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
-                   class="input {% if type == 'password' %}pr-20{% endif %}">
+            {% if field %}
+                {% firstof field.value as current %}
+            {% else %}
+                {% firstof value as current %}
+            {% endif %}
+            {% if rows %}
+                <textarea id="{{ field_id }}"
+                          name="{{ name }}"
+                          rows="{{ rows }}"
+                          {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+                          {% if not optional %}required{% endif %}
+                          aria-describedby="{{ field_id }}-error"
+                          {% if field.errors %}aria-invalid="true"{% endif %}
+                          data-missing="{{ missing }}"
+                          class="input block resize-y">{{ current }}</textarea>
+            {% else %}
+                <input id="{{ field_id }}"
+                       name="{{ name }}"
+                       type="{{ type|default:'text' }}"
+                       {% if current and type != "password" %}value="{{ current }}"{% endif %}
+                       autocomplete="{{ autocomplete }}"
+                       {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
+                       {% if minlength %}minlength="{{ minlength }}"{% endif %}
+                       {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+                       {% if not optional %}required{% endif %}
+                       aria-describedby="{{ field_id }}-error"
+                       {% if field.errors %}aria-invalid="true"{% endif %}
+                       data-missing="{{ missing }}"
+                       {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
+                       class="input {% if type == 'password' %}pr-20{% endif %}">
+            {% endif %}
             {% if type == "password" %}
                 <button type="button"
                         data-password-toggle

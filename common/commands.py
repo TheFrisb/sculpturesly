@@ -1,11 +1,19 @@
+from pathlib import Path
 from typing import Any, ClassVar
 
 from django.core.exceptions import ValidationError
+from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
 from django.db import models
 from django.utils.text import capfirst, slugify
 
 BOOLEAN_ANSWERS = {"y": "True", "yes": "True", "n": "False", "no": "False"}
+
+
+def attach_file(*, instance: models.Model, path: Path, field: str = "image") -> None:
+    """Store a file from disk in the instance's file field without saving the row."""
+    with path.open("rb") as source:
+        getattr(instance, field).save(path.name, File(source), save=False)
 
 
 class PromptedCreateCommand(BaseCommand):

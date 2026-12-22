@@ -301,10 +301,11 @@ def record_delivery_notice(*, notice: DeliveryNotice) -> OutboundEmail | None:
 
 
 def _render_html(*, template: str, context: dict[str, Any]) -> str:
-    """Render the template's body.html, or return an empty string if it is missing."""
+    """Render the template's body.html, or log that a part is missing and return ""."""
     try:
         return render_to_string(f"{template}/body.html", context)
-    except TemplateDoesNotExist:
+    except TemplateDoesNotExist as exc:
+        logger.error("Email %s goes out as text only: %s is missing", template, exc)
         return ""
 
 

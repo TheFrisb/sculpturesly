@@ -1,16 +1,16 @@
 from collections.abc import Iterable, Sequence
 from decimal import Decimal
 
-from django.conf import settings
 from django.db.models import DecimalField, F, Q, Sum
 from django.urls import reverse
 
 from common.emails import normalize_email
 from common.money import ZERO, format_money
+from common.seo import absolute_url
 from common.tasks import enqueue_on_commit
 from notifications import tasks
 from notifications.discord import GREEN, GREY, link
-from notifications.services.base import order_url, send_embed, when_on
+from notifications.services.base import list_url, order_url, send_embed, when_on
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderLine
 from suppliers.models import SupplierStock
 
@@ -81,9 +81,6 @@ def notify_orders_canceled(*, orders: Sequence[Order]) -> None:
     """Notify Discord of the unpaid orders canceled by a sweep.
 
     Lists up to LISTED_ORDERS orders and the total value of all of them.
-
-    Args:
-        orders: Orders canceled in one sweep.
     """
     count = len(orders)
     listed = [
@@ -98,9 +95,10 @@ def notify_orders_canceled(*, orders: Sequence[Order]) -> None:
         color=GREY,
         description="\n".join(["Not paid in time; the stock is released.", *listed]),
         fields={"Worth": format_money(sum((order.total for order in orders), ZERO))},
-        url=settings.SITE_URL
-        + reverse("admin:orders_order_changelist")
-        + f"?status__exact={Order.Status.CANCELED}",
+        url=list_url(
+            "admin:orders_order_changelist",
+            f"status__exact={Order.Status.CANCELED}",
+        ),
     )
 
 
@@ -179,4 +177,4 @@ def _piece(*, line: OrderLine) -> str:
     if line.variant is None:
         return line.product_name
     path = reverse("shop:product", args=[line.variant.product.slug])
-    return link(label=line.product_name, url=settings.SITE_URL + path)
+    return link(label=line.product_name, url=absolute_url(path))

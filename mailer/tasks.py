@@ -4,6 +4,7 @@ from django.tasks import task
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
 
+from common.tasks import error_note
 from mailer import services
 from mailer.models import OutboundEmail
 
@@ -22,11 +23,8 @@ def deliver_email_task(email_id: int) -> None:
     if email is None:
         logger.info("Email %s not sent: it was deleted", email_id)
         return
-    try:
+    with error_note(email_id=email_id):
         email = services.deliver_email(email=email)
-    except Exception as exc:
-        exc.add_note(f"email_id={email_id}")
-        raise
     if email.status == OutboundEmail.Status.FAILED and email.retry_at is not None:
         deliver_email_task.using(run_after=email.retry_at).enqueue(email_id=email.pk)
 

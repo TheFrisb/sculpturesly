@@ -71,6 +71,6 @@ allowed-unresolved-imports = ["torch.**", "spandrel.**", "numpy.**"]
 
 [tool.djlint]
 profile = "django"
-custom_blocks = "capture"
+custom_blocks = "capture,facts,note"
 indent = 4
 use_gitignore = true
