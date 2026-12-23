@@ -46,6 +46,7 @@ from suppliers.selectors import (
 
 PAGE_SIZE = 24
 MAX_RESTORED_PAGES = 10
+FILTER_BAR_CELLS = 6
 GRID_TARGET = "ul#grid"
 LISTING_TEMPLATE = "shop/partials/listing.html"
 CONTROL_KEYS = ("q", "sort", "page")
@@ -256,8 +257,9 @@ def _listing(
     """Filter, sort and page products from the query string into grid context.
 
     A request that targets the grid gets only page n and no facets; any other gets
-    pages 1 to n, up to MAX_RESTORED_PAGES. kept holds parameters to carry in every
-    grid URL, such as q.
+    pages 1 to n, up to MAX_RESTORED_PAGES. The filter bar of a wide screen has room for
+    FILTER_BAR_CELLS cells; with more facets than that, the last cell holds the rest.
+    kept holds parameters to carry in every grid URL, such as q.
     """
     sort = request.GET.get("sort", "")
     if sort not in labels:
@@ -286,11 +288,14 @@ def _listing(
         default_sort=default_sort,
         kept=kept or {},
     )
+    in_bar = FILTER_BAR_CELLS - (len(facets) > FILTER_BAR_CELLS)
     return {
-        "facets": facets,
+        "bar_facets": facets[:in_bar],
+        "more_facets": facets[in_bar:],
+        "more_count": sum(facet.selected_count for facet in facets[in_bar:]),
         "chips": [
             {
-                "label": option.label,
+                "label": f"{facet.label}: {option.label}",
                 "url": url(
                     selected={
                         **selected,

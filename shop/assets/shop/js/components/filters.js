@@ -2,16 +2,48 @@ import { delegate, onRequestFailure } from "../core/events.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
 
 const desktop = window.matchMedia("(min-width: 64rem)");
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
+const DOUBLE_CLICK_MS = 500;
 
 export function filters(root, { signal }) {
   const form = root.querySelector("form");
   const sheet = root.querySelector("[data-filters-sheet]");
   const listing = root.closest("#listing");
   let cardsBefore = 0;
+  let openedAt = -DOUBLE_CLICK_MS;
+
+  const syncMore = () => {
+    const more = root.querySelector("[data-filters-more]");
+    if (more && !desktop.matches) more.open = true;
+  };
 
   const closePopovers = (target) => {
     for (const details of root.querySelectorAll("details[open]")) {
       if (!details.contains(target)) details.open = false;
+    }
+    syncMore();
+  };
+
+  const dismissPopover = () => {
+    const focused = [...root.querySelectorAll("details[open]")].find(
+      (details) => details.contains(document.activeElement),
+    );
+    closePopovers(null);
+    focused?.firstElementChild.focus();
+  };
+
+  const showOpened = ({ target: details, timeStamp }) => {
+    if (!details.open) return;
+    openedAt = timeStamp;
+    const [heading, panel] = details.children;
+    if (desktop.matches && !details.parentElement.closest("details")) {
+      panel.scrollIntoView({
+        behavior: REDUCED_MOTION.matches ? "auto" : "smooth",
+        block: "nearest",
+      });
+    } else if (details.hasAttribute("name")) {
+      panel.scrollIntoView({ block: "nearest" });
+      heading.scrollIntoView({ block: "nearest" });
     }
   };
 
@@ -57,10 +89,15 @@ export function filters(root, { signal }) {
     signal,
   });
 
+  root.addEventListener("toggle", showOpened, { capture: true, signal });
+
   form.addEventListener(
-    "change",
+    "click",
     (event) => {
-      if (event.target.name === "sort" && desktop.matches) closePopovers(null);
+      const choice = event.target.closest("label")?.control;
+      if (!choice || !event.detail) return;
+      if (event.timeStamp - openedAt < DOUBLE_CLICK_MS) event.preventDefault();
+      else if (choice.name === "sort" && desktop.matches) dismissPopover();
     },
     { signal },
   );
@@ -71,6 +108,7 @@ export function filters(root, { signal }) {
       if (event.detail.ctx.target !== listing) return;
       syncChecked();
       syncSheet();
+      syncMore();
       showResults();
     },
     { signal },
@@ -117,7 +155,7 @@ export function filters(root, { signal }) {
     (event) => {
       if (event.key !== "Escape") return;
       if (root.hasAttribute("data-open")) setSheetOpen(false);
-      else closePopovers(null);
+      else dismissPopover();
     },
     { signal },
   );
@@ -133,4 +171,5 @@ export function filters(root, { signal }) {
   );
 
   syncSheet();
+  syncMore();
 }

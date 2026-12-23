@@ -117,6 +117,8 @@
   }
 }
 
+@custom-variant low (@media (max-height: 20rem));
+
 @theme {
   /* Page background */
   --color-background: oklch(0.985 0.003 85);

@@ -277,7 +277,9 @@
                                 <div class="flex justify-between gap-6 py-4">
                                     <dt class="text-muted-foreground">{{ row.attribute.name }}</dt>
                                     <dd class="text-right">
-                                        {{ row.values|names }}
+                                        {% for name in row.values|exact_names %}
+                                            {{ name }}{% if not forloop.last %}&nbsp;·{% endif %}
+                                        {% endfor %}
                                     </dd>
                                 </div>
                             {% endfor %}

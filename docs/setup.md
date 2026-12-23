@@ -19,12 +19,12 @@ Production: `deploy/` has the config files for an Ubuntu 26.04 server behind Clo
 
 To work with production's catalogue, pages and photos, set `TRANSFER_SSH_HOST` in `.env` and run `make pull` (see [Pulling from production](operations.md#pulling-from-production)).
 
-To start without production: make a product type, a supplier and its feed with `create_product_type`, `create_supplier` and `create_supplier_feed`, which ask for each value (`seed_shipping_rates` needs the supplier to be named `Baakman`). Import the feed, accept the pieces the pages show (`PRODUCTS` in `seed_catalog.py`) and write their copy with `make describe` (see [Supplier items](operations.md#supplier-items) and [Product copy](operations.md#product-copy)), because a product without a description is not published.
+To start without production: make a product type, a supplier and its feed with `create_product_type`, `create_supplier` and `create_supplier_feed`, which ask for each value (`seed_shipping_rates` needs the supplier to be named `Baakman`). Import the feed, accept the pieces the pages show (`catalog/seed/pieces.json`) and write their copy with `make describe` (see [Supplier items](operations.md#supplier-items) and [Product copy](operations.md#product-copy)), because a product without a description is not published.
 
-These commands then fill the storefront. They only add what is missing, so they can be run again, with one exception: `seed_catalog` publishes again any of its pieces that was taken off the shop, with its own name, category and attribute values. `seed_catalog --update` also brings the categories and filter lists that exist to what the file says: a category's name, parent, description, noun and place among its siblings, a list's input type and the order of its values. Slugs, photos, headlines and notes stay, and nothing is deleted; run it on production after a change to the tree in `seed_catalog.py`.
+These commands then fill the storefront. They only add what is missing, so they can be run again, with one exception: `seed_catalog` publishes again any of its pieces that was taken off the shop, with its own name, category and attribute values.
 
 ```sh
-uv run python manage.py seed_catalog    # categories with their subcategories, filter attributes, and the pieces the pages show
+uv run python manage.py seed_catalog    # themes with their subcategories, filters with their values, and the pieces the pages show
 uv run python manage.py seed_home       # the home page content and the search panel's popular searches
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
 uv run python manage.py seed_journal    # the journal's sample topics and stories
@@ -32,6 +32,14 @@ uv run python manage.py seed_shipping_rates  # the supplier's parcel rates per c
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
 uv run python manage.py update_search_vectors  # the search index of every product; run it last
 ```
+
+The tree and the filters are written in `catalog/seed/structure.json`: the themes with their subcategories, the filterable attributes with their values, the filing rules of all of them (see [Product copy](operations.md#product-copy)), and what is retired. After a change to that file, run `seed_catalog` with one or more of its options, here and on production. All of it happens or none:
+
+- `--update` brings what exists to the file: a category's name, heading, title for search engines, noun, description, rule, parent and place among its siblings; a filter's name, type, rule and place; a value's name, group, rule and place. A text the file leaves out stays, as do slugs, photos and notes, and nothing is deleted.
+- `--retire-categories` switches off the categories listed as retired. Their pieces stay filed there, out of every category page, until they are filed again (see [Filing again](operations.md#filing-again)). It refuses while a category that stays is still under one of them, and names the slides and rooms of the home page that lead to one of them.
+- `--retire-values` takes the values listed as retired off the pieces that have them and deletes them, then deletes a retired filter that has no value left. A category or value the file does not name stays as it is.
+
+On production, run `--update` first. The pieces follow with `make push ARGS="--unwritten"`, until it lists nothing as incomplete or kept (see [Pushing to production](operations.md#pushing-to-production)). An incomplete piece is in a category that production lacks: file it again here. A kept piece was edited on production, so repeating the push does not send it: look at the edit, then replace it with `make push ARGS="--sku ABC --force"`. Run the two retire options there after that: `--retire-values` changes every piece that has a retired value, and a push leaves alone a piece that changed on production.
 
 ## Payments
 

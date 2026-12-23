@@ -1,0 +1,504 @@
+{
+  "categories": [
+    {
+      "slug": "sculptures",
+      "name": "Sculptures",
+      "description": "Statues, figurines and busts of animals and people, in every material and size.",
+      "alt": "Bronze statuette of a huntress with bow and quiver",
+      "rule": "What the piece shows decides, as it looks when closed. The first question that gets a yes decides.\na. Is it only a head, face, hand or torso of a person? Busts & faces.\nb. Is it a goblin, fairy, gnome, elf, dragon, mermaid or gargoyle, by its name on file or its look? Goblins & fantasy.\nc. Does a person dance or do acrobatics, by the name on file or by the pose described under Dancers? Dancers.\nd. Is the main figure a child, with or without feathered wings? Children & cherubs.\ne. Does the name on file give a figure of myth, faith or allegory, or has a grown figure feathered wings? Mythology & religion.\nf. Is a person the main figure, also with an animal? Women, or Men & couples.\ng. Has it feathers? Birds. Any other animal? Animals.",
+      "subcategories": [
+        {
+          "slug": "animals",
+          "name": "Animals",
+          "heading": "Animal *sculptures.*",
+          "seo_title": "Animal sculptures",
+          "noun": "sculpture",
+          "description": "Dogs, horses, bulls, big cats, frogs and fish, lifelike, faceted or in sunglasses.",
+          "rule": "Any animal without feathers, whole or only its head, lifelike, stylised, painted or dressed as a person. A person who rides, leads or hunts with it decides instead: Women or Men & couples. When the piece opens or shows two animals, the one in the name on file decides. A young deer called a faun is a fawn, so an animal."
+        },
+        {
+          "slug": "birds",
+          "name": "Birds",
+          "heading": "Bird *sculptures.*",
+          "seo_title": "Bird sculptures",
+          "noun": "sculpture",
+          "description": "Owls, eagles, herons, roosters, parrots and a few penguins.",
+          "rule": "Any bird, whole or only its head, also dressed as a person. When a bird shares the piece with another animal or stands on a skull, the one the name on file gives first decides."
+        },
+        {
+          "slug": "women",
+          "name": "Women",
+          "heading": "Sculptures of *women.*",
+          "seo_title": "Sculptures of women",
+          "noun": "sculpture",
+          "description": "Female figures, nude or dressed, standing, seated and reclining.",
+          "rule": "One or more grown women who do not dance and whose name on file gives no figure of myth, faith or allegory. A title for a mood or an action, such as Awakening, is not an allegory. A woman with an animal or a child stays here. A woman and a man together go to Men & couples."
+        },
+        {
+          "slug": "dancers",
+          "name": "Dancers",
+          "heading": "Dancer *sculptures.*",
+          "seo_title": "Dancer sculptures",
+          "noun": "sculpture",
+          "description": "Ballerinas, Art Deco dancers and acrobats, many on a marble base.",
+          "rule": "The name on file says dancer, dancing, ballerina, acrobat, gymnast or juggler, whatever the age, or is the title of a stage dancer: Starfish, Dourga, Miss Kita, Ayouta, Stella, Con brio, Harlequinade, Scheherazade. When it does not, the pose decides: a leap, a turn, a balancing act, or standing on one foot or on the toes with the arms spread or raised. Not a dance: someone who sits, lies or holds the hands at the head, a stage costume alone, and a figure that the name says does something else, such as stretching or bathing. A grown figure with feathered wings or the name of an allegory is a dancer only when the name says so."
+        },
+        {
+          "slug": "men",
+          "name": "Men & couples",
+          "heading": "Sculptures of *men & couples.*",
+          "seo_title": "Sculptures of men & couples",
+          "noun": "sculpture",
+          "description": "Athletes, soldiers, riders, thinkers, market sellers and couples in love.",
+          "rule": "Men who are real, historical or unnamed, alone or in a group: sportsmen, soldiers, knights, riders, sellers, Napoleon. Also every couple without a name from myth, and a person whose sex neither the name nor the photo shows; that person gets no value under Subject for it."
+        },
+        {
+          "slug": "children",
+          "name": "Children & cherubs",
+          "heading": "Sculptures of *children & cherubs.*",
+          "seo_title": "Sculptures of children & cherubs",
+          "noun": "sculpture",
+          "description": "Boys, girls, cherubs and putti.",
+          "rule": "The main figure looks younger than about sixteen, with or without feathered wings, whatever its name, so a small Cupid too. A grown woman whom the name calls a girl goes to Women. A child who dances goes to Dancers, a hitching post to Sundials & weathervanes, a child with insect wings to Goblins & fantasy, the Christ child with Mary to Mythology & religion."
+        },
+        {
+          "slug": "mythology-religion",
+          "name": "Mythology & religion",
+          "heading": "Mythological & religious *sculptures.*",
+          "seo_title": "Mythological & religious sculptures",
+          "noun": "sculpture",
+          "description": "Gods, heroes, angels, saints, Buddhas and Lady Justice.",
+          "rule": "A grown figure whose name on file comes from myth, the Bible or another faith, or is an allegory such as Justice, Victory or Night. Also a grown figure with feathered wings, a devil, Death in a robe and a Buddha. A figure that only looks ancient and has no such name goes to Women or Men & couples. A fragment with head and thighs still counts as whole."
+        },
+        {
+          "slug": "goblins-fantasy",
+          "name": "Goblins & fantasy",
+          "heading": "Goblins & *fantasy figures.*",
+          "seo_title": "Goblins & fantasy figures",
+          "noun": "sculpture",
+          "description": "Goblins, fairies, dragons and mermaids.",
+          "rule": "The name on file says goblin, fairy, gnome, elf, dragon, mermaid or gargoyle, or the photo shows one. Such a name decides, whatever the wings look like. A person from a tale, such as Peter Pan, is a person. An animal with cogs or clothes stays in Animals."
+        },
+        {
+          "slug": "busts-faces",
+          "name": "Busts & faces",
+          "noun": "sculpture",
+          "description": "Busts, faces, masks and hands, from Caesar and Napoleon to \"speak no evil\".",
+          "rule": "Only part of a person: a head, face, mask, hand, or a torso without head or legs, whoever it is, also a god or a composer. An animal's head goes to Animals, a skull to Skulls & oddities. A face that holds flowers goes to Vases, bowls & pots or to Planters & plant stands."
+        }
+      ]
+    },
+    {
+      "slug": "garden",
+      "name": "Garden",
+      "heading": "Garden & *Fountains.*",
+      "description": "Fountains, benches, urns and planters in bronze, cast iron and marble, made to live outdoors.",
+      "alt": "Bronze garden fountain with three standing figures",
+      "note_title": "Bronze turns green in the rain, cast iron goes rust-brown. *Both are part of the charm.*",
+      "note_text": "Bronze and cast iron stay outside all year. Every piece shows its largest dimension, so you can tell a table-top bird bath from a two-metre fountain at a glance. The largest pieces travel by freight carrier.",
+      "lead_alt": "Bronze heron fountain beside a pond on a stone terrace",
+      "subcategories": [
+        {
+          "slug": "fountains",
+          "name": "Fountains",
+          "noun": "fountain",
+          "description": "Complete fountains, figures for a pond and wall fountains.",
+          "rule": "The name on file says fountain, or water runs through the piece. A figure without that word goes to Sculptures, however much it looks like one. A holy water font goes to Wall decor."
+        },
+        {
+          "slug": "benches-tables",
+          "name": "Garden furniture",
+          "description": "Benches, bistro sets, chairs and tables in iron.",
+          "rule": "Every folding or wrought iron bench, chair or table, sold alone or as a set: garden bench, half-round tree bench, bistro set, bar table, bar chair. A table named side, tea, butler or bathroom table and a stool with a tractor seat go to Small furniture & stands, a plant table to Planters & plant stands."
+        },
+        {
+          "slug": "planters-urns",
+          "name": "Planters & plant stands",
+          "description": "Urns, planters, hanging baskets and stands for plants.",
+          "rule": "Material and size decide. In iron, stone, zinc or resin, and in bronze of 60 cm or more: urn, planter, jardinière, hanging basket. In any material: plant table, flower table, tiered plant stand. A smaller bronze urn and a pot in porcelain, ceramic, glass or wood go to Vases, bowls & pots. A pot with its own legs is a planter; a plant stand lifts a separate pot."
+        },
+        {
+          "slug": "bird-baths",
+          "name": "Bird baths, feeders & cages",
+          "description": "Baths and feeders for birds, and decorative cages.",
+          "rule": "A bird drinks, bathes or eats from it, or it is a bird cage. A sculpture of a bird goes to Birds."
+        },
+        {
+          "slug": "sundials-weathervanes",
+          "name": "Sundials & weathervanes",
+          "description": "Sundials, weathervanes, wind spinners, stakes and garden arches.",
+          "rule": "A garden piece that is neither a figure nor a pot nor a seat: sundial, weathervane, wind spinner of any metal, garden stake, garden arch, column, patio heater, and every hitching post, also one shaped as a person or a horse head."
+        }
+      ]
+    },
+    {
+      "slug": "lighting",
+      "name": "Lighting",
+      "description": "Tiffany-style stained glass lamps, tin lanterns, candelabra and candle holders, for light with some colour in it.",
+      "alt": "Stained glass table lamp with a floral shade",
+      "subcategories": [
+        {
+          "slug": "lamps",
+          "name": "Lamps",
+          "noun": "lamp",
+          "description": "Table, desk and wall lamps, many of them in Tiffany style.",
+          "rule": "It has a bulb or a flex: a table, desk, wall, floor or hanging lamp, whatever figure forms its foot. Panes around the light on all sides make it a lantern."
+        },
+        {
+          "slug": "candle-holders",
+          "name": "Candle holders & candelabra",
+          "noun": "candle holder",
+          "description": "Candlesticks, candelabra and wall sconces for real candles.",
+          "rule": "It carries a candle in the open, on a table, on the floor or on a wall. When neither bulb nor flex shows and the name does not say electric, it is made for candles. A candle snuffer too."
+        },
+        {
+          "slug": "lanterns",
+          "name": "Lanterns",
+          "noun": "lantern",
+          "description": "Lanterns to stand, hang or fix to a wall.",
+          "rule": "The light stands behind glass or in a closed case with openings, for a candle or a battery, alone or as a pair. A figure that carries a lantern, a tray or a basket goes to Sculptures, unless the name on file calls it a lamp, a candle holder, a planter or a table."
+        }
+      ]
+    },
+    {
+      "slug": "mirrors-wall-decor",
+      "name": "Mirrors & wall decor",
+      "description": "Everything that hangs on a wall.",
+      "subcategories": [
+        {
+          "slug": "mirrors",
+          "name": "Mirrors",
+          "noun": "mirror",
+          "description": "Full-length, leaning and wall mirrors, most in an ornate frame.",
+          "rule": "A mirror to look into, framed or not. A tray with a mirror bottom goes to Tableware & baskets."
+        },
+        {
+          "slug": "wall-decor",
+          "name": "Wall decor",
+          "noun": "wall decoration",
+          "description": "Trees of life, suns, crosses, wings, plaques and ship's wheels.",
+          "rule": "It hangs on a wall and is only looked at, also when it may hang outside or has small lights in it: panel, plaque, tree of life, sun, cross, wings, animal head made for the wall, ship's wheel, holy water font. A skull goes to Skulls & oddities, also when it hangs."
+        },
+        {
+          "slug": "hooks-shelves",
+          "name": "Hooks & shelves",
+          "description": "Coat hooks, towel rings, wall shelves and brackets.",
+          "rule": "It is fixed to a wall or a ceiling and holds something: coat hook, towel ring, toilet roll holder, pot rack, wall shelf, pair of shelf brackets."
+        }
+      ]
+    },
+    {
+      "slug": "home-accessories",
+      "name": "Home accessories",
+      "description": "Useful and decorative pieces for the table, the shelf, the desk and the door.",
+      "subcategories": [
+        {
+          "slug": "vases-bowls-pots",
+          "name": "Vases, bowls & pots",
+          "description": "Vases and bowls in cameo glass and porcelain, covered jars and indoor plant pots.",
+          "rule": "Material decides. In glass, porcelain or ceramic, also with bronze mounts, and in bronze under 60 cm: vase, bowl, dish, centrepiece, covered jar, mantel urn, plant pot. A soap dish in any material counts as a bowl. A wooden plant pot too. A small lidded box goes to Bookends, boxes & clocks."
+        },
+        {
+          "slug": "tableware",
+          "name": "Tableware & baskets",
+          "description": "Fruit baskets, cake stands, trays and bottle openers.",
+          "rule": "For serving, eating and drinking. In iron, tin or aluminium: fruit or bread basket, bowl, cake stand, egg stand, nutcracker, bottle opener or holder. In any material: tray, also one for cards, jug, mustard pot, toothpick holder."
+        },
+        {
+          "slug": "bookends",
+          "name": "Bookends, boxes & clocks",
+          "description": "Bookends, boxes, table clocks and card holders.",
+          "rule": "It stands on a shelf or desk and has a job there: bookends, lidded box, inkwell, letter opener, paperweight, card or tablet holder, menu holder up to 40 cm for a table. Every clock too, also one for the wall. It is a bookend only when the name on file says so."
+        },
+        {
+          "slug": "door-knockers-bells",
+          "name": "Door knockers, bells & mats",
+          "description": "Door knockers, hand bells, counter bells and door mats.",
+          "rule": "Every bell, whatever figure forms its handle, and what a visitor meets at the door: door knocker, hand bell, counter bell, wall bell, door mat, boot jack."
+        },
+        {
+          "slug": "furniture-stands",
+          "name": "Small furniture & stands",
+          "description": "Bar stools, tea tables, globe bars, music and umbrella stands.",
+          "rule": "It stands on the floor indoors and is used: stool with a tractor, wooden or padded seat, side, tea, butler or bathroom table, globe that opens for bottles, umbrella stand, bin, laundry basket. Every music stand and every chalkboard or menu stand over 40 cm too."
+        }
+      ]
+    },
+    {
+      "slug": "curiosities",
+      "name": "Curiosities",
+      "description": "Tin models, mechanical money boxes, gramophones, compasses and the odd diving helmet: objects that start a conversation.",
+      "alt": "Copper and brass diving helmet",
+      "subcategories": [
+        {
+          "slug": "model-vehicles",
+          "name": "Model cars, bikes & planes",
+          "noun": "model",
+          "description": "Cars, motorcycles, planes, trucks and a robot, mostly in tin.",
+          "rule": "A small copy of a machine: car, bus, truck, tractor, motorcycle, bicycle, plane, boat, rocket, cannon, robot, horse-drawn wagon. A model that turns on a stake goes to Sundials & weathervanes."
+        },
+        {
+          "slug": "money-boxes",
+          "name": "Money boxes",
+          "noun": "money box",
+          "description": "Cast iron money boxes, many of them mechanical.",
+          "rule": "The name on file says bank, or it has a slot for coins, whatever figure it shows."
+        },
+        {
+          "slug": "compasses-gramophones",
+          "name": "Compasses & gramophones",
+          "description": "Compasses, telescopes, a sextant, diving helmets and gramophones.",
+          "rule": "It plays records, measures or finds the way, or is a model of such an instrument. A clock goes to Bookends, boxes & clocks. Diving helmets too. A globe that opens for bottles goes to Small furniture & stands."
+        },
+        {
+          "slug": "skulls-oddities",
+          "name": "Skulls & oddities",
+          "description": "Skulls, skeletons, chess kings and other things that fit nowhere else.",
+          "rule": "Skulls and skeletons of people and animals, also on a wall, and the few objects no other subcategory describes: a set of chess pieces, a helmet on a stand, a loose tractor seat, a churn, a pulley."
+        }
+      ]
+    }
+  ],
+  "attributes": [
+    {
+      "slug": "kind",
+      "name": "Kind of piece",
+      "input_type": "dropdown",
+      "rule": "Always one, never none: the plain word for the object and, when no name fits, the nearest of its group. Each group holds the kinds of one subcategory, so it has to come from the group of the chosen one. A piece filed under Sculptures gets Sculptures, except under Busts & faces.",
+      "values": [
+        {"slug": "sculptures", "name": "Sculptures", "group": "Sculptures"},
+        {"slug": "busts-faces-hands", "name": "Busts, faces & hands", "group": "Busts & faces"},
+        {"slug": "fountains", "name": "Fountains", "group": "Fountains"},
+        {"slug": "garden-benches", "name": "Garden benches", "group": "Garden furniture"},
+        {"slug": "garden-tables-chairs", "name": "Garden tables & chairs", "group": "Garden furniture"},
+        {"slug": "planters-urns", "name": "Planters & urns", "group": "Planters & plant stands"},
+        {"slug": "plant-stands", "name": "Plant stands", "group": "Planters & plant stands"},
+        {"slug": "bird-baths-feeders", "name": "Bird baths & feeders", "group": "Bird baths, feeders & cages"},
+        {"slug": "bird-cages", "name": "Bird cages", "group": "Bird baths, feeders & cages"},
+        {"slug": "sundials-weathervanes-spinners", "name": "Sundials, weathervanes & spinners", "group": "Sundials & weathervanes"},
+        {"slug": "garden-stakes-arches-columns", "name": "Garden stakes, arches & columns", "group": "Sundials & weathervanes", "rule": "Also a hitching post and a patio heater."},
+        {"slug": "table-lamps", "name": "Table lamps", "group": "Lamps"},
+        {"slug": "desk-lamps", "name": "Desk lamps", "group": "Lamps"},
+        {"slug": "wall-lamps", "name": "Wall lamps", "group": "Lamps"},
+        {"slug": "floor-lamps", "name": "Floor lamps", "group": "Lamps"},
+        {"slug": "hanging-lamps", "name": "Hanging lamps", "group": "Lamps"},
+        {"slug": "candlesticks", "name": "Candlesticks", "group": "Candle holders & candelabra"},
+        {"slug": "candelabra", "name": "Candelabra", "group": "Candle holders & candelabra"},
+        {"slug": "candle-sconces", "name": "Candle sconces", "group": "Candle holders & candelabra"},
+        {"slug": "lanterns", "name": "Lanterns", "group": "Lanterns"},
+        {"slug": "mirrors", "name": "Mirrors", "group": "Mirrors"},
+        {"slug": "wall-panels-plaques", "name": "Wall panels & plaques", "group": "Wall decor", "rule": "Everything under Wall decor that is not a cross, a ship's wheel or a font: plaque, tree of life, sun, wings, an animal or bird made for the wall."},
+        {"slug": "wall-crosses", "name": "Wall crosses", "group": "Wall decor"},
+        {"slug": "ships-wheels", "name": "Ship's wheels", "group": "Wall decor"},
+        {"slug": "holy-water-fonts", "name": "Holy water fonts", "group": "Wall decor"},
+        {"slug": "coat-hooks", "name": "Coat hooks", "group": "Hooks & shelves"},
+        {"slug": "towel-rings-roll-holders", "name": "Towel rings & roll holders", "group": "Hooks & shelves"},
+        {"slug": "wall-shelves-brackets", "name": "Wall shelves & brackets", "group": "Hooks & shelves"},
+        {"slug": "pot-racks", "name": "Pot racks", "group": "Hooks & shelves"},
+        {"slug": "vases", "name": "Vases", "group": "Vases, bowls & pots"},
+        {"slug": "bowls-centrepieces", "name": "Bowls & centrepieces", "group": "Vases, bowls & pots", "rule": "Also a soap dish, a fruit stand and an étagère."},
+        {"slug": "covered-jars-mantel-urns", "name": "Covered jars & mantel urns", "group": "Vases, bowls & pots", "rule": "An urn, with or without a lid, and a jar or bowl with a lid."},
+        {"slug": "indoor-plant-pots", "name": "Indoor plant pots", "group": "Vases, bowls & pots"},
+        {"slug": "fruit-bread-baskets", "name": "Fruit & bread baskets", "group": "Tableware & baskets"},
+        {"slug": "trays-jugs-cake-stands", "name": "Trays, jugs & cake stands", "group": "Tableware & baskets", "rule": "Also a card tray, an egg stand, a nutcracker, a mustard pot, a toothpick holder and a bowl in iron, tin or aluminium."},
+        {"slug": "bottle-openers-holders", "name": "Bottle openers & holders", "group": "Tableware & baskets"},
+        {"slug": "bookends", "name": "Bookends", "group": "Bookends, boxes & clocks"},
+        {"slug": "boxes", "name": "Boxes", "group": "Bookends, boxes & clocks"},
+        {"slug": "clocks", "name": "Clocks", "group": "Bookends, boxes & clocks"},
+        {"slug": "desk-accessories", "name": "Desk accessories", "group": "Bookends, boxes & clocks", "rule": "Inkwell, letter opener."},
+        {"slug": "card-tablet-holders", "name": "Card & tablet holders", "group": "Bookends, boxes & clocks", "rule": "Also a menu holder up to 40 cm."},
+        {"slug": "paperweights", "name": "Paperweights", "group": "Bookends, boxes & clocks"},
+        {"slug": "door-knockers", "name": "Door knockers", "group": "Door knockers, bells & mats"},
+        {"slug": "bells", "name": "Bells", "group": "Door knockers, bells & mats"},
+        {"slug": "door-mats-boot-jacks", "name": "Door mats & boot jacks", "group": "Door knockers, bells & mats"},
+        {"slug": "bar-stools", "name": "Bar stools", "group": "Small furniture & stands"},
+        {"slug": "side-tables", "name": "Side tables", "group": "Small furniture & stands", "rule": "Also a butler table, a bathroom table and a low stool."},
+        {"slug": "tea-tables", "name": "Tea tables", "group": "Small furniture & stands"},
+        {"slug": "globe-bars", "name": "Globe bars", "group": "Small furniture & stands"},
+        {"slug": "umbrella-stands", "name": "Umbrella stands", "group": "Small furniture & stands"},
+        {"slug": "music-menu-stands", "name": "Music & menu stands", "group": "Small furniture & stands"},
+        {"slug": "bins-laundry-baskets", "name": "Bins & laundry baskets", "group": "Small furniture & stands"},
+        {"slug": "model-cars-buses-tractors", "name": "Model cars, buses & tractors", "group": "Model cars, bikes & planes"},
+        {"slug": "model-motorcycles-bicycles", "name": "Model motorcycles & bicycles", "group": "Model cars, bikes & planes"},
+        {"slug": "model-planes-rockets", "name": "Model planes & rockets", "group": "Model cars, bikes & planes"},
+        {"slug": "other-models", "name": "Other models", "group": "Model cars, bikes & planes", "rule": "Boat, cannon, robot, horse-drawn wagon."},
+        {"slug": "money-boxes", "name": "Money boxes", "group": "Money boxes"},
+        {"slug": "gramophones", "name": "Gramophones", "group": "Compasses & gramophones"},
+        {"slug": "compasses-telescopes-globes", "name": "Compasses, telescopes & globes", "group": "Compasses & gramophones", "rule": "Also a sextant and a theodolite."},
+        {"slug": "diving-helmets", "name": "Diving helmets", "group": "Compasses & gramophones"},
+        {"slug": "skulls-skeletons", "name": "Skulls & skeletons", "group": "Skulls & oddities"},
+        {"slug": "collectors-pieces", "name": "Collector's pieces", "group": "Skulls & oddities", "rule": "Everything under Skulls & oddities that is not a skull or a skeleton: chess pieces, a helmet on a stand, a tractor seat, a churn, a pulley."}
+      ]
+    },
+    {
+      "slug": "subject",
+      "name": "Subject",
+      "input_type": "multiselect",
+      "rule": "None to four values, the main one first. What the piece shows or is shaped as, whatever it is for: an owl on a bookend is Owls. Nothing for a plain bench, lantern, mirror or urn. A figure, an animal or a plant counts when it is seen at first glance: it forms the handle, the stand, a pane, a shade or a whole side, it sits on the piece as a figure of its own, it is painted as the main motif, or the name on file mentions it. A small ornament on a rim or border and a matching pair of handles do not count. A theme never replaces the person: a grown main figure whose sex the name or the photo shows also gets Women or Men, beside Couples (then both), Sport, Gods & heroes or Lady Justice; a Buddha does not. What is hidden inside a piece that opens comes after what the closed piece shows. Order: first what the name on file says the piece shows or, when it names nothing, the largest motif in the photo; then an animal or thing that shares the piece; then the activity or theme; then Women, Men or Children; Nudes last.",
+      "values": [
+        {"slug": "dogs", "name": "Dogs", "group": "Animals", "rule": "Dogs of every breed, also in sunglasses, also only the head."},
+        {"slug": "cats", "name": "Cats", "group": "Animals", "rule": "House cats and kittens."},
+        {"slug": "lions-big-cats", "name": "Lions & big cats", "group": "Animals", "rule": "Lion, panther, cheetah, jaguar, tiger, puma."},
+        {"slug": "horses", "name": "Horses", "group": "Animals", "rule": "Horses, foals and horse heads, with or without a rider. Not a chess knight, not the horses of a model wagon."},
+        {"slug": "bulls-cows", "name": "Bulls & cows", "group": "Animals", "rule": "Bull, cow, calf, buffalo, bison."},
+        {"slug": "stags-deer", "name": "Stags & deer", "group": "Animals", "rule": "Stag, deer, fawn, elk, moose, reindeer, antelope, gazelle."},
+        {"slug": "pigs-goats-donkeys", "name": "Pigs, goats & donkeys", "group": "Animals", "rule": "Pig, wild boar, warthog, goat, sheep, lamb, donkey."},
+        {"slug": "elephants", "name": "Elephants", "group": "Animals", "rule": "Elephants and mammoths."},
+        {"slug": "rhinos-camels-kangaroos", "name": "Rhinos, camels & kangaroos", "group": "Animals", "rule": "Rhinoceros, camel, kangaroo, hippopotamus, giraffe, zebra, and the \"big five\" together."},
+        {"slug": "bears-foxes-rabbits", "name": "Bears, foxes & rabbits", "group": "Animals", "rule": "Bear, panda, fox, rabbit, hare, squirrel, hedgehog, mouse, rat, bat."},
+        {"slug": "monkeys-apes", "name": "Monkeys & apes", "group": "Animals", "rule": "Monkey, chimpanzee, gorilla."},
+        {"slug": "frogs-reptiles", "name": "Frogs & reptiles", "group": "Animals", "rule": "Frog, toad, tortoise, crocodile, lizard, snake, snail."},
+        {"slug": "fish-sea-life", "name": "Fish & sea life", "group": "Animals", "rule": "Fish, shark, dolphin, whale, octopus, lobster, seahorse."},
+        {"slug": "butterflies-insects", "name": "Butterflies & insects", "group": "Animals", "rule": "Butterfly, dragonfly, bee, beetle."},
+        {"slug": "dressed-up-animals", "name": "Dressed-up animals", "group": "Animals", "rule": "An animal or bird that plays a person: with clothes, glasses, goggles or cogs, or doing what only people do, such as reading or playing an instrument."},
+        {"slug": "owls", "name": "Owls", "group": "Birds", "rule": "Every owl."},
+        {"slug": "eagles-birds-of-prey", "name": "Eagles & birds of prey", "group": "Birds", "rule": "Eagle, falcon, hawk, vulture."},
+        {"slug": "herons-cranes-pelicans", "name": "Herons, cranes & pelicans", "group": "Birds", "rule": "Heron, crane, stork, flamingo, pelican, marabou."},
+        {"slug": "roosters-hens", "name": "Roosters & hens", "group": "Birds", "rule": "Rooster, hen, chick."},
+        {"slug": "ducks-geese-swans", "name": "Ducks, geese & swans", "group": "Birds", "rule": "Duck, goose, swan."},
+        {"slug": "parrots", "name": "Parrots", "group": "Birds", "rule": "Parrot, macaw, cockatoo, toucan."},
+        {"slug": "other-birds", "name": "Other birds", "group": "Birds", "rule": "Any other bird, such as a dove, swallow, crow, peacock, hummingbird or penguin, and a bird that cannot be named."},
+        {"slug": "women", "name": "Women", "group": "People", "rule": "A grown woman is a main figure, also as a goddess, a dancer or a bust. Not for a mermaid or a fairy."},
+        {"slug": "men", "name": "Men", "group": "People", "rule": "A grown man is a main figure, also as a god, a soldier or a bust."},
+        {"slug": "children", "name": "Children", "group": "People", "rule": "Boys, girls and babies who look younger than about sixteen and are not cherubs, also when they dance."},
+        {"slug": "nudes", "name": "Nudes", "group": "People", "rule": "A grown person without clothes. Not with a skirt or a cloth round the hips. Never for a child, a cherub, a mermaid or a fairy."},
+        {"slug": "dancers", "name": "Dancers", "group": "People", "rule": "A person who dances or does acrobatics. Every piece filed under Dancers gets it."},
+        {"slug": "couples", "name": "Couples", "group": "People", "rule": "Two people shown together as a couple. Not two animals, not a heart alone."},
+        {"slug": "music", "name": "Music", "group": "People", "rule": "Someone who plays or sings, an instrument, a gramophone, a music stand."},
+        {"slug": "sport", "name": "Sport", "group": "People", "rule": "Any sport, such as golf, tennis, rugby, boxing, skiing, archery or show jumping."},
+        {"slug": "soldiers-knights", "name": "Soldiers & knights", "group": "People", "rule": "The figure is a soldier, a knight, a warrior or Napoleon, or the piece is armour. Not a goddess with a spear, a fireman or a civilian with a gun."},
+        {"slug": "faces-hands", "name": "Faces & hands", "group": "People", "rule": "A face, mask, bust or hand is the whole idea of the piece."},
+        {"slug": "market-desert-scenes", "name": "Market & desert scenes", "group": "People", "rule": "Sellers, scribes, camel riders and snake charmers of the bazaar and the desert."},
+        {"slug": "gods-heroes", "name": "Gods & heroes", "group": "Myth & faith", "rule": "A name from myth, Buddha, Adam, Eve and David, an allegory other than Justice, and a grown figure with feathered wings that is no angel."},
+        {"slug": "lady-justice", "name": "Lady Justice", "group": "Myth & faith", "rule": "Justice with scales or sword, and the blindfolded head of a woman."},
+        {"slug": "angels-cherubs", "name": "Angels & cherubs", "group": "Myth & faith", "rule": "Angels, cherubs, putti and Cupid, also when no wings can be seen, and angel wings alone. A winged goddess is Gods & heroes."},
+        {"slug": "saints-crosses", "name": "Saints & crosses", "group": "Myth & faith", "rule": "Jesus, Mary, saints, crosses and holy water fonts."},
+        {"slug": "goblins-dragons-fairies", "name": "Goblins, dragons & fairies", "group": "Myth & faith", "rule": "Goblin, fairy, gnome, dragon, mermaid, gargoyle, griffin, witch. A person or an animal from a tale is a person or an animal."},
+        {"slug": "skulls-devils", "name": "Skulls & devils", "group": "Myth & faith", "rule": "Skull or skeleton of a person or an animal, Death, and every devil or devil's face. An animal skull also gets the animal when the name on file names it."},
+        {"slug": "flowers-plants", "name": "Flowers & plants", "group": "Nature & symbols", "rule": "Flowers, leaves, grapes or fruit are what the piece shows, or cover its whole body. Not a border, a handle or something held in a hand."},
+        {"slug": "trees-of-life", "name": "Trees of life", "group": "Nature & symbols", "rule": "A tree as a wall panel or symbol."},
+        {"slug": "sun-moon", "name": "Sun & moon", "group": "Nature & symbols", "rule": "Sun, moon or stars."},
+        {"slug": "nautical", "name": "Nautical", "group": "Nature & symbols", "rule": "Ships, ship's wheels, divers, diving helmets, compasses, telescopes, mermaids."},
+        {"slug": "cars-bikes-planes", "name": "Cars, bikes & planes", "group": "Nature & symbols", "rule": "Vehicles of every kind and car mascots."}
+      ]
+    },
+    {
+      "slug": "material",
+      "name": "Material",
+      "input_type": "multiselect",
+      "rule": "One value or several, from the name on file only. None when the name gives none. A base, a plinth, a mount, a frame or the box it comes in adds none: a bronze sculpture on a marble base is Bronze, and a bronze mounted porcelain vase is Porcelain. Several only when the name gives several for the piece itself, as in brass and wood.",
+      "values": [
+        {"slug": "bronze", "name": "Bronze", "rule": "The name says bronze for the piece itself, not only for its mounts."},
+        {"slug": "brass", "name": "Brass", "rule": "The name says brass for the piece itself, not only for its mounts."},
+        {"slug": "copper", "name": "Copper", "rule": "The name says copper for the piece itself, not only for its mounts or its finish."},
+        {"slug": "cast-iron", "name": "Cast iron", "rule": "The name says cast iron."},
+        {"slug": "iron", "name": "Iron", "rule": "The name says iron, wire or metal and not cast."},
+        {"slug": "tin", "name": "Tin", "rule": "The name says tin."},
+        {"slug": "aluminium", "name": "Aluminium", "rule": "The name says aluminium, also spelled aluminum."},
+        {"slug": "marble", "name": "Marble", "rule": "The name says marble for the piece, not for its base."},
+        {"slug": "cast-stone", "name": "Cast stone", "rule": "The name says MGO or stone."},
+        {"slug": "resin", "name": "Resin", "rule": "The name says resin or polyresin."},
+        {"slug": "porcelain", "name": "Porcelain", "rule": "The name says porcelain, also shortened to porc., or chine de blanc."},
+        {"slug": "ceramic", "name": "Ceramic", "rule": "The name says ceramic or terracotta."},
+        {"slug": "glass", "name": "Glass", "rule": "The name says glass of any sort, also cameo glass, and every piece in Tiffany style. Not for a mirror whose name gives a glass size, a glass dome or sunglasses."},
+        {"slug": "cameo-glass", "name": "Cameo glass", "rule": "The name says cameo glass. It stands beside Glass."},
+        {"slug": "stained-glass", "name": "Stained glass", "rule": "The name says Tiffany style. It stands beside Glass."},
+        {"slug": "wood", "name": "Wood", "rule": "The name says wood."}
+      ]
+    },
+    {
+      "slug": "colour",
+      "name": "Colour",
+      "input_type": "multiselect",
+      "rule": "The leading colour, and at most one more. The photo decides, not the name. The colour of the main figure leads, whatever stands beside it. A second colour is given only when it covers about a quarter of the piece, or when it is gilt mounts that form the foot or the handles. On a lamp the shade counts. A base never counts, whatever its material, nor does the plate of a bookend, and clear glass has no colour.",
+      "values": [
+        {"slug": "brown-bronze", "name": "Brown & bronze", "rule": "Brown from dark to golden, tan and terracotta, and the olive brown of many bronzes."},
+        {"slug": "gold-brass", "name": "Gold & brass", "rule": "Gold, gilt, brass, champagne or polished copper, also gilt mounts that form the foot or the handles. Gold highlights do not count."},
+        {"slug": "silver", "name": "Silver", "rule": "Silver, silver-plated or chrome, pale metal without a clear yellow tone, and every finish the name on file calls silver or old silver."},
+        {"slug": "black", "name": "Black", "rule": "The piece itself is black. Black glasses do not count."},
+        {"slug": "white-cream", "name": "White & cream", "rule": "White, cream, ivory or bone."},
+        {"slug": "grey-stone", "name": "Grey & stone", "rule": "Grey, pewter, pale sand or a stone look."},
+        {"slug": "rust", "name": "Rust", "rule": "Orange, ochre or tan rusted iron, on the whole piece or a large part of it."},
+        {"slug": "green", "name": "Green", "rule": "Every green or blue-green patina on metal, also a greyish one, and green paint, glaze or glass. Only a brown that leans to olive is Brown & bronze."},
+        {"slug": "blue", "name": "Blue", "rule": "Blue, turquoise or cobalt paint, glaze or glass."},
+        {"slug": "red-pink-purple", "name": "Red, pink & purple", "rule": "Red, pink, burgundy, lilac or purple. Reddish brown is Brown & bronze."},
+        {"slug": "yellow-orange", "name": "Yellow & orange", "rule": "Yellow, orange or amber. Metallic gold is Gold & brass."},
+        {"slug": "multicoloured", "name": "Multicoloured", "rule": "Three or more clearly different colours side by side on the main figure or the shade: painted figures, stained glass, splash paint. When one colour leads, that colour comes first and Multicoloured second. When none leads, it stands alone, or beside Gold & brass for gilt mounts."}
+      ]
+    },
+    {
+      "slug": "style",
+      "name": "Style",
+      "input_type": "multiselect",
+      "rule": "None is the normal answer; one value when it is certain, two at most.",
+      "values": [
+        {"slug": "art-deco", "name": "Art Deco", "rule": "The name says Art Deco, or the figure has the bobbed hair, cap or stage costume of the 1920s. A sleek animal is not enough."},
+        {"slug": "art-nouveau", "name": "Art Nouveau", "rule": "The name says Art Nouveau, or flowing plant lines make up the whole form."},
+        {"slug": "classical", "name": "Classical", "rule": "A copy of an antique statue, bust, torso, urn or column, or a Greek or Roman god, hero or athlete shown as the ancients showed them. Not an angel, not David, not an allegory of a country, peace or justice, and not a later figure in antique dress."},
+        {"slug": "baroque-rococo", "name": "Baroque & rococo", "rule": "Scrolls, shells or cherubs in gilt or silver: carved mirror frames, gilt candelabra, porcelain whose gilt mounts carry them. A plain rim or plain feet are not enough."},
+        {"slug": "modern-abstract", "name": "Modern & abstract", "rule": "The name says modern, modernist, abstract or polygonal, the form is clearly simplified, pierced or cut into planes, or no person, animal or plant can be recognised at first glance."},
+        {"slug": "pop-art", "name": "Pop art", "rule": "Gloss, splash or drip paint, such as the bulldogs in sunglasses. The same figure in bronze or patina is not Pop art."},
+        {"slug": "industrial-steampunk", "name": "Industrial & steampunk", "rule": "The name says steampunk or industrial, or the piece is built from workshop parts: cogs, clamps, tractor seats."},
+        {"slug": "tiffany-style", "name": "Tiffany style", "rule": "Only when the name says Tiffany style."},
+        {"slug": "murano-style", "name": "Murano style", "rule": "Only when the name says Murano style."}
+      ]
+    },
+    {
+      "slug": "outdoors",
+      "name": "Outdoors",
+      "input_type": "dropdown",
+      "rule": "One value or none. Only for a piece filed under Garden, Sculptures, Lanterns or Wall decor and for a door knocker; every other piece gets none, whatever its metal or size. None for a painted bronze filed under Sculptures, of any size: the name on file says painted, skin or clothes are white or cream, or it has the colours of life, such as a red cap, an orange fish or a grey elephant. The photo decides this, also when the finish on file says patina. A brown, black, green or blue patina, gold and silver are not paint. None either for the rest of Sculptures: smaller pieces, resin, glass and porcelain.",
+      "values": [
+        {"slug": "all-year", "name": "All year", "rule": "Everything filed under Garden except bird cages, and every door knocker. Of Sculptures: every piece in cast stone, which the names on file call MGO; iron and cast iron that gets the colour Rust or measures 60 cm or more, except armour; cast iron frogs, tortoises and birds of any size that do not stand on wood; and bronze of 60 cm or more, measured along the longest side, that has no marble or wooden base; a polished black or veined base counts as marble, a thin flat plate as metal. Of Wall decor: metal that gets the colour Rust."},
+        {"slug": "only-under-a-roof", "name": "Only under a roof", "rule": "Every lantern and every bird cage. Of Wall decor: every other piece in metal, unless it has a light. Of Sculptures: every other piece of 30 cm or more in bronze, cast iron, iron or marble, except painted bronze."}
+      ]
+    },
+    {
+      "slug": "sold-as",
+      "name": "Sold as",
+      "input_type": "dropdown",
+      "rule": "One value or none. None for one piece.",
+      "values": [
+        {"slug": "pair", "name": "Pair", "rule": "Two separate pieces are sold as one article: the name on file calls the article itself a pair, as in a pair of lamps or a bronze pair of lions, or the SKU joins two numbers, such as CC-85/86. One piece that shows two animals, such as a sculpture of a pair of koi, is not a pair."},
+        {"slug": "set", "name": "Set", "rule": "The name on file says it is a set of two or more separate pieces, such as a set of 3. A photo often shows one piece twice, from two sides or once larger: that is one piece and gets no value, as do a bistro set and several lanterns on one stand."}
+      ]
+    }
+  ],
+  "retired": {
+    "categories": [
+      "bronze",
+      "glass",
+      "figurines",
+      "interiors",
+      "bronze-animals",
+      "bronze-birds",
+      "bronze-dancers",
+      "bronze-mythology",
+      "bronze-women",
+      "bronze-children",
+      "bronze-figures",
+      "bronze-fantasy",
+      "garden-statues",
+      "garden-ornaments",
+      "glass-vases",
+      "glass-sculptures",
+      "models-tin-toys",
+      "money-banks",
+      "instruments-clocks",
+      "animal-figurines",
+      "figures-statuettes",
+      "busts-heads",
+      "pop",
+      "table-lamps",
+      "wall-lights",
+      "vases-urns-boxes",
+      "hooks-door-furniture"
+    ],
+    "values": {
+      "material": ["mgo", "brass-and-wood"],
+      "subject": ["children-cherubs", "mythology-religion", "fantasy", "cats-big-cats", "farm-animals", "wild-animals", "birds", "sea-life", "flowers-insects", "abstract", "figures", "animals"],
+      "placement": ["indoors", "sheltered-terrace", "outdoors-all-year", "indoors-or-a-sheltered-terrace"]
+    },
+    "attributes": ["placement"]
+  }
+}

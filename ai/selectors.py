@@ -1,6 +1,8 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from io import BytesIO
+from itertools import groupby
+from textwrap import indent
 from typing import Any
 
 from PIL import Image
@@ -36,6 +38,19 @@ CATEGORY = "category"
 PHOTO_EDGE = 1024
 FACT_EXAMPLES = 5
 VOCABULARY_LIMIT = 60
+
+
+@dataclass(frozen=True, slots=True)
+class OfferedCategory:
+    """A category the provider may pick, with the categories above it, highest first."""
+
+    category: Category
+    above: list[Category]
+
+    @property
+    def path(self) -> str:
+        """The names from the theme down to the category."""
+        return " > ".join(category.name for category in [*self.above, self.category])
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +148,7 @@ def get_copy_request(*, product: Product) -> CopyRequest:
                 "missing": {"type": "string"},
             }
         ),
-        categories={category.slug: category for category, _ in categories},
+        categories={row.category.slug: row.category for row in categories},
         choices=choices,
         facts={
             attribute.slug: attribute
@@ -204,7 +219,7 @@ def get_filing_request(*, product: Product, parts: Sequence[str]) -> FilingReque
         ),
         photo=_photo(image=image),
         schema=_object({**properties, "missing": {"type": "string"}}),
-        categories={category.slug: category for category, _ in categories},
+        categories={row.category.slug: row.category for row in categories},
         attributes=attributes,
         choices=choices,
     )
@@ -275,8 +290,8 @@ def _choices(*, attributes: list[Attribute]) -> dict[str, dict[str, AttributeVal
     return {slug: values for slug, values in choices.items() if values}
 
 
-def _categories() -> list[tuple[Category, str]]:
-    """Return each offered category with its path of names, ordered by that path."""
+def _categories() -> list[OfferedCategory]:
+    """Return each active category without active subcategories, ordered by its path."""
     active = {
         category.pk: category for category in Category.objects.filter(is_active=True)
     }
@@ -285,20 +300,20 @@ def _categories() -> list[tuple[Category, str]]:
     for category in active.values():
         if category.pk in parents:
             continue
-        names = [category.name]
+        above = []
         parent_id = category.parent_id
         while parent_id in active:
-            names.append(active[parent_id].name)
+            above.append(active[parent_id])
             parent_id = active[parent_id].parent_id
         if parent_id is None:
-            offered.append((category, " > ".join(reversed(names))))
-    return sorted(offered, key=lambda row: row[1])
+            offered.append(OfferedCategory(category=category, above=above[::-1]))
+    return sorted(offered, key=lambda row: row.path)
 
 
 def _instructions(
     *,
     rules: str,
-    categories: list[tuple[Category, str]],
+    categories: list[OfferedCategory],
     attributes: list[Attribute],
     choices: dict[str, dict[str, AttributeValue]],
 ) -> str:
@@ -309,22 +324,16 @@ def _instructions(
     lines = [rules]
     if categories:
         lines.append("Categories, as slug: name")
-        for category, path in categories:
-            note = f" ({category.description})" if category.description else ""
-            lines.append(f"- {category.slug}: {path}{note}")
+        lines += _category_lines(categories=categories)
         lines.append(f"- {NONE}: no category clearly fits")
         lines.append("")
     if attributes:
         lines.append("Attributes")
     for attribute in attributes:
         if attribute.slug in choices:
-            many = attribute.input_type == Attribute.InputType.MULTISELECT
-            values = "; ".join(
-                f"{slug} = {value.name}"
-                for slug, value in choices[attribute.slug].items()
+            lines += _list_lines(
+                attribute=attribute, values=choices[attribute.slug].values()
             )
-            how = "any that apply" if many else f"one, or {NONE}"
-            lines.append(f"- {attribute.slug} ({attribute.name}; {how}): {values}")
         elif not attribute.is_filterable:
             examples = "; ".join(
                 AttributeValue.objects.filter(attribute=attribute)
@@ -336,11 +345,63 @@ def _instructions(
     return "\n".join(lines)
 
 
-def _category_schema(*, categories: list[tuple[Category, str]]) -> dict[str, Any]:
+def _category_lines(*, categories: list[OfferedCategory]) -> list[str]:
+    """Return a line for each category with its rule, or its description without one.
+
+    The rule of a category above them stands before the first category it holds.
+    """
+    lines = []
+    explained = set()
+    for row in categories:
+        for theme in row.above:
+            if theme.rule and theme.pk not in explained:
+                explained.add(theme.pk)
+                lines.append(f"{theme.name}\n{indent(theme.rule.strip(), '  ')}")
+        category = row.category
+        note = f" ({category.description})" if category.description else ""
+        if category.rule:
+            note = f". {_one_line(category.rule)}"
+        lines.append(f"- {category.slug}: {row.path}{note}")
+    return lines
+
+
+def _list_lines(*, attribute: Attribute, values: Iterable[AttributeValue]) -> list[str]:
+    """Return the lines that offer a list: its rule, then its values by group.
+
+    The values of a group share a line, unless one of them has a rule. A list without
+    rules and groups fits on one line.
+    """
+    many = attribute.input_type == Attribute.InputType.MULTISELECT
+    how = "any that apply" if many else f"one, or {NONE}"
+    head = f"- {attribute.slug} ({attribute.name}; {how}):"
+    lines = []
+    for group, members in groupby(values, key=lambda value: value.group):
+        offered = {f"{value.slug} = {value.name}": value.rule for value in members}
+        if any(offered.values()):
+            lines += [f"  {group}"] if group else []
+            lines += [
+                f"  - {choice}: {_one_line(rule)}" if rule else f"  - {choice}"
+                for choice, rule in offered.items()
+            ]
+        else:
+            lines.append(f"  {f'{group}: ' if group else ''}{'; '.join(offered)}")
+    if attribute.rule:
+        return [f"{head} {_one_line(attribute.rule)}", *lines]
+    if len(lines) == 1:
+        return [f"{head} {lines[0].strip()}"]
+    return [head, *lines]
+
+
+def _one_line(text: str) -> str:
+    """Return the text with its line breaks and double spaces taken out."""
+    return " ".join(text.split())
+
+
+def _category_schema(*, categories: list[OfferedCategory]) -> dict[str, Any]:
     """Return the schema of a category answer: an offered slug or NONE."""
     return {
         "type": "string",
-        "enum": [*(category.slug for category, _ in categories), NONE],
+        "enum": [*(row.category.slug for row in categories), NONE],
     }
 
 

@@ -1,10 +1,13 @@
+import json
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import IntegrityError, transaction
-from django.utils.text import slugify
+from django.db.models import Q
+from django.urls import reverse
+from django.utils import timezone
 
 from catalog.models import (
     Attribute,
@@ -15,6 +18,7 @@ from catalog.models import (
     ProductVariant,
 )
 from catalog.services import (
+    delete_attribute_values,
     move_category,
     publish_product,
     set_product_attribute_values,
@@ -22,537 +26,138 @@ from catalog.services import (
 )
 from common.commands import attach_file
 from common.exceptions import BusinessError
+from content.models import Hero, Room
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
+STRUCTURE = SEED_DIR / "structure.json"
+PIECES = SEED_DIR / "pieces.json"
+UPDATED_FIELDS = ("name", "heading", "seo_title", "noun", "description", "rule")
 
-ATTRIBUTES = {
-    "Material": [
-        "Bronze",
-        "Brass",
-        "Copper",
-        "Cast iron",
-        "Iron",
-        "Aluminium",
-        "Tin",
-        "Marble",
-        "Cast stone",
-        "Resin",
-        "Porcelain",
-        "Ceramic",
-        "Glass",
-        "Cameo glass",
-        "Stained glass",
-        "Wood",
-    ],
-    "Subject": [
-        "Women",
-        "Men",
-        "Children & cherubs",
-        "Nudes",
-        "Dancers",
-        "Mythology & religion",
-        "Fantasy",
-        "Horses",
-        "Dogs",
-        "Cats & big cats",
-        "Farm animals",
-        "Wild animals",
-        "Birds",
-        "Sea life",
-        "Flowers & insects",
-        "Abstract",
-    ],
-    "Placement": ["Indoors", "Sheltered terrace", "Outdoors all year"],
-}
-UPDATED_FIELDS = ("name", "description", "noun")
-
-CATEGORIES: list[dict[str, Any]] = [
-    {
-        "slug": "bronze",
-        "name": "Bronze",
-        "alt": "Bronze statuette of a huntress with bow and quiver",
-        "children": [
-            {
-                "slug": "bronze-animals",
-                "name": "Animals",
-                "description": (
-                    "Horses, bulls, stags, dogs, big cats and other animals in bronze."
-                ),
-                "noun": "sculpture",
-            },
-            {
-                "slug": "bronze-birds",
-                "name": "Birds",
-                "description": (
-                    "Eagles, herons, owls, cranes and other birds in bronze."
-                ),
-                "noun": "sculpture",
-            },
-            {
-                "slug": "bronze-dancers",
-                "name": "Dancers",
-                "description": (
-                    "Ballerinas, Art Deco dancers and acrobats in bronze, many on "
-                    "a marble base."
-                ),
-                "noun": "sculpture",
-            },
-            {
-                "slug": "bronze-mythology",
-                "name": "Mythology & religion",
-                "description": (
-                    "Gods, goddesses and heroes of myth, angels, saints and "
-                    "Buddhas in bronze."
-                ),
-                "noun": "sculpture",
-            },
-            {
-                "slug": "bronze-women",
-                "name": "Women & nudes",
-                "description": (
-                    "Female figures and nudes in bronze, standing, seated and "
-                    "reclining."
-                ),
-                "noun": "sculpture",
-            },
-            {
-                "slug": "bronze-children",
-                "name": "Children",
-                "description": "Boys, girls, cherubs and putti in bronze.",
-                "noun": "sculpture",
-            },
-            {
-                "slug": "bronze-figures",
-                "name": "Figures & portraits",
-                "description": (
-                    "Men, couples, busts, athletes, soldiers and other figures in "
-                    "bronze that are neither dancers nor from myth."
-                ),
-                "noun": "sculpture",
-            },
-            {
-                "slug": "bronze-fantasy",
-                "name": "Goblins & fantasy",
-                "description": (
-                    "Goblins, fairies, dragons, gargoyles and other creatures of "
-                    "fantasy in bronze."
-                ),
-                "noun": "sculpture",
-            },
-        ],
-    },
-    {
-        "slug": "garden",
-        "name": "Garden",
-        "alt": "Bronze garden fountain with three standing figures",
-        "heading": "Garden & *Fountains.*",
-        "description": (
-            "Fountains, benches, urns and planters in bronze, cast iron and "
-            "marble, made to live outdoors."
-        ),
-        "note_title": (
-            "Bronze turns green in the rain, cast iron goes rust-brown. "
-            "*Both are part of the charm.*"
-        ),
-        "note_text": (
-            "Bronze and cast iron stay outside all year. Every piece shows its "
-            "largest dimension, so you can tell a table-top bird bath from a "
-            "two-metre fountain at a glance. The largest pieces travel by "
-            "freight carrier."
-        ),
-        "lead_alt": "Bronze heron fountain beside a pond on a stone terrace",
-        "children": [
-            {"slug": "fountains", "name": "Fountains", "noun": "fountain"},
-            {"slug": "benches-tables", "name": "Garden furniture"},
-            {"slug": "planters-urns", "name": "Planters & urns"},
-            {"slug": "bird-baths", "name": "Bird baths & feeders"},
-            {
-                "slug": "garden-statues",
-                "name": "Garden statues",
-                "description": (
-                    "Figures and animals in cast iron, cast stone and resin that "
-                    "stand in the garden: lions, roosters, frogs, fairies and "
-                    "cherubs."
-                ),
-                "noun": "garden statue",
-            },
-            {
-                "slug": "garden-ornaments",
-                "name": "Garden ornaments",
-                "description": (
-                    "Sundials, weathervanes, garden stakes, arches, hitching "
-                    "posts and thermometers: the smaller accents of a garden."
-                ),
-            },
-        ],
-    },
-    {
-        "slug": "glass",
-        "name": "Glass",
-        "alt": "Colourful art glass owl figurine",
-        "children": [
-            {
-                "slug": "glass-vases",
-                "name": "Vases & bowls",
-                "description": (
-                    "Cameo glass vases with landscapes and flowers, and "
-                    "Murano-style vases and bowls."
-                ),
-            },
-            {
-                "slug": "glass-sculptures",
-                "name": "Glass sculptures",
-                "description": (
-                    "Murano-style animals, fish, clowns and abstract forms in "
-                    "coloured glass."
-                ),
-                "noun": "sculpture",
-            },
-        ],
-    },
-    {
-        "slug": "curiosities",
-        "name": "Curiosities",
-        "alt": "Copper and brass diving helmet",
-        "children": [
-            {
-                "slug": "models-tin-toys",
-                "name": "Models & tin toys",
-                "description": (
-                    "Tin cars, motorcycles, aeroplanes, ships and robots, made to "
-                    "be looked at rather than played with."
-                ),
-                "noun": "model",
-            },
-            {
-                "slug": "money-banks",
-                "name": "Money banks",
-                "description": (
-                    "Mechanical and still money banks in painted cast iron."
-                ),
-                "noun": "money bank",
-            },
-            {
-                "slug": "instruments-clocks",
-                "name": "Instruments, globes & clocks",
-                "description": (
-                    "Telescopes, compasses, sextants, diving helmets, globes, "
-                    "clocks and gramophones."
-                ),
-            },
-            {
-                "slug": "skulls-oddities",
-                "name": "Skulls & oddities",
-                "description": (
-                    "Skulls, anatomical models and other strange objects that "
-                    "belong in a cabinet of curiosities."
-                ),
-            },
-        ],
-    },
-    {
-        "slug": "figurines",
-        "name": "Figurines & statues",
-        "description": (
-            "Animals, figures, busts and pop art in cast iron, resin and "
-            "porcelain, for a shelf, a desk or the floor. Bronze pieces are "
-            "under Bronze."
-        ),
-        "children": [
-            {
-                "slug": "animal-figurines",
-                "name": "Animal figurines",
-                "description": (
-                    "Dogs, cats, birds, frogs and other animals in cast iron, "
-                    "resin and porcelain."
-                ),
-                "noun": "figurine",
-            },
-            {
-                "slug": "figures-statuettes",
-                "name": "Figures & statuettes",
-                "description": (
-                    "Dancers, children, butlers and other human figures in cast "
-                    "iron, resin and porcelain."
-                ),
-                "noun": "figurine",
-            },
-            {
-                "slug": "busts-heads",
-                "name": "Busts & heads",
-                "description": (
-                    "Busts and heads of thinkers, composers, gods and rulers."
-                ),
-                "noun": "bust",
-            },
-            {
-                "slug": "pop",
-                "name": "Pop art",
-                "alt": "Gold bulldog figurine wearing black sunglasses and a tie",
-            },
-        ],
-    },
-    {
-        "slug": "lighting",
-        "name": "Lighting",
-        "alt": "Stained glass table lamp with a floral shade",
-        "children": [
-            {
-                "slug": "table-lamps",
-                "name": "Table lamps",
-                "description": (
-                    "Tiffany-style stained glass lamps and figural lamps for a "
-                    "table, a desk or a sideboard."
-                ),
-                "noun": "table lamp",
-            },
-            {
-                "slug": "lanterns",
-                "name": "Lanterns",
-                "description": (
-                    "Tin and iron lanterns for a candle: standing, hanging or on "
-                    "a tall stand."
-                ),
-                "noun": "lantern",
-            },
-            {
-                "slug": "candle-holders",
-                "name": "Candle holders & candelabra",
-                "description": (
-                    "Candlesticks, candle holders and candelabra in bronze, "
-                    "brass and cast iron, single and as a pair."
-                ),
-            },
-            {
-                "slug": "wall-lights",
-                "name": "Wall lights",
-                "description": "Wall sconces and appliqués, for candles or wired.",
-                "noun": "wall light",
-            },
-        ],
-    },
-    {
-        "slug": "interiors",
-        "name": "Interiors",
-        "description": (
-            "Mirrors, tableware, bookends, vases, hooks and small furniture: "
-            "pieces for the mantelpiece, the table, the wall and the hall."
-        ),
-        "children": [
-            {
-                "slug": "mirrors",
-                "name": "Mirrors",
-                "description": "Wall and overmantle mirrors in ornate frames.",
-                "noun": "mirror",
-            },
-            {
-                "slug": "tableware",
-                "name": "Tableware",
-                "description": (
-                    "Bowls, centrepieces, trays, menu stands, bottle holders and "
-                    "other pieces for the table and the bar."
-                ),
-            },
-            {
-                "slug": "bookends",
-                "name": "Bookends",
-                "description": "Bookends, sold as a pair.",
-            },
-            {
-                "slug": "vases-urns-boxes",
-                "name": "Vases, urns & boxes",
-                "description": (
-                    "Vases, lidded urns, jewellery boxes and caskets in "
-                    "porcelain, bronze, brass and wood. Glass vases are under "
-                    "Glass."
-                ),
-            },
-            {
-                "slug": "wall-decor",
-                "name": "Wall décor",
-                "description": (
-                    "Plaques, signs, masks, reliefs and wall brackets, for a "
-                    "wall indoors or out."
-                ),
-            },
-            {
-                "slug": "hooks-door-furniture",
-                "name": "Hooks & door furniture",
-                "description": (
-                    "Coat hooks, key racks, door knockers, door stops, handles "
-                    "and bells in cast iron and brass."
-                ),
-            },
-            {
-                "slug": "furniture-stands",
-                "name": "Furniture & stands",
-                "description": (
-                    "Side tables, stools, pedestals, plant stands, umbrella "
-                    "stands and magazine racks."
-                ),
-            },
-        ],
-    },
-]
-LEAD = ("garden", "TBD-52", "garden-lead.webp")
-
-PRODUCTS = {
-    "TBB-89": ("Heron Fountain", "fountains", "Bronze", "Birds"),
-    "NH-68": ("Garden Bench", "benches-tables", "Cast iron", ""),
-    "TBA-143": ("Fountain with 4 Women", "fountains", "Bronze", "Women"),
-    "GD-3": ("Antique Style Garden Urn", "planters-urns", "Cast stone", ""),
-    "TBB-148": ("Fountain Frog with Dragonfly", "fountains", "Bronze", "Wild animals"),
-    "MB-107": ("Cast Iron Urn", "planters-urns", "Cast iron", ""),
-    "TBA-288": ("Two Tier Fountain", "fountains", "Bronze", ""),
-    "RW-14": ("White Garden Bench", "benches-tables", "Iron", ""),
-    "TBF-38": ("Boy with Fish Fountain", "fountains", "Bronze", "Children & cherubs"),
-    "XX-74": ("Oriental Style Figural Planter", "planters-urns", "Bronze", ""),
-    "NH-40": ("Bird Bath", "bird-baths", "Cast iron", ""),
-    "TBB-139": ("Pair of Pelicans on a Log Fountains", "fountains", "Bronze", "Birds"),
-    "TZ-38": ("Demi Round Tree Bench, Brown", "benches-tables", "Iron", ""),
-    "UP-69": ("Urn on Stand", "planters-urns", "Bronze", ""),
-    "TBD-52": ("Heron Fountain", "fountains", "Bronze", "Birds"),
-    "MB-133": (
-        "Griffin Mounted Planter on Stand",
-        "planters-urns",
-        "Cast iron",
-        "Fantasy",
-    ),
-    "TBF-36": ("Figural Art Deco Fountain", "fountains", "Bronze", ""),
-    "XZ-54": ("Bird Bath, Antique Blue", "bird-baths", "Iron", ""),
-    "MB-116": ("Cast Iron Fountain", "fountains", "Cast iron", ""),
-    "DZ-207": ("Garden Bench, Old Grey", "benches-tables", "Iron", ""),
-    "NH-71": ("Monkey Planter", "planters-urns", "Cast iron", "Wild animals"),
-    "TBA-43": ("Jumping Frog Fountain", "fountains", "Bronze", "Wild animals"),
-    "MB-139": ("Sundial on Stand", "garden-ornaments", "Cast iron", ""),
-    "RC-6": ("Rusty Putto Bird Bath", "bird-baths", "Cast iron", "Children & cherubs"),
-    "TBB-187": (
-        "3 Fishing Children Fountain",
-        "fountains",
-        "Bronze",
-        "Children & cherubs",
-    ),
-    "RW-54": ("Pair of Planters on Stand, White", "planters-urns", "Iron", ""),
-    "TE-526": ("Marble Fountain", "fountains", "Marble", ""),
-    "XW-51": ("Garden Arch", "garden-ornaments", "Iron", ""),
-    "MB-5": ("Garden Bench", "benches-tables", "Cast iron", ""),
-    "GD-5": ("Antique Style Winged Face Planter", "planters-urns", "Cast stone", ""),
-    "DSTZ-41": ("Rooster Weathervane", "garden-ornaments", "Iron", "Birds"),
-    "XZ-41": ("Round Garden Table", "benches-tables", "Iron", ""),
-    "CW-111": (
-        "Sculpture of a Woman Holding Flowers",
-        "garden-statues",
-        "Resin",
-        "Women",
-    ),
-    "XL-103": ("Wall Fountain", "fountains", "Cast iron", ""),
-    "NH-67": ("Hen Silhouette Garden Stake", "garden-ornaments", "Cast iron", "Birds"),
-    "TZ-61": ("Leaf Shaped Bird Bath", "bird-baths", "Iron", ""),
-    "TBD-28": ("Neptune Fountain", "fountains", "Bronze", "Mythology & religion"),
-    "TBA-220": ("Large Peacock Urn", "planters-urns", "Bronze", "Birds"),
-    "TBA-85": ("Marlin Fountain", "fountains", "Bronze", "Sea life"),
-    "TBA-141": ("Fountain with 3 Horses", "fountains", "Bronze", "Horses"),
-    "TBB-156": ("Hush", "bronze-figures", "Bronze", ""),
-    "TBB-23": (
-        "Diana the Huntress",
-        "bronze-mythology",
-        "Bronze",
-        "Mythology & religion",
-    ),
-    "TBE-52": ("Art Deco Horse", "bronze-animals", "Bronze", "Horses"),
-    "YY-1": ("Stag on a Rock", "bronze-animals", "Bronze", "Wild animals"),
-    "MG-75": ("Murano Bull", "glass-sculptures", "Glass", "Farm animals"),
-    "GV-87": ("Peony Cameo Vase", "glass-vases", "Cameo glass", ""),
-    "TA-132": ("Tiffany Table Lamp", "table-lamps", "Stained glass", ""),
-    "HL-228": ("Bulldog in Sunglasses", "pop", "Resin", "Dogs"),
-    "IM-10": ("Brass Telescope on Stand", "instruments-clocks", "Brass", ""),
-}
+type Values = dict[tuple[str, str], AttributeValue]
 
 
 class Command(BaseCommand):
     help = (
-        "Create the storefront's categories and filter attributes, and name, "
-        "categorise and publish the pieces its pages show. Rows that already "
-        "exist and products that are already published are left as they are, "
-        "unless --update is given."
+        "Create the storefront's categories and filters as catalog/seed/"
+        "structure.json lists them, and name, file and publish the pieces of "
+        "catalog/seed/pieces.json, which its pages show. Rows that already exist "
+        "and products that are already published are left as they are, unless an "
+        "option says otherwise."
     )
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument(
             "--update",
             action="store_true",
-            help="Also bring the categories and lists that exist to what is "
-            "written here: a category's name, parent, description, noun and "
-            "place among its siblings, a list's input type and the order of "
-            "its values. Slugs, photos, headlines and notes stay, and nothing "
-            "is deleted.",
+            help="Also bring the categories and filters that exist to what the file "
+            "says: a category's name, heading, title for search engines, noun, "
+            "description, filing rule, parent and place among its siblings, a "
+            "filter's name, type, filing rule and place, and the name, group, filing "
+            "rule and place of its values. A text the file leaves out stays, as do "
+            "slugs, photos and notes, and nothing is deleted.",
+        )
+        parser.add_argument(
+            "--retire-categories",
+            action="store_true",
+            help="Also switch off the old categories the file lists as retired. Their "
+            "pieces stay filed there until they are filed again.",
+        )
+        parser.add_argument(
+            "--retire-values",
+            action="store_true",
+            help="Also delete the old filter values and filters the file lists as "
+            "retired, after taking the values off the products that have them.",
         )
 
     @transaction.atomic
     def handle(self, *args: Any, **options: Any) -> None:
-        values = self._seed_attributes(update=options["update"])
-        categories, created, updated = self._seed_categories(update=options["update"])
-        published, missing, held = self._seed_products(
-            categories=categories, values=values
+        structure = json.loads(STRUCTURE.read_text(encoding="utf-8"))
+        pieces = json.loads(PIECES.read_text(encoding="utf-8"))
+        update = options["update"]
+        attributes, values = self._seed_attributes(
+            rows=structure["attributes"], update=update
         )
-        self._seed_lead(categories=categories)
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Categories created: {created}, updated: {updated}. "
-                f"Products published: {published}."
-            )
+        categories, created = self._seed_categories(
+            rows=structure["categories"], update=update
         )
-        if missing:
-            self.stdout.write(
-                self.style.WARNING(f"Not in the catalogue: {', '.join(missing)}.")
+        self._seed_products(
+            rows=pieces["pieces"],
+            categories=categories,
+            attributes=attributes,
+            values=values,
+        )
+        retired = structure["retired"]
+        if options["retire_categories"]:
+            self._retire_categories(slugs=retired["categories"])
+        if options["retire_values"]:
+            self._retire_values(
+                values=retired["values"], attributes=retired["attributes"]
             )
-        for sku, reason in held:
-            self.stdout.write(self.style.WARNING(f"Not published, {sku}: {reason}"))
+        self._attach_photos(categories=created)
+        self._seed_lead(row=pieces["lead"], categories=categories)
 
-    def _seed_attributes(self, *, update: bool) -> dict[str, AttributeValue]:
-        """Create the missing attributes and values; return the values by name.
+    def _seed_attributes(
+        self, *, rows: list[dict[str, Any]], update: bool
+    ) -> tuple[list[Attribute], Values]:
+        """Create the missing filters and values, and with update settle the others.
 
-        With update, an attribute that exists becomes a multiselect and its values
-        take the order they have in ATTRIBUTES.
+        Returns:
+            The filters in the order of the file, and their values by the slugs of
+            the filter and the value.
         """
-        values = {}
-        many = Attribute.InputType.MULTISELECT
-        for order, (name, names) in enumerate(ATTRIBUTES.items()):
+        attributes = []
+        values: Values = {}
+        created_count = updated_count = 0
+        for order, row in enumerate(rows):
+            fields = {
+                "name": row["name"],
+                "input_type": row["input_type"],
+                "rule": row["rule"],
+                "sortable_order": order,
+            }
             attribute, created = Attribute.objects.get_or_create(
-                slug=slugify(name),
-                defaults={"name": name, "input_type": many, "sortable_order": order},
+                slug=row["slug"], defaults=fields
             )
-            if update and not created and attribute.input_type != many:
-                attribute.input_type = many
-                attribute.save(update_fields=["input_type", "last_updated_at"])
-            for position, value_name in enumerate(names):
+            if update and not created:
+                _settle(row=attribute, fields=fields)
+            attributes.append(attribute)
+            for place, entry in enumerate(row["values"]):
+                fields = {
+                    "name": entry["name"],
+                    "sortable_order": place,
+                    **{key: entry[key] for key in ("group", "rule") if key in entry},
+                }
                 value, created = AttributeValue.objects.get_or_create(
-                    attribute=attribute,
-                    slug=slugify(value_name),
-                    defaults={"name": value_name, "sortable_order": position},
+                    attribute=attribute, slug=entry["slug"], defaults=fields
                 )
-                if update and not created and value.sortable_order != position:
-                    value.sortable_order = position
-                    value.save(update_fields=["sortable_order", "last_updated_at"])
-                values[value_name] = value
-        return values
+                created_count += created
+                if update and not created:
+                    changed = _settle(row=value, fields=fields)
+                    updated_count += bool(changed)
+                    if "name" in changed:
+                        update_search_vectors_of(value=value)
+                values[attribute.slug, value.slug] = value
+        self._say(f"Filter values created: {created_count}, updated: {updated_count}.")
+        return attributes, values
 
-    def _seed_categories(self, *, update: bool) -> tuple[dict[str, Category], int, int]:
+    def _seed_categories(
+        self, *, rows: list[dict[str, Any]], update: bool
+    ) -> tuple[dict[str, Category], list[Category]]:
         """Create the missing categories, and with update reshape those that exist.
 
         Returns:
-            Every category of CATEGORIES by slug, the number created and the number
-            updated.
+            Every category of the file by slug, and the ones that are new.
         """
-        categories = {}
-        created_count = updated_count = 0
-        for row, parent_slug, order in _category_rows():
+        categories: dict[str, Category] = {}
+        new = []
+        updated_count = 0
+        for row, parent_slug, order in _category_rows(rows):
             fields = {
                 key: value
                 for key, value in row.items()
-                if key not in ("slug", "children")
+                if key not in ("slug", "subcategories")
             }
-            parent = categories.get(parent_slug)
+            parent = categories.get(parent_slug) if parent_slug else None
             try:
                 category, created = Category.objects.get_or_create(
                     slug=row["slug"],
@@ -563,35 +168,35 @@ class Command(BaseCommand):
                     f"The category {row['name']} exists under another slug than "
                     f"{row['slug']}; nothing was saved."
                 ) from exc
-            if created and (SEED_DIR / f"{row['slug']}.webp").exists():
-                attach_file(instance=category, path=SEED_DIR / f"{row['slug']}.webp")
-                category.save()
-            created_count += created
-            if update and not created:
+            if created:
+                new.append(category)
+            elif update:
                 updated_count += _reshape(
                     category=category, parent=parent, order=order, fields=fields
                 )
             categories[category.slug] = category
-        return categories, created_count, updated_count
+        self._say(f"Categories created: {len(new)}, updated: {updated_count}.")
+        return categories, new
 
     def _seed_products(
-        self, *, categories: dict[str, Category], values: dict[str, AttributeValue]
-    ) -> tuple[int, list[str], list[tuple[str, str]]]:
-        """Name, file and publish the unpublished products of PRODUCTS.
+        self,
+        *,
+        rows: list[dict[str, Any]],
+        categories: dict[str, Category],
+        attributes: list[Attribute],
+        values: Values,
+    ) -> None:
+        """Name, file and publish the unpublished products that rows list.
 
-        Filing sets the category and replaces the attribute values.
-
-        Returns:
-            The number published, the SKUs not in the catalogue, and the SKU and reason
-            of each product that could not be published.
+        Filing sets the category and replaces the attribute values. Every filter is
+        given to the product types of the products found.
         """
         variants = {
             variant.sku: variant
             for variant in ProductVariant.objects.filter(
-                sku__in=PRODUCTS
+                sku__in=[row["sku"] for row in rows]
             ).select_related("product")
         }
-        attributes = {value.attribute for value in values.values()}
         for product_type_id in {
             variant.product.product_type_id for variant in variants.values()
         }:
@@ -601,65 +206,160 @@ class Command(BaseCommand):
                 )
         published = 0
         held = []
-        for sku, (name, category, material, subject) in PRODUCTS.items():
-            if sku not in variants or variants[sku].product.is_published:
+        for row in rows:
+            variant = variants.get(row["sku"])
+            if variant is None or variant.product.is_published:
                 continue
-            product = variants[sku].product
-            product.name = name
-            product.category = categories[category]
+            product = variant.product
+            product.name = row["name"]
+            product.category = categories[row["category"]]
             product.save(update_fields=["name", "category", "last_updated_at"])
             try:
                 set_product_attribute_values(
                     product=product,
-                    values=[values[label] for label in (material, subject) if label],
+                    values=[
+                        values[attribute, slug]
+                        for attribute, slugs in row["values"].items()
+                        for slug in slugs
+                    ],
                 )
                 publish_product(product=product)
             except BusinessError as exc:
-                held.append((sku, " ".join(exc.messages)))
+                held.append((row["sku"], " ".join(exc.messages)))
                 continue
             published += 1
-        return published, [sku for sku in PRODUCTS if sku not in variants], held
+        self._say(f"Products published: {published}.")
+        missing = [row["sku"] for row in rows if row["sku"] not in variants]
+        if missing:
+            self._warn(f"Not in the catalogue: {', '.join(missing)}.")
+        for sku, reason in held:
+            self._warn(f"Not published, {sku}: {reason}")
 
-    def _seed_lead(self, *, categories: dict[str, Category]) -> None:
+    def _attach_photos(self, *, categories: list[Category]) -> None:
+        """Give each category its photo of the seed folder, if there is one.
+
+        Runs once nothing can refuse any more, as a file is not taken back with the
+        transaction.
+        """
+        for category in categories:
+            photo = SEED_DIR / f"{category.slug}.webp"
+            if photo.exists():
+                attach_file(instance=category, path=photo)
+                category.save()
+
+    def _seed_lead(
+        self, *, row: dict[str, str], categories: dict[str, Category]
+    ) -> None:
         """Set the lead category's product and photo unless it has a lead product."""
-        slug, sku, filename = LEAD
-        category = categories[slug]
-        product = Product.objects.filter(variants__sku=sku).first()
+        category = categories[row["category"]]
+        product = Product.objects.filter(variants__sku=row["sku"]).first()
         if category.lead_product_id or product is None:
             return
         category.lead_product = product
         if not category.lead_image:
-            attach_file(instance=category, path=SEED_DIR / filename, field="lead_image")
+            attach_file(
+                instance=category, path=SEED_DIR / row["photo"], field="lead_image"
+            )
         category.save()
 
+    def _retire_categories(self, *, slugs: list[str]) -> None:
+        """Switch off the categories, and tell what still depends on them.
 
-def _category_rows() -> Iterator[tuple[dict[str, Any], str | None, int]]:
-    """Yield each row of CATEGORIES after its parent: row, parent slug, place."""
-    for order, row in enumerate(CATEGORIES):
+        Counts the products still filed there and names the slides and rooms of the
+        home page that lead to one of them.
+
+        Raises:
+            CommandError: when a category that stays is still under one of them, and
+                would leave the shop with it.
+        """
+        stranded = Category.objects.filter(
+            parent__slug__in=slugs, is_active=True
+        ).exclude(slug__in=slugs)
+        if stranded:
+            names = ", ".join(str(category) for category in stranded)
+            raise CommandError(
+                f"Still under a category that goes: {names}. Move them, or add "
+                "--update; nothing was saved."
+            )
+        count = Category.objects.filter(slug__in=slugs, is_active=True).update(
+            is_active=False, last_updated_at=timezone.now()
+        )
+        self._say(f"Categories switched off: {count}.")
+        waiting = Product.objects.filter(category__slug__in=slugs).count()
+        if waiting:
+            self._warn(f"Products to file again, in a category that is off: {waiting}.")
+        pages = [reverse("shop:category", args=[slug]) for slug in slugs]
+        slides = [
+            hero
+            for hero in Hero.objects.filter(is_active=True)
+            if any(page in hero.button_url for page in pages)
+        ]
+        for row in (*slides, *Room.objects.filter(category__slug__in=slugs)):
+            self._warn(
+                f"On the home page, the {row._meta.verbose_name} {row} leads to a "
+                "category that is off."
+            )
+
+    def _retire_values(
+        self, *, values: dict[str, list[str]], attributes: list[str]
+    ) -> None:
+        """Delete the values, by filter slug, and the filters left without a value."""
+        wanted = Q(pk__in=[])
+        for attribute, slugs in values.items():
+            wanted |= Q(attribute__slug=attribute, slug__in=slugs)
+        count = delete_attribute_values(values=AttributeValue.objects.filter(wanted))
+        empty = Attribute.objects.filter(slug__in=attributes, values=None)
+        names = list(empty.values_list("name", flat=True))
+        empty.delete()
+        self._say(
+            f"Filter values deleted: {count}. Filters deleted: "
+            f"{', '.join(names) or 'none'}."
+        )
+
+    def _say(self, text: str) -> None:
+        self.stdout.write(self.style.SUCCESS(text))
+
+    def _warn(self, text: str) -> None:
+        self.stdout.write(self.style.WARNING(text))
+
+
+def _category_rows(
+    rows: list[dict[str, Any]],
+) -> Iterator[tuple[dict[str, Any], str | None, int]]:
+    """Yield each category row after its parent: row, parent slug, place."""
+    for order, row in enumerate(rows):
         yield row, None, order
-        for position, child in enumerate(row.get("children", ())):
-            yield child, row["slug"], position
+        for place, child in enumerate(row["subcategories"]):
+            yield child, row["slug"], place
+
+
+def _settle(
+    *, row: Attribute | AttributeValue | Category, fields: dict[str, Any]
+) -> list[str]:
+    """Bring a row that exists to fields; return the names of those that changed."""
+    changed = [name for name, value in fields.items() if getattr(row, name) != value]
+    for name in changed:
+        setattr(row, name, fields[name])
+    if changed:
+        row.save(update_fields=[*changed, "last_updated_at"])
+    return changed
 
 
 def _reshape(
     *, category: Category, parent: Category | None, order: int, fields: dict[str, Any]
 ) -> bool:
-    """Bring an existing category to its row of CATEGORIES; return whether it changed.
+    """Bring an existing category to its row of the file; return whether it changed.
 
     Covers its parent, its place among its siblings and UPDATED_FIELDS, through the
     catalog services that keep the search index right.
     """
-    wanted = {
-        "sortable_order": order,
-        **{name: fields[name] for name in UPDATED_FIELDS if name in fields},
-    }
-    changed = [
-        name for name, value in wanted.items() if getattr(category, name) != value
-    ]
-    for name in changed:
-        setattr(category, name, wanted[name])
-    if changed:
-        category.save(update_fields=[*changed, "last_updated_at"])
+    changed = _settle(
+        row=category,
+        fields={
+            "sortable_order": order,
+            **{name: fields[name] for name in UPDATED_FIELDS if name in fields},
+        },
+    )
     is_moved = category.parent_id != (parent.pk if parent else None)
     if is_moved:
         move_category(category=category, parent=parent)

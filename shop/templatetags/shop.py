@@ -9,6 +9,7 @@ from catalog.selectors import FEATURED
 from catalog.templatetags.pieces import (
     centimetres,
     dimensions,
+    exact_names,
     kilograms,
     names,
     specs,
@@ -32,6 +33,7 @@ for shared in (
     specs,
     variant_specs,
     dimensions,
+    exact_names,
     names,
     accent,
 ):

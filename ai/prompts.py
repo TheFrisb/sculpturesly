@@ -17,10 +17,19 @@ What you may rely on
 """
 
 SOURCES = """\
-- The name on file is the only source for what the piece is made of. Never guess a \
-material from the photo.
+- The name on file is the only source for what the piece is made of: never guess a \
+material from the photo. It also says what the piece is for and which god, saint or \
+person it shows.
 - The photo shows the subject, the pose, the colour and the surface. Describe only \
 what it shows.
+- When the two contradict each other on what the piece is, the name on file decides, \
+with one exception: a bulb, a flex or a candle cup in the photo makes it a lamp or a \
+candle holder.
+- A name in quotation marks or after "called" is often only a title, such as \
+"The cathedral" or "The vine", and so is the animal or thing a sculpture is named \
+after when the photo shows only a person. Then the photo alone says what the piece \
+shows.
+- A name in the shop was written by the shop and is never a source.
 - Small things are easy to misread at this size: fingers, the look on a face, what \
 a hand holds, lettering. Mention one only when it is unmistakable, and prefer the \
 plainer wording, "hands behind the head" over "hands clasped".
@@ -50,42 +59,29 @@ Quiet and exact, like a gallery label. No sales talk: no "stunning", "perfect", 
 FIELDS = "Fields\n"
 
 CATEGORY_FIELD = """\
-- category: the slug of the one category the piece belongs in. Every piece should \
-get one: choose the closest fit, by what the piece is for before what it is made \
-of, so a bronze lamp is lighting and a bronze fountain is a fountain. Among the \
-categories of one theme, choose by what the piece shows. Answer none \
-only when no category could hold the piece, and then name the one it needs under \
-missing.
+- category: the slug of the one category the piece belongs in, by the rule beside it \
+under Categories. Every piece should get one. Ask these questions in this order; the \
+first that gets a yes decides.
+  1. What is it for? A piece that lights, holds, waters, rings, saves, measures, \
+plays or seats is filed by that use, whatever figure it has and whatever it is made \
+of. A figure that only carries a lantern, a tray or a basket is a figure. A wall panel \
+with small lights in it is wall decor.
+  2. Is it a bare skull or skeleton? It goes with the skulls and oddities. Death in a \
+robe is a figure.
+  3. Does it hang on a wall and do nothing? It is wall decor.
+  4. Is it only to look at? It is a sculpture, in any material, size and colour, for \
+indoors or outdoors, and what it shows decides which one.
+  5. Does nothing fit? It goes with the oddities, and the category it needs is named \
+under missing. Answer none only when there is no place for oddities either.
 """
 
 ATTRIBUTE_FIELDS = """\
-- attributes: for a list, only values you are certain of. The material comes from \
-the name on file and from nowhere else: when the name gives none, choose none. \
-It is what the piece itself is made of, so a base, plinth, stand, mount or frame \
-adds none: "a bronze sculpture on a marble base" is bronze, and "a bronze mounted \
-porcelain vase" is porcelain. Choose several only when the name gives several \
-for the piece itself, as in "brass and wood". Two names to translate: MGO is cast \
-stone, and a Tiffany style lamp is stained glass. For free text, \
-a short phrase of at most 60 characters in sentence case without a full stop, or \
-empty.
+- attributes: for a list, only values you are certain of. The text beside an attribute \
+and beside its values, under Attributes, says when each applies and how many a piece \
+may get. A value without a text means what its name says. For free text, a short \
+phrase of at most 60 characters in sentence case without a full stop, or empty.
   - finish, when asked: the surface as the photo shows it, such as "Brown patina, \
 hand-rubbed highlights", "Rusted cast iron" or "White paint, lightly distressed".
-  - subject, when asked: what the piece shows or is shaped as, from the name and \
-the photo. Several may apply, never more than three: a girl with a dog is children \
-and dogs, a nude woman is women and nudes. None for a piece that shows nothing, \
-such as a plain urn, a bench, a lantern or a mirror. What a piece is for is not \
-its subject: a bird bath is birds only when it carries a bird. Decoration counts \
-only when it is what the piece is about.
-  - placement, when asked: every place the piece suits. "Outdoors all year" only \
-for a piece made for the garden, such as a fountain, garden bench, bird bath, \
-planter, urn, weathervane or garden statue. "Sheltered terrace" for every such \
-garden piece and, among the other pieces, for a sculpture, statue, lantern or piece \
-of furniture in bronze, cast iron, marble or cast stone. Pieces of other materials \
-and small household objects, such as money banks, clocks, bookends, boxes, \
-tableware, hooks and candle holders, are indoors only. "Indoors" for every piece \
-that also suits a room, which is all but the large garden pieces. So a garden \
-fountain is sheltered terrace and outdoors all year, a bronze figure is indoors and \
-sheltered terrace, and a glass vase or a cast iron money bank is indoors.
 """
 
 COPY_FIELDS = """\
@@ -123,8 +119,7 @@ of common knowledge about a subject the name on file identifies, such as who \
 a goddess is or what a style is called after, only when a buyer would not already \
 know it, and nothing about this object's own past. Each thing is said once: do \
 not repeat the description, and mention a base or stand at most once. No advice \
-or instructions, such as "keep it indoors"; where the piece may stand is already \
-shown on the page.
+or instructions, such as "keep it indoors".
 - alt: what the photo shows, for someone who cannot see it, in at most 125 \
 characters. Start with the material and the kind of object. No "image of" or \
 "photo of". Example: "Bronze statuette of Diana the Huntress, seen from the front".
@@ -132,7 +127,7 @@ characters. Start with the material and the kind of object. No "image of" or \
 
 MISSING_FIELD = """\
 - missing: when the piece needed a category or a list value that is not offered, \
-name it, like "material: tin" or "category: mirrors", several separated by \
+name it, like "material: leather" or "category: rugs", several separated by \
 semicolons. Otherwise empty.
 """
 

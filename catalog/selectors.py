@@ -1,6 +1,6 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import reduce
 from operator import or_
 
@@ -61,6 +61,11 @@ PRICE_RANGES = (
     (2500, None),
 )
 RESERVED_KEYS = frozenset({"size", "price", "sort", "page", "q"})
+FACET_MIN_PRODUCTS = 15
+FACET_MIN_COVERAGE = 0.3
+FACET_MIN_OPTIONS = 2
+OPTION_MIN_PRODUCTS = 3
+OPTION_MAX_SHARE = 0.9
 CLOSE_MATCH_MIN_LETTERS = 4
 CLOSE_MATCH_SIMILARITY = 0.5
 SEARCH_DEFAULT_SORT = "relevance"
@@ -174,21 +179,16 @@ class ProductSearch:
 
 
 @dataclass(frozen=True, slots=True)
-class _Choice:
-    """A facet option with its product filter."""
-
-    value: str
-    label: str
-    condition: Q
-
-
-@dataclass(frozen=True, slots=True)
 class _Definition:
-    """A facet before counting."""
+    """A facet before counting: its labels by option, and the filter of each range.
+
+    ranges is empty for an attribute, whose options are the slugs of its values.
+    """
 
     key: str
     label: str
-    choices: list[_Choice]
+    labels: dict[str, str]
+    ranges: dict[str, Q]
 
 
 def list_products(
@@ -276,7 +276,7 @@ def filter_products(
     Returns:
         The filtered queryset, unevaluated.
     """
-    ranges = {definition.key: definition for definition in _range_definitions()}
+    ranges = {definition.key: definition.ranges for definition in _range_definitions()}
     slugs = [key for key in selected if key not in RESERVED_KEYS]
     attributes = set(
         Attribute.objects.filter(is_filterable=True, slug__in=slugs).values_list(
@@ -288,9 +288,7 @@ def filter_products(
     for key, values in selected.items():
         if key in ranges:
             conditions = [
-                choice.condition
-                for choice in ranges[key].choices
-                if choice.value in values
+                condition for value, condition in ranges[key].items() if value in values
             ]
             if conditions:
                 products = products.filter(reduce(or_, conditions))
@@ -311,69 +309,77 @@ def get_product_facets(
     A count applies the selections of the other facets but not those of its own. Only
     product-level attribute values are read, not variant-level ones.
 
+    A facet is offered when it divides the products: there are FACET_MIN_PRODUCTS of
+    them, FACET_MIN_COVERAGE of them have a value for it, and FACET_MIN_OPTIONS of its
+    options hold OPTION_MIN_PRODUCTS each. An option that holds OPTION_MAX_SHARE of the
+    products is left out, as choosing it changes nothing. All of this is judged before
+    any selection, so the facets stay the same while a visitor chooses. What is selected
+    always stays, so it can be deselected.
+
     Args:
         products: Unfiltered queryset from list_products.
         selected: Chosen values by facet key, as for filter_products.
 
     Returns:
-        A facet per filterable attribute with values on these products, then size and
-        price. An option that would show no product is left out unless it is
-        selected, and so is a facet without options.
+        The price, the size, then the filterable attributes in their order. The values
+        of an attribute follow their number of products. An option that would show no
+        product is left out unless it is selected; a facet that has none left stays,
+        without options.
     """
     definitions = [
-        *_attribute_definitions(products=products, selected=selected),
         *_range_definitions(),
+        *_attribute_definitions(products=products, selected=selected),
     ]
-    chosen = {
-        definition.key: [
-            choice
-            for choice in definition.choices
-            if choice.value in selected.get(definition.key, ())
-        ]
-        for definition in definitions
-    }
-
-    def pool(*, skipped: str = "") -> QuerySet[Product]:
-        narrowed = products
-        for key, choices in chosen.items():
-            if choices and key != skipped:
-                narrowed = narrowed.filter(
-                    reduce(or_, (choice.condition for choice in choices))
-                )
-        return narrowed
-
-    counts = _count_choices(
-        products=pool(),
-        definitions=[
-            definition for definition in definitions if not chosen[definition.key]
-        ],
+    counts = _count_options(products=products, definitions=definitions)
+    definitions = _offered_definitions(
+        definitions=definitions, counts=counts, products=products, selected=selected
     )
-    for definition in definitions:
-        if chosen[definition.key]:
-            counts.update(
-                _count_choices(
-                    products=pool(skipped=definition.key), definitions=[definition]
-                )
-            )
-    facets = [
-        Facet(
-            key=definition.key,
-            label=definition.label,
-            options=[
-                FacetOption(
-                    value=choice.value,
-                    label=choice.label,
-                    count=counts[definition.key, choice.value],
-                    is_selected=choice in chosen[definition.key],
-                )
-                for choice in definition.choices
-                if counts[definition.key, choice.value]
-                or choice in chosen[definition.key]
+    chosen = {
+        definition.key: values
+        for definition in definitions
+        if (
+            values := [
+                value
+                for value in definition.labels
+                if value in selected.get(definition.key, ())
+            ]
+        )
+    }
+    if chosen:
+        counts = _count_options(
+            products=filter_products(products=products, selected=chosen),
+            definitions=[
+                definition for definition in definitions if definition.key not in chosen
             ],
         )
-        for definition in definitions
-    ]
-    return [facet for facet in facets if facet.options]
+    for definition in definitions:
+        if definition.key in chosen:
+            others = {
+                key: values for key, values in chosen.items() if key != definition.key
+            }
+            counts |= _count_options(
+                products=filter_products(products=products, selected=others),
+                definitions=[definition],
+            )
+    facets = []
+    for definition in definitions:
+        picked = chosen.get(definition.key, ())
+        options = [
+            FacetOption(
+                value=value,
+                label=label,
+                count=counts[definition.key, value],
+                is_selected=value in picked,
+            )
+            for value, label in definition.labels.items()
+            if counts[definition.key, value] or value in picked
+        ]
+        if not definition.ranges:
+            options.sort(key=lambda option: option.count, reverse=True)
+        facets.append(
+            Facet(key=definition.key, label=definition.label, options=options)
+        )
+    return facets
 
 
 def get_category_branches(*, category: Category | None) -> CategoryBranches:
@@ -488,6 +494,22 @@ def get_gallery(*, images: list[ProductImage]) -> list[ProductImage]:
     return [image for image in images if image.is_styled] or images
 
 
+def get_exact_names(*, values: Sequence[AttributeValue]) -> list[str]:
+    """Return the names of values without those that another one says more exactly.
+
+    A piece in cameo glass has the values Glass and Cameo glass, so that both filters
+    find it; only the second says what it is made of. A name that joins two things,
+    such as Lions & big cats, says nothing more exactly.
+    """
+    names = [value.name for value in values]
+    exact = [name.lower() for name in names if "&" not in name]
+    return [
+        name
+        for name in names
+        if not any(other.endswith(f" {name.lower()}") for other in exact)
+    ]
+
+
 def get_product_title(
     *, name: str, materials: Sequence[AttributeValue], path: Sequence[Category]
 ) -> str:
@@ -500,7 +522,7 @@ def get_product_title(
         path: Category path from the root down, as get_category_path returns.
     """
     words = name.lower()
-    material = " and ".join(value.name.lower() for value in materials)
+    material = " and ".join(get_exact_names(values=materials)).lower()
     noun = next((row.noun.lower() for row in reversed(path) if row.noun), "")
     kind = " ".join(part for part in (material, noun) if part and part not in words)
     return f"{name} · {capfirst(kind)}" if kind else name
@@ -552,14 +574,17 @@ def get_default_variant(*, product: Product) -> ProductVariant | None:
 
 
 def list_product_attributes(*, product_type_id: int) -> list[Attribute]:
-    """Return the product attributes of a product type, in their order."""
+    """Return the product attributes of a product type, in their order.
+
+    The order on the product type comes first, then the attribute's own.
+    """
     return [
         assignment.attribute
         for assignment in ProductTypeAttribute.objects.filter(
             product_type_id=product_type_id, scope=ProductTypeAttribute.Scope.PRODUCT
         )
         .select_related("attribute")
-        .order_by("sortable_order", "pk")
+        .order_by("sortable_order", "attribute__sortable_order", "pk")
     ]
 
 
@@ -675,89 +700,136 @@ def _attribute_definitions(
         definition = definitions.setdefault(
             value.attribute_id,
             _Definition(
-                key=value.attribute.slug, label=value.attribute.name, choices=[]
+                key=value.attribute.slug,
+                label=value.attribute.name,
+                labels={},
+                ranges={},
             ),
         )
-        definition.choices.append(
-            _Choice(
-                value=value.slug,
-                label=value.name,
-                condition=Q(
-                    pk__in=ProductAttributeValue.objects.filter(value=value).values(
-                        "product_id"
-                    )
-                ),
-            )
-        )
+        definition.labels[value.slug] = value.name
     return list(definitions.values())
 
 
 def _range_definitions() -> list[_Definition]:
-    """Return the size and price facets with their fixed ranges."""
+    """Return the price and size facets with their fixed ranges."""
     return [
-        _Definition(
-            key="size",
-            label="Size",
-            choices=_range_choices(
-                field="size_mm", ranges=SIZE_RANGES, scale=10, unit="cm"
-            ),
-        ),
-        _Definition(
+        _range_definition(
             key="price",
             label="Price",
-            choices=_range_choices(
-                field="min_price",
-                ranges=PRICE_RANGES,
-                scale=1,
-                unit=settings.STORE_CURRENCY,
-            ),
+            field="min_price",
+            steps=PRICE_RANGES,
+            scale=1,
+            unit=settings.STORE_CURRENCY,
+        ),
+        _range_definition(
+            key="size",
+            label="Size",
+            field="size_mm",
+            steps=SIZE_RANGES,
+            scale=10,
+            unit="cm",
         ),
     ]
 
 
-def _range_choices(
+def _range_definition(
     *,
+    key: str,
+    label: str,
     field: str,
-    ranges: Sequence[tuple[int, int | None]],
+    steps: Sequence[tuple[int, int | None]],
     scale: int,
     unit: str,
-) -> list[_Choice]:
-    """Return a choice on field per (low, high) range, high exclusive."""
-    choices = []
-    for low, high in ranges:
-        condition = Q(**{f"{field}__gte": low * scale})
+) -> _Definition:
+    """Return a facet with an option on field per (low, high) step, high exclusive."""
+    labels = {}
+    ranges = {}
+    for low, high in steps:
+        value = f"{low}-{high or ''}"
+        ranges[value] = Q(**{f"{field}__gte": low * scale})
         if high is None:
-            label = f"Over {low:,} {unit}"
+            labels[value] = f"Over {low:,} {unit}"
         else:
-            condition &= Q(**{f"{field}__lt": high * scale})
-            label = f"{low:,} to {high:,} {unit}" if low else f"Under {high:,} {unit}"
-        choices.append(
-            _Choice(value=f"{low}-{high or ''}", label=label, condition=condition)
-        )
-    return choices
+            ranges[value] &= Q(**{f"{field}__lt": high * scale})
+            labels[value] = (
+                f"{low:,} to {high:,} {unit}" if low else f"Under {high:,} {unit}"
+            )
+    return _Definition(key=key, label=label, labels=labels, ranges=ranges)
 
 
-def _count_choices(
-    *, products: QuerySet[Product], definitions: Sequence[_Definition]
-) -> dict[tuple[str, str], int]:
-    """Count the products matching every choice of definitions in one query."""
-    keys = [
-        (definition.key, choice.value, choice.condition)
-        for definition in definitions
-        for choice in definition.choices
-    ]
-    if not keys:
-        return {}
-    totals = products.aggregate(
-        **{
-            f"choice_{index}": Count("pk", filter=condition)
-            for index, (_, _, condition) in enumerate(keys)
-        }
+def _offered_definitions(
+    *,
+    definitions: Sequence[_Definition],
+    counts: Counter[tuple[str, str]],
+    products: QuerySet[Product],
+    selected: Mapping[str, Sequence[str]],
+) -> list[_Definition]:
+    """Return the definitions that divide products, with the options worth choosing.
+
+    counts holds the products of every option before any selection. The size and the
+    price are taken to cover every product.
+    """
+    total = products.count()
+    covered = dict(
+        ProductAttributeValue.objects.filter(product__in=products)
+        .exclude(value__attribute__slug__in=RESERVED_KEYS)
+        .values_list("value__attribute__slug")
+        .annotate(Count("product", distinct=True))
     )
-    return {
-        (key, value): totals[f"choice_{index}"]
-        for index, (key, value, _) in enumerate(keys)
+    offered = []
+    for definition in definitions:
+        picked = selected.get(definition.key, ())
+        labels = {
+            value: label
+            for value, label in definition.labels.items()
+            if value in picked
+            or counts[definition.key, value] < OPTION_MAX_SHARE * total
+        }
+        filled = [
+            value
+            for value in labels
+            if counts[definition.key, value] >= OPTION_MIN_PRODUCTS
+        ]
+        divides = (
+            total >= FACET_MIN_PRODUCTS
+            and covered.get(definition.key, total) >= FACET_MIN_COVERAGE * total
+            and len(filled) >= FACET_MIN_OPTIONS
+        )
+        if divides or any(value in picked for value in labels):
+            offered.append(replace(definition, labels=labels))
+    return offered
+
+
+def _count_options(
+    *, products: QuerySet[Product], definitions: Sequence[_Definition]
+) -> Counter[tuple[str, str]]:
+    """Count the products under every option of definitions, by facet key and value."""
+    counts = Counter()
+    slugs = [definition.key for definition in definitions if not definition.ranges]
+    if slugs:
+        rows = (
+            ProductAttributeValue.objects.filter(
+                product__in=products, value__attribute__slug__in=slugs
+            )
+            .values_list("value__attribute__slug", "value__slug")
+            .annotate(Count("pk"))
+        )
+        counts.update({(key, value): count for key, value, count in rows})
+    ranges = {
+        (definition.key, value): condition
+        for definition in definitions
+        for value, condition in definition.ranges.items()
     }
+    if ranges:
+        totals = products.aggregate(
+            **{
+                f"range_{index}": Count("pk", filter=condition)
+                for index, condition in enumerate(ranges.values())
+            }
+        )
+        for index, key in enumerate(ranges):
+            counts[key] = totals[f"range_{index}"]
+    return counts
 
 
 def _shown_variant(

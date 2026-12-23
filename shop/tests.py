@@ -1,23 +1,28 @@
 import json
 import re
 from decimal import Decimal
+from typing import Any
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 
 from accounts.models import Address
 from cart.models import Cart, CartLine
 from catalog.models import (
+    Attribute,
+    AttributeValue,
     Category,
     Collection,
     CollectionProduct,
     Product,
+    ProductAttributeValue,
     ProductImage,
     ProductVariant,
 )
-from catalog.selectors import ProductDetail
+from catalog.selectors import Facet, FacetOption, ProductDetail
 from catalog.testing import make_piece, make_product
 from common.testing import FRAGMENT, page_settings
 from content.models import Hero, Post, SelectedPiece, Spotlight, Topic
@@ -169,6 +174,96 @@ class ListingOrderPageTests(TestCase):
             list(page.context["products"]), [self.hook, self.heron, self.goblin]
         )
         self.assertNotIn("featured", page.context["sorts"])
+
+
+@page_settings
+class FilterBarTests(TestCase):
+    def page(self, count: int, *, empty: int = 0) -> Any:
+        facets = [
+            Facet(
+                key=f"facet-{number}",
+                label=f"Facet {number}",
+                options=[
+                    FacetOption(
+                        value="a", label="A", count=1, is_selected=number in (1, 7)
+                    )
+                ]
+                if number != empty
+                else [],
+            )
+            for number in range(1, count + 1)
+        ]
+        with patch("shop.views.listing.get_product_facets", return_value=facets):
+            return self.client.get(reverse("shop:catalog"))
+
+    def test_six_filters_stand_side_by_side(self) -> None:
+        page = self.page(6)
+        self.assertContains(page, 'id="facet-facet-', count=6)
+        self.assertNotContains(page, "More filters")
+
+    def test_from_seven_on_the_last_cell_holds_the_rest_and_counts_them(self) -> None:
+        page = self.page(7)
+        bar, rest = page.content.decode().split('id="facet-more"')
+        shown = [re.findall(r'id="facet-facet-(\d)"', part) for part in (bar, rest)]
+        self.assertEqual(shown, [["1", "2", "3", "4", "5"], ["6", "7"]])
+        self.assertRegex(rest, r"More filters\s*<span[^>]*>1</span>")
+        self.assertContains(page, "data-filters-more", count=1)
+
+    def test_a_filter_without_options_is_switched_off_in_its_place(self) -> None:
+        for count, empty in ((7, 7), (7, 2)):
+            with self.subTest(empty=empty):
+                page = self.page(count, empty=empty).content.decode()
+                self.assertIn('id="facet-more"', page)
+                self.assertEqual(
+                    re.findall(r'id="facet-facet-(\d)"\s+inert', page), [str(empty)]
+                )
+
+    def test_a_chosen_option_is_shown_with_the_name_of_its_filter(self) -> None:
+        page = self.page(2)
+        self.assertEqual(
+            [chip["label"] for chip in page.context["chips"]], ["Facet 1: A"]
+        )
+        self.assertContains(page, 'aria-label="Remove Facet 1: A"')
+
+    def test_a_page_without_filters_offers_only_the_order(self) -> None:
+        for count, offers_filters in ((0, False), (1, True)):
+            with self.subTest(count=count):
+                page = self.page(count).content.decode()
+                form = page.split('id="filters"')[1].split("</form>")[0]
+                self.assertEqual("Filter &amp; sort" in form, offers_filters)
+                self.assertEqual("Clear all" in form, offers_filters)
+                self.assertIn('id="facet-sort"', form)
+
+
+@page_settings
+class PieceFactsPageTests(TestCase):
+    def test_each_value_of_a_fact_keeps_its_name(self) -> None:
+        subject = Attribute.objects.create(name="Subject", slug="subject")
+        piece = make_piece("Spartan")
+        for name in ("Men", "Soldiers & knights", "Cars, bikes & planes"):
+            value = AttributeValue.objects.create(
+                attribute=subject, name=name, slug=slugify(name)
+            )
+            ProductAttributeValue.objects.create(product=piece, value=value)
+        page = self.client.get(reverse("shop:product", args=["spartan"]))
+        self.assertInHTML(
+            "<dd class='text-right'>"
+            "Cars, bikes &amp; planes&nbsp;· Men&nbsp;· Soldiers &amp; knights</dd>",
+            page.content.decode(),
+        )
+
+    def test_a_material_is_not_listed_beside_a_more_exact_one(self) -> None:
+        material = Attribute.objects.create(name="Material", slug="material")
+        piece = make_piece("Moth Vase")
+        for name in ("Glass", "Cameo glass"):
+            value = AttributeValue.objects.create(
+                attribute=material, name=name, slug=slugify(name)
+            )
+            ProductAttributeValue.objects.create(product=piece, value=value)
+        page = self.client.get(reverse("shop:product", args=["moth-vase"]))
+        self.assertInHTML(
+            "<dd class='text-right'>Cameo glass</dd>", page.content.decode()
+        )
 
 
 @page_settings

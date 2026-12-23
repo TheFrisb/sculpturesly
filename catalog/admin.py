@@ -5,10 +5,11 @@ from typing import Any
 from django.contrib import admin, messages
 from django.contrib.admin import ActionLocation
 from django.core.exceptions import ValidationError
-from django.db.models import Count, QuerySet
-from django.forms import ModelForm
+from django.db.models import Count, QuerySet, TextField
+from django.forms import ModelForm, Textarea
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
+from django.urls import reverse
 from django.utils.html import format_html
 
 from catalog.models import (
@@ -131,6 +132,16 @@ class CategoryAdmin(admin.ModelAdmin):
             },
         ),
         (
+            "Filing",
+            {
+                "description": "What the AI goes by when it files a piece "
+                "(make describe, make refile). Without a rule it reads the page's "
+                "description. seed_catalog --update puts the rules of "
+                "catalog/seed/structure.json back.",
+                "fields": ["rule"],
+            },
+        ),
+        (
             "Lead tile",
             {
                 "description": "A featured piece on its own upright photo (2:3), "
@@ -148,6 +159,15 @@ class CategoryAdmin(admin.ModelAdmin):
         ),
     ]
 
+    def get_search_results(self, request, queryset, search_term):
+        """Offer active categories only in the pickers of the forms."""
+        queryset, may_have_duplicates = super().get_search_results(
+            request, queryset, search_term
+        )
+        if request.path == reverse("admin:autocomplete"):
+            queryset = queryset.filter(is_active=True)
+        return queryset, may_have_duplicates
+
     def save_model(self, request, obj: Category, form: ModelForm, change: bool) -> None:
         super().save_model(request, obj, form, change)
         if change and "slug" in form.changed_data:
@@ -161,6 +181,8 @@ class CategoryAdmin(admin.ModelAdmin):
 class AttributeValueInline(admin.TabularInline):
     model = AttributeValue
     extra = 0
+    fields = ["name", "slug", "group", "rule", "sortable_order"]
+    formfield_overrides = {TextField: {"widget": Textarea({"rows": 2, "cols": 60})}}
     prepopulated_fields = {"slug": ["name"]}
 
 
@@ -186,7 +208,14 @@ class AttributeAdmin(admin.ModelAdmin):
 
 @admin.register(AttributeValue)
 class AttributeValueAdmin(admin.ModelAdmin):
-    list_display = ["name", "attribute", "slug", "sortable_order", "product_count"]
+    list_display = [
+        "name",
+        "attribute",
+        "group",
+        "slug",
+        "sortable_order",
+        "product_count",
+    ]
     list_filter = ["attribute"]
     list_select_related = ["attribute"]
     search_fields = ["name", "slug", "attribute__name"]

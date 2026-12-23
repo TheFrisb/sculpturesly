@@ -35,10 +35,7 @@ GALLERY = [
         "Detail of the hand holding a game bird beside the tree stump and base",
     ),
 ]
-FACTS = {
-    "Finish": "Brown patina, hand-rubbed highlights",
-    "Placement": "Indoors, or a sheltered terrace",
-}
+FACTS = {"Finish": "Brown patina, hand-rubbed highlights"}
 STORY = {
     "title": "Here the chase is already *over.*",
     "text": (

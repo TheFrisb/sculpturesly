@@ -50,6 +50,13 @@ class Category(TimestampedModel, SortableModel):
         '"fountain". Product titles add it after the material; subcategories '
         "without one use their parent's.",
     )
+    rule = models.TextField(
+        blank=True,
+        db_default="",
+        help_text="What belongs here and what goes elsewhere, for the AI that files "
+        "the pieces. On a category with subcategories: how to choose among them. "
+        "Never shown in the shop.",
+    )
     image = image_field(blank=True)
     alt = models.CharField(max_length=255, blank=True)
     picture = Renditions(source="image", widths=(320, 600, 1000, 1400))
@@ -103,6 +110,12 @@ class Attribute(TimestampedModel, SortableModel):
         max_length=20, choices=InputType.choices, default=InputType.DROPDOWN
     )
     is_filterable = models.BooleanField(default=True)
+    rule = models.TextField(
+        blank=True,
+        db_default="",
+        help_text="What the attribute says about a piece and how many values it "
+        "takes, for the AI that files the pieces. Never shown in the shop.",
+    )
 
     class Meta:
         ordering = ["sortable_order", "name"]
@@ -117,6 +130,20 @@ class AttributeValue(TimestampedModel, SortableModel):
     )
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255)
+    group = models.CharField(
+        max_length=100,
+        blank=True,
+        db_default="",
+        help_text='Heading over values that belong together, such as "Birds" over '
+        "the kinds of bird among the subjects. Keep the values of a group side by "
+        "side in the order.",
+    )
+    rule = models.TextField(
+        blank=True,
+        db_default="",
+        help_text="When a piece gets this value, for the AI that files the pieces. "
+        "Never shown in the shop.",
+    )
 
     class Meta:
         ordering = ["sortable_order", "name"]

@@ -17,6 +17,7 @@ from PIL import Image
 from ai.providers import get_text_provider, get_upscale_provider
 from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 from ai.providers.claude_code import TIMEOUT_SECONDS, ClaudeCodeProvider
+from ai.selectors import get_filing_request
 from ai.services import read_product_filing
 from catalog.models import (
     Attribute,
@@ -304,6 +305,9 @@ class ProductCommandTests(TestCase):
             "missing": "subject: fish; category: ponds",
         }
         output = self.run_command("describe_products")
+        asked = FakeProvider.asked[-1]["instructions"]
+        self.assertIn("- bronze-birds: Bronze > Birds", asked)
+        self.assertIn("- material (Material", asked)
         heron.refresh_from_db()
         self.assertEqual(
             (heron.name, heron.category, heron.writer),
@@ -364,6 +368,80 @@ class ProductCommandTests(TestCase):
         self.assertNotIn("Category on file", asked["prompt"])
         self.assertIn("bronze-birds: Bronze > Birds", asked["instructions"])
         self.assertNotIn("material (Material", asked["instructions"])
+
+    def question(self, *parts: str) -> list[str]:
+        product = self.piece("Q-1", writer="m")
+        request = get_filing_request(product=product, parts=parts)
+        return request.instructions.splitlines()
+
+    def test_the_question_puts_a_theme_s_rule_once_before_its_categories(self) -> None:
+        theme = self.birds.parent
+        theme.rule = (
+            "Decide in this order.\r\na) A mask? Faces.\r\nb) Feathers? Birds.\n"
+        )
+        theme.save()
+        self.birds.rule = "Any bird,\nalso only its head."
+        self.birds.description = "For the page."
+        self.birds.save()
+        self.animals.description = "Dogs and horses."
+        self.animals.save()
+        garden = Category.objects.create(name="Garden", slug="garden", rule="Outside.")
+        Category.objects.create(name="Off", slug="off", parent=garden, is_active=False)
+        lines = self.question("category")
+        start = lines.index("Categories, as slug: name")
+        self.assertEqual(
+            lines[start + 1 : start + 8],
+            [
+                "Bronze",
+                "  Decide in this order.",
+                "  a) A mask? Faces.",
+                "  b) Feathers? Birds.",
+                "- bronze-animals: Bronze > Animals (Dogs and horses.)",
+                "- bronze-birds: Bronze > Birds. Any bird, also only its head.",
+                "- garden: Garden. Outside.",
+            ],
+        )
+
+    def test_the_question_gives_a_list_by_group_and_a_line_to_a_value_with_a_rule(
+        self,
+    ) -> None:
+        subject = Attribute.objects.get(slug="subject")
+        subject.rule = "What the piece\nshows."
+        subject.save()
+        for order, (name, group, rule) in enumerate(
+            (
+                ("Birds", "Animals", "Any bird."),
+                ("Horses", "Animals", ""),
+                ("Women", "People", ""),
+                ("Men", "People", ""),
+            )
+        ):
+            AttributeValue.objects.update_or_create(
+                attribute=subject,
+                slug=name.lower(),
+                defaults={
+                    "name": name,
+                    "group": group,
+                    "rule": rule,
+                    "sortable_order": order,
+                },
+            )
+        lines = self.question("material", "subject")
+        start = lines.index("Attributes")
+        self.assertEqual(
+            lines[start + 1 : start + 7],
+            [
+                (
+                    "- material (Material; any that apply): "
+                    "bronze = Bronze; marble = Marble"
+                ),
+                "- subject (Subject; any that apply): What the piece shows.",
+                "  Animals",
+                "  - birds = Birds: Any bird.",
+                "  - horses = Horses",
+                "  People: women = Women; men = Men",
+            ],
+        )
 
     def test_refile_replaces_the_parts_and_keeps_the_rest(self) -> None:
         heron = self.piece(

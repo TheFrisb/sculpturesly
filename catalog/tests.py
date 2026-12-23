@@ -1,21 +1,29 @@
+import json
+from decimal import Decimal
 from hashlib import md5
 from io import StringIO
+from itertools import groupby
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any
 from unittest import mock
 
 from django.contrib import admin
+from django.core.files.base import ContentFile
 from django.core.management import CommandError, call_command
-from django.test import RequestFactory, TestCase
+from django.db.models import QuerySet
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from accounts.models import User
-from catalog.management.commands.seed_catalog import PRODUCTS
+from catalog.management.commands.seed_catalog import PIECES, SEED_DIR, STRUCTURE
 from catalog.models import (
     Attribute,
     AttributeValue,
     Category,
     Product,
     ProductAttributeValue,
+    ProductImage,
     ProductTypeAttribute,
     ProductVariant,
 )
@@ -25,6 +33,8 @@ from catalog.selectors import (
     filter_products,
     get_category_branches,
     get_product_facets,
+    get_product_title,
+    list_product_attributes,
     list_products,
     search_products,
 )
@@ -34,8 +44,10 @@ from catalog.services import (
     update_search_vectors,
 )
 from catalog.tasks import download_product_image_task
-from catalog.testing import make_product
-from common.testing import page_settings
+from catalog.templatetags.pieces import exact_names, names
+from catalog.testing import make_piece, make_product
+from common.testing import page_settings, png
+from content.models import Hero, Room
 
 
 class AttributeValueAdminTests(TestCase):
@@ -126,6 +138,7 @@ class ProductAdminListTests(TestCase):
         self.bench = make_product("Bench", category=garden)
         self.clock = make_product("Clock")
         self.garden = garden
+        self.statues = statues
         self.url = reverse("admin:catalog_product_changelist")
 
     def shown(self, **query: str | int) -> set[Product]:
@@ -145,40 +158,75 @@ class ProductAdminListTests(TestCase):
         )
         self.assertEqual(self.shown(tier=1), {self.heron})
 
+    def test_a_category_picker_offers_active_categories_only(self) -> None:
+        old = Category.objects.create(
+            name="Statues", slug="garden-statues", is_active=False
+        )
+        picker = self.client.get(
+            reverse("admin:autocomplete"),
+            {
+                "app_label": "catalog",
+                "model_name": "product",
+                "field_name": "category",
+                "term": "statues",
+            },
+        )
+        self.assertEqual(
+            [row["id"] for row in picker.json()["results"]],
+            [str(self.statues.pk)],
+        )
+        page = self.client.get(
+            reverse("admin:catalog_category_changelist"), {"q": "statues"}
+        )
+        self.assertEqual(set(page.context["cl"].result_list), {self.statues, old})
+
 
 class FacetTests(TestCase):
-    def setUp(self) -> None:
-        many = Attribute.InputType.MULTISELECT
-        material = Attribute.objects.create(
-            name="Material", slug="material", input_type=many
-        )
-        placement = Attribute.objects.create(
-            name="Placement", slug="placement", input_type=many, sortable_order=1
-        )
-        self.values = {
-            slug: AttributeValue.objects.create(
-                attribute=attribute, name=slug.title(), slug=slug
-            )
-            for attribute, slug in (
-                (material, "bronze"),
-                (material, "glass"),
-                (placement, "indoors"),
-                (placement, "terrace"),
-            )
-        }
-        self.heron = self.piece("Heron", "bronze", "indoors", "terrace")
-        self.vase = self.piece("Vase", "glass", "indoors")
+    """Fifteen pieces: nine in bronze for a terrace, six in glass for indoors."""
 
-    def piece(self, name: str, *slugs: str) -> Product:
+    @classmethod
+    def setUpTestData(cls) -> None:
+        cls.values: dict[str, AttributeValue] = {}
+        cls.add_filter("Material", "glass", "bronze")
+        cls.add_filter("Placement", "terrace", "indoors")
+        cls.herons = [cls.piece(f"Heron {n}", "bronze", "terrace") for n in range(9)]
+        cls.vases = [cls.piece(f"Vase {n}", "glass", "indoors") for n in range(6)]
+        cls.give("indoors", cls.herons[:1])
+
+    @classmethod
+    def add_filter(cls, name: str, *slugs: str) -> None:
+        attribute = Attribute.objects.create(
+            name=name,
+            slug=name.lower(),
+            input_type=Attribute.InputType.MULTISELECT,
+            sortable_order=Attribute.objects.count(),
+        )
+        for order, slug in enumerate(slugs):
+            cls.values[slug] = AttributeValue.objects.create(
+                attribute=attribute, name=slug.title(), slug=slug, sortable_order=order
+            )
+
+    @classmethod
+    def piece(cls, name: str, *slugs: str) -> Product:
         product = make_product(name)
         for slug in slugs:
-            ProductAttributeValue.objects.create(
-                product=product, value=self.values[slug]
-            )
+            cls.give(slug, [product])
         return product
 
-    def facets(self, **selected: list[str]) -> dict[str, dict[str, int]]:
-        facets = get_product_facets(products=list_products(), selected=selected)
+    @classmethod
+    def give(cls, slug: str, products: list[Product]) -> None:
+        ProductAttributeValue.objects.bulk_create(
+            ProductAttributeValue(product=product, value=cls.values[slug])
+            for product in products
+        )
+
+    def facets(
+        self, products: QuerySet[Product] | None = None, **selected: list[str]
+    ) -> dict[str, dict[str, int]]:
+        facets = get_product_facets(
+            products=list_products() if products is None else products,
+            selected=selected,
+        )
         return {
             facet.key: {option.value: option.count for option in facet.options}
             for facet in facets
@@ -186,8 +234,8 @@ class FacetTests(TestCase):
 
     def test_a_piece_with_two_placements_is_found_under_each(self) -> None:
         for slug, found in (
-            ("terrace", {self.heron}),
-            ("indoors", {self.heron, self.vase}),
+            ("terrace", {*self.herons}),
+            ("indoors", {self.herons[0], *self.vases}),
         ):
             with self.subTest(placement=slug):
                 products = filter_products(
@@ -198,12 +246,96 @@ class FacetTests(TestCase):
     def test_an_option_that_would_show_nothing_is_left_out(self) -> None:
         self.assertEqual(
             self.facets(placement=["terrace"]),
-            {"material": {"bronze": 1}, "placement": {"indoors": 2, "terrace": 1}},
+            {"material": {"bronze": 9}, "placement": {"terrace": 9, "indoors": 7}},
         )
+
+    def test_a_filter_that_a_choice_empties_keeps_its_place(self) -> None:
+        self.add_filter("Style", "deco", "classical")
+        self.give("deco", self.herons[:3])
+        self.give("classical", self.herons[3:6])
+        offered = ["material", "placement", "style"]
+        self.assertEqual(list(self.facets()), offered)
+        facets = self.facets(material=["glass"])
+        self.assertEqual(list(facets), offered)
+        self.assertEqual(facets["style"], {})
 
     def test_a_selected_option_stays_while_it_shows_nothing(self) -> None:
         facets = self.facets(material=["glass"], placement=["terrace"])
-        self.assertEqual(facets["material"], {"bronze": 1, "glass": 0})
+        self.assertEqual(facets["material"], {"bronze": 9, "glass": 0})
+
+    def give_sizes_and_prices(self) -> None:
+        for product in list_products():
+            ProductVariant.objects.create(
+                product=product,
+                sku=product.slug,
+                price=50 if product in self.vases else 150,
+                weight_grams=1000,
+                height_mm=300 if product in self.vases else 900,
+            )
+
+    def test_the_most_used_values_come_first_and_ranges_keep_their_order(self) -> None:
+        self.give_sizes_and_prices()
+        facets = self.facets()
+        self.assertEqual(
+            {key: list(options.items()) for key, options in facets.items()},
+            {
+                "price": [("0-100", 6), ("100-250", 9)],
+                "size": [("0-40", 6), ("70-120", 9)],
+                "material": [("bronze", 9), ("glass", 6)],
+                "placement": [("terrace", 9), ("indoors", 7)],
+            },
+        )
+        self.assertEqual(list(facets), ["price", "size", "material", "placement"])
+        self.assertEqual(
+            self.facets(price=["0-100"])["price"], {"0-100": 6, "100-250": 9}
+        )
+
+    def test_a_page_of_fewer_than_fifteen_pieces_offers_no_filter(self) -> None:
+        fewer = list_products().exclude(pk=self.herons[1].pk)
+        self.assertEqual(self.facets(fewer), {})
+
+    def test_a_filter_needs_a_value_on_three_pieces_in_ten(self) -> None:
+        self.add_filter("Style", "deco", "classical")
+        self.give("deco", self.herons[:3])
+        self.give("classical", self.herons[1:4])
+        self.assertNotIn("style", self.facets())
+        self.give("deco", self.herons[4:5])
+        self.assertEqual(self.facets()["style"], {"deco": 4, "classical": 3})
+
+    def test_an_attribute_called_size_has_no_say_in_the_size_filter(self) -> None:
+        self.give_sizes_and_prices()
+        self.add_filter("Size", "small")
+        self.give("small", self.vases[:1])
+        self.assertEqual(self.facets()["size"], {"0-40": 6, "70-120": 9})
+
+    def test_a_filter_needs_two_values_with_three_pieces_each(self) -> None:
+        self.add_filter("Style", "deco", "classical")
+        self.give("deco", self.herons)
+        self.give("classical", self.vases[:2])
+        self.assertNotIn("style", self.facets())
+        self.give("classical", self.vases[2:3])
+        self.assertEqual(self.facets()["style"], {"deco": 9, "classical": 3})
+
+    def test_a_value_that_nearly_every_piece_has_is_left_out(self) -> None:
+        self.add_filter("Colour", "brown", "green", "gold")
+        self.give("brown", [*self.herons, *self.vases[2:]])
+        self.give("green", self.herons[:4])
+        self.give("gold", self.vases[:3])
+        self.assertEqual(self.facets()["colour"], {"brown": 13, "green": 4, "gold": 3})
+        self.give("brown", self.vases[1:2])
+        self.assertEqual(self.facets()["colour"], {"green": 4, "gold": 3})
+        self.assertEqual(
+            self.facets(colour=["brown"])["colour"],
+            {"brown": 14, "green": 4, "gold": 3},
+        )
+
+    def test_a_filter_that_is_set_stays_where_it_is_not_offered(self) -> None:
+        fewer = list_products().exclude(pk=self.herons[1].pk)
+        self.assertEqual(
+            self.facets(fewer, material=["glass"]),
+            {"material": {"bronze": 8, "glass": 6}},
+        )
+        self.assertEqual(self.facets(fewer, material=["wood"], glaze=["matt"]), {})
 
     def test_deleting_a_value_takes_it_off_its_products(self) -> None:
         update_search_vectors(products=Product.objects.all())
@@ -213,36 +345,184 @@ class FacetTests(TestCase):
             )
         self.assertEqual(count, 1)
         self.assertIn("material/bronze", logs.output[-1])
+        heron = self.herons[0]
         self.assertEqual(
-            set(self.heron.attribute_values.all()),
+            set(heron.attribute_values.all()),
             {self.values["indoors"], self.values["terrace"]},
         )
-        self.heron.refresh_from_db()
-        self.assertNotIn("bronz", self.heron.search_words)
-        self.assertEqual(self.facets()["material"], {"glass": 1})
+        heron.refresh_from_db()
+        self.assertNotIn("bronz", heron.search_words)
+        self.assertNotIn("material", self.facets())
 
 
+class ExactNamesTests(SimpleTestCase):
+    def test_a_material_is_not_said_beside_a_more_exact_one(self) -> None:
+        for materials, listed, joined, title in (
+            (("Cameo glass", "Glass"), ["Cameo glass"], "Cameo glass", "Cameo glass"),
+            (("Brass", "Glass"), ["Brass", "Glass"], "Brass and glass", None),
+            (("Cast iron", "Iron"), ["Cast iron"], "Cast iron", None),
+            (("Glass", "Fibreglass"), ["Glass", "Fibreglass"], None, None),
+            (("Cats", "Lions & big cats"), ["Cats", "Lions & big cats"], None, None),
+        ):
+            values = [AttributeValue(name=name) for name in materials]
+            joined = joined or f"{listed[0]} and {listed[1].lower()}"
+            with self.subTest(materials=materials):
+                self.assertEqual(exact_names(values), listed)
+                self.assertEqual(names(values), joined)
+                self.assertEqual(
+                    get_product_title(name="Moth", materials=values, path=[]),
+                    f"Moth · {title or joined}",
+                )
+
+
+class ProductAttributeOrderTests(TestCase):
+    def test_filters_follow_the_product_type_and_then_their_own_order(self) -> None:
+        product_type = make_product("Heron").product_type
+        for name, order, place in (("Colour", 3, 0), ("Finish", 1, 1), ("Kind", 0, 0)):
+            ProductTypeAttribute.objects.create(
+                product_type=product_type,
+                attribute=Attribute.objects.create(
+                    name=name, slug=name.lower(), sortable_order=order
+                ),
+                sortable_order=place,
+            )
+        attributes = list_product_attributes(product_type_id=product_type.pk)
+        self.assertEqual(
+            [attribute.name for attribute in attributes], ["Kind", "Colour", "Finish"]
+        )
+
+
+class SeedFilesTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.structure: dict[str, Any] = json.loads(STRUCTURE.read_text("utf-8"))
+        self.pieces: dict[str, Any] = json.loads(PIECES.read_text("utf-8"))
+        self.themes = self.structure["categories"]
+        self.subcategories = {
+            row["slug"]: row for theme in self.themes for row in theme["subcategories"]
+        }
+        self.values = {
+            row["slug"]: [value["slug"] for value in row["values"]]
+            for row in self.structure["attributes"]
+        }
+
+    def test_a_slug_stands_once_and_what_is_retired_is_gone_from_the_lists(
+        self,
+    ) -> None:
+        slugs = [row["slug"] for row in self.themes]
+        slugs += [
+            row["slug"] for theme in self.themes for row in theme["subcategories"]
+        ]
+        self.assertEqual(len(slugs), len(set(slugs)))
+        retired = self.structure["retired"]
+        self.assertTrue(set(slugs).isdisjoint(retired["categories"]))
+        for attribute, values in self.values.items():
+            with self.subTest(attribute=attribute):
+                self.assertEqual(len(values), len(set(values)))
+                self.assertTrue(
+                    set(values).isdisjoint(retired["values"].get(attribute, []))
+                )
+        self.assertTrue(set(self.values).isdisjoint(retired["attributes"]))
+
+    def test_every_kind_belongs_to_a_subcategory(self) -> None:
+        kinds = next(
+            row for row in self.structure["attributes"] if row["slug"] == "kind"
+        )
+        groups = {value["group"] for value in kinds["values"]}
+        names = {row["name"] for row in self.subcategories.values()}
+        self.assertEqual(groups - names, {"Sculptures"})
+        for theme in self.themes[1:]:
+            for row in theme["subcategories"]:
+                self.assertIn(row["name"], groups)
+
+    def test_the_values_of_a_group_stand_together(self) -> None:
+        for row in self.structure["attributes"]:
+            groups = [
+                name
+                for name, _ in groupby(
+                    row["values"], key=lambda value: value.get("group", "")
+                )
+            ]
+            with self.subTest(attribute=row["slug"]):
+                self.assertEqual(len(groups), len(set(groups)))
+
+    def test_every_piece_is_filed_under_what_the_lists_offer(self) -> None:
+        single = {
+            row["slug"]
+            for row in self.structure["attributes"]
+            if row["input_type"] == Attribute.InputType.DROPDOWN
+        }
+        for row in self.pieces["pieces"]:
+            with self.subTest(sku=row["sku"]):
+                self.assertIn(row["category"], self.subcategories)
+                self.assertIn("kind", row["values"])
+                for attribute, slugs in row["values"].items():
+                    self.assertLessEqual(set(slugs), set(self.values[attribute]))
+                    if attribute in single:
+                        self.assertEqual(len(slugs), 1)
+
+    def test_the_kind_of_a_piece_is_one_of_its_subcategory(self) -> None:
+        groups = {
+            value["slug"]: value["group"]
+            for row in self.structure["attributes"]
+            if row["slug"] == "kind"
+            for value in row["values"]
+        }
+        sculptures = {row["slug"] for row in self.themes[0]["subcategories"]}
+        for row in self.pieces["pieces"]:
+            slug = row["category"]
+            group = self.subcategories[slug]["name"]
+            if slug in sculptures - {"busts-faces"}:
+                group = "Sculptures"
+            with self.subTest(sku=row["sku"]):
+                self.assertEqual(groups[row["values"]["kind"][0]], group)
+        lead = self.pieces["lead"]
+        self.assertIn(lead["category"], [theme["slug"] for theme in self.themes])
+        self.assertTrue((SEED_DIR / lead["photo"]).exists())
+
+
+@page_settings
 class SeedCatalogTests(TestCase):
-    def seed(self, *arguments: str) -> str:
+    def seed(self, *arguments: str, photos: str = "no-photos") -> str:
         out = StringIO()
-        photos = "catalog.management.commands.seed_catalog.SEED_DIR"
-        with mock.patch(photos, Path("no-photos")):
+        folder = "catalog.management.commands.seed_catalog.SEED_DIR"
+        with mock.patch(folder, Path(photos)):
             call_command("seed_catalog", *arguments, stdout=out)
         return out.getvalue()
 
     def old_shape(self) -> None:
-        interiors = Category.objects.create(name="Interiors", slug="interiors")
-        Category.objects.create(name="Figurines", slug="figurines", parent=interiors)
-        Category.objects.create(name="Pop & Colour", slug="pop", description="Loud.")
-        placement = Attribute.objects.create(
-            name="Placement",
-            slug="placement",
+        self.interiors = Category.objects.create(name="Interiors", slug="interiors")
+        self.mirrors = Category.objects.create(
+            name="Wall mirrors",
+            slug="mirrors",
+            parent=self.interiors,
+            heading="Look.",
+            description="Old words.",
+            sortable_order=9,
+        )
+        self.motif = Attribute.objects.create(
+            name="Motif",
+            slug="subject",
+            sortable_order=9,
             input_type=Attribute.InputType.DROPDOWN,
             is_filterable=False,
         )
-        AttributeValue.objects.create(
-            attribute=placement, name="Outdoors all year", slug="outdoors-all-year"
+        self.hounds = AttributeValue.objects.create(
+            attribute=self.motif, name="Hounds", slug="dogs", sortable_order=9
         )
+
+    def listed_piece(self, sku: str) -> Product:
+        product = make_product("Old Name", is_published=False, description="Words.")
+        ProductVariant.objects.create(
+            product=product,
+            sku=sku,
+            price=Decimal(10),
+            weight_grams=100,
+            is_default=True,
+        )
+        ProductImage.objects.create(
+            product=product, image=ContentFile(png(), name="p.png")
+        )
+        return product
 
     def test_an_empty_catalogue_gets_the_whole_tree_and_lists(self) -> None:
         self.seed()
@@ -250,82 +530,258 @@ class SeedCatalogTests(TestCase):
         self.assertEqual(
             [theme.slug for theme in themes],
             [
-                "bronze",
+                "sculptures",
                 "garden",
-                "glass",
-                "curiosities",
-                "figurines",
                 "lighting",
-                "interiors",
+                "mirrors-wall-decor",
+                "home-accessories",
+                "curiosities",
             ],
         )
-        self.assertFalse(themes.filter(children=None).exists())
-        self.assertEqual(Category.objects.get(slug="table-lamps").noun, "table lamp")
-        placement = Attribute.objects.get(slug="placement")
-        self.assertEqual(placement.input_type, Attribute.InputType.MULTISELECT)
+        structure = json.loads(STRUCTURE.read_text("utf-8"))
         self.assertEqual(
-            [value.name for value in placement.values.all()],
-            ["Indoors", "Sheltered terrace", "Outdoors all year"],
+            set(
+                Category.objects.exclude(parent=None).values_list(
+                    "parent__slug", "slug"
+                )
+            ),
+            {
+                (theme["slug"], row["slug"])
+                for theme in structure["categories"]
+                for row in theme["subcategories"]
+            },
+        )
+        self.assertEqual(
+            set(AttributeValue.objects.values_list("attribute__slug", "slug")),
+            {
+                (row["slug"], value["slug"])
+                for row in structure["attributes"]
+                for value in row["values"]
+            },
+        )
+        lamps = Category.objects.get(slug="lamps")
+        self.assertEqual((lamps.noun, lamps.parent.slug), ("lamp", "lighting"))
+        self.assertTrue(lamps.rule)
+        self.assertEqual(
+            list(Attribute.objects.values_list("slug", "input_type")),
+            [
+                ("kind", "dropdown"),
+                ("subject", "multiselect"),
+                ("material", "multiselect"),
+                ("colour", "multiselect"),
+                ("style", "multiselect"),
+                ("outdoors", "dropdown"),
+                ("sold-as", "dropdown"),
+            ],
+        )
+        owls = AttributeValue.objects.get(attribute__slug="subject", slug="owls")
+        self.assertEqual((owls.name, owls.group), ("Owls", "Birds"))
+        self.assertTrue(owls.attribute.rule)
+        dancers = AttributeValue.objects.get(attribute__slug="subject", slug="dancers")
+        self.assertTrue(dancers.rule)
+        outdoors = AttributeValue.objects.filter(attribute__slug="outdoors")
+        self.assertEqual(
+            list(outdoors.values_list("slug", flat=True)),
+            ["all-year", "only-under-a-roof"],
         )
 
     def test_rows_that_exist_stay_as_they_are(self) -> None:
         self.old_shape()
         self.seed()
-        figurines = Category.objects.get(slug="figurines")
+        self.mirrors.refresh_from_db()
+        self.motif.refresh_from_db()
+        self.hounds.refresh_from_db()
         self.assertEqual(
-            (figurines.name, figurines.parent.slug), ("Figurines", "interiors")
+            (self.mirrors.name, self.mirrors.parent, self.mirrors.rule),
+            ("Wall mirrors", self.interiors, ""),
         )
-        self.assertEqual(Category.objects.get(slug="pop").parent, None)
-        placement = Attribute.objects.get(slug="placement")
-        self.assertEqual(placement.input_type, Attribute.InputType.DROPDOWN)
-        self.assertEqual(placement.values.count(), 3)
+        self.assertEqual(
+            (self.motif.name, self.motif.input_type),
+            ("Motif", Attribute.InputType.DROPDOWN),
+        )
+        self.assertEqual((self.hounds.name, self.hounds.group), ("Hounds", ""))
+        self.assertGreater(self.motif.values.count(), 1)
 
     def test_update_reshapes_the_rows_that_exist(self) -> None:
         self.old_shape()
-        product = make_product("Bulldog", category=Category.objects.get(slug="pop"))
+        mirror = make_product("Looking Glass", category=self.mirrors)
+        bulldog = make_product("Bulldog")
+        ProductAttributeValue.objects.create(product=bulldog, value=self.hounds)
+        lamps = AttributeValue.objects.create(
+            attribute=Attribute.objects.create(name="Kind", slug="kind"),
+            name="Lamps for a table",
+            slug="table-lamps",
+            rule="By hand.",
+        )
+        Attribute.objects.filter(pk=self.motif.pk).update(is_filterable=True)
         update_search_vectors(products=Product.objects.all())
         self.seed("--update")
-        figurines = Category.objects.get(slug="figurines")
-        pop = Category.objects.get(slug="pop")
+        self.mirrors.refresh_from_db()
         self.assertEqual(
-            (figurines.name, figurines.parent), ("Figurines & statues", None)
+            (self.mirrors.name, self.mirrors.parent.slug, self.mirrors.heading),
+            ("Mirrors", "mirrors-wall-decor", "Look."),
         )
+        self.assertEqual(self.mirrors.noun, "mirror")
+        self.assertNotEqual(self.mirrors.description, "Old words.")
+        self.assertTrue(self.mirrors.rule)
+        self.motif.refresh_from_db()
         self.assertEqual(
-            (pop.name, pop.parent, pop.description), ("Pop art", figurines, "Loud.")
+            (self.motif.name, self.motif.input_type),
+            ("Subject", Attribute.InputType.MULTISELECT),
         )
-        placement = Attribute.objects.get(slug="placement")
-        self.assertEqual(placement.input_type, Attribute.InputType.MULTISELECT)
-        self.assertFalse(placement.is_filterable)
+        self.assertTrue(self.motif.rule)
+        self.hounds.refresh_from_db()
+        self.assertEqual((self.hounds.name, self.hounds.group), ("Dogs", "Animals"))
+        self.assertTrue(self.hounds.rule)
+        rows = (self.mirrors, self.motif, self.hounds)
+        self.assertEqual([row.sortable_order for row in rows], [0, 1, 0])
+        lamps.refresh_from_db()
         self.assertEqual(
-            [value.slug for value in placement.values.all()][-1], "outdoors-all-year"
+            (lamps.name, lamps.group, lamps.rule), ("Table lamps", "Lamps", "By hand.")
         )
-        self.assertEqual(list(search_products(query="statues").products), [product])
-        self.assertIn("updated: 0", self.seed("--update"))
+        for query, found in (("decor", mirror), ("dogs", bulldog)):
+            with self.subTest(query=query):
+                self.assertEqual(list(search_products(query=query).products), [found])
+        self.assertEqual(self.seed("--update").count("updated: 0"), 2)
 
     def test_a_category_under_another_slug_is_named_and_nothing_is_saved(self) -> None:
-        Category.objects.create(name="Bronze", slug="brass")
-        with self.assertRaisesMessage(CommandError, "Bronze exists under another slug"):
+        Category.objects.create(name="Garden", slug="yard")
+        with self.assertRaisesMessage(CommandError, "Garden exists under another slug"):
             self.seed()
         self.assertEqual(Category.objects.count(), 1)
+        self.assertEqual(Attribute.objects.count(), 0)
+
+    def test_an_unpublished_piece_of_the_list_is_named_filed_and_published(
+        self,
+    ) -> None:
+        row = json.loads(PIECES.read_text("utf-8"))["pieces"][0]
+        product = self.listed_piece(row["sku"])
+        self.assertIn("Products published: 1.", self.seed())
+        product.refresh_from_db()
+        self.assertEqual(
+            (product.name, product.category, product.is_published),
+            (row["name"], Category.objects.get(slug=row["category"]), True),
+        )
+        self.assertEqual(
+            set(product.attribute_values.values_list("attribute__slug", "slug")),
+            {(key, slug) for key, slugs in row["values"].items() for slug in slugs},
+        )
+        Product.objects.update(name="My Name")
+        self.assertIn("Products published: 0.", self.seed("--update"))
+        product.refresh_from_db()
+        self.assertEqual(product.name, "My Name")
+
+    def test_photos_and_the_lead_piece_are_given_once(self) -> None:
+        lead = json.loads(PIECES.read_text("utf-8"))["lead"]
+        piece = self.listed_piece(lead["sku"])
+        with TemporaryDirectory() as folder:
+            for name in (f"{lead['category']}.webp", lead["photo"]):
+                Path(folder, name).write_bytes(png())
+            self.seed(photos=folder)
+            theme = Category.objects.get(slug=lead["category"])
+            self.assertTrue(theme.image and theme.lead_image)
+            self.assertEqual(theme.lead_product, piece)
+            theme.image.save("mine.png", ContentFile(png()))
+            theme.lead_product = make_piece("Heron")
+            theme.save()
+            chosen = (theme.image.name, theme.lead_image.name, theme.lead_product)
+            self.seed("--update", photos=folder)
+        theme.refresh_from_db()
+        self.assertEqual(
+            (theme.image.name, theme.lead_image.name, theme.lead_product), chosen
+        )
 
     def test_a_piece_that_lacks_a_required_value_is_listed_and_the_rest_is_saved(
         self,
     ) -> None:
-        sku = next(iter(PRODUCTS))
-        product = make_product("Heron", is_published=False)
-        ProductVariant.objects.create(
-            product=product, sku=sku, price=10, weight_grams=100, is_default=True
-        )
+        sku = json.loads(PIECES.read_text("utf-8"))["pieces"][0]["sku"]
+        product = self.listed_piece(sku)
         finish = Attribute.objects.create(
             name="Finish", slug="finish", input_type=Attribute.InputType.DROPDOWN
         )
         ProductTypeAttribute.objects.create(
             product_type=product.product_type, attribute=finish, is_required=True
         )
-        self.assertIn(f"{sku}: ", self.seed())
-        self.assertTrue(Category.objects.filter(slug="bronze").exists())
+        self.assertIn(f"Not published, {sku}: ", self.seed())
+        self.assertTrue(Category.objects.filter(slug="sculptures").exists())
         product.refresh_from_db()
         self.assertFalse(product.is_published)
+
+    def test_old_categories_are_switched_off_and_their_pieces_counted(self) -> None:
+        self.old_shape()
+        vases = Category.objects.create(
+            name="Vases", slug="vases-urns-boxes", parent=self.interiors
+        )
+        attic = Category.objects.create(name="Attic", slug="attic")
+        make_product("Urn", category=vases)
+        output = self.seed("--update", "--retire-categories")
+        self.assertIn("Categories switched off: 2.", output)
+        self.assertIn("in a category that is off: 1.", output)
+        self.assertEqual(
+            set(Category.objects.filter(is_active=False)), {self.interiors, vases}
+        )
+        attic.refresh_from_db()
+        self.assertTrue(attic.is_active)
+        self.assertIn("switched off: 0.", self.seed("--retire-categories"))
+
+    def test_what_leads_to_an_old_category_from_the_home_page_is_named(self) -> None:
+        self.old_shape()
+        slides = (
+            ("See the rooms", "/category/interiors/?sort=newest", True),
+            ("See the garden", "/category/garden/", True),
+            ("Last year", "/category/interiors/", False),
+        )
+        Hero.objects.bulk_create(
+            Hero(title=title, button_label="Go", button_url=url, is_active=is_active)
+            for title, url, is_active in slides
+        )
+        heron = make_piece("Heron")
+        Room.objects.bulk_create(
+            Room(title=title, category=category, product=heron, pin_left=50, pin_top=50)
+            for title, category in (("Hallway", self.interiors), ("Study", None))
+        )
+        output = self.seed("--update", "--retire-categories")
+        for title, is_named in (
+            ("the hero See the rooms leads", True),
+            ("the room Hallway leads", True),
+            ("See the garden", False),
+            ("Last year", False),
+            ("Study", False),
+        ):
+            with self.subTest(title=title):
+                self.assertEqual(title in output, is_named)
+
+    def test_a_category_that_stays_is_not_switched_off_with_its_parent(self) -> None:
+        self.old_shape()
+        with self.assertRaisesMessage(CommandError, "that goes: Wall mirrors."):
+            self.seed("--retire-categories")
+        self.assertEqual(Category.objects.filter(is_active=True).count(), 2)
+
+    def test_old_values_are_deleted_and_values_added_by_hand_stay(self) -> None:
+        self.seed()
+        subject = Attribute.objects.get(slug="subject")
+        placement = Attribute.objects.create(name="Placement", slug="placement")
+        abstract, comets, indoors, cellar = (
+            AttributeValue.objects.create(
+                attribute=attribute, name=slug.title(), slug=slug
+            )
+            for attribute, slug in (
+                (subject, "abstract"),
+                (subject, "comets"),
+                (placement, "indoors"),
+                (placement, "cellar"),
+            )
+        )
+        product = make_product("Bell")
+        for value in (abstract, comets, indoors):
+            ProductAttributeValue.objects.create(product=product, value=value)
+        output = self.seed("--retire-values")
+        self.assertIn("Filter values deleted: 2. Filters deleted: none.", output)
+        self.assertEqual(list(product.attribute_values.all()), [comets])
+        cellar.delete()
+        output = self.seed("--retire-values")
+        self.assertIn("Filter values deleted: 0. Filters deleted: Placement.", output)
+        self.assertFalse(Attribute.objects.filter(slug="placement").exists())
 
 
 class AdultProductTests(TestCase):

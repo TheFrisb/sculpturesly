@@ -46,7 +46,7 @@ make describe                                 # every unpublished product that w
 make describe ARGS="--gaps material"          # written products not published yet that still have no material
 ```
 
-One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. A product costs about 3,000 input and 900 output tokens. Other options: `--published` (only published products; without it or `--sku`, only unpublished ones), `--force` (also products written before, replacing what they have), `--workers` (requests at once, 4 by default) and `--skip` (leave out that many products from the start). A product that fails or is refused stays unwritten and is tried again on the next run; five failures in a row stop the run. A run with `--force` takes every product again, so carry one that stopped on with `--skip` and the number on the last line that succeeded: after `[900/1688]`, `--skip 900`.
+One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. With the lists of the seed file the question about a product is about 37,000 characters long, roughly 9,000 tokens, plus the photo. Most of it is the filing rules, which are the same for every product. The answer takes about 900 tokens. Other options: `--published` (only published products; without it or `--sku`, only unpublished ones), `--force` (also products written before, replacing what they have), `--workers` (requests at once, 4 by default) and `--skip` (leave out that many products from the start). A product that fails or is refused stays unwritten and is tried again on the next run; five failures in a row stop the run. A run with `--force` takes every product again, so carry one that stopped on with `--skip` and the number on the last line that succeeded: after `[900/1688]`, `--skip 900`.
 
 What a run may change:
 
@@ -55,7 +55,14 @@ What a run may change:
 - **Alt text**: replaced while it is still a name of the product, which is what the image download writes; `--force` always replaces it.
 - `Product.writer` records what wrote the copy. `--gaps` only fills, so edits made by hand stay.
 
-The model chooses from what the catalogue has. The category is one of the active categories without subcategories, described by its name and description, so a new product lands in a subcategory such as Bronze > Birds. A filterable attribute (Material, Subject, Placement) is a fixed list of its values, and the model never adds to it; of a multi-select one it may choose several, such as indoors and a sheltered terrace. An attribute that is not filterable (Finish) is free text, stored as a value of that attribute. An attribute added to the product type is filled on the next run for products not written yet; for written ones, run `--gaps` with its slug. The rules of voice and of what may be claimed are in `ai/prompts.py`, in blocks that the commands below share; the material always comes from the supplier's name, never from the photo, and a base, plinth or mount adds none.
+The model chooses from what the catalogue has. The category is one of the active categories without active subcategories, so a new product lands in a subcategory such as Sculptures > Birds. A filterable attribute (Kind of piece, Subject, Material, Colour) is a fixed list of its values, and the model never adds to it; of a multi-select one it may choose several, such as a horse and a man. An attribute that is not filterable (Finish) is free text, stored as a value of that attribute. An attribute added to the product type is filled on the next run for products not written yet; for written ones, run `--gaps` with its slug. The rules of voice and of what may be claimed are in `ai/prompts.py`, in blocks that the commands below share; the material always comes from the supplier's name, never from the photo.
+
+What belongs where is written beside the lists. A category, an attribute and an attribute value each have a `rule`: what belongs there and what goes elsewhere, never shown in the shop. The model reads them with the lists (`ai/selectors.py`):
+
+- **Category**: its rule follows its name; without one, its description does. The rule of a theme stands once, before its first subcategory, and says how to choose among them. That is where the order of the questions for Sculptures is kept.
+- **Attribute**: what it says about a piece and how many values it takes.
+- **Value**: when a piece gets it. Values with the same `group`, such as the birds among the subjects, are listed together, so keep them side by side in the order.
+- **Where to change one**: in `catalog/seed/structure.json`, then run `seed_catalog --update`. A rule changed in the admin works at once, but the next `--update` replaces it where the file has a rule for that row, so change the file too. Where the file has none, it stays until you clear it.
 
 The model sees the photo from before any enlarging, at most 1,024 px, because an enlarged photo costs about six times as many tokens and shows nothing more. So `make describe` runs before or after `make upscale`.
 
@@ -73,16 +80,16 @@ Another provider is one class with an `answer` method in `ai/providers/`.
 
 ```sh
 make refile ARGS="category --sku TBB-148 --dry-run"                     # print what would change for one product
-make refile ARGS="category subject material placement --limit 30 --dry-run"
-make refile ARGS="category subject material placement"                  # every product
+make refile ARGS="category kind subject --limit 30 --dry-run"
+make refile ARGS="category kind subject material colour style outdoors sold-as"  # every product, all of its filing
 make refile ARGS="subject --skip 800"                                   # carry on a run that stopped after 800
 ```
 
 - **What to name**: `category`, or the slug of a filterable attribute. Only the named parts are asked for, and the model is not shown what the product has of them, so each is chosen afresh; the other parts are shown to it as they are on file.
 - **Which products**: every product with a photo that is published or was written, oldest first. `--sku`, `--limit`, `--skip`, `--dry-run` and `--workers` work as for `make describe`.
-- **What a run changes**: the category when the model found one, and for each named attribute the full set of its values, which may become empty. A product whose answer is what it has is left untouched. One line per product says what changed, such as `bronze → bronze-birds; subject: - → Birds`, and the totals list what the model looked for and did not find on your lists.
-- **Lists first**: the model only chooses from the values an attribute has. Add the new ones before a run, and take away the ones it should stop using with "Take selected values off their products and delete them" under Catalog > Attribute values (`delete_attribute_values`), which also works for a value in use. `seed_catalog --update` brings the categories and lists to what the seed file says (see [Setup](setup.md)).
-- A product costs about 6,500 input and 500 output tokens for all four parts, less for one. Published products change at once on this machine and on production with the next `make push`.
+- **What a run changes**: the category when the model found one, and for each named attribute the full set of its values, which may become empty. A product whose answer is what it has is left untouched. One line per product says what changed, such as `lamps → candle-holders; subject: - → Owls`, and the totals list what the model looked for and did not find on your lists.
+- **Lists first**: the model only chooses from the values an attribute has. Add the new ones, with their rules, before a run, and take away the ones it should stop using with "Take selected values off their products and delete them" under Catalog > Attribute values (`delete_attribute_values`), which also works for a value in use. `seed_catalog --update` brings the categories and lists to what the seed file says, and the two retire options take the old ones away (see [Setup](setup.md)).
+- The question for all eight parts is a little shorter than that of `make describe`, and the answer much shorter; fewer parts cost less. The totals of a run with `--limit` show what it takes. Published products change at once on this machine and on production with the next `make push`.
 
 ## Tags
 
