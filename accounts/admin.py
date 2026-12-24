@@ -88,6 +88,7 @@ class AddressAdmin(admin.ModelAdmin):
         "first_name",
         "last_name",
         "company",
+        "vat_number",
         "city",
         "postal_code",
         "user__username",

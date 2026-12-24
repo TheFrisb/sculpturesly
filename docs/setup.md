@@ -127,6 +127,9 @@ The consumer also runs the schedule:
 | `orders.tasks.cancel_stale_orders_task` | every 15 minutes, 5 minutes after the sync |
 | `suppliers.tasks.send_due_stock_alerts_task` | every 15 minutes, on the quarter hour |
 | `common.tasks.clear_expired_sessions_task` | every night at 04:00 UTC |
+| `quotes.tasks.follow_up_requests_task` | on working days at 06:00 UTC |
+| `quotes.tasks.remind_buyers_task` | every day at 07:00 UTC |
+| `quotes.tasks.delete_ended_quotes_task` | every night at 04:45 UTC |
 | `newsletter.tasks.delete_unconfirmed_subscribers_task` | every night at 04:15 UTC, with stale stock alerts |
 | `accounts.tasks.delete_unconfirmed_users_task` | every night at 04:20 UTC |
 | `cart.tasks.delete_stale_guest_carts_task` | every night at 04:30 UTC |

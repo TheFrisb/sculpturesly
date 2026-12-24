@@ -8,9 +8,10 @@ from django.views.decorators.http import require_http_methods
 from analytics.conversions import Conversion
 from analytics.events import Event, track
 from analytics.pixels import track_conversion
-from catalog.models import Category, Collection, Product
-from catalog.selectors import list_products
+from catalog.models import Category, Collection, Product, ProductVariant
+from catalog.selectors import list_products, prefetch_materials
 from common.htmx import render_page
+from common.requests import read_id
 from common.turnstile import human_required
 from content.selectors import list_posts
 from discovery.selectors import get_page_url
@@ -119,18 +120,22 @@ def llms(request: HttpRequest) -> HttpResponse:
 def contact(request: HttpRequest) -> HttpResponse:
     """Render the contact page, or email the posted message to the store's inbox.
 
-    ?subject= preselects the topic. The email is about the topic's label, or about
-    the subject the customer typed for "Something else". A sent message also notifies
-    Discord, by the topic's label and the order number only, and the analytics event
-    carries the topic's key; neither gets the typed subject. htmx receives the "form"
-    fragment.
+    ?subject= preselects the topic, and ?piece= names the variant the question is
+    about, which the page shows and the email carries. The email is about the topic's
+    label, or about the subject the customer typed for "Something else". A sent message
+    also notifies Discord, by the topic's label, the piece and the order number only,
+    and the analytics event carries the topic's key; neither gets the typed subject.
+    htmx receives the "form" fragment.
     """
+    piece = _asked_piece(pk=read_id(request, "piece"))
     is_sent = False
     subject_key = sender = ""
     if request.method == "POST":
         form = ContactForm(request.POST)
-        if form.is_valid():
-            details = dict(form.cleaned_data)
+        is_valid = form.is_valid()
+        piece = _asked_piece(pk=form.cleaned_data.get("piece"))
+        if is_valid:
+            details = {**form.cleaned_data, "piece": piece}
             subject_key = details["subject"]
             sender = details["email"]
             label = dict(CONTACT_SUBJECTS)[subject_key]
@@ -140,14 +145,34 @@ def contact(request: HttpRequest) -> HttpResponse:
                 template="shop/emails/contact_message",
                 context=details,
             )
-            notify_contact_message(subject=label, order_number=details["order_number"])
+            notify_contact_message(
+                subject=label, order_number=details["order_number"], variant=piece
+            )
             form = ContactForm()
+            piece = None
             is_sent = True
     else:
         form = ContactForm(initial={"subject": request.GET.get("subject", "")})
-    context = {"form": form, "topics": CONTACT_TOPICS, "is_sent": is_sent}
+    context = {
+        "form": form,
+        "topics": CONTACT_TOPICS,
+        "piece": piece,
+        "is_sent": is_sent,
+    }
     response = render_page(request, "shop/pages/contact.html", context, partial="form")
     if is_sent:
         track(response, Event.CONTACT_MESSAGE_SENT, subject=subject_key)
         track_conversion(request, response, Conversion.CONTACT, email=sender)
     return response
+
+
+def _asked_piece(*, pk: int | None) -> ProductVariant | None:
+    """Return the published variant a question is about; None when there is none."""
+    if pk is None:
+        return None
+    return (
+        ProductVariant.objects.filter(pk=pk, product__is_published=True)
+        .select_related("product")
+        .prefetch_related("product__images", prefetch_materials("product__"))
+        .first()
+    )

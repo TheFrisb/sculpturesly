@@ -1,5 +1,6 @@
 {% autoescape off %}From: {{ name }} <{{ email }}>
-About: {{ subject }}{% if order_number %}
+About: {{ subject }}{% if piece %}
+Piece: {{ piece.product.name }} ({{ piece.sku }}), {{ site_url }}{% url 'shop:product' piece.product.slug %}{% endif %}{% if order_number %}
 Order number: {{ order_number }}{% endif %}
 
 {{ message }}

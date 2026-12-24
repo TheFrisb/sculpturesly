@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from typing import Any
 
 from django.conf import settings
 from django.http import (
@@ -35,6 +36,8 @@ from discovery.selectors import (
     get_picker,
     get_piece_links,
 )
+from quotes.selectors import get_due_day, list_open_quotes
+from quotes.session import get_quote_tokens, get_request_user
 from reviews.selectors import get_product_reviews
 from shipping.selectors import (
     DeliveryEstimate,
@@ -140,6 +143,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "is_available": is_available,
         "units_left": _units_left(variant, quantities),
         "delivery": _delivery(request, product=product, variant=variant),
+        **_quote_context(request, product=product, variant=variant),
         "sold_out_ids": {
             option.pk
             for option in detail.variants
@@ -178,6 +182,30 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         ),
     }
     return render(request, "shop/pages/product.html", context)
+
+
+def _quote_context(
+    request: HttpRequest, *, product: Product, variant: ProductVariant | None
+) -> dict[str, Any]:
+    """Return what the page of a piece without a delivery price online says about it.
+
+    open_quote is the visitor's own request for the piece, if one is open.
+    """
+    if (
+        variant is None
+        or not variant.is_freight_only
+        or not product.product_type.is_shipping_required
+    ):
+        return {"needs_quote": False}
+    return {
+        "needs_quote": True,
+        "quote_due": get_due_day(),
+        "open_quote": list_open_quotes(
+            user=get_request_user(request), tokens=get_quote_tokens(request)
+        )
+        .filter(lines__variant=variant)
+        .first(),
+    }
 
 
 def _moved_product(

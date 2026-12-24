@@ -3,18 +3,25 @@
     <div role="status" class="notice notice-warning">
         <p class="font-medium">
             {% if problem == "no_rate" %}
-                We don't deliver to {{ country_name }} yet.
+                {% if can_ask %}
+                    We have no fixed delivery price for {{ country_name }}.
+                {% else %}
+                    We don't deliver to {{ country_name }} yet.
+                {% endif %}
             {% elif problem == "freight" %}
-                {{ freight_pieces|name_list|default:"A piece in your cart" }}
-                {{ freight_pieces|length|pluralize:"travels,travel" }} by freight carrier and can't be ordered online yet.
+                A piece in your cart is too heavy for a parcel to {{ country_name }}.
             {% else %}
                 This many pieces can't travel in one parcel delivery.
             {% endif %}
         </p>
         <p class="text-muted-foreground">
-            <a href="{% url 'shop:contact' %}?subject=delivery"
-               class="link text-foreground">Write to us</a>
-            for a delivery quote, or
+            {% if can_ask %}
+                <a href="{% url 'checkout:quote-request' %}?pieces=all"
+                   class="link text-foreground">Ask for a delivery price</a>,
+                which we email you, or
+            {% else %}
+                Choose another country, or
+            {% endif %}
             <button type="button" data-cart-open class="link text-foreground">change your cart</button>
             to continue.
         </p>

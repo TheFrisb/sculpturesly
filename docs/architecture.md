@@ -4,7 +4,7 @@ How the code is split into apps, which app may import which, and what each file 
 
 ## Structure
 
-- **Domain apps** (`catalog`, `tagging`, `suppliers`, `content`, `shipping`, `discounts`, `discovery`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `tagging`, `suppliers`, `content`, `shipping`, `discounts`, `discovery`, `cart`, `orders`, `quotes`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper, reading a visitor's address and query parameters, Postgres advisory locks, the admin mixins that keep rows read-only and the icon sprite.
@@ -19,6 +19,7 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `shop`, `checkout`, `blog`, `accounts` views | Pages: storefront and cart drawer, checkout, journal, sign-in and account. |
 | `reviews` | Review invites after an order ships, buyers' reviews and their moderation, a product's published reviews. |
 | `payments` | Starting a payment and handling provider webhooks. |
+| `quotes` | Delivery prices on request: asking, answering, the cart that carries the agreed prices to the checkout, and the reminders. |
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `analytics` | Visitor statistics and ad measurement: the events sent to PostHog and the ad platforms, the campaign and consent of a visit, the pixels' settings and the product feeds. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
@@ -55,10 +56,11 @@ A file that is still empty marks where that logic goes.
 
 A plain listing query stays inline in its view; it needs no selector.
 
-Besides `admin.py` and the `analytics` app, five files in domain apps touch HTTP:
+Besides `admin.py` and the `analytics` app, six files in domain apps touch HTTP:
 
 - `cart/session.py` finds the cart for a request: the signed-in user's cart, or the guest cart whose token is in the session. `shop` and `checkout` both need it and may not import each other.
 - `shipping/session.py` finds the country a visitor most likely wants delivery to, and keeps the one chosen at checkout in the session. `shop` and `checkout` both need it.
+- `quotes/session.py` keeps the quotes asked for in this browser, and says whether a quote is the visitor's own. `shop`, `checkout` and `accounts` need it.
 - `payments/views.py` is the provider webhook endpoint: verify the signature, store the `WebhookEvent`, queue a task, return 200. No HTML.
 - `mailer/views.py` is the email provider's webhook endpoint: check the secret, mark the bounced or complained-about email, take a lost address off the newsletter list, return 200. It is the one place `mailer` reaches up to `newsletter`. No HTML.
 - `transfer/views.py` holds the push endpoints: check the token, read the body, call a `transfer` service, answer in JSON. No HTML. `transfer/remote.py` is the client that calls them. `transfer/pull.py` runs the programs behind a pull (`ssh`, `rsync`, `pg_restore`) and swaps the databases; what it prints is up to the `pull_content` command.

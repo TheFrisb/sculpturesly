@@ -1,0 +1,7 @@
+{% load countries formats %}{% autoescape off %}We looked for a way to deliver {% if detail.lines|length == 1 %}this piece{% else %}these pieces{% endif %} to {{ quote.postal_code }}, {{ quote.country|country_name }}, and found none. We are sorry.
+
+{% include "quotes/emails/partials/lines.txt" %}{% if quote.message %}
+{{ quote.message }}
+{% endif %}
+See other pieces: {{ site_url }}{% url 'shop:catalog' %}
+{% endautoescape %}

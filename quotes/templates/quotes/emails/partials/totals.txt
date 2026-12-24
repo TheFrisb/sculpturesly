@@ -1,0 +1,2 @@
+{% load formats %}Delivery: {% if quote.delivery_price %}{{ quote.delivery_price|money }}{% else %}free{% endif %}
+Total, VAT included: {{ detail.total|money }}

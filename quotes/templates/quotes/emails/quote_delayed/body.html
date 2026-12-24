@@ -1,0 +1,14 @@
+{% extends "mailer/base.html" %}
+{% load countries emails formats %}
+{% block preheader %}We now expect to have it by {{ quote.due_on|date:"l j F" }}.{% endblock %}
+{% block eyebrow %}Your request{% endblock %}
+{% block heading %}We need a little <em style="font-style:italic;color:#865725;">longer.</em>{% endblock %}
+{% block lead %}We promised you a delivery price and do not have it yet. We are sorry. We now expect to send it by {{ quote.due_on|date:"l j F" }}.{% endblock %}
+{% block action %}
+    {% url 'checkout:quote' quote.token as page_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:page_path label="See your request" %}
+{% endblock %}
+{% block content %}
+    {% include "quotes/emails/partials/lines.html" with lines=detail.lines %}
+{% endblock %}
+{% block reason %}You receive this email because this address was given for a delivery price at sculpturesly.{% endblock %}

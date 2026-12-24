@@ -103,31 +103,35 @@
                             </nav>
                         {% endif %}
                         {% if is_available %}
-                            <form method="post"
-                                  action="{% url 'shop:cart-add' %}"
-                                  hx-post="{% url 'shop:cart-add' %}"
-                                  hx-target="#cart"
-                                  hx-swap="innerMorph"
-                                  hx-sync="#cart:drop"
-                                  class="mt-8">
-                                {% csrf_token %}
-                                <input type="hidden" name="variant" value="{{ variant.pk }}">
-                                <button type="submit"
-                                        data-buy-anchor
-                                        class="btn btn-xl btn-action flex w-full justify-between text-left whitespace-normal">
-                                    Add to cart
-                                    <span aria-hidden="true">+</span>
-                                </button>
-                            </form>
-                            <p class="mt-4 flex items-center gap-2.5 text-sm">
-                                {% if units_left %}
-                                    <span class="size-2 rounded-full bg-warning"></span>
-                                    Only {{ units_left }} left, dispatched within 1 to 2 working days
-                                {% else %}
-                                    <span class="size-2 rounded-full bg-success"></span>
-                                    In stock, dispatched within 1 to 2 working days
-                                {% endif %}
-                            </p>
+                            {% if needs_quote %}
+                                {% include "shop/partials/ask_delivery.html" %}
+                            {% else %}
+                                <form method="post"
+                                      action="{% url 'shop:cart-add' %}"
+                                      hx-post="{% url 'shop:cart-add' %}"
+                                      hx-target="#cart"
+                                      hx-swap="innerMorph"
+                                      hx-sync="#cart:drop"
+                                      class="mt-8">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="variant" value="{{ variant.pk }}">
+                                    <button type="submit"
+                                            data-buy-anchor
+                                            class="btn btn-xl btn-action flex w-full justify-between text-left whitespace-normal">
+                                        Add to cart
+                                        <span aria-hidden="true">+</span>
+                                    </button>
+                                </form>
+                                <p class="mt-4 flex items-center gap-2.5 text-sm">
+                                    {% if units_left %}
+                                        <span class="size-2 rounded-full bg-warning"></span>
+                                        Only {{ units_left }} left, dispatched within 1 to 2 working days
+                                    {% else %}
+                                        <span class="size-2 rounded-full bg-success"></span>
+                                        In stock, dispatched within 1 to 2 working days
+                                    {% endif %}
+                                </p>
+                            {% endif %}
                         {% else %}
                             <button type="button"
                                     disabled
@@ -174,8 +178,8 @@
                         <ul class="mt-8 space-y-3 border-t pt-6 text-sm text-muted-foreground">
                             <li class="flex items-center gap-3">
                                 {% icon 'truck' class="size-5 shrink-0 text-accent" %}
-                                {% if variant.is_freight_only %}
-                                    Travels by freight carrier, who calls before delivering
+                                {% if needs_quote %}
+                                    Insured delivery across the EU, priced on request
                                 {% elif delivery and is_available %}
                                     <span>
                                         {% if delivery.price %}
@@ -194,6 +198,11 @@
                             <li class="flex items-center gap-3">
                                 {% icon 'return' class="size-5 shrink-0 text-accent" %}
                                 Returns within 14 days of delivery
+                            </li>
+                            <li class="flex items-center gap-3">
+                                {% icon 'mail' class="size-5 shrink-0 text-accent" %}
+                                <a href="{% url 'shop:contact' %}?subject=piece&amp;piece={{ variant.pk }}"
+                                   class="link">Ask about this piece</a>
                             </li>
                         </ul>
                     {% endif %}
@@ -345,13 +354,19 @@
                             {% partial summary %}
                         {% endwith %}
                         <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
-                            <p>
-                                Every piece is dispatched within 1 to 2 working days and travels insured and tracked, anywhere in the EU.
-                                {% if product.has_free_shipping %}Delivery is free on this piece.{% endif %}
-                            </p>
-                            {% if variant.is_freight_only %}
+                            {% if needs_quote %}
                                 <p>
-                                    This piece travels by freight carrier, who calls before delivering. Leave a phone number at checkout so they can reach you.
+                                    Tell us your postcode and we email you the delivery price and the days it takes. Asking is free, and you order only once you have seen the total.
+                                </p>
+                                {% if variant.weight_grams %}
+                                    <p>
+                                        This piece travels by freight carrier, who calls before delivering. Leave a phone number at checkout so they can reach you.
+                                    </p>
+                                {% endif %}
+                            {% else %}
+                                <p>
+                                    Every piece is dispatched within 1 to 2 working days and travels insured and tracked, anywhere in the EU.
+                                    {% if product.has_free_shipping %}Delivery is free on this piece.{% endif %}
                                 </p>
                             {% endif %}
                             <p>
@@ -469,20 +484,34 @@
                         {{ variant.price|money }}
                     </p>
                 </div>
-                <form method="post"
-                      action="{% url 'shop:cart-add' %}"
-                      hx-post="{% url 'shop:cart-add' %}"
-                      hx-target="#cart"
-                      hx-swap="innerMorph"
-                      hx-sync="#cart:drop"
-                      class="flex">
-                    {% csrf_token %}
-                    <input type="hidden" name="variant" value="{{ variant.pk }}">
-                    <button type="submit"
-                            class="bar-item bar-item-action flex items-center px-6 font-display text-xl tracking-display lg:pr-20 lg:pl-5 xl:pl-7">
-                        Add to cart
-                    </button>
-                </form>
+                {% if open_quote %}
+                    <a href="{% url 'checkout:quote' open_quote.token %}"
+                       class="bar-item bar-item-action flex items-center px-6 font-display text-xl tracking-display lg:pr-20 lg:pl-5 xl:pl-7">See your request</a>
+                {% elif needs_quote %}
+                    <form method="post" action="{% url 'checkout:quote-add' %}" class="flex">
+                        {% csrf_token %}
+                        <input type="hidden" name="variant" value="{{ variant.pk }}">
+                        <button type="submit"
+                                class="bar-item bar-item-action flex items-center px-6 font-display text-xl tracking-display lg:pr-20 lg:pl-5 xl:pl-7">
+                            Ask delivery price
+                        </button>
+                    </form>
+                {% else %}
+                    <form method="post"
+                          action="{% url 'shop:cart-add' %}"
+                          hx-post="{% url 'shop:cart-add' %}"
+                          hx-target="#cart"
+                          hx-swap="innerMorph"
+                          hx-sync="#cart:drop"
+                          class="flex">
+                        {% csrf_token %}
+                        <input type="hidden" name="variant" value="{{ variant.pk }}">
+                        <button type="submit"
+                                class="bar-item bar-item-action flex items-center px-6 font-display text-xl tracking-display lg:pr-20 lg:pl-5 xl:pl-7">
+                            Add to cart
+                        </button>
+                    </form>
+                {% endif %}
             </div>
         {% endif %}
         <dialog data-viewer

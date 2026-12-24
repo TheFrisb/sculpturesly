@@ -15,8 +15,10 @@
                 {% include "common/partials/wordmark.html" with class="block text-display-md tracking-wide sm:text-3xl lg:text-[2.125rem]" tail="text-inverse-accent" %}
             </a>
             <p class="flex items-center gap-2.5 font-display text-lg tracking-display md:text-xl">
-                {% icon 'lock' class="size-4.5 text-inverse-accent" %}
-                Secure checkout
+                {% block bar_label %}
+                    {% icon 'lock' class="size-4.5 text-inverse-accent" %}
+                    Secure checkout
+                {% endblock %}
             </p>
         </div>
     </header>

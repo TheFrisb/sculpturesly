@@ -1,10 +1,13 @@
 from datetime import date, datetime, time, timedelta
 
 from django.db.models import Min, Sum
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from catalog.models import ProductVariant
 from common.money import ZERO, format_money
+from common.seo import absolute_url
 from mailer.models import OutboundEmail
 from newsletter.models import Subscriber
 from notifications.discord import BLUE, GREEN, GREY, ORANGE, link
@@ -21,6 +24,7 @@ from notifications.services.base import (
 from notifications.services.orders import get_costs
 from orders.models import Order, OrderEvent
 from payments.models import Payment, WebhookEvent
+from quotes.models import Quote
 from reviews.models import MAX_RATING, Review
 
 WAITING_STATUSES = (Order.Status.UNFULFILLED, Order.Status.PARTIALLY_FULFILLED)
@@ -33,7 +37,9 @@ WEBHOOK_GRACE = timedelta(hours=1)
 
 
 @when_on
-def notify_contact_message(*, subject: str, order_number: str = "") -> None:
+def notify_contact_message(
+    *, subject: str, order_number: str = "", variant: ProductVariant | None = None
+) -> None:
     """Notify Discord that a contact message was received.
 
     Never includes the sender or the text.
@@ -41,6 +47,7 @@ def notify_contact_message(*, subject: str, order_number: str = "") -> None:
     Args:
         subject: Label of the selected subject.
         order_number: Order number as typed; included only when that order exists.
+        variant: The piece the message is about, if it was sent from one's page.
     """
     number = order_number.strip().lstrip("#")
     order = (
@@ -54,6 +61,16 @@ def notify_contact_message(*, subject: str, order_number: str = "") -> None:
         description="Read it in the store's inbox.",
         fields={
             "Subject": subject,
+            "Piece": (
+                link(
+                    label=f"{variant.product.name} ({variant.sku})",
+                    url=absolute_url(
+                        reverse("shop:product", args=[variant.product.slug])
+                    ),
+                )
+                if variant
+                else ""
+            ),
             "Order": link(label=str(order), url=order_url(order.pk)) if order else "",
         },
     )
@@ -142,6 +159,12 @@ def _waiting() -> list[str]:
             + (f", the oldest paid {format_age(oldest)}" if oldest else ""),
             "admin:orders_order_changelist",
             unshipped,
+        ),
+        (
+            Quote.objects.filter(status=Quote.Status.REQUESTED).count(),
+            "delivery price{s} to send",
+            "admin:quotes_quote_changelist",
+            f"status__exact={Quote.Status.REQUESTED}",
         ),
         (
             OutboundEmail.objects.filter(

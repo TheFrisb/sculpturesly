@@ -37,15 +37,30 @@ WEEKEND = (5, 6)
 class ShippingOption:
     """One method's price and delivery days for a supplier's items.
 
+    method is None for a delivery that was agreed on in a quote.
+
     price is charged to the customer and excludes products with free shipping;
     cost_price is the supplier's charge for every parcel. Each of the package_count
     parcels pays the rate of its own weight band.
     """
 
-    method: ShippingMethod
+    method: ShippingMethod | None
     price: Decimal
     cost_price: Decimal
     package_count: int
+    min_delivery_days: int
+    max_delivery_days: int
+
+
+@dataclass(frozen=True, slots=True)
+class AgreedDelivery:
+    """What the store agreed on with a buyer for delivering one cart.
+
+    The days are the carrier's transit, as those of a rate are.
+    """
+
+    price: Decimal
+    cost_price: Decimal
     min_delivery_days: int
     max_delivery_days: int
 
@@ -210,8 +225,8 @@ def estimate_delivery(
         country=country,
         name=country_name(country),
         price=price,
-        earliest=_add_working_days(start, HANDLING_DAYS[0] + min_delivery_days),
-        latest=_add_working_days(start, HANDLING_DAYS[1] + max_delivery_days),
+        earliest=add_working_days(start, HANDLING_DAYS[0] + min_delivery_days),
+        latest=add_working_days(start, HANDLING_DAYS[1] + max_delivery_days),
     )
 
 
@@ -232,7 +247,8 @@ def estimate_shipping(*, quote: ShippingQuote) -> DeliveryEstimate | None:
     )
 
 
-def _add_working_days(start: date, days: int) -> date:
+def add_working_days(start: date, days: int) -> date:
+    """Return the date a number of working days after start; holidays count as such."""
     day = start
     while days > 0:
         day += timedelta(days=1)
@@ -283,6 +299,43 @@ def get_shipping_quote(*, plan: AllocationPlan, country: str) -> ShippingQuote:
     )
 
 
+def get_agreed_quote(
+    *, plan: AllocationPlan, country: str, delivery: AgreedDelivery
+) -> ShippingQuote:
+    """Return the delivery of an allocation plan on the terms agreed with the buyer.
+
+    One price covers the whole delivery, so the first supplier's shipment carries it
+    and any other costs nothing.
+    """
+    shipments = [
+        ShipmentQuote(
+            supplier=supplier,
+            items=items,
+            option=ShippingOption(
+                method=None,
+                price=ZERO if position else delivery.price,
+                cost_price=ZERO if position else delivery.cost_price,
+                package_count=1,
+                min_delivery_days=delivery.min_delivery_days,
+                max_delivery_days=delivery.max_delivery_days,
+            ),
+        )
+        for position, (supplier, items) in enumerate(plan.by_supplier().items())
+    ]
+    return ShippingQuote(country=country, shipments=shipments, price=delivery.price)
+
+
+def needs_delivery_quote(*, variant: ProductVariant) -> bool:
+    """Return whether the checkout has no delivery price for a variant anywhere.
+
+    It is too heavy for a parcel, or its weight is not on file.
+
+    Args:
+        variant: Load product__product_type to save two queries.
+    """
+    return variant.is_freight_only and variant.product.product_type.is_shipping_required
+
+
 def _quote_shipment(
     *,
     supplier: Supplier,
@@ -298,7 +351,11 @@ def _quote_shipment(
     if options:
         cheapest = min(
             options,
-            key=lambda option: (option.price, option.cost_price, option.method.pk),
+            key=lambda option: (
+                option.price,
+                option.cost_price,
+                option.method.pk if option.method else 0,
+            ),
         )
         return ShipmentQuote(supplier=supplier, items=items, option=cheapest)
     problem = min(

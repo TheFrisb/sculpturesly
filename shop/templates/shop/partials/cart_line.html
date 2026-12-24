@@ -17,6 +17,9 @@
                         {% if detail %}<p class="mt-1.5 text-sm text-inverse-muted-foreground">{{ detail }}</p>{% endif %}
                     {% endwith %}
                     <p class="mt-2.5 tabular-nums">{{ priced.total|money }}</p>
+                    {% if variant.is_freight_only %}
+                        <p class="mt-1 text-xs text-inverse-muted-foreground">Delivery price on request</p>
+                    {% endif %}
                     <div class="mt-auto flex items-center justify-between gap-4 pt-4">
                         {% if priced.available == 0 %}
                             <p class="text-sm text-inverse-accent">No longer available</p>

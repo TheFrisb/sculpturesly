@@ -3,13 +3,14 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.signed_cookies import SessionStore
+from django.core.files.base import ContentFile
 from django.http import HttpRequest, HttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from analytics.campaigns import SESSION_KEY, remember_campaign
 from analytics.conversions import Conversion, ConversionEvent, Person
-from analytics.feeds import FEED_FIELDS, build_feed
+from analytics.feeds import FEED_FIELDS, build_feed, list_feed_rows
 from analytics.pixels import (
     ads_purpose,
     has_ads_consent,
@@ -17,7 +18,10 @@ from analytics.pixels import (
     track_conversion,
 )
 from analytics.tiktok import send_event
+from catalog.models import ProductImage
+from catalog.testing import make_piece
 from common.http import OutboundError
+from common.testing import page_settings, png
 
 EVENT = ConversionEvent(
     name=Conversion.CONTACT, id="1", time=0, url="https://example.com", person=Person()
@@ -68,6 +72,17 @@ class FeedTests(SimpleTestCase):
                 self.assertEqual("NUDE" in cells, adult is not None)
                 if adult is not None:
                     self.assertEqual(cells["NUDE"]["adult"], adult)
+
+
+@page_settings
+class FeedRowTests(TestCase):
+    def test_a_piece_left_out_of_collections_is_in_no_feed(self) -> None:
+        for name, is_out in (("Heron", False), ("Caricature", True)):
+            piece = make_piece(name, is_out_of_collections=is_out)
+            ProductImage.objects.create(
+                product=piece, image=ContentFile(png(), name="photo.png")
+            )
+        self.assertEqual([row["id"] for row in list_feed_rows()], ["heron"])
 
 
 CAMPAIGN = {"utm_source": "news", "utm_medium": "email", "referrer": "example.com"}

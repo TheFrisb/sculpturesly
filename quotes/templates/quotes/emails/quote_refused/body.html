@@ -1,0 +1,16 @@
+{% extends "mailer/base.html" %}
+{% load countries emails formats %}
+{% block preheader %}We found no way to deliver {% if detail.lines|length == 1 %}this piece{% else %}these pieces{% endif %} to you.{% endblock %}
+{% block eyebrow %}Your request{% endblock %}
+{% block heading %}We cannot deliver <em style="font-style:italic;color:#865725;">this one.</em>{% endblock %}
+{% block lead %}We looked for a way to deliver {% if detail.lines|length == 1 %}this piece{% else %}these pieces{% endif %} to {{ quote.postal_code }}, {{ quote.country|country_name }}, and found none. We are sorry.{% endblock %}
+{% block content %}
+    {% include "quotes/emails/partials/lines.html" with lines=detail.lines %}
+    {% if quote.message %}
+        <div style="height:24px;line-height:24px;font-size:24px;">&zwnj;</div>
+        {% include "mailer/partials/quote.html" with text=quote.message %}
+    {% endif %}
+    {% url 'shop:catalog' as catalog_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:catalog_path label="See other pieces" %}
+{% endblock %}
+{% block reason %}You receive this email because this address was given for a delivery price at sculpturesly.{% endblock %}

@@ -7,6 +7,9 @@
 {% block content %}
     {% facts %}
         {% include "mailer/partials/fact.html" with label="About" value=subject first=True %}
+        {% if piece %}
+            {% include "mailer/partials/fact.html" with label="Piece" value=piece.sku %}
+        {% endif %}
         {% if order_number %}
             {% include "mailer/partials/fact.html" with label="Order" value=order_number %}
         {% endif %}
@@ -14,5 +17,9 @@
     <div style="height:24px;line-height:24px;font-size:24px;">&zwnj;</div>
     {% include "mailer/partials/quote.html" with text=message %}
     {% include "mailer/partials/button.html" with url="mailto:"|add:email label="Reply to "|add:name %}
+    {% if piece %}
+        {% url 'shop:product' piece.product.slug as piece_path %}
+        {% include "mailer/partials/link.html" with url=site_url|add:piece_path label=piece.product.name %}
+    {% endif %}
 {% endblock %}
 {% block reason %}Sent from the contact form at sculpturesly.{% endblock %}

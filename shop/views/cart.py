@@ -9,13 +9,14 @@ from analytics.events import Event, piece_properties, track
 from analytics.pixels import piece, track_conversion
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import Cart, CartLine
-from cart.selectors import get_cart_delivery, get_cart_summary
+from cart.selectors import get_cart_summary
 from cart.services import add_to_cart, set_cart_line_quantity
 from cart.session import get_or_create_request_cart, get_request_cart
 from catalog.models import Product, ProductVariant
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, wants_fragment
 from common.templatetags.formats import without_article
+from quotes.selectors import get_cart_offer
 from shipping.session import get_visitor_country
 from shop.forms import AddToCartForm, CartLineQuantityForm
 
@@ -145,9 +146,7 @@ def _render_cart(
     added_id = added.pk if added else None
     context = {
         "cart_summary": summary,
-        "cart_delivery": get_cart_delivery(
-            summary=summary, country=get_visitor_country(request)
-        ),
+        "cart_offer": get_cart_offer(cart=cart, country=get_visitor_country(request)),
         "cart_error": error,
         "added": next(
             (priced for priced in summary.lines if priced.line.variant_id == added_id),

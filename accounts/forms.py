@@ -2,6 +2,7 @@ from django import forms
 
 from accounts.models import Address, User
 from common.countries import COUNTRIES
+from common.vat import clean_vat_number
 
 PASSWORD_MAX_LENGTH = 4096
 
@@ -67,6 +68,8 @@ class AddressForm(forms.ModelForm):
             "country",
             "first_name",
             "last_name",
+            "company",
+            "vat_number",
             "street_address_1",
             "street_address_2",
             "postal_code",
@@ -75,3 +78,7 @@ class AddressForm(forms.ModelForm):
             "is_default_shipping",
             "is_default_billing",
         )
+
+    def clean_vat_number(self) -> str:
+        """Return the VAT number as it is stored, refusing one of the wrong shape."""
+        return clean_vat_number(self.cleaned_data["vat_number"])

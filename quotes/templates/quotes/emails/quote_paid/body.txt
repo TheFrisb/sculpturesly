@@ -1,0 +1,5 @@
+{% load countries formats %}{% autoescape off %}Someone with the link to your quote paid for it. The confirmation went to the email address they gave.
+
+{% include "quotes/emails/partials/lines.txt" %}{% include "quotes/emails/partials/totals.txt" %}
+See the quote: {{ site_url }}{% url 'checkout:quote' quote.token %}
+{% endautoescape %}

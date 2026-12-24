@@ -82,10 +82,17 @@
                 </div>
                 {% if is_paid or is_confirming %}
                     <div class="border-inverse-line px-4 py-4 lg:border-r lg:px-8 lg:py-5">
-                        <dt class="eyebrow text-inverse-accent">Leaves the workshop</dt>
-                        <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
-                            Within 1 to 2 working days
-                        </dd>
+                        {% if detail.is_agreed %}
+                            <dt class="eyebrow text-inverse-accent">Delivered</dt>
+                            <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                                Within {{ quote_days }} working days
+                            </dd>
+                        {% else %}
+                            <dt class="eyebrow text-inverse-accent">Leaves the workshop</dt>
+                            <dd class="mt-2 font-display text-xl leading-tight lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                                Within 1 to 2 working days
+                            </dd>
+                        {% endif %}
                     </div>
                 {% endif %}
             </dl>
@@ -113,7 +120,13 @@
                     </li>
                     <li class="border-t-3 border-line-strong pt-4">
                         <p class="font-display text-3xl leading-none">Prepared</p>
-                        <p class="mt-2 text-sm font-medium">Within 1 to 2 working days</p>
+                        <p class="mt-2 text-sm font-medium">
+                            {% if detail.is_agreed %}
+                                Before the carrier comes
+                            {% else %}
+                                Within 1 to 2 working days
+                            {% endif %}
+                        </p>
                         <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">We check and pack each piece by hand.</p>
                     </li>
                     <li class="border-t-3 border-line-strong pt-4">
@@ -126,7 +139,9 @@
                     <li class="border-t-3 border-line-strong pt-4">
                         <p class="font-display text-3xl leading-none">Delivered</p>
                         <p class="mt-2 text-sm font-medium">
-                            {% if detail.max_delivery_days %}
+                            {% if detail.is_agreed %}
+                                {{ quote_days }} working days after payment
+                            {% elif detail.max_delivery_days %}
                                 {% include "checkout/partials/working_days.html" with min_days=detail.min_delivery_days max_days=detail.max_delivery_days %}
                                 later
                             {% else %}
@@ -155,6 +170,14 @@
                         {% if address %}
                             <div class="mt-8 border-t border-line-strong pt-6">
                                 <h3 class="font-display text-2xl leading-none">Going to</h3>
+                                {% include "orders/partials/address.html" %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                    {% with address=order.billing_address %}
+                        {% if address and address != order.shipping_address %}
+                            <div class="mt-8 border-t border-line-strong pt-6">
+                                <h3 class="font-display text-2xl leading-none">Billed to</h3>
                                 {% include "orders/partials/address.html" %}
                             </div>
                         {% endif %}

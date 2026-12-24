@@ -9,15 +9,21 @@
         </li>
     {% endfor %}
 </ul>
+{% if waiting_pieces %}
+    <p class="notice mt-5 text-sm">
+        Not in this order: {{ waiting_pieces|name_list }}. {{ waiting_pieces|length|pluralize:"It stays,They stay" }} in your cart until you
+        <a href="{% url 'checkout:quote-request' %}" class="link">ask for a delivery price</a>.
+    </p>
+{% endif %}
 {% if cart_summary.lines and not cart_summary.discount %}
     <details {% if discount_error %}open{% endif %} class="group/discount mt-5">
         <summary class="link w-fit list-none text-xs text-muted-foreground group-open/discount:hidden [&::-webkit-details-marker]:hidden">
             Add a discount code
         </summary>
         <form method="post"
-              action="{% url 'checkout:discount' %}"
+              action="{{ discount_url }}"
               novalidate
-              hx-post="{% url 'checkout:discount' %}"
+              hx-post="{{ discount_url }}"
               hx-target="#checkout-summary"
               hx-swap="innerMorph"
               hx-include="#shipping_country"
@@ -53,9 +59,9 @@
                 <dt class="text-muted-foreground">
                     Discount <span class="text-foreground">{{ discount.code }}</span>
                     <form method="post"
-                          action="{% url 'checkout:discount' %}"
+                          action="{{ discount_url }}"
                           novalidate
-                          hx-post="{% url 'checkout:discount' %}"
+                          hx-post="{{ discount_url }}"
                           hx-target="#checkout-summary"
                           hx-swap="innerMorph"
                           hx-include="#shipping_country"

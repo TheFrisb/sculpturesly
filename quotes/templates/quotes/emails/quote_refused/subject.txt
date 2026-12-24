@@ -1,0 +1,1 @@
+We cannot deliver to {{ quote.postal_code }}

@@ -16,11 +16,12 @@ from cart.models import Cart, CartLine
 from cart.session import SESSION_KEY
 from catalog.models import Product, ProductImage, ProductVariant
 from catalog.testing import make_product
+from checkout.forms import initial_details
 from checkout.views import ORDER_SESSION_KEY, SYNC_SESSION_KEY
 from common.testing import FRAGMENT, page_settings, png
 from discounts.models import Voucher
 from orders.models import Fulfillment, Order
-from orders.services import ship_fulfillment
+from orders.services import reopen_checkout, ship_fulfillment
 from payments.exceptions import PaymentUnavailableError
 from payments.models import Customer, Payment
 from payments.providers.base import (
@@ -32,6 +33,8 @@ from payments.providers.base import (
 )
 from payments.services import LINE_PHOTO
 from payments.testing import FakeOnPageProvider, paid_state
+from quotes.models import Quote
+from quotes.services import send_price
 from shipping.models import ShippingMethod, ShippingRate
 from suppliers.models import Supplier, SupplierStock
 
@@ -596,3 +599,243 @@ class HostedCheckoutTests(CheckoutTestCase):
         self.assertEqual(
             (contents.min_delivery_days, contents.max_delivery_days), (3, 6)
         )
+
+
+class CompanyOrderTests(CheckoutTestCase):
+    def setUp(self) -> None:
+        self.provider = HostedProvider()
+        super().setUp()
+
+    def test_the_company_is_billed_and_shown_on_the_order(self) -> None:
+        self.post(for_company="on", company="Visser BV", vat_number="nl 1234.56789 b01")
+        address = Order.objects.get().billing_address
+        assert address is not None
+        self.assertEqual(
+            (address.company, address.vat_number), ("Visser BV", "NL123456789B01")
+        )
+
+    def test_a_company_with_its_own_address_leaves_the_delivery_address_alone(
+        self,
+    ) -> None:
+        billing = {
+            f"billing_{name}": DETAILS[f"shipping_{name}"]
+            for name in (
+                "country",
+                "first_name",
+                "last_name",
+                "address",
+                "postcode",
+                "city",
+            )
+        }
+        self.post(billing_same="", for_company="on", company="Visser BV", **billing)
+        order = Order.objects.get()
+        assert order.billing_address is not None and order.shipping_address is not None
+        self.assertEqual(order.billing_address.company, "Visser BV")
+        self.assertEqual(order.shipping_address.company, "")
+        initial = initial_details(cart=reopen_checkout(order=order), user=None)
+        self.assertEqual(
+            (initial["for_company"], initial["company"]), (True, "Visser BV")
+        )
+
+    def test_a_company_needs_a_name_and_a_number_of_the_right_shape(self) -> None:
+        for fields, error in (
+            ({"company": ""}, "Enter the company&#x27;s name"),
+            ({"company": "Visser BV", "vat_number": "12"}, "Start with the country"),
+        ):
+            with self.subTest(fields=fields):
+                page = self.post(for_company="on", **fields)
+                self.assertContains(page, error)
+                self.assertFalse(Order.objects.exists())
+
+    def test_an_unticked_box_drops_what_was_typed(self) -> None:
+        self.post(company="Visser BV", vat_number="12")
+        address = Order.objects.get().billing_address
+        assert address is not None
+        self.assertEqual((address.company, address.vat_number), ("", ""))
+
+
+REQUEST = reverse("checkout:quote-request")
+ASKED = {"country": "NL", "postal_code": "1015 BA", "email": "anna@example.com"}
+
+
+class QuotePageTests(CheckoutTestCase):
+    """A cart with a parcel piece and a 60 kg statue."""
+
+    def setUp(self) -> None:
+        self.provider = HostedProvider()
+        super().setUp()
+        self.statue = ProductVariant.objects.create(
+            product=make_product("Titan"),
+            sku="TITAN",
+            is_default=True,
+            price=Decimal("900.00"),
+            weight_grams=60_000,
+            is_freight_only=True,
+        )
+        SupplierStock.objects.create(
+            supplier=Supplier.objects.get(), variant=self.statue, quantity=1
+        )
+
+    def add_statue(self) -> None:
+        self.client.post(reverse("checkout:quote-add"), {"variant": self.statue.pk})
+
+    def ask(self, **fields: object) -> Quote:
+        self.add_statue()
+        page = self.client.post(REQUEST, {**ASKED, **fields}, headers=FRAGMENT)
+        quote = Quote.objects.get()
+        self.assertIn(str(quote.token), page["HX-Redirect"])
+        return quote
+
+    def priced(self) -> Quote:
+        return send_price(
+            quote=self.ask(note="Third floor", company="Visser BV", for_company="on"),
+            delivery_price=Decimal(180),
+            delivery_cost=Decimal(150),
+            min_days=5,
+            max_days=8,
+            return_cost=Decimal(200),
+        )
+
+    def url(self, quote: Quote, name: str = "quote") -> str:
+        return reverse(f"checkout:{name}", args=[quote.token])
+
+    def test_the_product_page_asks_instead_of_selling(self) -> None:
+        url = reverse("shop:product", args=[self.statue.product.slug])
+        self.assertContains(self.client.get(url), "Ask for a delivery price")
+        self.assertNotContains(self.client.get(url), "Add to cart")
+        self.ask()
+        self.assertContains(self.client.get(url), "You asked for a delivery price")
+
+    def test_adding_twice_keeps_one_and_opens_the_request(self) -> None:
+        self.add_statue()
+        self.add_statue()
+        self.assertEqual(self.cart.lines.get(variant=self.statue).quantity, 1)
+        page = self.client.get(REQUEST)
+        self.assertContains(page, "Titan")
+        self.assertContains(page, "1 other piece in your cart")
+
+    def test_the_checkout_leaves_the_heavy_piece_out_and_says_so(self) -> None:
+        self.add_statue()
+        page = self.client.get(CHECKOUT)
+        self.assertContains(page, "Not in this order: Titan")
+        self.assertContains(page, "125.00")
+        self.cart.lines.filter(variant=self.variant).delete()
+        self.assertRedirects(self.client.get(CHECKOUT), REQUEST)
+
+    def test_the_drawer_offers_both_ways(self) -> None:
+        self.add_statue()
+        page = self.client.get(reverse("shop:home"))
+        self.assertContains(page, "Order the rest")
+        self.assertContains(page, "Ask one price")
+
+    def test_a_request_outside_the_eu_is_refused(self) -> None:
+        self.add_statue()
+        page = self.client.post(REQUEST, {**ASKED, "country": "CH"}, headers=FRAGMENT)
+        self.assertContains(page, "within the European Union only")
+        self.assertFalse(Quote.objects.exists())
+
+    def test_pieces_that_ship_online_lead_to_the_checkout(self) -> None:
+        page = self.client.get(REQUEST, {"pieces": "all", "country": "NL"})
+        self.assertContains(page, "You can order these online")
+        self.assertNotContains(page, "Send the request")
+
+    def test_a_refresh_brings_the_pieces_and_the_button(self) -> None:
+        self.add_statue()
+        page = self.client.get(REQUEST, {"country": "NL"}, headers=FRAGMENT)
+        self.assertContains(page, "Titan")
+        self.assertContains(page, 'hx-target="#quote-submit"')
+        self.assertNotContains(page, "<html")
+
+    def test_a_link_holder_sees_no_email_and_no_note(self) -> None:
+        quote = self.priced()
+        own = self.client.get(self.url(quote))
+        self.assertContains(own, "Third floor")
+        other = self.client_class().get(self.url(quote))
+        self.assertContains(other, "1,080.00")
+        for text in ("Third floor", "anna@example.com"):
+            self.assertNotContains(other, text)
+
+    def test_only_the_asker_corrects_the_address(self) -> None:
+        quote = self.ask()
+        fields = {"email": "bea@example.com"}
+        url = self.url(quote, "quote-email")
+        self.client_class().post(url, fields)
+        quote.refresh_from_db()
+        self.assertEqual(quote.email, "anna@example.com")
+        page = self.client.post(url, {"email": "bea"}, headers=FRAGMENT)
+        self.assertContains(page, "Send it there")
+        self.assertNotContains(page, "<html")
+        self.client.post(url, fields)
+        quote.refresh_from_db()
+        self.assertEqual(quote.email, "bea@example.com")
+
+    def test_a_quote_is_ordered_at_its_prices_and_leaves_the_cart(self) -> None:
+        quote = self.priced()
+        checkout = self.url(quote, "quote-checkout")
+        self.assertContains(self.client.get(checkout), "1,080.00")
+        page = self.client.post(
+            checkout,
+            {**DETAILS, "shipping_country": "DE", "shipping_postcode": "10115"},
+            headers=FRAGMENT,
+        )
+        self.assertEqual(page["HX-Redirect"], "https://pay.example/cs_1")
+        order = Order.objects.get()
+        assert order.shipping_address is not None
+        self.assertEqual((order.quote, order.total), (quote, Decimal("1080.00")))
+        self.assertEqual(
+            (order.shipping_address.country, order.shipping_address.postal_code),
+            ("NL", "1015 BA"),
+        )
+        self.assertEqual(self.cart.lines.get().variant, self.variant)
+        self.assertContains(self.client.get(self.url(quote)), "Start the payment again")
+        self.assertRedirects(self.client.get(checkout), self.url(quote))
+
+    def test_a_closed_quote_is_not_ordered(self) -> None:
+        quote = self.priced()
+        self.client.post(self.url(quote), {"action": "close"})
+        checkout = self.url(quote, "quote-checkout")
+        self.assertRedirects(self.client.post(checkout, DETAILS), self.url(quote))
+        self.assertFalse(Order.objects.exists())
+
+    def test_the_pieces_go_back_to_the_cart_of_whoever_asks(self) -> None:
+        quote = self.ask()
+        page = self.client.post(self.url(quote), {"action": "change"})
+        self.assertRedirects(page, f"{REQUEST}?pieces=all")
+        self.assertEqual(self.cart.lines.count(), 2)
+
+    def test_a_closed_quote_opens_again(self) -> None:
+        quote = self.priced()
+        self.client.post(self.url(quote), {"action": "close"})
+        self.assertContains(self.client.get(self.url(quote)), "Open it again")
+        self.client.post(self.url(quote, "quote-repeat"))
+        self.assertContains(self.client.get(self.url(quote)), "Accept and order")
+
+    def test_leaving_the_payment_opens_the_quote_again(self) -> None:
+        quote = self.priced()
+        checkout = self.url(quote, "quote-checkout")
+        self.client.post(checkout, DETAILS)
+        with patch("checkout.views.close_order_payment", return_value=None):
+            page = self.client.get(CHECKOUT, follow=True)
+        self.assertContains(page, "Nothing has been charged. The quote is still open.")
+        self.assertEqual(Order.objects.get().status, Order.Status.CANCELED)
+        self.assertContains(self.client.get(checkout), "Herengracht 1")
+        self.assertNotContains(self.client_class().get(checkout), "Herengracht 1")
+
+    def test_an_unfinished_payment_can_be_started_again(self) -> None:
+        quote = self.priced()
+        self.client.post(self.url(quote, "quote-checkout"), DETAILS)
+        with patch("checkout.quote_views.close_order_payment", return_value=None):
+            page = self.client.post(self.url(quote), {"action": "release"}, follow=True)
+        self.assertContains(page, "Accept and order")
+
+    def test_the_thank_you_page_gives_the_agreed_days(self) -> None:
+        quote = self.priced()
+        self.client.post(self.url(quote, "quote-checkout"), DETAILS)
+        order = Order.objects.get()
+        Order.objects.filter(pk=order.pk).update(
+            payment_status=Order.PaymentStatus.PAID
+        )
+        page = self.client.get(reverse("checkout:thank-you", args=[order.token]))
+        self.assertContains(page, "Within 5 to 8 working days")
+        self.assertNotContains(page, "Leaves the workshop")

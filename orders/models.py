@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from django.conf import settings
 from django.db import models
@@ -69,6 +70,14 @@ class Order(TimestampedModel):
         max_length=16, choices=CancelReason.choices, blank=True, db_default=""
     )
     cart_restored_at = models.DateTimeField(null=True, blank=True)
+    quote = models.ForeignKey(
+        "quotes.Quote",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="orders",
+    )
+    lines: models.Manager[Any]
 
     class Meta:
         ordering = ["-created_at", "-pk"]
@@ -179,6 +188,8 @@ class Fulfillment(TimestampedModel):
         max_digits=12, decimal_places=2, default=0
     )
     package_count = models.PositiveSmallIntegerField(default=1)
+    agreed_min_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    agreed_max_days = models.PositiveSmallIntegerField(null=True, blank=True)
     supplier_reference = models.CharField(max_length=128, blank=True)
     carrier = models.CharField(max_length=64, blank=True)
     tracking_number = models.CharField(max_length=128, blank=True)

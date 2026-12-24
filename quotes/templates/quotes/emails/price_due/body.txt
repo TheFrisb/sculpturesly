@@ -1,0 +1,11 @@
+{% load countries formats %}{% autoescape off %}{{ quote.email }} still waits for a delivery price, promised for {{ quote.due_on|date:"l j F" }}.
+
+{% include "quotes/emails/partials/lines.txt" %}
+Going to: {{ quote.postal_code }}, {{ quote.country|country_name }}{% if quote.company %}
+Company: {{ quote.company }}{% if quote.vat_number %}, {{ quote.vat_number }}{% endif %}{% endif %}{% if quote.note %}
+
+Note from the customer:
+{{ quote.note }}{% endif %}
+
+Enter the price: {{ site_url }}{% url 'admin:quotes_quote_change' quote.pk %}
+{% endautoescape %}

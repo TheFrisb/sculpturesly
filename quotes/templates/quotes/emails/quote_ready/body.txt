@@ -1,0 +1,14 @@
+{% load countries formats %}{% autoescape off %}Delivery to {{ quote.postal_code }}, {{ quote.country|country_name }} is {% if quote.delivery_price %}{{ quote.delivery_price|money }}{% else %}free{% endif %}.
+
+{% include "quotes/emails/partials/lines.txt" %}{% include "quotes/emails/partials/totals.txt" %}
+From payment to delivery: {{ detail.days }} working days
+Last day: {{ quote.expires_on|date:"j F Y" }}{% if detail.left_out %}
+
+Not in this price, because it cannot be delivered to you: {% for priced in detail.left_out %}{{ priced.line.variant.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if quote.message %}
+
+{{ quote.message }}{% endif %}
+
+The prices are fixed until {{ quote.expires_on|date:"j F Y" }}. The pieces are not reserved.{% if quote.return_cost is not None %} You have 14 days from delivery to send a piece back. A return at your expense costs {{ quote.return_cost|money }}.{% endif %}
+
+See the quote and order: {{ site_url }}{% url 'checkout:quote' quote.token %}
+{% endautoescape %}

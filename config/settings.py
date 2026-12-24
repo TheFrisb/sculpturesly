@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "orders",
     "shipping",
     "discovery",
+    "quotes",
     "payments",
     "discounts",
     "mailer",
@@ -212,6 +213,11 @@ PAYMENT_REFUSAL_LIMIT = 5
 PAYMENT_REFUSAL_ALERT = 10
 PAYMENT_REFUSAL_ALERT_COOLDOWN_MINUTES = 60
 GUEST_CART_RETENTION_DAYS = 30
+QUOTE_ANSWER_DAYS = config("QUOTE_ANSWER_DAYS", default=2, cast=int)
+QUOTE_VALID_DAYS = 14
+QUOTE_REMINDER_DAYS = 3
+QUOTE_MAX_DELAYS = 2
+QUOTE_RETENTION_DAYS = 30
 WEBHOOK_PAYLOAD_RETENTION_DAYS = 30
 SUPPLIER_FEED_STALE_DAYS = 7
 SUPPLIER_FEED_PARSERS = {"baakman": "suppliers.feeds.baakman.BaakmanParser"}

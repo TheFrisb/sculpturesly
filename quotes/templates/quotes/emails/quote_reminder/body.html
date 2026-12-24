@@ -1,0 +1,23 @@
+{% extends "mailer/base.html" %}
+{% load countries emails formats %}
+{% block preheader %}{{ detail.total|money }} in all, until {{ quote.expires_on|date:"j F Y" }}.{% endblock %}
+{% block eyebrow %}Your quote{% endblock %}
+{% block heading %}Your price holds a little <em style="font-style:italic;color:#865725;">longer.</em>{% endblock %}
+{% block lead %}The price we sent you is fixed until {{ quote.expires_on|date:"j F Y" }}. After that you can ask for a new one. This is the only reminder.{% endblock %}
+{% block action %}
+    {% url 'checkout:quote' quote.token as page_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:page_path label="See the quote and order" %}
+{% endblock %}
+{% block content %}
+    {% facts %}
+        {% include "mailer/partials/fact.html" with label="Total" value=detail.total|money first=True %}
+        {% include "mailer/partials/fact.html" with label="Working days" value=detail.days %}
+        {% include "mailer/partials/fact.html" with label="Last day" value=quote.expires_on|date:"j F" %}
+    {% endfacts %}
+    {% include "quotes/emails/partials/lines.html" with lines=detail.lines %}
+    {% include "quotes/emails/partials/totals.html" %}
+    {% note %}
+        The pieces are not reserved. If you no longer want them, you can close the quote on its page.
+    {% endnote %}
+{% endblock %}
+{% block reason %}You receive this email because this address was given for a delivery price at sculpturesly.{% endblock %}

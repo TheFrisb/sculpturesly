@@ -302,6 +302,15 @@ def _products_for_rows(*, rows: list[FeedProduct], feed: SupplierFeed) -> list[P
     )
 
 
+def set_variant_weight(*, variant: ProductVariant, weight_grams: int) -> ProductVariant:
+    """Store a variant's weight, which decides whether it travels as a parcel."""
+    variant.weight_grams = weight_grams
+    variant.is_freight_only = weight_grams > PARCEL_MAX_WEIGHT_GRAMS
+    variant.save(update_fields=["weight_grams", "is_freight_only", "last_updated_at"])
+    logger.info("Variant %s weighs %s g", variant.pk, weight_grams)
+    return variant
+
+
 def _variant(
     *, product: Product, row: FeedProduct, feed: SupplierFeed
 ) -> ProductVariant:

@@ -1,7 +1,11 @@
 <nav aria-label="Checkout steps" class="text-sm text-muted-foreground">
     <ol class="flex items-center gap-2.5">
         <li>
-            <button type="button" data-cart-open class="link">Cart</button>
+            {% if quote %}
+                <a href="{% url 'checkout:quote' quote.token %}" class="link">Quote</a>
+            {% else %}
+                <button type="button" data-cart-open class="link">Cart</button>
+            {% endif %}
         </li>
         <li aria-hidden="true">›</li>
         {% if payment %}

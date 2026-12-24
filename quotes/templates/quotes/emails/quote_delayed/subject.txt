@@ -1,0 +1,1 @@
+Your delivery price takes longer: by {{ quote.due_on|date:"j F" }}

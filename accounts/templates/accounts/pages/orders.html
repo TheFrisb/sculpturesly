@@ -1,6 +1,37 @@
 {% extends "accounts/layouts/account.html" %}
+{% load shop %}
 {% block title %}Your orders · sculpturesly{% endblock %}
 {% block account %}
+    {% if quotes %}
+        <section class="mb-10">
+            <h2 class="eyebrow text-muted-foreground">Delivery prices you asked for</h2>
+            <ul class="mt-4 divide-y divide-line-strong border-y border-line-strong">
+                {% for quote in quotes %}
+                    <li class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 py-4">
+                        <div class="min-w-0">
+                            <p class="font-display text-xl leading-snug">
+                                {% for line in quote.lines.all %}{{ line.variant.product.name|without_article }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                            </p>
+                            <p class="mt-1 text-sm text-muted-foreground">
+                                {% if quote.status == "priced" %}
+                                    Price sent, fixed until {{ quote.expires_on|date:"j F" }}
+                                {% else %}
+                                    Price by {{ quote.due_on|date:"l j F" }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        <a href="{% url 'checkout:quote' quote.token %}" class="link text-sm">
+                            {% if quote.status == "priced" %}
+                                See the price
+                            {% else %}
+                                See your request
+                            {% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
     {% if orders %}
         {% include "accounts/partials/title.html" with title="Orders" note="Newest first" %}
         <ul class="mt-6 divide-y divide-line-strong border-y border-line-strong">

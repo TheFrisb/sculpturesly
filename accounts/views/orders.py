@@ -14,6 +14,8 @@ from orders.selectors import (
     get_order_details,
     list_account_orders,
 )
+from quotes.selectors import list_open_quotes
+from quotes.session import get_quote_tokens, get_request_user
 from suppliers.selectors import annotate_sold_out
 
 SUGGESTION_LIMIT = 4
@@ -22,7 +24,7 @@ SUGGESTION_LIMIT = 4
 @require_GET
 @account_required
 def orders(request: HttpRequest) -> HttpResponse:
-    """Render the visitor's orders, newest first.
+    """Render the visitor's orders, newest first, below their open delivery prices.
 
     A visitor without orders sees a few pieces from the shop instead.
     """
@@ -31,6 +33,9 @@ def orders(request: HttpRequest) -> HttpResponse:
         **account_context(request, section="orders"),
         "order_count": len(details),
         "orders": details,
+        "quotes": list_open_quotes(
+            user=get_request_user(request), tokens=get_quote_tokens(request)
+        ).prefetch_related("lines__variant__product"),
         "now": timezone.now(),
         "suggestions": []
         if details
@@ -53,7 +58,9 @@ def order(request: HttpRequest, number: int) -> HttpResponse:
         Http404: when the visitor has no order with that number.
     """
     found = get_object_or_404(
-        Order.objects.select_related("shipping_address"), pk=number, user=request.user
+        Order.objects.select_related("shipping_address", "billing_address"),
+        pk=number,
+        user=request.user,
     )
     detail = get_order_detail(order=found)
     craft, care_product = _care(detail=detail) if detail.shipped_count else (None, None)

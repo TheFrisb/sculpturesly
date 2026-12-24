@@ -1,0 +1,32 @@
+{% extends "mailer/base.html" %}
+{% load countries emails formats %}
+{% block preheader %}Delivery {{ quote.delivery_price|money }}, {{ detail.total|money }} in all, until {{ quote.expires_on|date:"j F Y" }}.{% endblock %}
+{% block eyebrow %}Your quote{% endblock %}
+{% block heading %}Here is your <em style="font-style:italic;color:#865725;">price.</em>{% endblock %}
+{% block lead %}Delivery to {{ quote.postal_code }}, {{ quote.country|country_name }} is {% if quote.delivery_price %}{{ quote.delivery_price|money }}{% else %}free{% endif %}. With the pieces that makes {{ detail.total|money }}, VAT included.{% endblock %}
+{% block action %}
+    {% url 'checkout:quote' quote.token as page_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:page_path label="See the quote and order" %}
+{% endblock %}
+{% block content %}
+    {% facts %}
+        {% include "mailer/partials/fact.html" with label="Total" value=detail.total|money first=True %}
+        {% include "mailer/partials/fact.html" with label="Working days" value=detail.days %}
+        {% include "mailer/partials/fact.html" with label="Last day" value=quote.expires_on|date:"j F" %}
+    {% endfacts %}
+    {% include "quotes/emails/partials/lines.html" with lines=detail.lines %}
+    {% include "quotes/emails/partials/totals.html" %}
+    {% if detail.left_out %}
+        {% note %}
+            {% for priced in detail.left_out %}{{ priced.line.variant.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %} cannot be delivered to you, so this price leaves {{ detail.left_out|length|pluralize:"it,them" }} out.
+        {% endnote %}
+    {% endif %}
+    {% if quote.message %}
+        <div style="height:24px;line-height:24px;font-size:24px;">&zwnj;</div>
+        {% include "mailer/partials/quote.html" with text=quote.message %}
+    {% endif %}
+    {% note %}
+        The prices are fixed until {{ quote.expires_on|date:"j F Y" }}. The pieces are not reserved.{% if quote.return_cost is not None %} You have 14 days from delivery to send a piece back. A return at your expense costs {{ quote.return_cost|money }}.{% endif %}
+    {% endnote %}
+{% endblock %}
+{% block reason %}You receive this email because this address was given for a delivery price at sculpturesly.{% endblock %}

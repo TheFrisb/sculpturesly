@@ -19,12 +19,17 @@
             <div class="px-6 pb-8 max-lg:hidden max-lg:group-data-open/summary:block md:px-12 lg:sticky lg:top-0 lg:max-w-[34rem] lg:py-14">
                 <div class="flex items-baseline justify-between gap-4">
                     <h2 class="font-display text-3xl leading-none">Your order</h2>
-                    <button type="button"
-                            data-cart-open
-                            class="link text-xs text-muted-foreground">Edit cart</button>
+                    {% if quote %}
+                        <a href="{% url 'checkout:quote' quote.token %}"
+                           class="link text-xs text-muted-foreground">Back to the quote</a>
+                    {% else %}
+                        <button type="button"
+                                data-cart-open
+                                class="link text-xs text-muted-foreground">Edit cart</button>
+                    {% endif %}
                 </div>
                 <div id="checkout-summary"
-                     hx-get="{% url 'checkout:checkout' %}"
+                     hx-get="{{ checkout_url }}"
                      hx-trigger="cart:change from:body"
                      hx-include="#shipping_country"
                      hx-swap="innerMorph"
@@ -39,11 +44,11 @@
         </aside>
         <form id="checkout-form"
               method="post"
-              action="{% url 'checkout:checkout' %}"
+              action="{{ checkout_url }}"
               novalidate
               data-checkout-form
               data-validate
-              hx-post="{% url 'checkout:checkout' %}"
+              hx-post="{{ checkout_url }}"
               hx-target="this"
               hx-swap="innerMorph"
               hx-sync="this:drop"
@@ -58,7 +63,7 @@
                     <div class="flex items-baseline justify-between gap-4">
                         <h2 class="font-display text-3xl leading-none">Contact</h2>
                         {% if not user.is_authenticated %}
-                            <a href="{% url 'accounts:sign-in' %}?next={% url 'checkout:checkout' %}"
+                            <a href="{% url 'accounts:sign-in' %}?next={{ checkout_url }}"
                                class="link text-xs text-muted-foreground">Have an account? Sign in</a>
                         {% endif %}
                     </div>

@@ -10,7 +10,7 @@
                     aria-describedby="{{ name }}-error"
                     {% if field.errors %}aria-invalid="true"{% endif %}
                     data-missing="Choose your country"
-                    {% if refresh %} hx-get="{{ refresh }}" hx-trigger="change" hx-include="this" hx-target="#checkout-summary" hx-swap="innerMorph" hx-sync="#checkout-summary:replace" {% endif %}
+                    {% if refresh %} hx-get="{{ refresh }}" hx-trigger="change" hx-include="this" hx-target="{{ target|default:'#checkout-summary' }}" hx-swap="innerMorph" hx-sync="{{ target|default:'#checkout-summary' }}:replace" {% endif %}
                     class="input appearance-none">
                 <option value="">Select a country</option>
                 {% for code, label in countries %}

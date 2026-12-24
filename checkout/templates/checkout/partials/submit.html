@@ -2,8 +2,13 @@
 {% if cart_summary.lines and not cart_summary.is_purchasable %}
     <p role="status" class="notice notice-warning">
         Some pieces are no longer available in that number.
-        <button type="button" data-cart-open class="link">Adjust your cart</button>
-        to continue.
+        {% if quote %}
+            <a href="{% url 'checkout:quote' quote.token %}" class="link">Go back to the quote</a>
+            to see which.
+        {% else %}
+            <button type="button" data-cart-open class="link">Adjust your cart</button>
+            to continue.
+        {% endif %}
     </p>
 {% endif %}
 {% if payment %}

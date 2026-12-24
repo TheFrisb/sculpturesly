@@ -5,7 +5,9 @@ Thank you for your order. We received your payment and are preparing order {{ or
 {% for line in order.lines.all %}{{ line.quantity }} x {{ line.product_name }}{% if line.variant_name %}, {{ line.variant_name }}{% endif %}: {{ line.total_price }} {{ order.currency }}
 {% endfor %}{% include "orders/emails/partials/totals.txt" %}{% if order.shipping_address %}
 Delivery address:
-{% include "orders/emails/partials/address.txt" with address=order.shipping_address %}{% endif %}
+{% include "orders/emails/partials/address.txt" with address=order.shipping_address %}{% endif %}{% with billing=order.billing_address %}{% if billing and billing != order.shipping_address %}
+Billed to:
+{% include "orders/emails/partials/address.txt" with address=billing %}{% endif %}{% endwith %}
 We will email you again when your order ships.
 
 Follow your order: {{ site_url }}{% order_path order %}

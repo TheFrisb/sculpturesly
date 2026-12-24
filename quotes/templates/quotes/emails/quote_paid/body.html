@@ -1,0 +1,15 @@
+{% extends "mailer/base.html" %}
+{% load countries emails formats %}
+{% block preheader %}The pieces you asked about are ordered.{% endblock %}
+{% block eyebrow %}Your quote{% endblock %}
+{% block heading %}It is <em style="font-style:italic;color:#865725;">ordered.</em>{% endblock %}
+{% block lead %}Someone with the link to your quote paid for it. The confirmation went to the email address they gave.{% endblock %}
+{% block action %}
+    {% url 'checkout:quote' quote.token as page_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:page_path label="See the quote" %}
+{% endblock %}
+{% block content %}
+    {% include "quotes/emails/partials/lines.html" with lines=detail.lines %}
+    {% include "quotes/emails/partials/totals.html" %}
+{% endblock %}
+{% block reason %}You receive this email because this address was given for a delivery price at sculpturesly.{% endblock %}

@@ -12,7 +12,11 @@
                     </h3>
                     <p class="mt-2 text-sm text-muted-foreground">
                         {% if fulfillment.status == "pending" %}
-                            Usually leaves within 1 to 2 working days
+                            {% if detail.is_agreed %}
+                                Delivered within the days of your quote
+                            {% else %}
+                                Usually leaves within 1 to 2 working days
+                            {% endif %}
                         {% elif fulfillment.status == "shipped" %}
                             Left the workshop on {{ fulfillment.shipped_at|date:"j F" }}
                         {% elif fulfillment.status == "delivered" %}

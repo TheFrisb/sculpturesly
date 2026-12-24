@@ -8,10 +8,11 @@ from common.money import ZERO, quantize
 from discounts.models import Voucher
 from discounts.selectors import get_voucher_discount
 from shipping.selectors import (
-    DeliveryEstimate,
+    AgreedDelivery,
     ShippingQuote,
-    estimate_shipping,
+    get_agreed_quote,
     get_shipping_quote,
+    needs_delivery_quote,
 )
 from suppliers.selectors import (
     AllocationPlan,
@@ -22,7 +23,7 @@ from suppliers.selectors import (
 
 @dataclass(frozen=True, slots=True)
 class CartSummaryLine:
-    """Cart line priced at the variant's current price.
+    """Cart line at the variant's current price, or at the one agreed in a quote.
 
     available is the sellable units: None for no limit, 0 when unpublished.
     """
@@ -56,12 +57,18 @@ class CartDiscount:
 
 @dataclass(frozen=True, slots=True)
 class CartSummary:
-    """Priced lines of a cart with unit count, VAT-inclusive subtotal and discount."""
+    """Priced lines of a cart with unit count, VAT-inclusive subtotal and discount.
+
+    waiting holds the lines left out because the checkout has no delivery price for
+    them, and delivery the terms agreed in a quote, which replace the parcel rates.
+    """
 
     lines: list[CartSummaryLine] = field(default_factory=list)
     quantity: int = 0
     subtotal: Decimal = ZERO
     discount: CartDiscount | None = None
+    waiting: list[CartSummaryLine] = field(default_factory=list)
+    delivery: AgreedDelivery | None = None
 
     @property
     def is_purchasable(self) -> bool:
@@ -88,12 +95,16 @@ def get_cart_email(*, cart: Cart) -> str:
     return cart.email or (cart.user.email if cart.user else "")
 
 
-def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
+def get_cart_summary(
+    *, cart: Cart | None, lock: bool = False, is_orderable: bool = False
+) -> CartSummary:
     """Price the cart's lines and validate them against stock and its discount code.
 
     Args:
         cart: Cart to summarise; None gives an empty summary.
         lock: Lock the voucher row of the code; needs an open transaction.
+        is_orderable: Leave the lines without a delivery price online out of lines and
+            subtotal, into waiting. An order is always priced this way.
 
     Returns:
         A CartSummary with lines in the order they were added. Each line's variant,
@@ -116,14 +127,22 @@ def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
     lines = [
         CartSummaryLine(
             line=line,
-            unit_price=line.variant.price,
-            total=quantize(line.variant.price * line.quantity),
+            unit_price=_unit_price(line=line),
+            total=quantize(_unit_price(line=line) * line.quantity),
             available=(
                 available[line.variant_id] if line.variant.product.is_published else 0
             ),
         )
         for line in cart_lines
     ]
+    waiting = [
+        priced
+        for priced in lines
+        if is_orderable
+        and priced.line.agreed_price is None
+        and needs_delivery_quote(variant=priced.line.variant)
+    ]
+    lines = [priced for priced in lines if priced not in waiting]
     subtotal = sum((line.total for line in lines), ZERO)
     return CartSummary(
         lines=lines,
@@ -134,6 +153,8 @@ def get_cart_summary(*, cart: Cart | None, lock: bool = False) -> CartSummary:
             if lines and cart.discount_code
             else None
         ),
+        waiting=waiting,
+        delivery=_agreed_delivery(cart=cart),
     )
 
 
@@ -155,7 +176,11 @@ def get_cart_totals(
         lines=[(priced.line.variant, priced.line.quantity) for priced in summary.lines],
         lock=lock,
     )
-    shipping = get_shipping_quote(plan=plan, country=country)
+    shipping = (
+        get_shipping_quote(plan=plan, country=country)
+        if summary.delivery is None
+        else get_agreed_quote(plan=plan, country=country, delivery=summary.delivery)
+    )
     return CartTotals(
         plan=plan,
         shipping=shipping,
@@ -163,21 +188,20 @@ def get_cart_totals(
     )
 
 
-def get_cart_delivery(*, summary: CartSummary, country: str) -> DeliveryEstimate | None:
-    """Estimate the price and dates of delivering a cart to a country.
+def _unit_price(*, line: CartLine) -> Decimal:
+    """Return the price agreed in a quote, else the variant's current one."""
+    return line.variant.price if line.agreed_price is None else line.agreed_price
 
-    Args:
-        summary: Summary from get_cart_summary.
-        country: Two-letter code of the destination country; "" for none.
 
-    Returns:
-        The estimate, or None when the cart is empty, has nothing to ship or cannot
-        be delivered, or when no country is given.
-    """
-    if not summary.lines or not country:
+def _agreed_delivery(*, cart: Cart) -> AgreedDelivery | None:
+    """Return the delivery agreed in the quote the cart belongs to, if it has one."""
+    if cart.agreed_delivery_price is None:
         return None
-    return estimate_shipping(
-        quote=get_cart_totals(summary=summary, country=country).shipping
+    return AgreedDelivery(
+        price=cart.agreed_delivery_price,
+        cost_price=cart.agreed_delivery_cost or ZERO,
+        min_delivery_days=cart.agreed_min_days or 0,
+        max_delivery_days=cart.agreed_max_days or 0,
     )
 
 

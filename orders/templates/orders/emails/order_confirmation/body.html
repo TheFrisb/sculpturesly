@@ -28,6 +28,11 @@
     {% if order.shipping_address %}
         {% include "orders/emails/partials/address.html" with label="Going to" address=order.shipping_address %}
     {% endif %}
+    {% with billing=order.billing_address %}
+        {% if billing and billing != order.shipping_address %}
+            {% include "orders/emails/partials/address.html" with label="Billed to" address=billing %}
+        {% endif %}
+    {% endwith %}
     {% url 'shop:contact' as contact_path %}
     {% include "mailer/partials/link.html" with url=site_url|add:contact_path|add:"?subject=order" label="Write to us about this order" %}
 {% endblock %}

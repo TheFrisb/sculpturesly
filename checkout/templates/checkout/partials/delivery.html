@@ -1,9 +1,20 @@
 <div class="space-y-3">
-    {% url 'checkout:checkout' as refresh_url %}
-    {% include "common/partials/country.html" with name="shipping_country" section="shipping" refresh=refresh_url %}
+    {% if quote %}
+        <input type="hidden"
+               id="shipping_country"
+               name="shipping_country"
+               value="{{ quote.country }}">
+        <p class="text-sm leading-relaxed">
+            To <span class="font-medium">{{ quote.postal_code }}, {{ country_name }}</span>, as in the quote.
+            <span class="text-muted-foreground">For another address, <a href="{% url 'checkout:quote' quote.token %}"
+                                                                        class="link">ask for a new price</a>.</span>
+        </p>
+    {% else %}
+        {% include "common/partials/country.html" with name="shipping_country" section="shipping" refresh=checkout_url %}
+    {% endif %}
     <div id="delivery-method">{% include "checkout/partials/delivery_method.html" %}</div>
 </div>
-{% include "checkout/partials/address.html" with section="shipping" %}
+{% include "checkout/partials/address.html" with section="shipping" is_fixed=quote %}
 {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
 <label class="flex cursor-pointer items-center gap-3 text-sm">
     <input type="checkbox"
@@ -20,6 +31,7 @@
     {% include "common/partials/country.html" with name="billing_country" section="billing" %}
     {% include "checkout/partials/address.html" with section="billing" %}
 </fieldset>
+{% include "common/partials/company.html" %}
 <details {% if form.customer_note.value %}open{% endif %} class="group/note">
     <summary class="link w-fit list-none text-xs text-muted-foreground group-open/note:hidden [&::-webkit-details-marker]:hidden">
         Add a note to your order

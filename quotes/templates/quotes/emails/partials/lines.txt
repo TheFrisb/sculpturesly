@@ -1,0 +1,2 @@
+{% load formats %}{% for priced in detail.lines %}{{ priced.line.quantity }} x {{ priced.line.variant.product.name }}: {{ priced.total|money }}
+{% endfor %}

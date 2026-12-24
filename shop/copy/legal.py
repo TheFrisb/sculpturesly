@@ -1,7 +1,7 @@
 from datetime import date
 
-TERMS_UPDATED = date(2026, 12, 18)
-PRIVACY_UPDATED = date(2026, 12, 18)
+TERMS_UPDATED = date(2026, 12, 23)
+PRIVACY_UPDATED = date(2026, 12, 23)
 COOKIES_UPDATED = date(2026, 12, 18)
 
 
@@ -83,9 +83,16 @@ TERMS = [
                 "leaves."
             ),
             (
-                "Every parcel is insured and tracked. The largest pieces need a "
-                "freight carrier and can’t be ordered online yet: write to us and "
-                "we send you a quote."
+                "Every parcel is insured and tracked. A piece that is too heavy for "
+                "a parcel, or whose weight we still have to check, has no delivery "
+                "price in the shop. Ask for one and we email it to you. Asking is "
+                "free and orders nothing."
+            ),
+            (
+                "A price we send you, for the pieces and their delivery, is fixed "
+                "until the last day it names. The pieces are not reserved until you "
+                "order. The quote also says how long delivery takes and, for a heavy "
+                "piece, what a return at your expense costs."
             ),
             (
                 "The piece is our responsibility until it is delivered to the address "
@@ -207,7 +214,18 @@ PRIVACY = [
                 "text": (
                     "Your name, your email address, your delivery address and a "
                     "phone number for the carrier. A billing address if it "
-                    "differs, and a note if you leave one."
+                    "differs, a company name and VAT number if you order for a "
+                    "company, and a note if you leave one."
+                ),
+            },
+            {
+                "term": "If you ask for a delivery price",
+                "text": (
+                    "Your email address, your country and postcode, the pieces, and "
+                    "a company name, a VAT number and a note if you give them. "
+                    "Anyone you give the link to can see the pieces, the prices, "
+                    "the postcode and the company, but not your email address or "
+                    "your note."
                 ),
             },
             {
@@ -228,8 +246,8 @@ PRIVACY = [
             {
                 "term": "If you write to us",
                 "text": (
-                    "Your name, your email address, your message and the order "
-                    "number if you give one."
+                    "Your name, your email address, your message, and the order "
+                    "number or the piece you ask about."
                 ),
             },
             {
@@ -262,6 +280,11 @@ PRIVACY = [
             (
                 "About your order: a confirmation, a note when each parcel leaves, "
                 "and a reminder if an order was placed but not paid."
+            ),
+            (
+                "About a delivery price you asked for: that we have your request, "
+                "the price, a note if it takes longer, and one reminder before the "
+                "price ends."
             ),
             (
                 "About your account: a link to confirm your email address or to "
@@ -492,6 +515,13 @@ PRIVACY = [
             {
                 "term": "An unfinished cart",
                 "text": "30 days after its last change, if you have no account.",
+            },
+            {
+                "term": "A delivery price you asked for",
+                "text": (
+                    "Deleted 30 days after it ended or you closed it. If you ordered, "
+                    "the order stays."
+                ),
             },
             {
                 "term": "Emails we sent you",

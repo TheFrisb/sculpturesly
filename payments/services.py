@@ -60,6 +60,7 @@ from payments.providers.base import (
     customer_waiting,
 )
 from payments.selectors import REFUND_STATUSES, PaymentState, get_latest_payment
+from quotes.services import tell_quote_paid
 from shipping.selectors import HANDLING_DAYS
 
 logger = logging.getLogger(__name__)
@@ -1003,7 +1004,7 @@ def _settle_order(*, payment: Payment) -> None:
         _email_alert(payment=payment, alert=PROBLEM_DUPLICATE)
         return
     try:
-        mark_order_paid(order=order)
+        tell_quote_paid(order=mark_order_paid(order=order))
     except OrderCanceledError:
         logger.warning(
             "Payment %s arrived for canceled order %s; refund it by hand",

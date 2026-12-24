@@ -31,6 +31,11 @@ COUNTRIES = {
     "GB": "United Kingdom",
 }
 
+OUTSIDE_EU = frozenset({"CH", "GB", "NO"})
+EU_COUNTRIES = {
+    code: name for code, name in COUNTRIES.items() if code not in OUTSIDE_EU
+}
+
 
 def country_name(code: str) -> str:
     """Return the English name of a country code, or the code when it is unknown."""

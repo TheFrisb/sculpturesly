@@ -1,0 +1,5 @@
+{% load countries formats %}{% autoescape off %}We promised you a delivery price and do not have it yet. We are sorry. We now expect to send it by {{ quote.due_on|date:"l j F" }}.
+
+{% include "quotes/emails/partials/lines.txt" %}
+See your request, or cancel it: {{ site_url }}{% url 'checkout:quote' quote.token %}
+{% endautoescape %}

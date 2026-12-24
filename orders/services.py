@@ -27,7 +27,7 @@ from cart.selectors import (
     get_cart_summary,
     get_cart_totals,
 )
-from cart.services import add_to_cart, set_checkout_details
+from cart.services import add_to_cart, empty_ordered_lines, set_checkout_details
 from common.emails import normalize_email
 from common.money import ZERO, format_money
 from common.tasks import enqueue_on_commit
@@ -53,6 +53,8 @@ from suppliers.services import allocate_stock, deallocate_stock, fulfill_stock
 
 logger = logging.getLogger(__name__)
 
+AGREED_DELIVERY = "Agreed in a quote"
+WITHDRAWN_ORDER_MESSAGE = "Customer returned to the quote."
 STALE_ORDER_MESSAGE = "Not paid in time."
 REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
 RESTORED_ORDER_MESSAGE = "Customer returned to checkout; cart given back."
@@ -68,16 +70,19 @@ LEFT_STATUSES = (
 )
 
 
-def place_order(*, cart: Cart) -> Order:
+def place_order(*, cart: Cart, user: User | None = None) -> Order:
     """Convert the cart into an unpaid order and reserve its stock.
 
     Runs in one transaction that locks the cart, then the voucher, then the stock
-    rows. The cart is deleted.
+    rows. The cart is deleted, unless it holds pieces the checkout has no delivery
+    price for: those are left out of the order and stay in it.
 
     Args:
         cart: Needs an email, its own or its user's, and a shipping address when a
             line needs shipping. Its own addresses move to the order; a user's saved
             address is copied.
+        user: Who places the order, for a cart that belongs to no account, such as
+            that of a quote.
 
     Returns:
         The order, unconfirmed and unpaid, with its lines, its voucher use and one
@@ -100,7 +105,8 @@ def place_order(*, cart: Cart) -> Order:
     """
     with transaction.atomic():
         cart = _lock_cart(cart_id=cart.pk)
-        summary = get_cart_summary(cart=cart, lock=True)
+        buyer = cart.user or user
+        summary = get_cart_summary(cart=cart, lock=True, is_orderable=True)
         if not summary.lines:
             raise EmptyCartError()
         email = get_cart_email(cart=cart)
@@ -119,10 +125,10 @@ def place_order(*, cart: Cart) -> Order:
         billing_address = (
             order_address(address=cart.billing_address) or shipping_address
         )
-        if cart.user and shipping_address:
-            save_first_address(user=cart.user, address=shipping_address)
+        if buyer and shipping_address:
+            save_first_address(user=buyer, address=shipping_address)
         order = Order.objects.create(
-            user=cart.user,
+            user=buyer,
             email=normalize_email(email),
             shipping_address=shipping_address,
             billing_address=billing_address,
@@ -138,13 +144,11 @@ def place_order(*, cart: Cart) -> Order:
             order=order, order_lines=order_lines, shipping=totals.shipping
         )
         if discount is not None and discount.voucher is not None:
-            VoucherUse.objects.create(
-                voucher=discount.voucher, order=order, user=cart.user
-            )
-        OrderEvent.objects.create(
-            order=order, kind=OrderEvent.Kind.PLACED, user=cart.user
+            VoucherUse.objects.create(voucher=discount.voucher, order=order, user=buyer)
+        OrderEvent.objects.create(order=order, kind=OrderEvent.Kind.PLACED, user=buyer)
+        empty_ordered_lines(
+            cart=cart, waiting=[priced.line for priced in summary.waiting]
         )
-        cart.delete()
     logger.info(
         "Order %s placed: total %s %s, %s line(s), voucher %s, user %s",
         order.pk,
@@ -339,6 +343,37 @@ def reopen_checkout(*, order: Order) -> Cart:
         len(lines),
     )
     return cart
+
+
+def withdraw_order(*, order: Order) -> Order:
+    """Cancel an unpaid order whose customer returned to its quote, without an email.
+
+    Its pieces and prices are the quote's, so no cart is given back, now or later.
+    Idempotent: an order already canceled only loses its way back to a cart.
+
+    Args:
+        order: Re-fetched and row-locked inside the call.
+
+    Raises:
+        OrderPaidError: when the order is no longer unpaid; params carry order.
+        InsufficientStockError: when a stock row holds fewer reserved units than
+            the order reserved on it.
+    """
+    with transaction.atomic():
+        order = _lock_order(order_id=order.pk)
+        if order.payment_status != Order.PaymentStatus.UNPAID:
+            raise OrderPaidError(order=order)
+        if order.status != Order.Status.CANCELED:
+            _cancel_order(
+                order=order,
+                user=order.user,
+                message=WITHDRAWN_ORDER_MESSAGE,
+                reason=Order.CancelReason.REOPENED,
+            )
+        if order.cart_restored_at is None:
+            order.cart_restored_at = timezone.now()
+            order.save(update_fields=["cart_restored_at", "last_updated_at"])
+    return order
 
 
 def mark_order_refunded(
@@ -741,8 +776,12 @@ def _create_fulfillments(
             order=order,
             supplier=shipment.supplier,
             shipping_method=option.method,
-            shipping_method_name=option.method.name,
-            carrier=option.method.carrier,
+            shipping_method_name=(
+                option.method.name if option.method else AGREED_DELIVERY
+            ),
+            carrier=option.method.carrier if option.method else "",
+            agreed_min_days=None if option.method else option.min_delivery_days,
+            agreed_max_days=None if option.method else option.max_delivery_days,
             shipping_price=option.price,
             shipping_cost_price=option.cost_price,
             package_count=option.package_count,

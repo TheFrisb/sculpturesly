@@ -1224,6 +1224,32 @@ class ContactPageTests(TestCase):
         self.assertIn("About: A commission Bcc: x@example.com\n", email.body_text)
         self.assertTrue(email.subject.startswith("A commission Bcc: x@example.com:"))
 
+    def test_a_question_carries_the_piece_it_was_asked_from(self) -> None:
+        heron = make_piece("Standing Heron", description="A bronze piece.")
+        variant = heron.variants.get()
+        product_page = self.client.get(reverse("shop:product", args=[heron.slug]))
+        link = f"{reverse('shop:contact')}?subject=piece&amp;piece={variant.pk}"
+        self.assertContains(product_page, link)
+        page = self.client.get(unescape(link)).content.decode()
+        self.assertEqual(self.checked(page), ["piece"])
+        self.assertIn("Your question is about", page)
+        self.assertIn(f'name="piece" value="{variant.pk}"', page)
+        form, _ = self.send(subject="", piece=str(variant.pk))
+        self.assertIn("Your question is about", form)
+        form, _ = self.send(subject="piece", piece=str(variant.pk))
+        self.assertIn("Message sent", form)
+        self.assertNotIn("Your question is about", form)
+        email = OutboundEmail.objects.get()
+        self.assertIn("Standing Heron (standing-heron)", email.body_text)
+
+    def test_a_piece_that_is_gone_does_not_stop_the_question(self) -> None:
+        for piece in ("999999", "x", ""):
+            with self.subTest(piece=piece):
+                self.client.get(reverse("shop:contact"), {"piece": piece})
+        form, _ = self.send(subject="piece", piece="999999")
+        self.assertIn("Message sent", form)
+        self.assertNotIn("Piece:", OutboundEmail.objects.get().body_text)
+
     def test_another_topic_asks_for_no_subject_and_drops_a_posted_one(self) -> None:
         form, notified = self.send(subject="order", order_number="1042")
         self.assertIn("Message sent", form)

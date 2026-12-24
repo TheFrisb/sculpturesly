@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -43,7 +43,7 @@ from checkout.forms import (
     OrderAccountForm,
     initial_details,
 )
-from common.countries import COUNTRIES
+from common.countries import COUNTRIES, EU_COUNTRIES
 from common.emails import normalize_email
 from common.exceptions import BusinessError
 from common.htmx import add_trigger, redirect_page, render_page, wants_fragment
@@ -52,7 +52,7 @@ from common.seo import absolute_url
 from newsletter.services import subscribe
 from orders.exceptions import DeliveryUnavailableError, OrderCanceledError
 from orders.models import Order
-from orders.selectors import get_order_detail
+from orders.selectors import OrderDetail, get_order_detail
 from orders.services import place_order, reopen_checkout
 from orders.templatetags.orders import order_path
 from payments.exceptions import PaymentAmountChangedError, PaymentUnavailableError
@@ -71,7 +71,15 @@ from payments.services import (
     start_payment,
     sync_order_payment,
 )
-from shipping.selectors import DeliveryProblem, estimate_shipping
+from quotes.exceptions import (
+    QuoteBeingPaidError,
+    QuoteClosedError,
+    QuoteExpiredError,
+)
+from quotes.models import Quote
+from quotes.services import open_quote_cart, order_quote, release_quote_order
+from quotes.session import get_request_user, is_own_quote
+from shipping.selectors import HANDLING_DAYS, estimate_shipping
 from shipping.session import get_visitor_country, remember_visitor_country
 from suppliers.selectors import annotate_sold_out
 
@@ -79,6 +87,7 @@ logger = logging.getLogger(__name__)
 
 ORDER_SESSION_KEY = "checkout_order"
 NEWS_SESSION_KEY = "checkout_news"
+QUOTE_ORDER_SESSION_KEY = "checkout_quote_order"
 SYNC_SESSION_KEY = "checkout_synced_at"
 POLL_SYNC_SECONDS = 30
 PAYMENT_ACTION_EVENT = "payment:action"
@@ -100,6 +109,9 @@ REFUNDED_NOTICE = "payment_refunded"
 UNAVAILABLE_ERROR = (
     "Some pieces in your cart are no longer available in that number. "
     "Adjust your cart to continue."
+)
+SOLD_QUOTE_ERROR = (
+    "A piece of this quote sold out since. Go back to the quote to see which."
 )
 UNDELIVERABLE_ERROR = "Your cart can't be delivered to this address as it is."
 UNCHECKED_ERROR = (
@@ -132,6 +144,26 @@ def checkout(request: HttpRequest) -> HttpResponse:
     )
 
 
+@never_cache
+@require_http_methods(["GET", "POST"])
+def quote_checkout(request: HttpRequest, token: UUID) -> HttpResponse:
+    """Render the checkout of a quote, or place its order and start the payment.
+
+    The pieces, their prices, the delivery, the country and the postcode are those of
+    the quote, and the visitor's own cart stays as it is. A quote that cannot be
+    accepted now redirects to its page, which says why.
+    """
+    quote = get_object_or_404(Quote, token=token)
+    try:
+        open_quote_cart(quote=quote)
+    except BusinessError:
+        return redirect_page(request, "checkout:quote", quote.token)
+    quote.refresh_from_db()
+    if request.method == "POST":
+        return _place(request, quote=quote)
+    return _render(request, quote=quote, is_opening=not wants_fragment(request))
+
+
 @require_POST
 def cancel(request: HttpRequest) -> HttpResponse:
     """Give up the payment a customer was asked to approve with their bank.
@@ -143,13 +175,20 @@ def cancel(request: HttpRequest) -> HttpResponse:
 
 
 @require_POST
-def discount(request: HttpRequest) -> HttpResponse:
-    """Apply the posted discount code to the visitor's cart; an empty one removes it.
+def discount(request: HttpRequest, token: UUID | None = None) -> HttpResponse:
+    """Apply the posted discount code to the cart or the quote; an empty one removes it.
 
     Renders the checkout's "refresh" fragment for htmx, quoted for the posted
     shipping_country. A refused code is not stored and its reason is rendered.
     """
-    cart = get_request_cart(request)
+    quote = None if token is None else get_object_or_404(Quote, token=token)
+    if quote is None:
+        cart = get_request_cart(request)
+    else:
+        try:
+            cart = open_quote_cart(quote=quote)
+        except BusinessError:
+            return redirect_page(request, _quote_url(quote=quote))
     form = DiscountForm(request.POST)
     error = applied_code = refused_code = ""
     if cart is not None and form.is_valid():
@@ -162,6 +201,7 @@ def discount(request: HttpRequest) -> HttpResponse:
             applied_code = cart.discount_code
     response = _render(
         request,
+        quote=quote,
         country=request.POST.get("shipping_country", ""),
         discount_error=error,
     )
@@ -193,7 +233,7 @@ def thank_you(request: HttpRequest, token: UUID) -> HttpResponse:
     Before that it redirects to the page's GET.
     """
     order = get_object_or_404(
-        Order.objects.select_related("shipping_address"), token=token
+        Order.objects.select_related("shipping_address", "billing_address"), token=token
     )
     if request.method == "POST":
         if get_order_payment_state(order=order) != PaymentState.CONFIRMED:
@@ -313,6 +353,7 @@ def _render_thank_you(
         ordered = [line.variant.product_id for line in detail.lines if line.variant]
         context |= {
             "detail": detail,
+            "quote_days": _quote_days(detail=detail),
             "is_paid": state == PaymentState.CONFIRMED,
             "is_refunded": state == PaymentState.REFUNDED,
             "is_mismatch": state == PaymentState.MISMATCH,
@@ -327,8 +368,18 @@ def _render_thank_you(
     )
 
 
-def _place(request: HttpRequest) -> HttpResponse:
-    """Place the posted order and start its payment.
+def _quote_days(*, detail: OrderDetail) -> str:
+    """Return the working days from payment to delivery that a quote agreed on."""
+    if not detail.is_agreed:
+        return ""
+    return (
+        f"{HANDLING_DAYS[0] + (detail.min_delivery_days or 0)} to "
+        f"{HANDLING_DAYS[1] + (detail.max_delivery_days or 0)}"
+    )
+
+
+def _place(request: HttpRequest, *, quote: Quote | None = None) -> HttpResponse:
+    """Place the posted order, that of the cart or of a quote, and start its payment.
 
     While the session's earlier order is still unpaid, nothing is placed: the browser
     is sent to the checkout page, whose GET settles that order first.
@@ -339,10 +390,10 @@ def _place(request: HttpRequest) -> HttpResponse:
     other than the one shown is refused before anything is placed, and the order is
     charged at once: see _pay.
     """
-    cart = get_request_cart(request)
+    cart = get_request_cart(request) if quote is None else quote.cart
     payment_form = get_payment_form()
     is_on_page = payment_form is not None
-    form = CheckoutForm(request.POST, takes_payment=is_on_page)
+    form = CheckoutForm(_posted_details(request, quote=quote), takes_payment=is_on_page)
     earlier = _session_order(request)
     if cart is None:
         return _resume(request, form=form, order=earlier, is_on_page=is_on_page)
@@ -352,6 +403,7 @@ def _place(request: HttpRequest) -> HttpResponse:
         untokened = form.errors.get("confirmation_token")
         response = _render(
             request,
+            quote=quote,
             form=form,
             payment_error=str(untokened[0]) if untokened else "",
             partial="form",
@@ -372,24 +424,37 @@ def _place(request: HttpRequest) -> HttpResponse:
         logger.info("Order of cart %s refused: %s", cart.pk, changed.code)
         return _refuse(
             request,
+            quote=quote,
             form=form,
             reason=changed.code,
             payment_error=changed.messages[0],
         )
+    details = {
+        "email": form.cleaned_data["email"],
+        "shipping_address": form.delivery_address(),
+        "billing_address": form.invoice_address(),
+        "customer_note": form.cleaned_data["customer_note"],
+    }
     try:
-        set_checkout_details(
-            cart=cart,
-            email=form.cleaned_data["email"],
-            shipping_address=form.delivery_address(),
-            billing_address=form.invoice_address(),
-            customer_note=form.cleaned_data["customer_note"],
-        )
-        order = place_order(cart=cart)
+        if quote is None:
+            set_checkout_details(cart=cart, **details)
+            order = place_order(cart=cart)
+        else:
+            order = order_quote(quote=quote, user=get_request_user(request), **details)
+    except (QuoteBeingPaidError, QuoteClosedError, QuoteExpiredError) as exc:
+        logger.info("Order of cart %s refused: %s", cart.pk, exc.code)
+        return redirect_page(request, _quote_url(quote=quote))
     except CartGoneError:
         return _resume(request, form=form, order=earlier, is_on_page=is_on_page)
     except BusinessError as exc:
         logger.info("Order of cart %s refused: %s", cart.pk, exc.code)
-        return _refuse(request, form=form, reason=exc.code, error=_error_text(exc))
+        return _refuse(
+            request,
+            quote=quote,
+            form=form,
+            reason=exc.code,
+            error=_error_text(exc, quote=quote),
+        )
     request.session[ORDER_SESSION_KEY] = str(order.token)
     request.session.pop(NEWS_SESSION_KEY, None)
     if form.cleaned_data["wants_news"]:
@@ -399,6 +464,7 @@ def _place(request: HttpRequest) -> HttpResponse:
     if is_on_page:
         return _pay(
             request,
+            quote=quote,
             form=form,
             order=order,
             confirmation=form.cleaned_data["confirmation_token"],
@@ -412,7 +478,9 @@ def _place(request: HttpRequest) -> HttpResponse:
         )
     except PaymentUnavailableError as exc:
         _reopen(request, order=order)
-        return _refuse(request, form=form, reason=exc.code, error=exc.messages[0])
+        return _refuse(
+            request, quote=quote, form=form, reason=exc.code, error=exc.messages[0]
+        )
     queue_order_placed(order=order)
     return redirect_page(request, payment.checkout_url)
 
@@ -420,6 +488,7 @@ def _place(request: HttpRequest) -> HttpResponse:
 def _refuse(
     request: HttpRequest,
     *,
+    quote: Quote | None,
     form: CheckoutForm,
     reason: str,
     error: str = "",
@@ -434,6 +503,7 @@ def _refuse(
     """
     response = _render(
         request,
+        quote=quote,
         form=form,
         error=error,
         payment_error=payment_error,
@@ -450,7 +520,7 @@ def _is_shown_total(*, cart: Cart, form: CheckoutForm, amount: int) -> bool:
     An empty cart passes, so that place_order refuses it with its own reason;
     pay_order checks the placed order's total once more.
     """
-    summary = get_cart_summary(cart=cart)
+    summary = get_cart_summary(cart=cart, is_orderable=True)
     if not summary.lines:
         return True
     totals = get_cart_totals(
@@ -462,6 +532,7 @@ def _is_shown_total(*, cart: Cart, form: CheckoutForm, amount: int) -> bool:
 def _pay(
     request: HttpRequest,
     *,
+    quote: Quote | None,
     form: CheckoutForm,
     order: Order,
     confirmation: str,
@@ -498,6 +569,7 @@ def _pay(
         _reopen(request, order=order)
         return _refuse(
             request,
+            quote=quote,
             form=form,
             reason=exc.code,
             payment_error=(
@@ -595,7 +667,9 @@ def _open(request: HttpRequest, *, gives_up: bool = False) -> HttpResponse:
     An order that is paid or on its way redirects to the thank-you page. An unpaid
     one whose payment the customer can still approve with their bank renders the
     approval page and closes nothing, unless gives_up is set. Otherwise its payment
-    is closed and the order reopened as a cart, with a notice.
+    is closed and the order reopened as a cart, with a notice; that of a quote goes
+    back to the quote's page. A cart that holds only pieces without a delivery price
+    goes on to asking for one.
     """
     notice = error = ""
     order = _session_order(request)
@@ -609,6 +683,9 @@ def _open(request: HttpRequest, *, gives_up: bool = False) -> HttpResponse:
             state = close_order_payment(order=order)
             if state is None:
                 notice = _reopen(request, order=order)
+                if order.quote is not None:
+                    url = reverse("checkout:quote", args=[order.quote.token])
+                    return redirect(f"{url}?{UNPAID_NOTICE}=1")
             elif state == PaymentState.REFUNDED:
                 request.session.pop(ORDER_SESSION_KEY, None)
                 notice = REFUNDED_NOTICE
@@ -622,6 +699,8 @@ def _open(request: HttpRequest, *, gives_up: bool = False) -> HttpResponse:
                 return redirect("checkout:thank-you", token=order.token)
         except PaymentUnavailableError:
             error = UNCHECKED_ERROR
+    if not notice and not error and _only_waits(cart=get_request_cart(request)):
+        return redirect("checkout:quote-request")
     return _render(request, notice=notice, error=error, is_opening=True)
 
 
@@ -716,9 +795,17 @@ def _is_waiting(*, order: Order) -> bool:
 
 
 def _reopen(request: HttpRequest, *, order: Order) -> str:
-    """Restore an unpaid order to the visitor's cart and return the notice to show."""
+    """Restore an unpaid order to the visitor's cart and return the notice to show.
+
+    The order of a quote is given back to the quote instead, whose checkout fills in
+    what was typed when it is opened again in this browser.
+    """
     request.session.pop(ORDER_SESSION_KEY, None)
     request.session.pop(NEWS_SESSION_KEY, None)
+    if order.quote is not None:
+        release_quote_order(order=order)
+        request.session[QUOTE_ORDER_SESSION_KEY] = str(order.token)
+        return UNPAID_NOTICE
     try:
         cart = reopen_checkout(order=order)
     except OrderCanceledError:
@@ -731,6 +818,7 @@ def _reopen(request: HttpRequest, *, order: Order) -> str:
 def _render(
     request: HttpRequest,
     *,
+    quote: Quote | None = None,
     form: CheckoutForm | None = None,
     country: str = "",
     notice: str = "",
@@ -744,6 +832,7 @@ def _render(
     """Render the checkout page, or one of its fragments for htmx.
 
     Args:
+        quote: The quote being accepted; None for the visitor's own cart.
         form: Bound form to render with its errors; None for one prefilled from the
             cart, the signed-in user and the visitor's country.
         country: Delivery country to quote for, read from the form when empty;
@@ -759,17 +848,23 @@ def _render(
         partial: Fragment for htmx: "refresh" for the order summary and what depends
             on it, "form" for the checkout form.
     """
-    cart = get_request_cart(request)
-    if form is None:
-        user = request.user if request.user.is_authenticated else None
-        initial = initial_details(cart=cart, user=user)
+    if quote is None:
+        cart = get_request_cart(request)
+    else:
+        cart = open_quote_cart(quote=quote)
+        country = quote.country
+    if form is None and quote is not None:
+        form = CheckoutForm(initial=_quote_details(request, quote=quote))
+    elif form is None:
+        initial = initial_details(cart=cart, user=get_request_user(request))
         initial["shipping_country"] = initial.get(
             "shipping_country"
         ) or get_visitor_country(request)
         form = CheckoutForm(initial=initial)
-    summary = get_cart_summary(cart=cart)
+    summary = get_cart_summary(cart=cart, is_orderable=True)
     country = country or form["shipping_country"].value() or ""
-    remember_visitor_country(request, country)
+    if quote is None:
+        remember_visitor_country(request, country)
     totals = None
     if summary.lines and country in COUNTRIES:
         totals = get_cart_totals(summary=summary, country=country)
@@ -787,13 +882,17 @@ def _render(
         "delivery": delivery,
         "total": total,
         "problem": problem,
-        "freight_pieces": [
-            item.variant.product.name
-            for shipment in (totals.shipping.shipments if totals else [])
-            if shipment.problem == DeliveryProblem.FREIGHT
-            for item in shipment.items
-            if item.variant.is_freight_only
+        "can_ask": problem is not None and country in EU_COUNTRIES,
+        "waiting_pieces": [
+            priced.line.variant.product.name for priced in summary.waiting
         ],
+        "quote": quote,
+        "checkout_url": _checkout_url(quote=quote),
+        "discount_url": (
+            reverse("checkout:discount")
+            if quote is None
+            else reverse("checkout:quote-discount", args=[quote.token])
+        ),
         "can_pay": can_pay,
         "notice": notice,
         "error": error,
@@ -824,6 +923,78 @@ def _render(
     return response
 
 
+def _checkout_url(*, quote: Quote | None) -> str:
+    """Return the address of the checkout of the visitor's cart, or of a quote."""
+    if quote is None:
+        return reverse("checkout:checkout")
+    return reverse("checkout:quote-checkout", args=[quote.token])
+
+
+def _quote_url(*, quote: Quote | None) -> str:
+    """Return the address of a quote's page, or of the checkout without one."""
+    if quote is None:
+        return reverse("checkout:checkout")
+    return reverse("checkout:quote", args=[quote.token])
+
+
+def _only_waits(*, cart: Cart | None) -> bool:
+    """Return whether the cart holds pieces, none of them with a delivery price."""
+    summary = get_cart_summary(cart=cart, is_orderable=True)
+    return bool(summary.waiting) and not summary.lines
+
+
+def _posted_details(request: HttpRequest, *, quote: Quote | None) -> QueryDict:
+    """Return the posted fields, with the country and postcode a quote was made for."""
+    if quote is None:
+        return request.POST
+    posted = request.POST.copy()
+    posted["shipping_country"] = quote.country
+    posted["shipping_postcode"] = quote.postal_code
+    return posted
+
+
+def _quote_details(request: HttpRequest, *, quote: Quote) -> dict[str, Any]:
+    """Return the initial data of a quote's checkout.
+
+    Other people may have the quote's link, so the email is filled in only for the
+    visitor who asked, and a name and a street only in the browser that typed them.
+    """
+    user = get_request_user(request)
+    typed = Order.objects.filter(
+        token=request.session.get(QUOTE_ORDER_SESSION_KEY), quote=quote
+    ).first()
+    initial = initial_details(cart=None, user=user)
+    if typed is not None:
+        initial = initial_details(
+            cart=Cart(
+                email=typed.email,
+                shipping_address=typed.shipping_address,
+                billing_address=(
+                    None
+                    if typed.billing_address_id == typed.shipping_address_id
+                    else typed.billing_address
+                ),
+                customer_note=typed.customer_note,
+            ),
+            user=user,
+        )
+    elif initial.get("shipping_postcode") != quote.postal_code:
+        initial = {"email": initial["email"], "billing_same": True}
+    if not initial["email"] and is_own_quote(request, quote=quote):
+        initial["email"] = quote.email
+    if quote.company and not initial.get("company"):
+        initial |= {
+            "for_company": True,
+            "company": quote.company,
+            "vat_number": quote.vat_number,
+        }
+    return {
+        **initial,
+        "shipping_country": quote.country,
+        "shipping_postcode": quote.postal_code,
+    }
+
+
 def _payment_context(
     *, payment_form: PaymentForm | None, amount: Decimal
 ) -> dict[str, Any] | None:
@@ -852,10 +1023,10 @@ def _checkout_event_id(*, cart: Cart | None, items: list[Item]) -> str:
     return uuid5(NAMESPACE_URL, f"initiate_checkout:{token}:{contents}").hex
 
 
-def _error_text(error: BusinessError) -> str:
+def _error_text(error: BusinessError, *, quote: Quote | None) -> str:
     """Return the customer-facing text of an order error, without SKUs."""
     if isinstance(error, (ProductUnavailableError, QuantityUnavailableError)):
-        return UNAVAILABLE_ERROR
+        return UNAVAILABLE_ERROR if quote is None else SOLD_QUOTE_ERROR
     if isinstance(error, DeliveryUnavailableError):
         return UNDELIVERABLE_ERROR
     return error.messages[0]

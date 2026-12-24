@@ -1,0 +1,5 @@
+<a {% if href %}href="{{ href }}"{% else %}aria-disabled="true"{% endif %}
+   class="btn btn-xl btn-action flex {% if is_half %}justify-center px-3{% else %}justify-between sm:px-8{% endif %} focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:h-18">
+    {{ label }}
+    {% if not is_half %}<span aria-hidden="true">→</span>{% endif %}
+</a>

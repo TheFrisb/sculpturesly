@@ -1,0 +1,55 @@
+{% load shop %}
+{% if open_quote %}
+    <div class="notice mt-8">
+        <p class="font-medium">
+            {% if open_quote.status == "priced" %}
+                You have a delivery price for this piece.
+            {% else %}
+                You asked for a delivery price on {{ open_quote.created_at|date:"j F" }}.
+            {% endif %}
+        </p>
+        <p class="mt-1 text-sm text-muted-foreground">
+            {% if open_quote.status == "priced" %}
+                It holds until {{ open_quote.expires_on|date:"j F" }}.
+            {% else %}
+                It reaches you by email by {{ open_quote.due_on|date:"l j F" }}.
+            {% endif %}
+        </p>
+        {% url 'checkout:quote' open_quote.token as quote_url %}
+        <div class="mt-4" data-buy-anchor>
+            {% if open_quote.status == "priced" %}
+                {% include "common/partials/action.html" with label="See the price" href=quote_url %}
+            {% else %}
+                {% include "common/partials/action.html" with label="See your request" href=quote_url %}
+            {% endif %}
+        </div>
+    </div>
+{% else %}
+    <form method="post" action="{% url 'checkout:quote-add' %}" class="mt-8">
+        {% csrf_token %}
+        <input type="hidden" name="variant" value="{{ variant.pk }}">
+        <button type="submit"
+                data-buy-anchor
+                class="btn btn-xl btn-action flex w-full justify-between text-left whitespace-normal">
+            Ask for a delivery price
+            <span aria-hidden="true">→</span>
+        </button>
+    </form>
+    <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+        {% if variant.weight_grams %}
+            At {{ variant.weight_grams|kilograms }} kg this piece is too heavy for a parcel, so delivery depends on where you live.
+        {% else %}
+            The weight of this piece is not on file yet, so we work out delivery for you.
+        {% endif %}
+        We email you the price by {{ quote_due|date:"l j F" }}.
+    </p>
+{% endif %}
+<p class="mt-4 flex items-center gap-2.5 text-sm">
+    {% if units_left %}
+        <span class="size-2 rounded-full bg-warning"></span>
+        Only {{ units_left }} left
+    {% else %}
+        <span class="size-2 rounded-full bg-success"></span>
+        In stock
+    {% endif %}
+</p>

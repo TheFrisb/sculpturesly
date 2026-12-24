@@ -60,7 +60,8 @@ DELIVERY_ANSWERS = [
         "paragraphs": [
             (
                 "The largest pieces travel by freight carrier, who calls before "
-                "delivering. Leave a phone number at checkout so they can reach you."
+                "delivering. Their page asks for your postcode, and we email you the "
+                "delivery price."
             ),
         ],
     },
@@ -251,6 +252,16 @@ QUESTIONS = [
                 ],
             },
             {
+                "question": "Can I order for a company?",
+                "paragraphs": [
+                    (
+                        "Yes. Tick “Order for a company” at checkout and give "
+                        "its name and VAT number. Both go on your order. The price "
+                        "stays the same: it includes VAT."
+                    ),
+                ],
+            },
+            {
                 "question": "Is the piece held for me while I pay?",
                 "paragraphs": [
                     (
@@ -325,8 +336,10 @@ QUESTIONS = [
                 "paragraphs": [
                     (
                         "The largest pieces travel by freight carrier, who calls "
-                        "before delivering. Leave a phone number at checkout so they "
-                        "can reach you."
+                        "before delivering. Choose “Ask for a delivery price” on the "
+                        "piece’s page and give your postcode: we email you the price "
+                        "and the days it takes. Asking is free, and you order from "
+                        "the link in that email."
                     ),
                 ],
             },

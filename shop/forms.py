@@ -85,7 +85,8 @@ class ReviewForm(forms.Form):
 class ContactForm(forms.Form):
     """Message to the store from the contact page.
 
-    subject is the key of a topic. other_subject is the customer's own subject line,
+    subject is the key of a topic. piece is the variant a product page asked about;
+    one that is unknown is ignored. other_subject is the customer's own subject line,
     asked for only when the topic is "Something else" and empty for every other one.
     """
 
@@ -100,6 +101,7 @@ class ContactForm(forms.Form):
     )
     other_subject = forms.CharField(max_length=120, required=False)
     order_number = forms.CharField(max_length=32, required=False)
+    piece = forms.IntegerField(min_value=1, required=False)
     message = forms.CharField(max_length=5000)
 
     def clean(self) -> dict[str, Any]:

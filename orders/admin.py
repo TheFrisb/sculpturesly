@@ -108,6 +108,7 @@ class OrderAdmin(NoAddMixin, NoDeleteMixin, admin.ModelAdmin):
         "total",
         "cancel_reason",
         "cart_restored_at",
+        "quote",
     ]
     date_hierarchy = "created_at"
     formfield_overrides = NORMALIZED_EMAILS

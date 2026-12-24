@@ -3,4 +3,5 @@
 {{ address.street_address_1 }}{% if address.street_address_2 %}
 {{ address.street_address_2 }}{% endif %}
 {{ address.postal_code }} {{ address.city }}
-{{ address.country|country_name }}
+{{ address.country|country_name }}{% if address.vat_number %}
+VAT number {{ address.vat_number }}{% endif %}

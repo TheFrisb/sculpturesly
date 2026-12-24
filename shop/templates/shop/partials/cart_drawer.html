@@ -103,25 +103,44 @@
                             </p>
                         </div>
                         <p class="px-6 pt-1.5 pb-5 text-xs text-inverse-muted-foreground sm:px-8">
-                            {% if cart_summary.is_purchasable and cart_delivery %}
-                                VAT included.
-                                {% if cart_delivery.price %}
-                                    Delivery to {{ cart_delivery.name }} {{ cart_delivery.price|money }},
-                                {% else %}
-                                    Free delivery to {{ cart_delivery.name }},
-                                {% endif %}
-                                arrives {{ cart_delivery|arrival }}.
-                            {% elif cart_summary.is_purchasable %}
-                                VAT included. Delivery calculated at checkout.
+                            {% if not cart_summary.is_purchasable %}
+                                Some pieces are no longer available in that number. Adjust them to continue.
+                            {% elif cart_offer.problem == "no_rate" %}
+                                VAT included. Delivery is priced on request for your country.
+                            {% elif cart_offer.problem %}
+                                VAT included. This many pieces don't fit in one online delivery. Ask for one price for all of them, or take some out.
+                            {% elif cart_offer.can_ask and cart_offer.can_order %}
+                                VAT included. {{ cart_offer.summary.waiting|length }} of these {{ cart_offer.summary.waiting|length|pluralize:"has,have" }} no delivery price online. Order the rest now, or ask for one price for everything.
+                            {% elif cart_offer.can_ask %}
+                                VAT included. We email you the delivery price. Asking is free.
+                            {% elif cart_offer.delivery %}
+                                {% with delivery=cart_offer.delivery %}
+                                    VAT included.
+                                    {% if delivery.price %}
+                                        Delivery to {{ delivery.name }} {{ delivery.price|money }},
+                                    {% else %}
+                                        Free delivery to {{ delivery.name }},
+                                    {% endif %}
+                                    arrives {{ delivery|arrival }}.
+                                {% endwith %}
                             {% else %}
-                                Some pieces are no longer available in that number. Adjust them to check out.
+                                VAT included. Delivery calculated at checkout.
                             {% endif %}
                         </p>
-                        <a {% if cart_summary.is_purchasable %}href="{% url 'checkout:checkout' %}"{% else %}aria-disabled="true"{% endif %}
-                           class="btn btn-xl btn-action flex justify-between focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:h-18 sm:px-8">
-                            Checkout
-                            <span aria-hidden="true">→</span>
-                        </a>
+                        {% url 'checkout:checkout' as checkout_url %}
+                        {% url 'checkout:quote-request' as ask_url %}
+                        {% if not cart_summary.is_purchasable %}
+                            {% include "shop/partials/cart_action.html" with label="Checkout" href="" %}
+                        {% elif cart_offer.can_order and cart_offer.can_ask %}
+                            <div class="grid grid-cols-2 gap-px">
+                                {% include "shop/partials/cart_action.html" with label="Order the rest" href=checkout_url is_half=True %}
+                                {% include "shop/partials/cart_action.html" with label="Ask one price" href=ask_url|add:"?pieces=all" is_half=True %}
+                            </div>
+                        {% elif cart_offer.can_ask %}
+                            {% include "shop/partials/cart_action.html" with label="Ask for a delivery price" href=ask_url|add:"?pieces=all" %}
+                        {% else %}
+                            {% include "shop/partials/cart_action.html" with label="Checkout" href=checkout_url %}
+                        {% endif %}
                         <ul class="grid grid-cols-2 text-center text-xs text-inverse-muted-foreground">
                             <li class="px-2 py-4">Card, Apple Pay or Google Pay</li>
                             <li class="border-l border-inverse-line px-2 py-4">14-day returns</li>

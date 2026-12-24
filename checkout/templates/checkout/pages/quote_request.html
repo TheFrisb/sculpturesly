@@ -1,0 +1,143 @@
+{% extends "checkout/base.html" %}
+{% load icons shop %}
+{% block title %}Ask for a delivery price · sculpturesly{% endblock %}
+{% block bar_label %}Delivery price{% endblock %}
+{% block content %}
+    <div data-account
+         class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,34rem)_minmax(0,1fr)]">
+        <aside aria-label="The pieces"
+               class="border-b border-line-strong bg-muted lg:col-span-2 lg:col-start-3 lg:row-start-1 lg:border-b-0 lg:border-l">
+            <div class="px-6 py-8 md:px-12 lg:sticky lg:top-0 lg:max-w-[34rem] lg:py-14">
+                <div class="flex items-baseline justify-between gap-4">
+                    <h2 class="font-display text-3xl leading-none">The pieces</h2>
+                    <button type="button"
+                            data-cart-open
+                            class="link text-xs text-muted-foreground">Change your cart</button>
+                </div>
+                <div id="quote-pieces"
+                     hx-get="{% if is_whole_cart %}{{ whole_url }}{% else %}{{ request_url }}{% endif %}"
+                     hx-trigger="cart:change from:body"
+                     hx-include="#country"
+                     hx-swap="innerMorph"
+                     hx-sync="this:replace"
+                     class="transition-opacity duration-200 [&.htmx-request]:opacity-60">
+                    {% partialdef pieces inline %}
+                        <ul class="mt-5 border-t border-line-strong">
+                            {% for priced in lines %}
+                                {% include "checkout/partials/summary_line.html" %}
+                            {% empty %}
+                                <li class="border-b border-line-strong py-6 text-sm text-muted-foreground">
+                                    Your cart is empty.
+                                    <a href="{% url 'shop:catalog' %}" class="link text-foreground">See the pieces</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <dl class="mt-5 space-y-2.5 text-sm">
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-muted-foreground">Pieces, VAT included</dt>
+                                <dd class="tabular-nums">
+                                    {{ subtotal|money }}
+                                </dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-muted-foreground">Delivery</dt>
+                                <dd class="tabular-nums">
+                                    {% if totals %}
+                                        {% if totals.shipping.price %}
+                                            {{ totals.shipping.price|money }}
+                                        {% else %}
+                                            Free
+                                        {% endif %}
+                                    {% else %}
+                                        Not included yet
+                                    {% endif %}
+                                </dd>
+                            </div>
+                        </dl>
+                        {% if others %}
+                            <p class="mt-5 text-sm leading-relaxed text-muted-foreground">
+                                {{ others|length }} other piece{{ others|length|pluralize }} in your cart can be ordered online now.
+                                <a href="{% url 'checkout:quote-request' %}?pieces=all"
+                                   class="link text-foreground">Ask one price for everything</a>
+                                or
+                                <a href="{% url 'checkout:checkout' %}"
+                                   class="link text-foreground">order {{ others|length|pluralize:"it,them" }}</a>.
+                            </p>
+                        {% endif %}
+                    {% endpartialdef %}
+                </div>
+            </div>
+        </aside>
+        <form method="post"
+              action="{{ request_url }}"
+              novalidate
+              data-validate
+              data-human="quote"
+              hx-post="{{ request_url }}"
+              hx-target="this"
+              hx-swap="innerMorph"
+              hx-sync="this:drop"
+              class="px-6 pt-10 pb-12 md:px-12 lg:col-start-2 lg:row-start-1 lg:py-14">
+            {% partialdef form inline %}
+                {% csrf_token %}
+                {% if is_whole_cart %}<input type="hidden" name="pieces" value="all">{% endif %}
+                {% include "accounts/partials/notice.html" with notice=error failure="Something went wrong and nothing was sent. What you typed is still here: try again in a moment." %}
+                <h1 class="font-display text-5xl leading-none lg:text-6xl">
+                    Ask for a <em class="text-accent">delivery price.</em>
+                </h1>
+                <p class="mt-5 max-w-xl leading-relaxed text-muted-foreground">
+                    We email you the price and the days it takes by <span class="text-foreground">{{ due|date:"l j F" }}</span>. Asking is free and orders nothing.
+                </p>
+                <div class="mt-10 space-y-6">
+                    <div class="grid gap-x-4 gap-y-6 sm:grid-cols-2">
+                        {% if is_whole_cart %}
+                            {% include "common/partials/country.html" with name="country" refresh=whole_url target="#quote-pieces" %}
+                        {% else %}
+                            {% include "common/partials/country.html" with name="country" refresh=request_url target="#quote-pieces" %}
+                        {% endif %}
+                        {% include "common/partials/field.html" with name="postal_code" label="Postcode" autocomplete="postal-code" maxlength=20 missing="Enter your postcode" %}
+                    </div>
+                    {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" hint="The price goes to this address." %}
+                    {% include "common/partials/company.html" %}
+                    {% include "common/partials/field.html" with name="note" label="Note" rows=3 maxlength=500 optional=True hint="What changes the price or the date: steps, a narrow gate, the day it has to be there." %}
+                </div>
+                <div class="mt-10 space-y-4 border-t pt-8">
+                    <div id="quote-submit" class="space-y-4">
+                        {% partialdef submit inline %}
+                            {% if totals %}
+                                <p role="status" class="notice text-sm">
+                                    You can order these online: delivery to {{ country }} is
+                                    {% if totals.shipping.price %}
+                                        {{ totals.shipping.price|money }}{% else %}free{% endif %}{% if delivery %},
+                                        arrives {{ delivery|arrival }}
+                                    {% endif %}.
+                                </p>
+                                {% url 'checkout:checkout' as checkout_url %}
+                                {% include "common/partials/action.html" with label="Go to checkout" href=checkout_url %}
+                            {% elif is_short %}
+                                <p role="status" class="notice notice-warning text-sm">
+                                    Some pieces are no longer available in that number.
+                                    <button type="button" data-cart-open class="link">Change your cart</button>
+                                    to continue.
+                                </p>
+                            {% elif lines %}
+                                {% include "common/partials/action.html" with label="Send the request" %}
+                            {% endif %}
+                        {% endpartialdef %}
+                    </div>
+                    <p class="text-center text-xs leading-relaxed text-muted-foreground">
+                        We use your details to work out the price and answer you. Our
+                        <a href="{% url 'shop:privacy' %}" target="_blank" class="link">privacy notice</a>
+                        says more.
+                    </p>
+                </div>
+            {% endpartialdef %}
+        </form>
+    </div>
+    {% partialdef refresh %}
+        {% partial pieces %}
+        <hx-partial hx-target="#quote-submit">
+        {% partial submit %}
+        </hx-partial>
+    {% endpartialdef %}
+{% endblock %}

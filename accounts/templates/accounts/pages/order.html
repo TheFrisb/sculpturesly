@@ -67,6 +67,12 @@
                             Paid
                         {% endif %}
                     </p>
+                    {% with address=detail.order.billing_address %}
+                        {% if address and address != detail.order.shipping_address %}
+                            <h3 class="mt-6 text-sm font-medium">Billed to</h3>
+                            {% include "orders/partials/address.html" %}
+                        {% endif %}
+                    {% endwith %}
                 </div>
             </section>
             <section class="bg-muted p-6 lg:p-8">

@@ -1,0 +1,7 @@
+{% load countries formats %}{% autoescape off %}We have your request and email you the delivery price by {{ quote.due_on|date:"l j F" }}. You have not ordered anything, and asking is free.
+
+{% include "quotes/emails/partials/lines.txt" %}
+Going to: {{ quote.postal_code }}, {{ quote.country|country_name }}
+
+See your request, or cancel it: {{ site_url }}{% url 'checkout:quote' quote.token %}
+{% endautoescape %}

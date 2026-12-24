@@ -1,0 +1,1 @@
+Delivery price due {{ quote.due_on|date:"l j F" }}: {{ quote }}

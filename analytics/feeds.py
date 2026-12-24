@@ -52,8 +52,9 @@ def list_feed_rows() -> list[dict[str, Any]]:
     """Return the platform-independent feed rows, one per variant.
 
     Includes every variant of a published product that has a photo and is not
-    freight-only; sold-out variants are listed as out of stock. The id is the SKU, which
-    the pixels and server events also report.
+    freight-only; sold-out variants are listed as out of stock. A product that
+    is_out_of_collections is left out, as the shop promotes it nowhere. The id is the
+    SKU, which the pixels and server events also report.
 
     Returns:
         Rows with the keys of FEED_FIELDS and EXTRA_FIELDS, default variants first
@@ -62,7 +63,11 @@ def list_feed_rows() -> list[dict[str, Any]]:
         several variants that are not freight-only, with or without a photo.
     """
     variants = list(
-        ProductVariant.objects.filter(product__is_published=True, is_freight_only=False)
+        ProductVariant.objects.filter(
+            product__is_published=True,
+            product__is_out_of_collections=False,
+            is_freight_only=False,
+        )
         .select_related("product__product_type", "product__category")
         .prefetch_related(
             "product__images__variants",

@@ -1,0 +1,30 @@
+{% extends "mailer/base.html" %}
+{% load countries emails formats %}
+{% block preheader %}{{ quote.email }} still waits for a delivery price, promised for {{ quote.due_on|date:"l j F" }}.{% endblock %}
+{% block eyebrow %}Request {{ quote }}{% endblock %}
+{% block heading %}A delivery price is <em style="font-style:italic;color:#865725;">due.</em>{% endblock %}
+{% block lead %}{{ quote.email }} still waits for a delivery price, promised for {{ quote.due_on|date:"l j F" }}.{% endblock %}
+{% block action %}
+    {% url 'admin:quotes_quote_change' quote.pk as page_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:page_path label="Enter the price" %}
+{% endblock %}
+{% block content %}
+    {% facts %}
+        {% include "mailer/partials/fact.html" with label="Going to" value=quote.country|country_name first=True %}
+        {% include "mailer/partials/fact.html" with label="Postcode" value=quote.postal_code %}
+        {% include "mailer/partials/fact.html" with label="Promised for" value=quote.due_on|date:"j F" %}
+    {% endfacts %}
+    {% include "quotes/emails/partials/lines.html" with lines=detail.lines %}
+    {% include "quotes/emails/partials/totals.html" %}
+    {% if quote.company %}
+        {% note %}
+            For {{ quote.company }}{% if quote.vat_number %}, VAT number {{ quote.vat_number }}{% endif %}
+        {% endnote %}
+    {% endif %}
+    {% if quote.note %}
+        <div style="height:24px;line-height:24px;font-size:24px;">&zwnj;</div>
+        {% include "mailer/partials/quote.html" with text=quote.note %}
+    {% endif %}
+    {% include "mailer/partials/link.html" with url="mailto:"|add:quote.email label="Write to the customer" %}
+{% endblock %}
+{% block reason %}Sent to the store when a buyer waits for a delivery price at sculpturesly.{% endblock %}

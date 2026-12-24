@@ -1,0 +1,23 @@
+{% extends "mailer/base.html" %}
+{% load countries emails formats %}
+{% block preheader %}You get the delivery price by {{ quote.due_on|date:"l j F" }}.{% endblock %}
+{% block eyebrow %}Request received{% endblock %}
+{% block heading %}We are on <em style="font-style:italic;color:#865725;">it.</em>{% endblock %}
+{% block lead %}We work out what delivery costs and email you the price by {{ quote.due_on|date:"l j F" }}. You have not ordered anything, and asking is free.{% endblock %}
+{% block action %}
+    {% url 'checkout:quote' quote.token as page_path %}
+    {% include "mailer/partials/button.html" with url=site_url|add:page_path label="See your request" %}
+{% endblock %}
+{% block content %}
+    {% facts %}
+        {% include "mailer/partials/fact.html" with label="Going to" value=quote.country|country_name first=True %}
+        {% include "mailer/partials/fact.html" with label="Postcode" value=quote.postal_code %}
+        {% include "mailer/partials/fact.html" with label="Price by" value=quote.due_on|date:"j F" %}
+    {% endfacts %}
+    {% include "quotes/emails/partials/lines.html" with lines=detail.lines %}
+    {% include "quotes/emails/partials/totals.html" %}
+    {% note %}
+        The prices of the pieces include VAT. Delivery is not in them yet.
+    {% endnote %}
+{% endblock %}
+{% block reason %}You receive this email because this address was given for a delivery price at sculpturesly.{% endblock %}

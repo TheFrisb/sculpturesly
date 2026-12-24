@@ -2,6 +2,10 @@
 <p class="ph-no-capture mt-4 text-sm leading-relaxed">
     {{ address.first_name }} {{ address.last_name }}
     <br>
+    {% if address.company %}
+        {{ address.company }}
+        <br>
+    {% endif %}
     {{ address.street_address_1 }}
     <br>
     {% if address.street_address_2 %}
@@ -11,4 +15,8 @@
     {{ address.postal_code }} {{ address.city }}
     <br>
     {{ address.country|country_name }}
+    {% if address.vat_number %}
+        <br>
+        VAT number {{ address.vat_number }}
+    {% endif %}
 </p>

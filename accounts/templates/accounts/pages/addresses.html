@@ -38,6 +38,8 @@
             <div class="grid grid-cols-2 gap-x-4 gap-y-6">
                 {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter a first name" %}
                 {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter a last name" %}
+                {% include "common/partials/field.html" with class="max-sm:col-span-2" name="company" label="Company" autocomplete="organization" maxlength=255 optional=True %}
+                {% include "common/partials/field.html" with class="max-sm:col-span-2" name="vat_number" label="VAT number" autocomplete="off" maxlength=20 optional=True %}
                 {% include "common/partials/field.html" with class="col-span-2" name="street_address_1" label="Street and house number" autocomplete="address-line1" missing="Enter the street and house number" %}
                 {% include "common/partials/field.html" with class="col-span-2" name="street_address_2" label="Apartment, floor or building" autocomplete="address-line2" optional=True %}
                 {% include "common/partials/field.html" with name="postal_code" label="Postcode" autocomplete="postal-code" missing="Enter the postcode" %}

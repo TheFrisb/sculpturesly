@@ -68,7 +68,7 @@ class OrderDetail:
     None unless it is unconfirmed and unpaid. shipped_at is when the first parcel
     shipped; delivered_at is the last delivery, None until every parcel has arrived.
     The delivery days are those of the slowest shipment to the order's country; None
-    when nothing ships or no rate exists.
+    when nothing ships or no rate exists. is_agreed tells that they come from a quote.
     """
 
     order: Order
@@ -84,6 +84,7 @@ class OrderDetail:
     payment_due_at: datetime | None
     min_delivery_days: int | None
     max_delivery_days: int | None
+    is_agreed: bool = False
 
 
 def list_account_orders(*, user: User) -> QuerySet[Order]:
@@ -169,7 +170,13 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
         )
         stage = _stage(order=order, parcels=parcels)
         country = order.shipping_address.country if order.shipping_address else ""
-        quoted = [
+        agreed = [
+            (parcel.fulfillment.agreed_min_days, parcel.fulfillment.agreed_max_days)
+            for parcel in parcels
+            if parcel.fulfillment.agreed_min_days is not None
+            and parcel.fulfillment.agreed_max_days is not None
+        ]
+        quoted = agreed + [
             days[(parcel.fulfillment.shipping_method_id, country)]
             for parcel in parcels
             if (parcel.fulfillment.shipping_method_id, country) in days
@@ -207,6 +214,7 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
                 ),
                 min_delivery_days=max((low for low, _ in quoted), default=None),
                 max_delivery_days=max((high for _, high in quoted), default=None),
+                is_agreed=bool(agreed),
             )
         )
     return details

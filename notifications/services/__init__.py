@@ -16,6 +16,7 @@ from notifications.services.payments import (
     post_payment_disputed,
     post_payment_problem,
 )
+from notifications.services.quotes import notify_quote_requested
 from notifications.services.summary import (
     notify_contact_message,
     notify_daily_summary,
@@ -37,6 +38,7 @@ __all__ = [
     "notify_payment_problem",
     "notify_payment_refusals",
     "notify_payment_unmatched",
+    "notify_quote_requested",
     "notify_review_submitted",
     "notify_webhook_failed",
     "post_order_paid",

@@ -4,6 +4,7 @@ from suppliers.services.review import (
     PARCEL_MAX_WEIGHT_GRAMS,
     check_item_status,
     review_items,
+    set_variant_weight,
     undo_item_decision,
 )
 from suppliers.services.stock import (
@@ -28,5 +29,6 @@ __all__ = [
     "review_items",
     "send_due_stock_alerts",
     "set_stock_quantity",
+    "set_variant_weight",
     "undo_item_decision",
 ]

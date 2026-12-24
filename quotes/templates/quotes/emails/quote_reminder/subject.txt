@@ -1,0 +1,1 @@
+Your quote is open until {{ quote.expires_on|date:"j F" }}

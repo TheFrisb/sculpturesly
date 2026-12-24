@@ -215,7 +215,7 @@ def set_discount_code(*, cart: Cart, code: str) -> Cart:
     if code:
         discount = get_voucher_discount(
             code=code,
-            subtotal=get_cart_summary(cart=cart).subtotal,
+            subtotal=get_cart_summary(cart=cart, is_orderable=True).subtotal,
             user=cart.user,
             email=get_cart_email(cart=cart),
         )
@@ -225,6 +225,38 @@ def set_discount_code(*, cart: Cart, code: str) -> Cart:
     )
     cart.discount_code = code
     return cart
+
+
+def delete_cart(*, cart: Cart) -> None:
+    """Delete a cart with its ownerless addresses, unless an order uses them."""
+    with transaction.atomic():
+        address_ids = {cart.shipping_address_id, cart.billing_address_id}
+        cart.delete()
+        _delete_guest_addresses(address_ids=address_ids)
+
+
+def empty_ordered_lines(*, cart: Cart, waiting: Iterable[CartLine]) -> None:
+    """Delete an ordered cart, or keep it with the lines the order left out.
+
+    The addresses, the note and the discount code went with the order, so a cart that
+    stays loses them.
+
+    Args:
+        cart: Row-locked by the caller.
+        waiting: Lines that the order did not take.
+    """
+    kept = [line.pk for line in waiting]
+    if not kept:
+        cart.delete()
+        return
+    CartLine.objects.filter(cart=cart).exclude(pk__in=kept).delete()
+    Cart.objects.filter(pk=cart.pk).update(
+        shipping_address=None,
+        billing_address=None,
+        discount_code="",
+        customer_note="",
+        last_updated_at=timezone.now(),
+    )
 
 
 def delete_stale_guest_carts() -> int:
