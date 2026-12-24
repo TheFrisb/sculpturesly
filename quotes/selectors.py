@@ -10,9 +10,16 @@ from django.utils import timezone
 
 from accounts.models import User
 from cart.models import Cart
-from cart.selectors import CartSummary, get_cart_summary, get_cart_totals
+from cart.selectors import (
+    CartSummary,
+    CartSummaryLine,
+    CartTotals,
+    get_cart_summary,
+    get_cart_totals,
+)
 from catalog.models import ProductVariant
 from catalog.selectors import prefetch_materials
+from common.countries import EU_COUNTRIES, country_name
 from common.money import ZERO, quantize
 from orders.models import Order
 from quotes.models import Quote, QuoteLine
@@ -45,12 +52,52 @@ class CartOffer:
 
     summary holds the pieces that have a delivery price online, and its waiting those
     that have none. problem is why the pieces with a price cannot be ordered to the
-    country together. delivery is their estimate, None when it is not known.
+    country together. delivery is their estimate and totals their price, both None when
+    they are not known. country is "" when it is not known, or not one we deliver to.
     """
 
     summary: CartSummary
+    country: str = ""
     problem: DeliveryProblem | None = None
     delivery: DeliveryEstimate | None = None
+    totals: CartTotals | None = None
+
+    @property
+    def lines(self) -> list[CartSummaryLine]:
+        """The pieces that can be bought, with a delivery price online or without."""
+        return self.summary.lines + self.summary.waiting
+
+    @property
+    def quantity(self) -> int:
+        """The number of units that can be bought."""
+        return sum(priced.line.quantity for priced in self.lines)
+
+    @property
+    def subtotal(self) -> Decimal:
+        """The price of the pieces that can be bought, without delivery."""
+        return sum((priced.total for priced in self.lines), ZERO)
+
+    @property
+    def is_short(self) -> bool:
+        """Whether stock covers some piece in part only."""
+        return any(priced.shortage for priced in self.lines)
+
+    @property
+    def total(self) -> Decimal:
+        """What the pieces with a price cost: with delivery once that is known."""
+        if self.totals is not None and self.delivery is not None:
+            return self.totals.total
+        return self.summary.discounted_subtotal
+
+    @property
+    def place(self) -> str:
+        """The name of the country, "" when it is not known."""
+        return country_name(self.country) if self.country else ""
+
+    @property
+    def due(self) -> date:
+        """The day by which a delivery price asked for today is promised."""
+        return get_due_day()
 
     @property
     def can_order(self) -> bool:
@@ -126,21 +173,33 @@ def is_heavy(*, variant: ProductVariant) -> bool:
     return (variant.weight_grams or 0) > PARCEL_MAX_WEIGHT_GRAMS
 
 
-def get_cart_offer(*, cart: Cart | None, country: str) -> CartOffer:
+def get_cart_offer(
+    *, cart: Cart | None, country: str, leaves_sold_out: bool = False
+) -> CartOffer:
     """Return which pieces of a cart can be ordered and which need a delivery price.
 
     Args:
         country: Two-letter code of the destination; "" when it is not known, which
-            leaves problem and delivery empty.
+            leaves problem and delivery empty. So does a country outside the EU without
+            a rate, for which no price can be asked either.
+        leaves_sold_out: Leave the pieces of which none can be bought out of the offer,
+            as get_cart_summary does.
     """
-    summary = get_cart_summary(cart=cart, is_orderable=True)
+    summary = get_cart_summary(
+        cart=cart, is_orderable=True, leaves_sold_out=leaves_sold_out
+    )
     if not summary.lines or not country:
+        return CartOffer(summary=summary, country=country)
+    totals = get_cart_totals(summary=summary, country=country)
+    problem = totals.shipping.problem
+    if problem == DeliveryProblem.NO_RATE and country not in EU_COUNTRIES:
         return CartOffer(summary=summary)
-    shipping = get_cart_totals(summary=summary, country=country).shipping
     return CartOffer(
         summary=summary,
-        problem=shipping.problem,
-        delivery=estimate_shipping(quote=shipping),
+        country=country,
+        problem=problem,
+        delivery=estimate_shipping(quote=totals.shipping),
+        totals=totals,
     )
 
 

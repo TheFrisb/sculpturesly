@@ -1,0 +1,56 @@
+{% load icons shop %}
+{% with detail=variant|variant_specs %}
+    {% if detail %}<p class="mt-0.5 text-sm text-muted-foreground">{{ detail }}</p>{% endif %}
+{% endwith %}
+{% if line.quantity > 1 %}<p class="text-sm text-muted-foreground">{{ priced.unit_price|amount }} each</p>{% endif %}
+{% if priced.available == 0 %}
+    <p class="mt-1 text-sm">
+        {% if product.is_published %}
+            Sold out since you added it.
+        {% else %}
+            No longer for sale.
+        {% endif %}
+        {% if cart_offer.lines %}The total leaves it out.{% endif %}
+    </p>
+{% elif priced.shortage %}
+    <p class="mt-1 text-sm text-destructive">You want {{ line.quantity }}, and {{ priced.available }} {{ priced.available|pluralize:"is,are" }} left.</p>
+{% endif %}
+<form method="post"
+      action="{% url 'shop:cart-line' line.pk %}"
+      hx-post="{% url 'shop:cart-line' line.pk %}"
+      class="cart-controls">
+    {% csrf_token %}
+    {% if priced.available == 0 %}
+        <span></span>
+    {% elif priced.shortage %}
+        <button type="submit"
+                name="quantity"
+                value="{{ priced.available }}"
+                class="cart-text-button">Change to {{ priced.available }}</button>
+    {% else %}
+        <div role="group"
+             aria-label="Number of {{ name }}"
+             class="-ml-3.5 flex items-center">
+            <button type="submit"
+                    name="quantity"
+                    value="{{ line.quantity|add:'-1' }}"
+                    aria-label="{% if line.quantity == 1 %}Remove {{ name }}{% else %}One less{% endif %}"
+                    class="cart-step">{% icon 'minus' class="size-4.5" %}</button>
+            <span class="min-w-5 text-center font-medium tabular-nums">{{ line.quantity }}</span>
+            <button type="submit"
+                    name="quantity"
+                    value="{{ line.quantity|add:'1' }}"
+                    aria-label="One more"
+                    {% if priced.available is not None and line.quantity >= priced.available %}disabled{% endif %}
+                    class="cart-step">{% icon 'plus' class="size-4.5" %}</button>
+        </div>
+    {% endif %}
+    <button type="submit"
+            name="quantity"
+            value="0"
+            aria-label="Remove {{ name }}"
+            class="cart-text-button">Remove</button>
+</form>
+{% if priced.available and line.quantity == priced.available %}
+    <p class="mt-1 text-xs text-muted-foreground">That is all we have in stock.</p>
+{% endif %}

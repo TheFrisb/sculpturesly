@@ -1,7 +1,6 @@
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from django.conf import settings
 from django.http import (
     Http404,
     HttpRequest,
@@ -176,7 +175,6 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             for option in detail.variants
             if not _is_in_stock(option, quantities)
         },
-        "currency": settings.STORE_CURRENCY,
         "path": path,
         "section_url": get_page_url(page=path[0]) if path else "",
         "links": get_piece_links(

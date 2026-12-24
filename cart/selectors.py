@@ -60,7 +60,8 @@ class CartSummary:
     """Priced lines of a cart with unit count, VAT-inclusive subtotal and discount.
 
     waiting holds the lines left out because the checkout has no delivery price for
-    them, and delivery the terms agreed in a quote, which replace the parcel rates.
+    them, sold_out those left out because none can be bought any more, and delivery the
+    terms agreed in a quote, which replace the parcel rates.
     """
 
     lines: list[CartSummaryLine] = field(default_factory=list)
@@ -68,6 +69,7 @@ class CartSummary:
     subtotal: Decimal = ZERO
     discount: CartDiscount | None = None
     waiting: list[CartSummaryLine] = field(default_factory=list)
+    sold_out: list[CartSummaryLine] = field(default_factory=list)
     delivery: AgreedDelivery | None = None
 
     @property
@@ -96,7 +98,11 @@ def get_cart_email(*, cart: Cart) -> str:
 
 
 def get_cart_summary(
-    *, cart: Cart | None, lock: bool = False, is_orderable: bool = False
+    *,
+    cart: Cart | None,
+    lock: bool = False,
+    is_orderable: bool = False,
+    leaves_sold_out: bool = False,
 ) -> CartSummary:
     """Price the cart's lines and validate them against stock and its discount code.
 
@@ -105,6 +111,9 @@ def get_cart_summary(
         lock: Lock the voucher row of the code; needs an open transaction.
         is_orderable: Leave the lines without a delivery price online out of lines and
             subtotal, into waiting. An order is always priced this way.
+        leaves_sold_out: Leave the lines of which none can be bought out of lines,
+            waiting and subtotal, into sold_out. An order is never priced this way: it
+            is refused instead, so that it cannot lose a piece unseen.
 
     Returns:
         A CartSummary with lines in the order they were added. Each line's variant,
@@ -135,6 +144,8 @@ def get_cart_summary(
         )
         for line in cart_lines
     ]
+    sold_out = [priced for priced in lines if leaves_sold_out and priced.available == 0]
+    lines = [priced for priced in lines if priced not in sold_out]
     waiting = [
         priced
         for priced in lines
@@ -154,6 +165,7 @@ def get_cart_summary(
             else None
         ),
         waiting=waiting,
+        sold_out=sold_out,
         delivery=_agreed_delivery(cart=cart),
     )
 

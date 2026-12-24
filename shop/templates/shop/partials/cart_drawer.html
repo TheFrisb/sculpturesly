@@ -1,191 +1,120 @@
 {% load icons shop %}
 <div data-cart
-     hx-get="{% url 'shop:cart' %}"
-     hx-trigger="pageshow[persisted] from:window"
      hx-target:inherited="#cart"
      hx-swap:inherited="innerMorph"
      hx-sync:inherited="#cart:drop"
      hx-indicator:inherited="#cart"
-     class="group/cart invisible fixed inset-0 z-50 transition-[visibility] delay-300 duration-0 data-open:visible data-open:delay-0">
+     class="invisible fixed inset-0 z-50 transition-[visibility] delay-300 duration-0 group/cart data-open:visible data-open:delay-0">
+    <div data-cart-refresh
+         hidden
+         hx-get="{% url 'shop:cart' %}"
+         hx-trigger="pageshow[persisted] from:window, cart:stale"
+         hx-sync="#cart:abort"></div>
     <div data-cart-close
          class="absolute inset-0 bg-scrim opacity-0 transition-opacity duration-300 group-data-open/cart:opacity-100">
     </div>
     <div role="dialog"
          aria-modal="true"
          aria-labelledby="cart-title"
-         class="absolute inset-y-0 right-0 flex w-full flex-col border-inverse-line bg-inverse text-inverse-foreground shadow-2xl transition-[translate] duration-300 ease-out motion-reduce:transition-none group-data-open/cart:translate-x-0 group-data-open/cart:translate-y-0 max-sm:translate-y-full sm:max-w-[30rem] sm:translate-x-full sm:border-l">
-        <div class="flex h-header shrink-0 items-stretch border-b border-inverse-line xl:h-16">
-            <h2 id="cart-title"
-                class="flex flex-1 items-center px-6 font-display text-display-md leading-none sm:px-8 sm:text-3xl">
-                Your cart
-            </h2>
-            {% partialdef count inline %}
-                <p id="cart-count"
-                   {% if oob %}hx-swap-oob="true"{% endif %}
-                   class="flex items-center border-l border-inverse-line px-[min(1.25rem,5vw)] py-3 font-display text-lg leading-none text-inverse-accent lining-nums sm:px-6 sm:text-xl">
-                    {% if cart_summary.quantity %}
-                        {{ cart_summary.quantity }} piece{{ cart_summary.quantity|pluralize }}
+         class="absolute inset-x-0 top-4 bottom-0 flex translate-y-full flex-col bg-background text-foreground shadow-2xl transition-[translate] duration-300 ease-out group-data-open/cart:translate-0 motion-reduce:transition-none sm:top-0 sm:left-auto sm:w-[30rem] sm:translate-x-full sm:translate-y-0">
+        <div class="cart-head">
+            <h2 id="cart-title" data-cart-title="Your cart" class="cart-title">
+                {% partialdef title inline %}
+                    {% if cart_added %}
+                        {% icon 'check' class="size-5 shrink-0 text-success" %}
+                        Added to your cart
                     {% else %}
-                        Empty
+                        Your cart
                     {% endif %}
-                </p>
-            {% endpartialdef %}
-            <button type="button"
-                    data-cart-close
-                    aria-label="Close cart"
-                    class="bar-item grid w-[min(var(--spacing-header),17vw)] shrink-0 place-items-center border-l border-inverse-line xl:w-16">
-                {% icon 'close' class="size-5" %}
+                {% endpartialdef %}
+            </h2>
+            <button type="button" data-cart-close class="cart-keep">
+                Keep looking
+                {% icon 'close' class="size-5 shrink-0" %}
             </button>
         </div>
-        <div id="cart"
-             data-cart-region
-             class="group/region flex min-h-0 flex-1 flex-col">
-            {% partialdef region inline %}
-                <div data-cart-notice
-                     role="status"
-                     {% if added or removed %}data-shown{% endif %}
-                     class="shrink-0 items-center gap-3.5 border-inverse-line bg-inverse-wash px-6 text-sm data-shown:flex data-shown:border-b data-shown:py-3 sm:px-8">
-                    {% if added %}
-                        {% with line=added.line variant=added.line.variant product=added.line.variant.product %}
-                            {% with image=product.images.all.0 detail=variant|variant_specs %}
-                                {% include "common/partials/tile.html" with class="w-12" sizes="3rem" %}
-                                <div class="min-w-0 flex-1">
-                                    <p class="eyebrow flex items-center gap-1.5 text-inverse-accent">
-                                        {% icon 'check' class="size-3.5 shrink-0" %}
-                                        Added to your cart
-                                    </p>
-                                    <p class="mt-1.5 truncate font-display text-lg leading-tight">{{ product.name|without_article }}</p>
-                                    {% if detail or line.quantity > added_quantity %}
-                                        <p class="mt-0.5 truncate text-xs text-inverse-muted-foreground">
-                                            {{ detail }}
-                                            {% if detail and line.quantity > added_quantity %}<span aria-hidden="true">·</span>{% endif %}
-                                            {% if line.quantity > added_quantity %}{{ line.quantity }} in your cart{% endif %}
-                                        </p>
-                                    {% endif %}
-                                </div>
-                            {% endwith %}
-                        {% endwith %}
-                    {% elif removed %}
-                        <span class="min-w-0 flex-1">{{ removed.variant.product.name|without_article }} removed.</span>
-                        <form method="post"
-                              action="{% url 'shop:cart-add' %}"
-                              hx-post="{% url 'shop:cart-add' %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="variant" value="{{ removed.variant.pk }}">
-                            <input type="hidden" name="quantity" value="{{ removed.quantity }}">
-                            <button type="submit"
-                                    class="eyebrow text-inverse-accent underline underline-offset-4 transition-colors hover:text-inverse-foreground">
-                                Undo
-                            </button>
-                        </form>
-                    {% endif %}
-                </div>
-                <p data-cart-error
-                   data-failure="Something went wrong. Reload the page and try again."
-                   role="alert"
-                   {% if cart_error %}data-shown{% endif %}
-                   class="shrink-0 border-inverse-line px-6 text-sm text-inverse-accent data-shown:border-b data-shown:py-3 sm:px-8">
-                    {{ cart_error }}
-                </p>
-                {% if cart_summary.lines %}
-                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain transition-opacity duration-200 group-[.htmx-request]/region:opacity-60">
-                        <ul class="*:last:border-b-0">
-                            {% for priced in cart_summary.lines reversed %}
-                                {% include "shop/partials/cart_line.html" %}
-                            {% endfor %}
-                        </ul>
-                    </div>
-                    <div class="shrink-0 border-t border-inverse-line">
-                        <div class="flex items-baseline justify-between gap-4 px-6 pt-5 sm:px-8 sm:pt-6">
-                            <p class="eyebrow text-inverse-accent">Subtotal</p>
-                            <p class="font-display text-3xl leading-none lining-nums sm:text-[2rem]">
-                                {{ cart_summary.subtotal|money }}
-                            </p>
-                        </div>
-                        <p class="px-6 pt-1.5 pb-5 text-xs text-inverse-muted-foreground sm:px-8">
-                            {% if not cart_summary.is_purchasable %}
-                                Some pieces are no longer available in that number. Adjust them to continue.
-                            {% elif cart_offer.problem == "no_rate" %}
-                                VAT included. Delivery is priced on request for your country.
-                            {% elif cart_offer.problem %}
-                                VAT included. This many pieces don't fit in one online delivery. Ask for one price for all of them, or take some out.
-                            {% elif cart_offer.can_ask and cart_offer.can_order %}
-                                VAT included. {{ cart_offer.summary.waiting|length }} of these {{ cart_offer.summary.waiting|length|pluralize:"has,have" }} no delivery price online. Order the rest now, or ask for one price for everything.
-                            {% elif cart_offer.can_ask %}
-                                VAT included. We email you the delivery price. Asking is free.
-                            {% elif cart_offer.delivery %}
-                                {% with delivery=cart_offer.delivery %}
-                                    VAT included.
-                                    {% if delivery.price %}
-                                        Delivery to {{ delivery.name }} {{ delivery.price|money }},
-                                    {% else %}
-                                        Free delivery to {{ delivery.name }},
-                                    {% endif %}
-                                    arrives {{ delivery|arrival }}.
-                                {% endwith %}
-                            {% else %}
-                                VAT included. Delivery calculated at checkout.
-                            {% endif %}
-                        </p>
-                        {% url 'checkout:checkout' as checkout_url %}
-                        {% url 'checkout:quote-request' as ask_url %}
-                        {% if not cart_summary.is_purchasable %}
-                            {% include "shop/partials/cart_action.html" with label="Checkout" href="" %}
-                        {% elif cart_offer.can_order and cart_offer.can_ask %}
-                            <div class="grid grid-cols-2 gap-px">
-                                {% include "shop/partials/cart_action.html" with label="Order the rest" href=checkout_url is_half=True %}
-                                {% include "shop/partials/cart_action.html" with label="Ask one price" href=ask_url|add:"?pieces=all" is_half=True %}
-                            </div>
-                        {% elif cart_offer.can_ask %}
-                            {% include "shop/partials/cart_action.html" with label="Ask for a delivery price" href=ask_url|add:"?pieces=all" %}
-                        {% else %}
-                            {% include "shop/partials/cart_action.html" with label="Checkout" href=checkout_url %}
+        <div class="cart-well">
+            <div id="cart" data-cart-region class="group/region cart-region">
+                {% partialdef region inline %}
+                    <p data-cart-status role="status" class="sr-only">
+                        {% if cart_added %}
+                            {{ cart_added.product.name|without_article }} added to your cart.
+                        {% elif cart_restored %}
+                            {{ cart_restored.product.name|without_article }} put back.
+                        {% elif cart_removed %}
+                            {{ cart_removed.variant.product.name|without_article }} removed.
                         {% endif %}
-                        <ul class="grid grid-cols-2 text-center text-xs text-inverse-muted-foreground">
-                            <li class="px-2 py-4">Card, Apple Pay or Google Pay</li>
-                            <li class="border-l border-inverse-line px-2 py-4">14-day returns</li>
-                        </ul>
-                    </div>
-                {% else %}
-                    <div class="min-h-0 flex-1 overflow-y-auto px-6 py-8 sm:px-8 sm:py-9">
-                        <p class="font-display text-[2rem] leading-[1.05] sm:text-4xl">
-                            Your cart is <em class="text-inverse-accent">empty.</em>
-                        </p>
-                        <p class="mt-3 text-sm text-inverse-muted-foreground">Start with a theme.</p>
-                        <ul class="mt-7 border-t border-inverse-line">
-                            {% for theme in menu.themes %}
-                                {% with name=theme.link.name url=theme.link.url line=theme.link.line %}
-                                    {% partial start_row %}
-                                {% endwith %}
-                            {% endfor %}
+                        {% if cart_offer.can_order and cart_offer.summary.is_purchasable %}
+                            {% if cart_offer.delivery %}
+                                Total with delivery to {{ cart_offer.place }}:
+                            {% else %}
+                                Total without delivery:
+                            {% endif %}
+                            {{ cart_offer.total|money }}.
+                        {% endif %}
+                    </p>
+                    <p data-cart-error
+                       data-failure="That didn't go through. Check your connection and press the button again."
+                       role="alert"
+                       {% if cart_error %}data-shown{% endif %}
+                       class="shrink-0 border-destructive px-6 text-sm text-destructive data-shown:border-b data-shown:py-3 sm:px-8">
+                        {{ cart_error }}
+                    </p>
+                    {% cart_layout cart_offer cart_removed as layout %}
+                    {% if layout.is_empty %}
+                        {% include "shop/partials/cart_empty.html" with rows=layout.rows %}
+                    {% elif layout.ready %}
+                        <div class="cart-list">
+                            <section aria-labelledby="cart-ready" class="cart-group">
+                                <h3 id="cart-ready" class="cart-group-title">Ready to order</h3>
+                                {% include "shop/partials/cart_rows.html" with rows=layout.ready %}
+                                {% include "shop/partials/cart_bill.html" with is_part=True %}
+                            </section>
+                            <section aria-labelledby="cart-waiting" class="cart-group bg-muted">
+                                <h3 id="cart-waiting" class="cart-group-title">Needs a delivery price first</h3>
+                                {% include "shop/partials/cart_rows.html" with rows=layout.waiting tone="bg-background" %}
+                                {% include "shop/partials/cart_ask.html" with is_part=True %}
+                            </section>
+                            {% if layout.gone %}
+                                <section aria-labelledby="cart-gone" class="cart-group">
+                                    <h3 id="cart-gone" class="cart-group-title">Not available any more</h3>
+                                    {% include "shop/partials/cart_rows.html" with rows=layout.gone %}
+                                </section>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        {% if layout.is_alone %}
+                            {% include "shop/partials/cart_alone.html" with priced=layout.rows.0.priced %}
+                        {% else %}
+                            <div class="cart-list">
+                                {% include "shop/partials/cart_rows.html" with rows=layout.rows has_lead=True %}
+                                {% if cart_offer.lines %}
+                                    <p class="px-6 py-4 text-sm text-muted-foreground sm:px-8">Broken on the way? We replace it or refund it.</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        {% if cart_offer.can_order %}
+                            {% include "shop/partials/cart_bill.html" %}
+                        {% elif cart_offer.can_ask %}
+                            {% include "shop/partials/cart_ask.html" %}
+                        {% else %}
                             {% url 'shop:catalog' as catalog_url %}
-                            {% with name="All pieces" url=catalog_url line="Filter the whole range by price, size and material" %}
-                                {% partial start_row %}
-                            {% endwith %}
-                        </ul>
-                    </div>
-                {% endif %}
-            {% endpartialdef %}
+                            <div class="shrink-0 px-6 py-5 sm:px-8">
+                                {% include "shop/partials/cart_action.html" with label="See all pieces" href=catalog_url is_quiet=True %}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                {% endpartialdef %}
+            </div>
         </div>
     </div>
 </div>
 {% partialdef response %}
     {% partial region %}
+    <hx-partial hx-target="#cart-title" hx-swap="innerHTML">
+    {% partial title %}
+    </hx-partial>
     {% with oob=True %}
-        {% partial count %}
         {% include "shop/partials/cart_button.html" %}
     {% endwith %}
-{% endpartialdef %}
-{% partialdef start_row %}
-    <li class="border-b border-inverse-line">
-        <a href="{{ url }}"
-           class="flex flex-wrap items-center gap-x-4 py-3 transition-colors hover:text-inverse-accent">
-            <span class="flex-1 wrap-break-word">
-                <span class="block font-display text-2xl leading-tight">{{ name }}</span>
-                {% if line %}<span class="mt-0.5 block text-xs text-inverse-muted-foreground">{{ line }}</span>{% endif %}
-            </span>
-            <span aria-hidden="true"
-                  class="font-display text-2xl leading-none text-inverse-accent">→</span>
-        </a>
-    </li>
 {% endpartialdef %}

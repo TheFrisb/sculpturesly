@@ -1,0 +1,43 @@
+{% load icons shop %}
+<form method="post"
+      action="{% url 'shop:cart-country' %}"
+      hx-post="{% url 'shop:cart-country' %}"
+      hx-trigger="change"
+      hx-sync="#cart:replace">
+    {% csrf_token %}
+    <div class="cart-pair min-h-7">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <label for="cart-country">Delivery to</label>
+            <span class="country-pick">
+                <select id="cart-country" name="country" autocomplete="off" data-country>
+                    {% if not cart_offer.country %}<option value=""
+                                                           selected
+                                                           disabled>Choose a country</option>{% endif %}
+                    {% for place in cart_destinations.priced %}
+                        <option value="{{ place.country }}"
+                                {% if place.country == cart_offer.country %}selected{% endif %}>{{ place.name }}</option>
+                    {% endfor %}
+                    {% for code, name in cart_destinations.asked.items %}
+                        <option value="{{ code }}"
+                                {% if code == cart_offer.country %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+                {% icon 'chevron-down' class="size-4" %}
+            </span>
+            <noscript>
+                <button type="submit" class="cart-text-button">Show the price</button>
+            </noscript>
+        </div>
+        {% if cart_offer.delivery %}
+            <p class="tabular-nums">
+                {% if cart_offer.delivery.price %}
+                    {{ cart_offer.delivery.price|amount }}
+                {% else %}
+                    Free
+                {% endif %}
+            </p>
+        {% elif cart_offer.problem %}
+            <p>On request</p>
+        {% endif %}
+    </div>
+</form>

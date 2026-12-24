@@ -1,0 +1,16 @@
+{% load l10n shop %}
+{% with stance=image|stance %}
+    {% if stance %}
+        <span class="cart-cutout"
+              style="--aspect: {{ stance.aspect|unlocalize }};
+                     --left: {{ stance.left|unlocalize }}%;
+                     --lift: {{ stance.top|unlocalize }}%;
+                     --width: {{ stance.width|unlocalize }}%">
+            {% include "common/partials/picture.html" with picture=image.picture alt="" %}
+        </span>
+    {% elif image.is_styled %}
+        {% include "common/partials/picture.html" with picture=image.picture alt="" class="absolute inset-0 size-full object-cover" %}
+    {% elif image %}
+        {% include "common/partials/picture.html" with picture=image.picture alt="" class="absolute inset-0 size-full object-contain p-1.5 mix-blend-multiply" %}
+    {% endif %}
+{% endwith %}

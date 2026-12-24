@@ -726,8 +726,10 @@ class QuotePageTests(CheckoutTestCase):
     def test_the_drawer_offers_both_ways(self) -> None:
         self.add_statue()
         page = self.client.get(reverse("shop:home"))
-        self.assertContains(page, "Order the rest")
-        self.assertContains(page, "Ask one price")
+        self.assertContains(page, "Go to checkout\n")
+        self.assertContains(page, "with 1 piece")
+        self.assertContains(page, "Ask for its delivery price")
+        self.assertContains(page, f"{REQUEST}?pieces=all")
 
     def test_a_request_outside_the_eu_is_refused(self) -> None:
         self.add_statue()

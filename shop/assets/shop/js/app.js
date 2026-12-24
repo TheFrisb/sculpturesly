@@ -5,6 +5,7 @@ import { checkout } from "./components/checkout.js";
 import { consent } from "./components/consent.js";
 import { contact } from "./components/contact.js";
 import { contents } from "./components/contents.js";
+import { country } from "./components/country.js";
 import { disclose } from "./components/disclose.js";
 import { enfilade } from "./components/enfilade.js";
 import { failure } from "./components/failure.js";
@@ -22,6 +23,7 @@ import {
   savedLink,
   savedLists,
   saveButton,
+  savedRow,
   viewedPiece,
 } from "./components/saved.js";
 import { search } from "./components/search.js";
@@ -43,6 +45,7 @@ register("[data-slider]", slider);
 register("[data-viewer]", viewer);
 register("[data-save]", saveButton);
 register("[data-saved-link]", savedLink);
+register("[data-saved-row]", savedRow);
 register("[data-saved-lists]", savedLists);
 register("[data-viewed]", viewedPiece);
 register("[data-buy-bar]", buyBar);
@@ -51,6 +54,7 @@ register("[data-contents]", contents);
 register("[data-enfilade]", enfilade);
 register("[data-print]", print);
 register("[data-cart]", cart);
+register("[data-country]", country);
 register("[data-validate]", validate);
 register("[data-payment]", payment);
 register("[data-payment-resume]", paymentResume);

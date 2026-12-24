@@ -424,8 +424,8 @@
                 <input type="hidden" name="variant" value="{{ variant.pk }}">
                 <label for="delivery-to" class="font-medium">Delivery to</label>
                 <span class="country-pick">
-                    <select id="delivery-to" name="country" autocomplete="country">
-                        {% if not delivery and delivery_country not in asked_countries %}<option value="" selected disabled>Choose your country</option>{% endif %}
+                    <select id="delivery-to" name="country" autocomplete="country" data-country>
+                        {% if not delivery and delivery_country not in asked_countries %}<option value="" selected disabled>Choose a country</option>{% endif %}
                         {% for place in destinations %}
                             <option value="{{ place.country }}"
                                     {% if delivery and place.country == delivery_country %}selected{% endif %}>{{ place.name }}</option>

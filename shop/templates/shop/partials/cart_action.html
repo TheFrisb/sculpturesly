@@ -1,5 +1,22 @@
-<a {% if href %}href="{{ href }}"{% else %}aria-disabled="true"{% endif %}
-   class="btn btn-xl btn-action flex {% if is_half %}justify-center px-3{% else %}justify-between sm:px-8{% endif %} focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:h-18">
-    {{ label }}
-    {% if not is_half %}<span aria-hidden="true">→</span>{% endif %}
-</a>
+{% load icons %}
+{% if next and cart_offer.summary.sold_out %}
+    <form method="post" action="{% url 'shop:cart-continue' %}">
+        {% csrf_token %}
+        <button type="submit"
+                name="next"
+                value="{{ next }}"
+                class="{% if is_quiet %}cart-quiet{% else %}cart-go{% endif %}">
+            {% partialdef content inline %}
+                <span>{{ label }}
+                    {% if pieces %}<span class="lining-nums">with {{ pieces }} piece{{ pieces|pluralize }}</span>{% endif %}
+                </span>
+                {% if not is_quiet %}
+                    {% icon 'arrow-right' class="size-5.5 shrink-0" %}
+                {% endif %}
+            {% endpartialdef %}
+        </button>
+    </form>
+{% else %}
+    <a {% if href %}href="{{ href }}"{% else %}role="link" aria-disabled="true"{% endif %}
+       class="{% if is_quiet %}cart-quiet{% else %}cart-go{% endif %}">{% partial content %}</a>
+{% endif %}

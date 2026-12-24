@@ -1365,7 +1365,7 @@ class ConsentBannerTests(TestCase):
 
 
 @page_settings
-class CartNoticeTests(TestCase):
+class CartDrawerTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name="Garden", slug="garden")
         self.heron, self.crane = (
@@ -1394,40 +1394,113 @@ class CartNoticeTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.content.decode()
 
-    def notice(self, drawer: str) -> str:
-        found = re.search(
-            r"<div data-cart-notice.*?(?=<p data-cart-error)", drawer, re.DOTALL
-        )
-        return found.group() if found else ""
-
-    def test_the_notice_names_the_piece_that_was_added(self) -> None:
-        notice = self.notice(self.add(self.heron))
-        self.assertIn("data-shown", notice)
-        self.assertIn("Added to your cart", notice)
-        self.assertIn("Standing Heron", notice)
-        self.assertNotIn("in your cart", notice)
-
-    def test_the_notice_counts_a_line_that_already_held_the_piece(self) -> None:
-        self.add(self.heron)
-        notice = self.notice(self.add(self.heron))
-        self.assertIn("Standing Heron", notice)
-        self.assertIn("2 in your cart", notice)
-
-    def test_the_notice_leaves_the_count_out_when_several_start_a_line(self) -> None:
-        self.assertNotIn("in your cart", self.notice(self.add(self.heron, quantity=2)))
-
-    def test_a_removed_piece_can_still_be_put_back(self) -> None:
-        self.add(self.heron)
-        line = CartLine.objects.get()
+    def change(self, variant: ProductVariant, quantity: int) -> str:
+        line = CartLine.objects.get(variant=variant)
         response = self.client.post(
             reverse("shop:cart-line", args=[line.pk]),
-            {"quantity": 0},
+            {"quantity": quantity},
             headers=FRAGMENT,
         )
-        notice = self.notice(response.content.decode())
-        self.assertIn("Standing Heron removed.", notice)
-        self.assertIn("Undo", notice)
-        self.assertNotIn("Added to your cart", notice)
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode()
+
+    def drawer(self, **headers: str) -> str:
+        response = self.client.get(
+            reverse("shop:cart"), headers={**FRAGMENT, **headers}
+        )
+        return response.content.decode()
+
+    def status(self, drawer: str) -> str:
+        found = re.search(r"<p data-cart-status.*?</p>", drawer, re.DOTALL)
+        return " ".join(re.sub(r"<[^>]+>", "", found.group()).split()) if found else ""
+
+    def sell_out(self, variant: ProductVariant, left: int = 0) -> None:
+        SupplierStock.objects.filter(variant=variant).update(quantity=left)
+
+    def test_an_added_piece_is_named_in_the_title_and_the_status(self) -> None:
+        drawer = self.add(self.heron)
+        self.assertIn("Added to your cart", drawer)
+        self.assertIn("Standing Heron added to your cart.", self.status(drawer))
+        self.assertIn("data-cart-changed", drawer)
+
+    def test_a_removed_piece_keeps_its_place_and_can_be_put_back(self) -> None:
+        for variant in (self.heron, self.crane):
+            self.add(variant)
+        drawer = self.change(self.heron, 0)
+        self.assertIn("Standing Heron removed.", self.status(drawer))
+        self.assertIn("Put The Standing Heron back", drawer)
+        self.assertNotIn("Added to your cart", drawer)
+        self.assertLess(
+            drawer.index("Dancing Crane"), drawer.index("data-cart-removed")
+        )
+
+    def test_a_piece_put_back_takes_its_old_place_and_is_no_new_purchase(self) -> None:
+        for variant in (self.heron, self.crane):
+            self.add(variant, quantity=2)
+        fields = dict(
+            re.findall(
+                r'name="(variant|quantity|added_at)"\s+value="([^"]+)"',
+                self.change(self.heron, 0)
+                .split("data-cart-removed")[1]
+                .split("</li>")[0],
+            )
+        )
+        with patch("shop.views.cart.track_conversion") as conversion:
+            response = self.client.post(
+                reverse("shop:cart-restore"), fields, headers=FRAGMENT
+            )
+        drawer = response.content.decode()
+        conversion.assert_not_called()
+        self.assertEqual(CartLine.objects.get(variant=self.heron).quantity, 2)
+        self.assertIn("Standing Heron put back.", self.status(drawer))
+        self.assertNotIn("Added to your cart", drawer)
+        self.assertLess(drawer.index("Remove Dancing"), drawer.index("Remove The"))
+
+    def test_a_sold_out_piece_stands_last(self) -> None:
+        for variant in (self.crane, self.heron):
+            self.add(variant)
+        self.sell_out(self.heron)
+        drawer = self.drawer()
+        self.assertLess(drawer.index("Remove Dancing"), drawer.index("Remove The"))
+
+    def test_the_last_piece_removed_can_be_put_back_from_the_empty_cart(self) -> None:
+        self.add(self.heron)
+        drawer = self.change(self.heron, 0)
+        self.assertIn("Your cart is", drawer)
+        self.assertIn("Put The Standing Heron back", drawer)
+
+    def test_a_sold_out_piece_stays_visible_and_out_of_the_total(self) -> None:
+        for variant in (self.heron, self.crane):
+            self.add(variant)
+        self.sell_out(self.heron)
+        drawer = self.drawer()
+        self.assertIn("Sold out since you added it.", drawer)
+        self.assertIn(reverse("shop:cart-continue"), drawer)
+        self.assertEqual(CartLine.objects.count(), 2)
+
+    def test_going_on_takes_only_the_sold_out_pieces_out(self) -> None:
+        for variant in (self.heron, self.crane):
+            self.add(variant)
+        self.sell_out(self.heron)
+        response = self.client.post(reverse("shop:cart-continue"), {"next": "checkout"})
+        self.assertRedirects(
+            response, reverse("checkout:checkout"), fetch_redirect_response=False
+        )
+        self.assertEqual(CartLine.objects.get().variant, self.crane)
+
+    def test_going_on_to_an_unknown_page_is_refused(self) -> None:
+        response = self.client.post(
+            reverse("shop:cart-continue"), {"next": "https://example.com"}
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_a_piece_with_too_little_stock_holds_the_checkout(self) -> None:
+        self.add(self.heron, quantity=3)
+        self.sell_out(self.heron, left=2)
+        drawer = self.drawer()
+        self.assertIn("Change to 2", drawer)
+        self.assertIn('aria-disabled="true"', drawer)
+        self.assertNotIn("Total with", drawer)
 
     def test_a_cart_ordered_in_another_tab_says_so(self) -> None:
         ordered = Cart.objects.create()
@@ -1435,7 +1508,7 @@ class CartNoticeTests(TestCase):
         with patch("shop.views.cart.get_or_create_request_cart", return_value=ordered):
             drawer = self.add(self.heron)
         self.assertIn("This cart was already ordered.", drawer)
-        self.assertNotIn("Added to your cart", self.notice(drawer))
+        self.assertNotIn("Added to your cart", drawer)
         self.assertFalse(CartLine.objects.exists())
 
     def test_the_drawer_suggests_no_other_piece(self) -> None:

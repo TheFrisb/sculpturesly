@@ -2,82 +2,21 @@
 {% with line=priced.line variant=priced.line.variant product=priced.line.variant.product %}
     {% with name=product.name|without_article image=product.images.all.0 %}
         <li id="cart-line-{{ line.pk }}"
-            class="border-b border-inverse-line px-6 py-5.5 sm:px-8 sm:py-7">
-            <div class="flex gap-4.5 sm:gap-6">
-                <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
-                   tabindex="-1"
-                   aria-hidden="true"
-                   class="block w-25 shrink-0 self-start sm:w-30">
-                    {% include "common/partials/tile.html" with sizes="7.5rem" %}
-                </a>
-                <div class="flex min-w-0 flex-1 flex-col">
+            {% if cart_changed_id == variant.pk %}data-cart-changed{% endif %}
+            class="cart-row">
+            <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
+               tabindex="-1"
+               aria-hidden="true"
+               class="cart-photo {{ tone|default:'bg-muted' }} {% if is_lead %}cart-photo-lead{% endif %} {% if priced.available == 0 %}opacity-50{% endif %}">
+                {% include "shop/partials/cart_cutout.html" with sizes="15rem" %}
+            </a>
+            <div class="min-w-0 flex-1">
+                <div class="cart-pair">
                     <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
-                       class="font-display text-display-sm leading-[1.12] underline-offset-4 hover:underline sm:text-display-md">{{ name }}</a>
-                    {% with detail=variant|variant_specs %}
-                        {% if detail %}<p class="mt-1.5 text-sm text-inverse-muted-foreground">{{ detail }}</p>{% endif %}
-                    {% endwith %}
-                    <p class="mt-2.5 tabular-nums">{{ priced.total|money }}</p>
-                    {% if variant.is_freight_only %}
-                        <p class="mt-1 text-xs text-inverse-muted-foreground">Delivery price on request</p>
-                    {% endif %}
-                    <div class="mt-auto flex items-center justify-between gap-4 pt-4">
-                        {% if priced.available == 0 %}
-                            <p class="text-sm text-inverse-accent">No longer available</p>
-                        {% elif priced.shortage %}
-                            <form method="post"
-                                  action="{% url 'shop:cart-line' line.pk %}"
-                                  hx-post="{% url 'shop:cart-line' line.pk %}">
-                                {% csrf_token %}
-                                <button type="submit"
-                                        name="quantity"
-                                        value="{{ priced.available }}"
-                                        class="bar-item h-9.5 border border-inverse-line px-4 text-sm">
-                                    Set to {{ priced.available }}
-                                </button>
-                            </form>
-                        {% else %}
-                            <form method="post"
-                                  action="{% url 'shop:cart-line' line.pk %}"
-                                  hx-post="{% url 'shop:cart-line' line.pk %}"
-                                  class="flex items-center border border-inverse-line">
-                                {% csrf_token %}
-                                <button type="submit"
-                                        name="quantity"
-                                        value="{{ line.quantity|add:'-1' }}"
-                                        aria-label="Decrease quantity of {{ name }}"
-                                        {% if line.quantity <= 1 %}disabled{% endif %}
-                                        class="bar-item grid size-9.5 place-items-center text-lg leading-none">
-                                    −
-                                </button>
-                                <output aria-label="Quantity"
-                                        class="grid size-9.5 place-items-center border-x border-inverse-line text-sm tabular-nums">
-                                    {{ line.quantity }}
-                                </output>
-                                <button type="submit"
-                                        name="quantity"
-                                        value="{{ line.quantity|add:'1' }}"
-                                        aria-label="Increase quantity of {{ name }}"
-                                        {% if priced.available is not None and line.quantity >= priced.available %}disabled{% endif %}
-                                        class="bar-item grid size-9.5 place-items-center text-lg leading-none">
-                                    +
-                                </button>
-                            </form>
-                        {% endif %}
-                        <form method="post"
-                              action="{% url 'shop:cart-line' line.pk %}"
-                              hx-post="{% url 'shop:cart-line' line.pk %}">
-                            {% csrf_token %}
-                            <button type="submit"
-                                    name="quantity"
-                                    value="0"
-                                    aria-label="Remove {{ name }}"
-                                    class="link link-inverse text-xs text-inverse-muted-foreground">Remove</button>
-                        </form>
-                    </div>
-                    {% if priced.available and line.quantity >= priced.available %}
-                        <p class="mt-2 text-xs text-inverse-muted-foreground">Only {{ priced.available }} available.</p>
-                    {% endif %}
+                       class="cart-name">{{ name }}</a>
+                    <p class="tabular-nums {% if priced.available == 0 %}text-muted-foreground line-through{% endif %}">{{ priced.total|amount }}</p>
                 </div>
+                {% include "shop/partials/cart_line_details.html" %}
             </div>
         </li>
     {% endwith %}

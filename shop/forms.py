@@ -52,16 +52,27 @@ class AddToCartForm(forms.Form):
         return self.cleaned_data["quantity"] or 1
 
 
+class RestoreLineForm(AddToCartForm):
+    """A removed line to put back, and when it was first added."""
+
+    added_at = forms.DateTimeField()
+
+
 class CartLineQuantityForm(forms.Form):
     """Absolute quantity of a cart line; 0 removes the line."""
 
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY)
 
 
-class DeliveryCountryForm(forms.Form):
-    """Country picked on a product page, and the variant whose delivery it prices."""
+class CartCountryForm(forms.Form):
+    """Country picked in the cart."""
 
     country = forms.ChoiceField(choices=list(COUNTRIES.items()))
+
+
+class DeliveryCountryForm(CartCountryForm):
+    """Country picked on a product page, and the variant whose delivery it prices."""
+
     variant = forms.IntegerField(min_value=1)
 
 

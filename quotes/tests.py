@@ -48,6 +48,7 @@ from quotes.services import (
     tell_quote_paid,
 )
 from shipping.models import ShippingMethod, ShippingRate
+from shop.templatetags.shop import parcel_note
 from suppliers.models import Supplier, SupplierStock
 from suppliers.services import set_variant_weight
 
@@ -157,6 +158,43 @@ class CartOfferTests(QuoteTestCase):
         self.cart.lines.filter(variant=self.statue).delete()
         offer = get_cart_offer(cart=self.cart, country="PT")
         self.assertEqual((offer.can_order, offer.can_ask), (False, True))
+
+    def test_a_country_we_cannot_serve_counts_as_unknown(self) -> None:
+        offer = get_cart_offer(cart=self.cart, country="CH")
+        self.assertEqual((offer.country, offer.totals), ("", None))
+
+    def test_the_total_holds_delivery_once_the_country_is_known(self) -> None:
+        self.cart.lines.filter(variant=self.statue).delete()
+        for country, total in (("NL", 125), ("", 120)):
+            with self.subTest(country=country):
+                offer = get_cart_offer(cart=self.cart, country=country)
+                self.assertEqual(offer.total, Decimal(total))
+
+    def test_a_sold_out_piece_leaves_the_offer_but_not_the_order(self) -> None:
+        SupplierStock.objects.filter(variant=self.heron).update(quantity=0)
+        offer = get_cart_offer(cart=self.cart, country="NL", leaves_sold_out=True)
+        self.assertEqual(
+            [priced.line.variant for priced in offer.summary.sold_out], [self.heron]
+        )
+        self.assertEqual(offer.subtotal, Decimal(900))
+        self.assertEqual(get_cart_summary(cart=self.cart).sold_out, [])
+
+    def test_the_parcels_tell_the_room_that_is_left(self) -> None:
+        self.cart.lines.filter(variant=self.statue).delete()
+        ShippingMethod.objects.update(max_items_per_package=3, max_packages=2)
+        SupplierStock.objects.update(quantity=9)
+        for quantity, note in (
+            (1, "Two more, up to 28 kg in all, travel for this price."),
+            (2, "One more, up to 26 kg, travels for this price."),
+            (3, "One more starts a second parcel, from 5.00 extra."),
+            (4, "Includes 5.00 for a second parcel."),
+            (6, "Two full parcels, the most one online order holds."),
+        ):
+            with self.subTest(quantity=quantity):
+                self.cart.lines.update(quantity=quantity)
+                offer = get_cart_offer(cart=self.cart, country="NL")
+                assert offer.totals is not None
+                self.assertEqual(parcel_note(offer.totals.shipping.parcels), note)
 
     def test_the_checkout_leaves_the_waiting_piece_in_the_cart(self) -> None:
         self.cart.email = "anna@example.com"

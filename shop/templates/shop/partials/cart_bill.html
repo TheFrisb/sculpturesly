@@ -1,0 +1,46 @@
+{% load shop %}
+<div class="{% if is_part %}pt-3{% else %}cart-bill transition-opacity duration-200 group-[.htmx-request]/region:opacity-60{% endif %}">
+    <div class="{% if not is_part %}px-6 pt-3.5 pb-3 sm:px-8 sm:pt-4.5 sm:pb-4{% endif %}">
+        {% if cart_offer.summary.quantity > 1 or cart_offer.summary.discount.amount %}
+            <div class="cart-pair min-h-7">
+                <p>{{ cart_offer.summary.quantity }} piece{{ cart_offer.summary.quantity|pluralize }}</p>
+                <p class="tabular-nums">{{ cart_offer.summary.subtotal|amount }}</p>
+            </div>
+        {% endif %}
+        {% if cart_offer.summary.discount.amount %}
+            <div class="cart-pair min-h-7">
+                <p>Discount {{ cart_offer.summary.discount.code }}</p>
+                <p class="tabular-nums">−{{ cart_offer.summary.discount.amount|amount }}</p>
+            </div>
+        {% endif %}
+        {% include "shop/partials/cart_country.html" %}
+        {% if cart_offer.delivery %}
+            <p class="cart-fact">At your door {{ cart_offer.delivery|arrival:"%B" }}</p>
+            {% with note=cart_offer.totals.shipping.parcels|parcel_note %}
+                {% if note %}<p class="cart-fact mt-0.5">{{ note }}</p>{% endif %}
+            {% endwith %}
+        {% elif not cart_offer.country and cart_destinations.lowest is not None %}
+            <p class="cart-fact">From {{ cart_destinations.lowest|money }}, by country and weight.</p>
+        {% endif %}
+    </div>
+    <div class="{% if is_part %}pt-2 pb-3.5{% else %}border-t border-inverse-line px-6 pt-3 pb-3.5 sm:px-8 sm:py-4{% endif %}">
+        {% if not cart_offer.summary.is_purchasable %}
+            <p class="text-sm">Change the number of the marked piece to see your total.</p>
+        {% else %}
+            {% if cart_offer.delivery %}
+                {% include "shop/partials/cart_total.html" with label="Total with delivery" total=cart_offer.total %}
+            {% else %}
+                {% include "shop/partials/cart_total.html" with label="Total without delivery" total=cart_offer.total %}
+            {% endif %}
+            <p class="cart-fact mt-1 text-xs">VAT included. Card, Apple Pay or Google Pay.</p>
+        {% endif %}
+    </div>
+    {% url 'checkout:checkout' as checkout_url %}
+    {% if not cart_offer.summary.is_purchasable %}
+        {% include "shop/partials/cart_action.html" with label="Go to checkout" href="" %}
+    {% elif is_part %}
+        {% include "shop/partials/cart_action.html" with label="Go to checkout" pieces=cart_offer.summary.quantity href=checkout_url next="checkout" %}
+    {% else %}
+        {% include "shop/partials/cart_action.html" with label="Go to checkout" href=checkout_url next="checkout" %}
+    {% endif %}
+</div>

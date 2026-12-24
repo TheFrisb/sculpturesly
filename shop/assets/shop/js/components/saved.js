@@ -72,6 +72,20 @@ export function savedLink(link, { signal }) {
   render();
 }
 
+export function savedRow(row, { signal }) {
+  const count = row.querySelector("[data-saved-count]");
+
+  const render = () => {
+    const total = readIds(SAVED_KEY).length;
+
+    count.textContent = total === 1 ? "1 piece" : `${total} pieces`;
+    row.hidden = total === 0;
+  };
+
+  onChange(render, signal);
+  render();
+}
+
 export function viewedPiece(element) {
   const id = Number(element.dataset.viewed);
   const ids = readIds(VIEWED_KEY).filter((viewed) => viewed !== id);

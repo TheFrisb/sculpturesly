@@ -65,4 +65,7 @@ urlpatterns = [
     path("cart/", cart.cart_drawer, name="cart"),
     path("cart/add/", cart.cart_add, name="cart-add"),
     path("cart/line/<int:pk>/", cart.cart_line_update, name="cart-line"),
+    path("cart/restore/", cart.cart_restore, name="cart-restore"),
+    path("cart/country/", cart.cart_country, name="cart-country"),
+    path("cart/continue/", cart.cart_continue, name="cart-continue"),
 ]

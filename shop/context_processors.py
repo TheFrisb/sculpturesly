@@ -8,6 +8,7 @@ from cart.session import get_request_cart
 from common.seo import absolute_url
 from discovery.selectors import get_menu
 from quotes.selectors import get_cart_offer
+from shipping.selectors import get_delivery_choices
 from shipping.session import get_visitor_country
 
 
@@ -19,8 +20,10 @@ def menu(request: HttpRequest) -> dict[str, SimpleLazyObject]:
 def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     """Expose the visitor's cart summary and what it can do next to templates.
 
-    cart_summary is a CartSummary of every piece and cart_offer the CartOffer for the
-    visitor's country. Both are lazy, and a view's own context overrides them.
+    cart_summary is a CartSummary of every piece, cart_offer the CartOffer for the
+    visitor's country, without the sold-out pieces, and cart_destinations the
+    DeliveryChoices to pick another country from. All are lazy, and a view's own context
+    overrides them.
     """
     return {
         "cart_summary": SimpleLazyObject(
@@ -28,9 +31,12 @@ def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
         ),
         "cart_offer": SimpleLazyObject(
             lambda: get_cart_offer(
-                cart=_visitor_cart(request), country=get_visitor_country(request)
+                cart=_visitor_cart(request),
+                country=get_visitor_country(request),
+                leaves_sold_out=True,
             )
         ),
+        "cart_destinations": SimpleLazyObject(get_delivery_choices),
     }
 
 
@@ -51,6 +57,7 @@ def site(request: HttpRequest) -> dict[str, str | int]:
     return {
         "site_url": settings.SITE_URL,
         "canonical": absolute_url(request.path),
+        "currency": settings.STORE_CURRENCY,
         "welcome_percent": settings.WELCOME_DISCOUNT_PERCENT,
         "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
     }

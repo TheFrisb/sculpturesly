@@ -1,0 +1,25 @@
+{% load shop %}
+{% with line=priced.line variant=priced.line.variant product=priced.line.variant.product %}
+    {% with name=product.name|without_article image=product.images.all.0 %}
+        <div id="cart-line-{{ line.pk }}"
+             {% if cart_changed_id == variant.pk %}data-cart-changed{% endif %}
+             class="cart-list flex flex-col">
+            {% if image %}
+                <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
+                   tabindex="-1"
+                   aria-hidden="true"
+                   class="cart-wall">
+                    {% include "shop/partials/cart_cutout.html" with sizes="(min-width: 40rem) 45rem, 150vw" %}
+                </a>
+            {% endif %}
+            <div class="shrink-0 px-6 pt-4 pb-2 sm:px-8 {% if not image %}my-auto{% endif %}">
+                <div class="cart-pair font-display">
+                    <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
+                       class="text-3xl leading-none font-medium wrap-break-word sm:text-4xl underline-offset-4 hover:underline">{{ name }}</a>
+                    <p class="text-display-md leading-none font-medium lining-nums">{{ priced.total|amount }}</p>
+                </div>
+                {% include "shop/partials/cart_line_details.html" %}
+            </div>
+        </div>
+    {% endwith %}
+{% endwith %}

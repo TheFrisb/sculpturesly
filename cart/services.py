@@ -2,7 +2,7 @@ import logging
 from collections import Counter
 from collections.abc import Iterable
 from contextlib import suppress
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -55,6 +55,24 @@ def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> Ca
         )
 
 
+def restore_cart_line(
+    *, cart: Cart, variant: ProductVariant, quantity: int, added_at: datetime
+) -> CartLine:
+    """Put a removed line back, as add_to_cart does, with the time it was first added.
+
+    Raises:
+        CartGoneError: when the cart was ordered or deleted meanwhile.
+        ProductUnavailableError: when the product is not published.
+        QuantityUnavailableError: when the summed quantity exceeds stock;
+            params carry available.
+    """
+    with transaction.atomic():
+        line = add_to_cart(cart=cart, variant=variant, quantity=quantity)
+        CartLine.objects.filter(pk=line.pk).update(created_at=added_at)
+        line.created_at = added_at
+    return line
+
+
 def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
     """Set the line to an absolute quantity; 0 removes it.
 
@@ -75,6 +93,20 @@ def set_cart_line_quantity(*, line: CartLine, quantity: int) -> CartLine | None:
             line.delete()
             return None
         return _set_line(cart_id=line.cart_id, variant=line.variant, quantity=quantity)
+
+
+def remove_sold_out_lines(*, cart: Cart) -> int:
+    """Delete the lines of which none can be bought any more, and return how many.
+
+    Raises:
+        CartGoneError: when the cart was ordered or deleted meanwhile.
+    """
+    with transaction.atomic():
+        _lock_cart(cart_id=cart.pk)
+        sold_out = get_cart_summary(cart=cart, leaves_sold_out=True).sold_out
+        for priced in sold_out:
+            priced.line.delete()
+    return len(sold_out)
 
 
 def merge_carts(*, source: Cart, target: Cart, keep_addresses: bool = False) -> Cart:

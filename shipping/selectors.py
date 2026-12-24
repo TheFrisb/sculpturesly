@@ -8,7 +8,7 @@ from django.db.models import Max, Min, QuerySet
 from django.utils import timezone
 
 from catalog.models import ProductVariant
-from common.countries import country_name
+from common.countries import EU_COUNTRIES, country_name
 from common.money import ZERO
 from shipping.models import ShippingMethod, ShippingRate
 from suppliers.models import Supplier
@@ -31,6 +31,26 @@ class DeliveryProblem(StrEnum):
 WORST_FIRST = list(DeliveryProblem)
 HANDLING_DAYS = (1, 2)
 WEEKEND = (5, 6)
+LEAST_SPARE_GRAMS = 1000
+
+
+@dataclass(frozen=True, slots=True)
+class ParcelUse:
+    """How the items of a delivery fill its parcels.
+
+    price_each is what every parcel pays, None when they differ. spare_pieces and
+    spare_grams are what a single parcel still takes for the price it pays, both 0 when
+    it takes nothing worth telling. next_price is the least that one more piece adds
+    once a single parcel holds its number of pieces, None before that. is_full tells
+    that the delivery holds as many pieces as one may.
+    """
+
+    count: int
+    price_each: Decimal | None = None
+    spare_pieces: int = 0
+    spare_grams: int = 0
+    next_price: Decimal | None = None
+    is_full: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,7 +61,8 @@ class ShippingOption:
 
     price is charged to the customer and excludes products with free shipping;
     cost_price is the supplier's charge for every parcel. Each of the package_count
-    parcels pays the rate of its own weight band.
+    parcels pays the rate of its own weight band. parcels is None when an item has free
+    shipping and for a delivery that was agreed on.
     """
 
     method: ShippingMethod | None
@@ -50,6 +71,7 @@ class ShippingOption:
     package_count: int
     min_delivery_days: int
     max_delivery_days: int
+    parcels: ParcelUse | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +120,13 @@ class ShippingQuote:
         return min(problems, key=WORST_FIRST.index, default=None)
 
     @property
+    def parcels(self) -> ParcelUse | None:
+        """How the parcels are filled; None unless one supplier sends everything."""
+        if len(self.shipments) != 1 or self.shipments[0].option is None:
+            return None
+        return self.shipments[0].option.parcels
+
+    @property
     def min_delivery_days(self) -> int | None:
         """Highest minimum delivery days among the shipments; None if none ship."""
         return max(
@@ -137,6 +166,19 @@ class DeliveryDestination:
     min_delivery_days: int
     max_delivery_days: int
     price: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveryChoices:
+    """The countries a buyer can pick, before the weight of the delivery is known.
+
+    asked maps the EU countries without any rate to their names: a delivery price can
+    be asked for there. lowest is the lowest price of a parcel, None without a rate.
+    """
+
+    priced: list[DeliveryDestination]
+    asked: dict[str, str]
+    lowest: Decimal | None
 
 
 def list_rate_weight_limits() -> list[int]:
@@ -199,6 +241,17 @@ def list_delivery_destinations(
         for row in rows
     ]
     return sorted(destinations, key=lambda destination: destination.name)
+
+
+def get_delivery_choices() -> DeliveryChoices:
+    """Return every country to choose from, in one query."""
+    priced = list_delivery_destinations()
+    known = {place.country for place in priced}
+    return DeliveryChoices(
+        priced=priced,
+        asked={code: name for code, name in EU_COUNTRIES.items() if code not in known},
+        lowest=min((place.price for place in priced), default=None),
+    )
 
 
 def estimate_delivery(
@@ -399,6 +452,51 @@ def _offer(
         package_count=len(parcels),
         min_delivery_days=max(rate.min_delivery_days for rate in parcels),
         max_delivery_days=max(rate.max_delivery_days for rate in parcels),
+        parcels=(
+            _parcel_use(method=method, rates=rates, items=items, parcels=parcels)
+            if len(charged) == len(parcels)
+            and not any(item.variant.product.has_free_shipping for item in items)
+            else None
+        ),
+    )
+
+
+def _parcel_use(
+    *,
+    method: ShippingMethod,
+    rates: list[ShippingRate],
+    items: list[AllocationItem],
+    parcels: list[ShippingRate],
+) -> ParcelUse:
+    """Describe how full the parcels are.
+
+    rates are one country's bands, lightest first, and parcels the band of each parcel.
+    The spare room is told for a single parcel only: with several, one more piece can
+    move the others between them and change what they pay.
+    """
+    prices = {rate.price for rate in parcels}
+    price_each = prices.pop() if len(prices) == 1 else None
+    pieces = sum(item.quantity for item in items)
+    if len(parcels) > 1:
+        return ParcelUse(
+            count=len(parcels),
+            price_each=price_each,
+            is_full=pieces == method.max_items_per_package * method.max_packages,
+        )
+    spare_pieces = method.max_items_per_package - pieces
+    spare_grams = parcels[0].max_weight_grams - sum(
+        (item.variant.weight_grams or 0) * item.quantity for item in items
+    )
+    has_room = spare_pieces > 0 and spare_grams >= LEAST_SPARE_GRAMS
+    return ParcelUse(
+        count=1,
+        price_each=price_each,
+        spare_pieces=spare_pieces if has_room else 0,
+        spare_grams=spare_grams if has_room else 0,
+        next_price=(
+            rates[0].price if spare_pieces == 0 and method.max_packages > 1 else None
+        ),
+        is_full=spare_pieces == 0 and method.max_packages == 1,
     )
 
 

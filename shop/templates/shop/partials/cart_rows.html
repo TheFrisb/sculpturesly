@@ -1,0 +1,32 @@
+{% load shop %}
+{% if rows %}
+    <ul>
+        {% for row in rows %}
+            {% if row.removed %}
+                {% with name=row.removed.variant.product.name|without_article %}
+                    <li id="cart-line-{{ row.pk }}"
+                        data-cart-removed
+                        class="cart-row cart-row-removed">
+                        <p class="min-w-0 flex-1 text-sm">{{ name }} removed</p>
+                        <form method="post"
+                              action="{% url 'shop:cart-restore' %}"
+                              hx-post="{% url 'shop:cart-restore' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="variant" value="{{ row.removed.variant.pk }}">
+                            <input type="hidden" name="quantity" value="{{ row.removed.quantity }}">
+                            <input type="hidden" name="added_at" value="{{ row.added_at|date:'c' }}">
+                            <button type="submit"
+                                    data-cart-undo
+                                    aria-label="Put {{ name }} back"
+                                    class="cart-text-button">Put back</button>
+                        </form>
+                    </li>
+                {% endwith %}
+            {% elif forloop.first and has_lead and not row.is_gone %}
+                {% include "shop/partials/cart_line.html" with priced=row.priced is_lead=True %}
+            {% else %}
+                {% include "shop/partials/cart_line.html" with priced=row.priced is_lead=False %}
+            {% endif %}
+        {% endfor %}
+    </ul>
+{% endif %}

@@ -1,0 +1,7 @@
+{% load shop %}
+<div class="cart-pair gap-x-2">
+    <p class="text-sm font-medium sm:text-base">{{ label }}</p>
+    <p class="cart-total">
+        {{ total|amount }} <span class="text-[0.6em]">{{ currency }}</span>
+    </p>
+</div>

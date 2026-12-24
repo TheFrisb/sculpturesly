@@ -1,0 +1,67 @@
+{% load shop %}
+{% url 'checkout:quote-request' as ask_url %}
+{% with waiting=cart_offer.summary.waiting due=cart_offer.due|date:"l j F" %}
+    {% if is_part %}
+        <p class="mt-3 text-sm leading-normal">
+            {% partialdef reason inline %}
+                {% if waiting|length > 1 %}
+                    We work out delivery for these pieces and email you one price by {{ due }}.
+                {% elif waiting.0.line.variant.weight_grams %}
+                    {% if waiting.0.line.quantity > 1 %}They are{% else %}It is{% endif %} too heavy for a parcel, so we work out delivery for you and email the price by {{ due }}.
+                {% else %}
+                    Its weight is not on file, so we work out delivery for you and email the price by {{ due }}.
+                {% endif %}
+                Asking is free and orders nothing.
+            {% endpartialdef %}
+        </p>
+        <div class="mt-4">
+            {% if waiting|length > 1 %}
+                {% include "shop/partials/cart_action.html" with label="Ask for their delivery price" href=ask_url next="ask" is_quiet=True %}
+            {% else %}
+                {% include "shop/partials/cart_action.html" with label="Ask for its delivery price" href=ask_url next="ask" is_quiet=True %}
+            {% endif %}
+        </div>
+        <p class="mt-4 text-sm text-muted-foreground">
+            If you order the rest now, {{ waiting|length|pluralize:"this one stays,these stay" }} in your cart.
+            You can also <a href="{{ ask_url }}?pieces=all"
+                            class="link text-foreground">ask one price for everything</a>.
+        </p>
+    {% else %}
+        <div class="cart-bill transition-opacity duration-200 group-[.htmx-request]/region:opacity-60">
+            <div class="px-6 pt-3.5 pb-3 sm:px-8 sm:pt-4.5 sm:pb-4">
+                {% if cart_offer.problem %}
+                    {% include "shop/partials/cart_country.html" %}
+                {% else %}
+                    <div class="cart-pair min-h-7">
+                        <p>Delivery</p>
+                        <p>On request</p>
+                    </div>
+                {% endif %}
+                <p class="cart-fact mt-1">
+                    {% if cart_offer.problem == "no_rate" %}
+                        We work out delivery to {{ cart_offer.place }} for you and email the price by {{ due }}. Asking is free and orders nothing.
+                    {% elif cart_offer.problem == "too_many" %}
+                        Too many for one online order. Take some out, or ask for a price. We email it by {{ due }}, and asking is free.
+                    {% elif cart_offer.problem %}
+                        Too heavy for a parcel to {{ cart_offer.place }}. We work out delivery for you and email the price by {{ due }}. Asking is free and orders nothing.
+                    {% else %}
+                        {% partial reason %}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="border-t border-inverse-line px-6 pt-3 pb-3.5 sm:px-8 sm:py-4">
+                {% if cart_offer.is_short %}
+                    <p class="text-sm">Change the number of the marked piece to go on.</p>
+                {% else %}
+                    {% include "shop/partials/cart_total.html" with label="Total without delivery" total=cart_offer.subtotal %}
+                    <p class="cart-fact mt-1 text-xs">VAT included.</p>
+                {% endif %}
+            </div>
+            {% if cart_offer.is_short %}
+                {% include "shop/partials/cart_action.html" with label="Ask for a delivery price" href="" %}
+            {% else %}
+                {% include "shop/partials/cart_action.html" with label="Ask for a delivery price" href=ask_url|add:"?pieces=all" next="ask-all" %}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endwith %}
