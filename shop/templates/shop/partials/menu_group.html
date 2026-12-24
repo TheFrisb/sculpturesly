@@ -1,31 +1,31 @@
 {% load icons %}
-<li>
-    {% include "shop/partials/menu_link.html" with link=group.link class="xl:hidden" %}
-    <button type="button"
-            data-menu-entry
-            aria-expanded="false"
-            aria-controls="menu-group-{{ group.slug }}"
-            {% if group.link.url == section_url %}aria-current="true"{% endif %}
-            class="menu-entry max-xl:hidden">
-        {{ group.link.name }}
-        {% icon "chevron-down" class="menu-chevron" %}
-    </button>
-    <div id="menu-group-{{ group.slug }}" class="menu-panel max-xl:hidden">
-        {% include "shop/partials/menu_heading.html" with link=group.link all_label=group.all_label %}
-        <div class="menu-sections">
+{% if group.has_panel %}
+    <li>
+        <button type="button"
+                data-menu-entry
+                aria-expanded="false"
+                aria-controls="menu-group-{{ group.slug }}"
+                {% if group.link.url == section_url %}aria-current="true"{% endif %}
+                class="menu-part menu-entry menu-entry-way">
+            {{ group.link.name }}
+            {% icon "arrow-right" class="menu-arrow" %}
+        </button>
+        <div id="menu-group-{{ group.slug }}" class="menu-panel">
+            {% include "shop/partials/menu_intro.html" with link=group.link description=group.description all_label=group.all_label %}
             {% for section in group.sections %}
-                <section>
-                    {% if section.name %}<h3>{{ section.name }}</h3>{% endif %}
-                    <ul>
-                        {% for link in section.links %}
-                            <li>
-                                <a href="{{ link.url }}"
-                                   {% if link.url == request.path %}aria-current="page"{% elif "?" in link.url %}rel="nofollow"{% endif %}>{{ link.name }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </section>
+                {% if not section.name %}
+                    {% include "shop/partials/menu_cards.html" with links=section.links %}
+                {% endif %}
             {% endfor %}
+            <div class="menu-lists">
+                {% for section in group.sections %}
+                    {% if section.name %}
+                        {% include "shop/partials/menu_list.html" with heading=section.name links=section.links %}
+                    {% endif %}
+                {% endfor %}
+            </div>
         </div>
-    </div>
-</li>
+    </li>
+{% else %}
+    <li class="xl:hidden">{% include "shop/partials/menu_link.html" with link=group.link %}</li>
+{% endif %}

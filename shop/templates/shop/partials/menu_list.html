@@ -1,0 +1,11 @@
+<section>
+    <h3>{{ heading }}</h3>
+    <ul class="menu-links">
+        {% for link in links %}
+            <li>
+                <a href="{{ link.url }}"
+                   {% if link.url == request.path %}aria-current="page"{% elif "?" in link.url %}rel="nofollow"{% endif %}>{{ link.name }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

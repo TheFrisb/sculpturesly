@@ -2,36 +2,27 @@
 <li>
     <button type="button"
             data-menu-entry
-            {% if is_first or theme.link.url == section_url %}data-menu-stands-open{% endif %}
             aria-expanded="false"
             aria-controls="menu-{{ theme.slug }}"
             {% if theme.link.url == section_url %}aria-current="true"{% endif %}
-            class="menu-entry">
-        <span>{{ theme.link.name }}<span class="menu-line">{{ theme.link.line }}</span></span>
-        {% icon "chevron-down" class="menu-chevron" %}
+            class="menu-part menu-entry">
+        {% if theme.link.photo %}
+            <span class="menu-entry-photo">
+                {% include "common/partials/thumbnail.html" with photo=theme.link.photo %}
+            </span>
+        {% endif %}
+        <span class="min-w-0 flex-1"><span class="menu-entry-name">{{ theme.link.name }}</span><span class="menu-line">{{ theme.link.line }}</span></span>
+        {% icon "arrow-right" class="menu-arrow" %}
     </button>
     <div id="menu-{{ theme.slug }}" class="menu-panel">
-        {% include "shop/partials/menu_heading.html" with link=theme.link all_label=theme.all_label %}
-        <p class="mt-2 text-sm text-inverse-muted-foreground max-xl:hidden">{{ theme.description }}</p>
-        <ul class="link-tiles xl:mt-6 xl:grid-cols-5">
-            <li class="xl:hidden">
-                {% include "shop/partials/link_tile.html" with link=theme.link tile_name=theme.all_label line="" class="link-tile-inverse" %}
-            </li>
-            {% for link in theme.subcategories %}
-                <li>{% include "shop/partials/link_tile.html" with line="" class="link-tile-inverse" %}</li>
-            {% endfor %}
-        </ul>
+        {% include "shop/partials/menu_intro.html" with link=theme.link description=theme.description all_label=theme.all_label %}
+        {% if theme.subcategories %}
+            {% include "shop/partials/menu_cards.html" with links=theme.subcategories %}
+        {% endif %}
         {% if theme.collections %}
-            <h3 class="mt-8 font-display text-xl leading-none max-xl:hidden">More from this theme</h3>
-            <ul class="mt-4 flex flex-wrap gap-2 max-xl:hidden">
-                {% for link in theme.collections %}
-                    <li>
-                        <a href="{{ link.url }}"
-                           {% if link.url == request.path %}aria-current="page"{% elif "?" in link.url %}rel="nofollow"{% endif %}
-                           class="chip chip-inverse">{{ link.name }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
+            <div class="menu-lists">
+                {% include "shop/partials/menu_list.html" with heading=theme.more_label links=theme.collections %}
+            </div>
         {% endif %}
     </div>
 </li>

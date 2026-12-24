@@ -3,9 +3,11 @@
     {% csrf_token %}
     {% if newsletter_sent %}
         <p role="status"
-           class="flex items-center gap-3 border-b border-current/60 py-3 text-base">
+           tabindex="-1"
+           autofocus
+           class="flex items-center gap-3 border-b border-current/60 py-3 text-base focus:outline-none">
             {% icon 'check' class="size-5 shrink-0" %}
-            Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.
+            <span class="min-w-0 wrap-anywhere">Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.</span>
         </p>
     {% else %}
         <div data-field>
@@ -22,7 +24,7 @@
                            aria-describedby="newsletter-home-email-error"
                            {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
                            data-missing="Enter your email address"
-                           data-invalid="That email address doesn't look right"
+                           data-invalid="That email address doesn't look right. It should read like name@example.com."
                            class="input-line border-current/60 py-3 text-base text-accent-foreground placeholder:text-current/85 focus:border-current aria-invalid:border-current">
                 </label>
                 <button class="btn btn-light">Sign up</button>
@@ -38,34 +40,36 @@
     {% csrf_token %}
     {% if newsletter_sent %}
         <p role="status"
-           class="flex items-center gap-2.5 border-b border-current/40 py-2.5 text-sm">
+           tabindex="-1"
+           autofocus
+           class="flex items-center gap-2.5 border-b border-current/40 py-2.5 text-sm focus:outline-none">
             {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-            Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.
+            <span class="min-w-0 wrap-anywhere">Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.</span>
         </p>
     {% else %}
         <div data-field>
             <div class="flex flex-wrap items-end gap-3">
-                <label for="newsletter-footer-email" class="min-w-[min(9rem,100%)] flex-1">
-                    <span class="sr-only">Email address for new arrivals and the occasional offer</span>
+                <label for="newsletter-footer-email"
+                       class="min-w-[min(12rem,100%)] flex-1 text-sm font-medium text-inverse-foreground">
+                    Email address
                     <input id="newsletter-footer-email"
                            type="email"
                            name="email"
                            required
                            autocomplete="email"
-                           placeholder="Email address"
                            {% if newsletter_form.email.value %}value="{{ newsletter_form.email.value }}"{% endif %}
                            aria-describedby="newsletter-footer-email-error"
                            {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
                            data-missing="Enter your email address"
-                           data-invalid="That email address doesn't look right"
-                           class="input-line text-sm text-inverse-foreground max-lg:text-base">
+                           data-invalid="That email address doesn't look right. It should read like name@example.com."
+                           class="footer-field">
                 </label>
-                <button class="btn btn-sm btn-action max-lg:min-h-11">Sign up</button>
+                <button class="btn btn-action btn-plain">Sign up</button>
             </div>
             <p data-error
                {% if not newsletter_form.email.errors %}hidden{% endif %}
                id="newsletter-footer-email-error"
-               class="field-error text-inverse-accent">{{ newsletter_form.email.errors.0 }}</p>
+               class="field-error text-sm text-inverse-accent">{{ newsletter_form.email.errors.0 }}</p>
         </div>
     {% endif %}
 {% endpartialdef %}

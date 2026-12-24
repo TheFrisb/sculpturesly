@@ -52,7 +52,8 @@ def site(request: HttpRequest) -> dict[str, str | int]:
 
     canonical omits the query string, so filtered, sorted and paged listings share one
     URL; a view's own context overrides it. welcome_percent is 0 when there is no
-    welcome discount, and turnstile_site_key is "" while the human check is off.
+    welcome discount, turnstile_site_key is "" while the human check is off, and
+    contact_phone and contact_email are "" until they are set.
     """
     return {
         "site_url": settings.SITE_URL,
@@ -60,4 +61,6 @@ def site(request: HttpRequest) -> dict[str, str | int]:
         "currency": settings.STORE_CURRENCY,
         "welcome_percent": settings.WELCOME_DISCOUNT_PERCENT,
         "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
+        "contact_phone": settings.CONTACT_PHONE,
+        "contact_email": settings.CONTACT_EMAIL,
     }

@@ -793,6 +793,14 @@ class PagesTestCase(TestCase):
         )
 
 
+def make_cover(*, product: Product) -> ProductImage:
+    """Return a stored cut-out of product."""
+    return ProductImage.objects.create(
+        product=product, image=ContentFile(png(), name="cover.png")
+    )
+
+
+@page_settings
 class MenuTests(PagesTestCase):
     def test_a_theme_lists_what_stands_under_it(self) -> None:
         self.horses.listed_in.add(self.sculptures)
@@ -808,6 +816,8 @@ class MenuTests(PagesTestCase):
         )
         self.assertEqual(garden.all_label, "Everything for the garden")
         self.assertEqual(sculptures.all_label, "All sculptures")
+        self.assertEqual(garden.more_label, "More in Garden")
+        self.assertEqual(sculptures.more_label, "More sculptures")
 
     def test_an_index_page_lists_its_collections_under_their_headings(self) -> None:
         groups = {group.slug: group for group in get_menu().groups}
@@ -862,10 +872,30 @@ class MenuTests(PagesTestCase):
         for name in ("Cats", "Frogs", "Bears"):
             make_category(name, parent=self.sculptures)
             make_collection(f"{name} & co", group=self.by_subject)
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             get_menu()
 
+    def test_the_first_index_pages_have_panels_with_photos(self) -> None:
+        material = CollectionGroup.objects.create(
+            name="By material", slug="material", sortable_order=9
+        )
+        glass = make_collection("Glass", [self.materials["bronze"]], group=material)
+        cover = make_cover(product=make_piece("Urn", category=self.garden))
+        Collection.objects.filter(pk__in=[glass.pk, self.terrace.pk]).update(
+            cover=cover
+        )
+        groups = {group.slug: group for group in get_menu().groups}
+        self.assertEqual(
+            {slug: group.has_panel for slug, group in groups.items()},
+            {"subject": True, "gifts": True, "rooms": True, "material": False},
+        )
+        for slug, has_photos in (("rooms", True), ("material", False)):
+            with self.subTest(slug=slug):
+                (link,) = groups[slug].sections[0].links
+                self.assertEqual(link.photo is not None, has_photos)
 
+
+@page_settings
 class HomeLinksTests(PagesTestCase):
     def links(self, day: date) -> Any:
         with mock.patch("django.utils.timezone.localdate", return_value=day):
@@ -888,13 +918,31 @@ class HomeLinksTests(PagesTestCase):
             (
                 date(2027, 12, 1),
                 ["Gifts", "Sculptures", "Garden", "Bronze"],
-                ["Gifts under €50"],
+                ["Under €50"],
             ),
         ):
             with self.subTest(day=day):
                 links = self.links(day)
                 self.assertEqual([link.name for link in links.entries], entries)
                 self.assertEqual([link.name for link in links.season], pages)
+                self.assertEqual(
+                    [theme.link.name for theme in links.themes],
+                    [name for name in entries if name in ("Sculptures", "Garden")],
+                )
+                self.assertEqual(
+                    [link.name for link in links.others],
+                    ["All gifts", "Everything in bronze"],
+                )
+
+    def test_a_theme_with_a_cut_out_brings_the_trimmed_photo(self) -> None:
+        cover = make_cover(product=make_piece("Urn", category=self.garden))
+        Category.objects.filter(pk=self.garden.pk).update(cover=cover)
+        plain = {
+            theme.link.name: theme for theme in self.links(date(2027, 5, 1)).themes
+        }
+        self.assertIn(".webp", plain["Garden"].cutout)
+        self.assertEqual(plain["Sculptures"].cutout, "")
+        self.assertFalse(plain["Garden"].hangs)
 
 
 @page_settings

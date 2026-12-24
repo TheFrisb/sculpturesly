@@ -6,35 +6,45 @@ from datetime import date
 class Season:
     """What comes first on the home page and in Gifts during a part of the year.
 
-    Every page is named by its slug. entries lead the tiles of the home page, pages are
-    the links over these tiles, and gifts lead the index page Gifts.
+    Every page is named by its slug. entries lead the themes of the home page, pages are
+    the links under them after the words of lead, and gifts lead the index page Gifts.
     """
 
+    lead: str
     entries: tuple[str, ...]
     pages: tuple[str, ...]
     gifts: tuple[str, ...] = ()
 
 
 WINTER = Season(
+    lead="For dark evenings",
     entries=("lighting", "home-accessories"),
     pages=("lamps", "candle-holders", "vases-bowls-pots"),
 )
 VALENTINE = Season(
+    lead="For Valentine's Day",
     entries=("gifts", "lighting", "home-accessories"),
     pages=("gifts-for-a-couple", "lamps", "candle-holders"),
     gifts=("gifts-for-a-couple",),
 )
-SPRING = Season(entries=("garden",), pages=("fountains", "planters-urns", "bird-baths"))
+SPRING = Season(
+    lead="For the garden in spring",
+    entries=("garden",),
+    pages=("fountains", "planters-urns", "bird-baths"),
+)
 SUMMER = Season(
+    lead="For the summer",
     entries=("garden", "bronze", "gifts"),
     pages=("garden-terrace", "garden-statues", "gifts-for-a-couple"),
     gifts=("gifts-for-a-couple",),
 )
 AUTUMN = Season(
+    lead="For autumn evenings",
     entries=("lighting", "curiosities"),
     pages=("lanterns", "skulls-devils", "candle-holders"),
 )
 GIFTS = Season(
+    lead="Looking for a gift?",
     entries=("gifts",),
     pages=("gifts-under-50", "gifts-50-to-100", "gifts-100-to-200"),
 )

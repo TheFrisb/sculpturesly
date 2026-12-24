@@ -1,5 +1,6 @@
 import json
 import re
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from html import unescape
@@ -44,6 +45,7 @@ from common.seo import absolute_url
 from common.testing import FRAGMENT, page_settings, png
 from content.models import Hero, Post, Room, SelectedPiece, Spotlight, Topic
 from discovery.selectors import list_namesakes
+from discovery.selectors.season import Season
 from discovery.services import count_pages
 from mailer.models import OutboundEmail
 from orders.models import Order, OrderLine
@@ -565,10 +567,103 @@ class MenuPageTests(ListPagesTestCase):
                 self.assertIn('rel="nofollow"', filtered[0])
 
     def test_other_ways_need_a_collection_or_a_group(self) -> None:
-        heading = "Other ways to find a piece"
+        heading = "Other ways to look"
         self.assertIn(heading, self.menu("/contact/"))
         Collection.objects.update(is_open=False)
         self.assertNotIn(heading, self.menu("/contact/"))
+
+    def test_the_collections_of_a_theme_stand_under_a_heading(self) -> None:
+        self.horses.listed_in.add(self.sculptures)
+        menu = self.menu("/contact/")
+        panel = menu.split('id="menu-sculptures"')[1].split("</div></li>")[0]
+        self.assertIn("<h3>More sculptures</h3>", panel)
+        self.assertIn("/collection/horses/", self.links(panel))
+
+    def test_an_index_page_has_a_panel_with_its_links(self) -> None:
+        menu = self.menu("/contact/")
+        panel = menu.split('id="menu-group-subject"')[1].split("</div></li>")[0]
+        links = self.links(panel)
+        self.assertIn("/collections/subject/", links)
+        self.assertIn("/collection/horses/", links)
+        self.assertIn("/collection/owls/", links)
+
+    def test_the_menu_links_only_to_the_page_of_a_later_group(self) -> None:
+        for name in ("room", "style"):
+            group = CollectionGroup.objects.create(
+                name=f"By {name}", slug=name, sortable_order=5
+            )
+            make_collection(f"First {name}", [self.values["bronze"]], group=group)
+        count_pages()
+        menu = self.menu("/contact/")
+        self.assertIn('id="menu-group-room"', menu)
+        self.assertNotIn('id="menu-group-style"', menu)
+        self.assertIn("/collections/style/", self.links(menu))
+
+    def test_the_footer_shows_the_contact_details_once_they_are_set(self) -> None:
+        def footer() -> str:
+            return self.html("/contact/").split("<footer")[1]
+
+        with self.settings(CONTACT_PHONE="", CONTACT_EMAIL=""):
+            links = " ".join(self.links(footer()))
+        self.assertNotIn("tel:", links)
+        self.assertNotIn("mailto:", links)
+        with self.settings(
+            CONTACT_PHONE="+359 2 000 0000", CONTACT_EMAIL="hello@example.com"
+        ):
+            links = self.links(footer())
+        self.assertIn("tel:+35920000000", links)
+        self.assertIn("mailto:hello@example.com", links)
+
+    def test_the_home_page_leads_to_the_themes_and_counts_the_pieces(self) -> None:
+        main = self.main("/")
+        self.assertIn("All 18 pieces", unescape(strip_tags(main)))
+        for url in ("/category/", "/category/sculptures/", "/collection/bronze/"):
+            with self.subTest(url=url):
+                self.assertIn(url, self.links(main))
+
+    def test_links_outside_the_season_stand_beside_its_choices(self) -> None:
+        def lists() -> dict[str, list[str]]:
+            found = re.findall(
+                r'<ul class="(theme-(?:choices|others))">(.*?)</ul>',
+                self.main("/"),
+                re.DOTALL,
+            )
+            return {name: list(self.links(part)) for name, part in found}
+
+        season = Season(lead="For a rider", entries=(), pages=("horses",))
+        for pages, expected in (
+            (
+                season,
+                {
+                    "theme-choices": ["/collection/horses/"],
+                    "theme-others": ["/collection/bronze/"],
+                },
+            ),
+            (
+                replace(season, pages=()),
+                {"theme-choices": ["/collection/bronze/"]},
+            ),
+        ):
+            with (
+                self.subTest(season=pages.pages),
+                patch("discovery.selectors.home.get_season", return_value=pages),
+            ):
+                self.assertEqual(lists(), expected)
+
+    def test_a_sign_up_moves_the_focus_to_its_confirmation(self) -> None:
+        for form in ("newsletter-home", "newsletter-footer"):
+            with self.subTest(form=form), patch("shop.views.newsletter.subscribe"):
+                html = self.client.post(
+                    reverse("shop:newsletter"),
+                    {"email": "ada@example.com"},
+                    headers={**FRAGMENT, "HX-Target": f"form#{form}"},
+                ).content.decode()
+                status = html.split('<p role="status"')[1].split(">")[0]
+                self.assertIn("autofocus", status)
+                self.assertIn('tabindex="-1"', status)
+                self.assertIn(
+                    "Open the link we sent to ada@example.com.", strip_tags(html)
+                )
 
     def test_the_summary_for_assistants_names_the_pages(self) -> None:
         text = self.html("/llms.txt")
@@ -1422,6 +1517,15 @@ class CartDrawerTests(TestCase):
         self.assertIn("Added to your cart", drawer)
         self.assertIn("Standing Heron added to your cart.", self.status(drawer))
         self.assertIn("data-cart-changed", drawer)
+
+    def test_the_button_in_the_header_counts_pieces(self) -> None:
+        page = self.client.get("/contact/")
+        self.assertContains(page, 'aria-label="Cart, 0 pieces"')
+        self.assertNotContains(page, "header-cart-filled")
+        added = self.add(self.heron)
+        self.assertIn('aria-label="Cart, 1 piece"', added)
+        self.assertIn("header-cart-filled", added)
+        self.assertIn('aria-label="Cart, 2 pieces"', self.add(self.crane))
 
     def test_a_removed_piece_keeps_its_place_and_can_be_put_back(self) -> None:
         for variant in (self.heron, self.crane):

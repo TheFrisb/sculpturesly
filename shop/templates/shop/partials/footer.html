@@ -1,100 +1,113 @@
-<footer class="border-t border-inverse-line bg-inverse text-inverse-foreground print:hidden">
-    <div class="divide-y divide-inverse-line border-inverse-line lg:mx-20 lg:grid lg:grid-cols-[5fr_3fr_4fr] lg:divide-x lg:divide-y-0 lg:border-x">
-        <nav aria-label="Shop"
-             class="px-6 py-10 md:px-12 lg:px-8 lg:py-14 xl:px-10">
-            <h2 class="eyebrow text-inverse-accent">Shop</h2>
-            <div class="link-columns mt-5 font-display text-xl leading-snug xl:text-display-sm">
-                <ul class="lg:space-y-1.5">
-                    {% for theme in menu.themes %}
-                        <li>
-                            {% include "shop/partials/footer_link.html" with url=theme.link.url name=theme.link.name %}
-                        </li>
-                    {% endfor %}
-                    {% url 'shop:catalog' as url %}
-                    <li>{% include "shop/partials/footer_link.html" with name="All pieces" %}</li>
-                </ul>
-                {% if menu.groups %}
-                    <ul class="lg:space-y-1.5">
-                        {% for group in menu.groups %}
-                            <li>
-                                {% include "shop/partials/footer_link.html" with url=group.link.url name=group.link.name %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
+{% load icons %}
+<footer class="flex flex-col border-t border-inverse-hairline bg-inverse text-inverse-foreground print:hidden">
+    {% if not hide_newsletter %}
+        <div class="footer-band">
+            <div>
+                <h2 class="font-display text-3xl leading-none md:text-4xl">New pieces, <em class="text-inverse-accent">first.</em></h2>
+                <p class="footer-text mt-2">
+                    New arrivals and the occasional offer, a few times a month. Nothing else.
+                </p>
             </div>
+            <form id="newsletter-footer"
+                  method="post"
+                  action="{% url 'shop:newsletter' %}"
+                  novalidate
+                  data-validate
+                  data-human="newsletter"
+                  hx-post="{% url 'shop:newsletter' %}"
+                  hx-target="this"
+                  hx-swap="innerMorph"
+                  hx-sync="this:drop">
+                {% include "shop/partials/newsletter.html#footer" %}
+            </form>
+        </div>
+    {% endif %}
+    <div class="footer-columns">
+        <nav aria-label="Shop" class="max-md:order-4">
+            <h2 class="footer-heading">Shop</h2>
+            <ul>
+                {% for theme in menu.themes %}
+                    {% include "shop/partials/footer_link.html" with url=theme.link.url name=theme.link.name %}
+                {% endfor %}
+                {% url 'shop:catalog' as url %}
+                {% include "shop/partials/footer_link.html" with name="All pieces" %}
+            </ul>
         </nav>
-        <nav aria-label="Help"
-             class="px-6 py-10 md:px-12 lg:px-8 lg:py-14 xl:px-10">
-            <h2 class="eyebrow text-inverse-accent">Help</h2>
-            <ul class="link-columns mt-5 font-display text-xl leading-snug lg:grid-cols-1 lg:gap-y-1.5 xl:text-display-sm">
+        {% if menu.collections or menu.groups %}
+            <nav aria-label="Find a piece" class="max-md:order-5">
+                <h2 class="footer-heading">Find a piece</h2>
+                <ul>
+                    {% for group in menu.groups|slice:":1" %}
+                        {% include "shop/partials/footer_link.html" with url=group.link.url name=group.link.name %}
+                    {% endfor %}
+                    {% for link in menu.collections %}
+                        {% include "shop/partials/footer_link.html" with url=link.url name=link.name %}
+                    {% endfor %}
+                    {% for group in menu.groups|slice:"1:" %}
+                        {% include "shop/partials/footer_link.html" with url=group.link.url name=group.link.name %}
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
+        <nav aria-label="Help" class="max-md:order-2">
+            <h2 class="footer-heading">Help</h2>
+            <ul>
                 {% url 'shop:delivery' as url %}
-                <li>{% include "shop/partials/footer_link.html" with name="Delivery" %}</li>
+                {% include "shop/partials/footer_link.html" with name="Delivery" %}
                 {% url 'shop:returns' as url %}
-                <li>{% include "shop/partials/footer_link.html" with name="Returns" %}</li>
+                {% include "shop/partials/footer_link.html" with name="Returns" %}
                 {% url 'shop:questions' as url %}
-                <li>{% include "shop/partials/footer_link.html" with name="Questions &amp; answers" %}</li>
-                {% url 'shop:our-story' as url %}
-                <li>{% include "shop/partials/footer_link.html" with name="Our story" %}</li>
-                {% url 'blog:index' as url %}
-                <li>{% include "shop/partials/footer_link.html" with name="The Journal" %}</li>
+                {% include "shop/partials/footer_link.html" with name="Questions &amp; answers" %}
+                {% url 'shop:contact' as url %}
+                {% include "shop/partials/footer_link.html" with name="Contact" %}
             </ul>
         </nav>
-        <div class="px-6 py-10 md:px-12 lg:px-8 lg:py-14 xl:px-10">
-            <h2 class="eyebrow text-inverse-accent">Contact</h2>
-            <p class="mt-5 font-display text-xl leading-snug xl:text-display-sm">
-                {% url 'shop:contact' as url %}
-                {% include "shop/partials/footer_link.html" with name="Write to us" %}
-            </p>
-            <ul class="mt-3 space-y-2 text-sm text-inverse-muted-foreground">
-                <li>Cards handled by Stripe</li>
-                <li>Every price includes VAT</li>
+        <nav aria-label="About" class="max-md:order-3">
+            <h2 class="footer-heading">About</h2>
+            <ul>
+                {% url 'shop:our-story' as url %}
+                {% include "shop/partials/footer_link.html" with name="Our story" %}
+                {% url 'blog:index' as url %}
+                {% include "shop/partials/footer_link.html" with name="The Journal" %}
+                {% url 'shop:saved' as url %}
+                {% include "shop/partials/footer_link.html" with name="Saved pieces" %}
+                {% url 'accounts:orders' as url %}
+                {% include "shop/partials/footer_link.html" with name="Your account" %}
             </ul>
-            {% if not hide_newsletter %}
-                <form id="newsletter-footer"
-                      method="post"
-                      action="{% url 'shop:newsletter' %}"
-                      novalidate
-                      data-validate
-                      data-human="newsletter"
-                      hx-post="{% url 'shop:newsletter' %}"
-                      hx-target="this"
-                      hx-swap="innerMorph"
-                      hx-sync="this:drop"
-                      class="mt-8 max-w-md">
-                    {% include "shop/partials/newsletter.html#footer" %}
-                </form>
+        </nav>
+        <div class="footer-ask">
+            <h2 class="footer-heading">Ask us</h2>
+            <p class="footer-text">About a piece, an order or a delivery.</p>
+            <a href="{% url 'shop:contact' %}"
+               class="btn btn-outline-inverse btn-plain">Write to us</a>
+            {% if contact_phone %}
+                <a href="tel:{{ contact_phone|cut:' ' }}" class="footer-link">{{ contact_phone }}</a>
+            {% endif %}
+            {% if contact_email %}
+                <a href="mailto:{{ contact_email }}" class="footer-link wrap-anywhere">{{ contact_email }}</a>
             {% endif %}
         </div>
     </div>
-    <a href="{% url 'shop:home' %}"
-       aria-label="sculpturesly"
-       class="block border-y border-inverse-line px-6 pt-6 md:px-12 lg:px-20">
-        <span data-reveal
-              class="block overflow-x-clip [container-type:inline-size]">
-            {% include "common/partials/wordmark.html" with class="-ml-[0.03em] block pb-[0.19em] whitespace-nowrap text-[21.6cqw]" tail="text-inverse-accent" %}
-        </span>
-    </a>
-    <div class="flex flex-col gap-1 px-6 py-7 text-xs text-inverse-muted-foreground md:flex-row md:items-center md:justify-between md:gap-4 md:px-12 lg:px-20">
-        <p>© {% now "Y" %} sculpturesly · Sculpture and decorative objects in bronze, glass and brass.</p>
-        <ul class="-mx-3 flex flex-wrap">
-            <li>
-                <a href="{% url 'shop:terms' %}"
-                   class="link link-quiet link-inverse block px-3 py-3.5 lg:py-1.5">Terms</a>
-            </li>
-            <li>
-                <a href="{% url 'shop:privacy' %}"
-                   class="link link-quiet link-inverse block px-3 py-3.5 lg:py-1.5">Privacy</a>
-            </li>
-            <li>
-                <a href="{% url 'shop:cookies' %}"
-                   class="link link-quiet link-inverse block px-3 py-3.5 lg:py-1.5">Cookies</a>
-            </li>
+    <div class="footer-legal">
+        <a href="{% url 'shop:home' %}"
+           aria-label="sculpturesly"
+           class="text-inverse-foreground">
+            {% include "common/partials/wordmark.html" with class="block py-2 text-[min(1.75rem,14vw)] tracking-wide" tail="text-inverse-accent" %}
+        </a>
+        <div class="max-xl:order-3 max-xl:basis-full xl:flex-1">
+            <p>© {% now "Y" %} sculpturesly, run by Affluent-AA, Knyaz&nbsp;Boris&nbsp;15, 2850&nbsp;Petrich, Bulgaria. VAT&nbsp;BG208099602.</p>
+            <p>Every price includes VAT. Pay by card, Apple Pay or Google Pay, handled by Stripe.</p>
+        </div>
+        <ul class="flex flex-wrap gap-x-5 md:max-xl:ml-auto">
+            {% url 'shop:terms' as url %}
+            {% include "shop/partials/footer_link.html" with name="Terms" %}
+            {% url 'shop:privacy' as url %}
+            {% include "shop/partials/footer_link.html" with name="Privacy" %}
+            {% url 'shop:cookies' as url %}
+            {% include "shop/partials/footer_link.html" with name="Cookies" %}
             {% if posthog or pixels %}
                 <li>
-                    <button type="button"
-                            data-consent-open
-                            class="link link-quiet link-inverse px-3 py-3.5 lg:py-1.5">Cookie settings</button>
+                    <button type="button" data-consent-open class="footer-link">Cookie settings</button>
                 </li>
             {% endif %}
         </ul>

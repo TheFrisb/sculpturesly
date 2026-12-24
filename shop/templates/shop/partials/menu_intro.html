@@ -1,0 +1,12 @@
+{% load icons %}
+<button type="button" data-menu-back class="menu-back">
+    {% icon "arrow-right" class="size-4.5 rotate-180" %}
+    <span><span class="sr-only">Back to the</span> Menu</span>
+</button>
+<div class="menu-intro">
+    <h2>{{ link.name }}</h2>
+    {% if description %}<p>{{ description }}</p>{% endif %}
+    <a href="{{ link.url }}"
+       {% if link.url == request.path %}aria-current="page"{% endif %}
+       class="btn btn-primary btn-plain btn-wrap">{{ all_label }}</a>
+</div>

@@ -1,0 +1,13 @@
+<ul class="menu-cards">
+    {% for link in links %}
+        <li>
+            <a href="{{ link.url }}"
+               {% if link.url == request.path %}aria-current="page"{% elif "?" in link.url %}rel="nofollow"{% endif %}>
+                <span class="menu-card-photo">
+                    {% include "common/partials/thumbnail.html" with photo=link.photo %}
+                </span>
+                <span class="menu-card-name">{{ link.name }}</span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>

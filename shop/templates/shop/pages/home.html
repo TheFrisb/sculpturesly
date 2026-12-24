@@ -1,5 +1,5 @@
 {% extends "shop/base.html" %}
-{% load icons shop static %}
+{% load humanize icons shop static %}
 {% block title %}Bronze, glass and brass sculptures · sculpturesly{% endblock %}
 {% block header %}
     {% include "shop/partials/header.html" with overlay=True %}
@@ -67,30 +67,70 @@
         {% endif %}
     {% endwith %}
     {% include "shop/partials/trust_line.html" %}
-    <section class="px-6 pt-12 pb-16 md:px-12 md:pt-16 md:pb-24 lg:px-20">
-        {% include "shop/partials/section_heading.html" with lead="What are you" tail="looking for?" size="text-3xl md:text-4xl lg:text-5xl" %}
-        <div data-reveal>
-            {% if links.season %}
-                <ul class="mt-5 flex flex-wrap gap-2 md:mt-6">
-                    {% for link in links.season %}
+    {% if links.themes %}
+        <section class="px-6 pt-11 pb-12 md:px-12 md:py-20 lg:px-20">
+            <div data-reveal
+                 class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+                <h2 class="font-display text-[clamp(1.625rem,8.2vw,2.5rem)] leading-none text-balance md:text-5xl">What are you looking for?</h2>
+                <a href="{% url 'shop:catalog' %}"
+                   class="group flex min-h-11 items-center gap-2 text-sm font-medium transition-colors hover:text-accent active:text-accent">
+                    All {{ links.total|intcomma }} pieces
+                    {% icon "arrow-right" class="size-4.5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" %}
+                </a>
+            </div>
+            <ul data-reveal class="theme-wall">
+                {% for theme in links.themes %}
+                    {% with link=theme.link photo=theme.link.photo %}
                         <li>
-                            <a href="{{ link.url }}" class="chip py-3 md:py-2">{{ link.name }}</a>
+                            <a href="{{ link.url }}">
+                                <span class="theme-photo {% if theme.cutout %}{% if theme.hangs %}theme-photo-hung{% else %}theme-photo-stood{% endif %}{% endif %}">
+                                    {% if theme.cutout %}
+                                        <img src="{{ theme.cutout }}" alt="" loading="lazy">
+                                    {% elif photo %}
+                                        {% include "common/partials/picture.html" with picture=photo.picture alt="" class="" sizes="(min-width: 80rem) 15vw, (min-width: 35rem) 30vw, 45vw" %}
+                                    {% endif %}
+                                </span>
+                                <span class="theme-name">{{ link.name }}</span>
+                                <span class="theme-line">{{ link.line }}</span>
+                            </a>
                         </li>
-                    {% endfor %}
-                </ul>
+                    {% endwith %}
+                {% endfor %}
+            </ul>
+            {% if links.season or links.others %}
+                <div data-reveal
+                     class="mt-7 border-t pt-5 md:mt-10 md:pt-6 xl:flex xl:items-center xl:gap-6">
+                    <h3 class="font-display text-2xl leading-none">
+                        {% if links.season %}
+                            {{ links.season_lead }}
+                        {% else %}
+                            Other ways to look
+                        {% endif %}
+                    </h3>
+                    <ul class="theme-choices">
+                        {% for link in links.season|default:links.others %}
+                            <li>
+                                <a href="{{ link.url }}"
+                                   {% if "?" in link.url %}rel="nofollow"{% endif %}>{{ link.name }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if links.season and links.others %}
+                        <ul class="theme-others">
+                            {% for link in links.others %}
+                                <li>
+                                    <a href="{{ link.url }}">
+                                        {{ link.name }}
+                                        {% icon "arrow-right" class="size-4.5 shrink-0" %}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
             {% endif %}
-            {% if links.entries %}
-                <ul class="link-tiles mt-6 md:mt-8">
-                    {% for link in links.entries %}
-                        <li>
-                            {% include "shop/partials/link_tile.html" with line=link.line class="link-tile-large" %}
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-            <a href="{% url 'shop:catalog' %}" class="btn btn-outline mt-4 w-full">All pieces</a>
-        </div>
-    </section>
+        </section>
+    {% endif %}
     {% if picker %}
         <section id="places"
                  data-picker

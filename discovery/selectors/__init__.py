@@ -14,7 +14,7 @@ from discovery.selectors.filters import (
     get_page_list,
     get_product_list,
 )
-from discovery.selectors.home import HomeLinks, get_home_links
+from discovery.selectors.home import HomeLinks, HomeTheme, get_home_links
 from discovery.selectors.links import (
     QuickLink,
     QuickLinks,
@@ -87,6 +87,7 @@ __all__ = [
     "Fact",
     "FactValue",
     "HomeLinks",
+    "HomeTheme",
     "LinkSection",
     "Menu",
     "MenuGroup",

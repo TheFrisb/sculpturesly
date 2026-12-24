@@ -1,4 +1,5 @@
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -9,45 +10,54 @@ from catalog.models import Category, Collection, CollectionGroup, CollectionLine
 from discovery.selectors.pages import (
     LinkSection,
     PageLink,
+    Photo,
     add_filters,
     get_all_label,
     get_line_filters,
+    get_more_label,
     get_page_link,
+    get_page_photo,
     get_page_url,
     list_open_collections,
     read_theme_links,
 )
 
 MENU_COLLECTIONS = 10
+MENU_PANELS = 3
 
 
 @dataclass(frozen=True, slots=True)
 class MenuTheme:
     """A theme of the menu with its subcategories and the collections that share it.
 
-    description is the sentence under its headline, and all_label names the link to all
-    of its pieces.
+    description is the sentence under its headline, all_label names the link to all of
+    its pieces, and more_label is the heading over its collections.
     """
 
     slug: str
     link: PageLink
     description: str
     all_label: str
+    more_label: str
     subcategories: list[PageLink]
     collections: list[PageLink]
 
 
 @dataclass(frozen=True, slots=True)
 class MenuGroup:
-    """An index page of the menu with the links that stand on it, without photos.
+    """An index page of the menu with the links that stand on it.
 
-    all_label names the link to the index page.
+    description is the sentence under its headline, and all_label names the link to the
+    index page. The first MENU_PANELS have a panel of their own in the menu, where the
+    links under no heading show a photo; the links of the others have none.
     """
 
     slug: str
     link: PageLink
+    description: str
     all_label: str
     sections: list[LinkSection]
+    has_panel: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +115,7 @@ def get_menu() -> Menu:
                 link=get_page_link(page=theme),
                 description=theme.description,
                 all_label=get_all_label(page=theme),
+                more_label=get_more_label(page=theme),
                 subcategories=read_theme_links(
                     theme=theme,
                     subcategories=categories,
@@ -124,9 +135,20 @@ def get_menu() -> Menu:
 
 def _read_groups(entries: list[_Entry]) -> list[MenuGroup]:
     """Return the groups that have an entry, each with its entries by section."""
+    filled = {entry.group_id for entry in entries}
+    groups = [group for group in CollectionGroup.objects.all() if group.pk in filled]
+    in_panels = {group.pk for group in groups[:MENU_PANELS]}
+    photos = _read_photos(
+        [
+            entry.pk
+            for entry in entries
+            if entry.group_id in in_panels and not entry.section
+        ]
+    )
     sections = defaultdict(lambda: defaultdict(list))
     for entry in entries:
-        sections[entry.group_id][entry.section].append(entry.short)
+        link = replace(entry.short, photo=photos.get(entry.pk))
+        sections[entry.group_id][entry.section].append(link)
     return [
         MenuGroup(
             slug=group.slug,
@@ -136,15 +158,25 @@ def _read_groups(entries: list[_Entry]) -> list[MenuGroup]:
                 line=group.menu_line,
                 photo=None,
             ),
+            description=group.description,
             all_label=get_all_label(page=group),
             sections=[
                 LinkSection(name=name, links=links)
                 for name, links in sections[group.pk].items()
             ],
+            has_panel=group.pk in in_panels,
         )
-        for group in CollectionGroup.objects.all()
-        if group.pk in sections
+        for group in groups
     ]
+
+
+def _read_photos(collection_ids: list[int]) -> Mapping[int, Photo | None]:
+    """Return the photo of each collection by its id."""
+    collections = Collection.objects.filter(pk__in=collection_ids)
+    return {
+        collection.pk: get_page_photo(page=collection)
+        for collection in collections.select_related("cover")
+    }
 
 
 def _read_entries() -> list[_Entry]:
