@@ -4,9 +4,9 @@
    data-cart-open
    {% if oob %}hx-swap-oob="outerMorph"{% endif %}
    aria-label="Cart, {{ cart_summary.quantity }} item{{ cart_summary.quantity|pluralize }}"
-   class="bar-item bar-item-action flex items-center gap-1.5 px-5 lg:pr-20 lg:font-display lg:text-xl lg:tracking-display xl:pl-7">
-    {% icon 'cart' class="size-5.5 lg:hidden" %}
-    <span class="max-lg:hidden">Cart</span>
+   class="bar-item bar-item-action flex items-center justify-center gap-1.5 px-[4.5cqi] @max-[22.5rem]/header:w-[14cqi] @max-[22.5rem]/header:flex-col @max-[22.5rem]/header:gap-0.5 @max-[22.5rem]/header:px-0 md:pr-12 md:pl-7 md:font-display md:text-xl md:tracking-display lg:pr-20">
+    {% icon "cart" class="size-[min(1.375rem,8cqi)] md:hidden" %}
+    <span class="max-md:hidden">Cart</span>
     <span {% if not cart_summary.quantity %}hidden{% endif %}
-          class="text-sm font-medium tabular-nums lg:text-xl lg:font-semibold lg:lining-nums lg:before:content-['('] lg:after:content-[')']">{{ cart_summary.quantity }}</span>
+          class="text-sm leading-none font-medium tabular-nums md:text-xl md:font-semibold md:lining-nums md:before:content-['('] md:after:content-[')']">{{ cart_summary.quantity }}</span>
 </a>

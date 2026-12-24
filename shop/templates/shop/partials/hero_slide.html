@@ -18,28 +18,30 @@
              {% if lead %}fetchpriority="high"{% else %}decoding="async"{% endif %}
              class="absolute inset-0 -z-10 size-full origin-top object-cover object-top motion-safe:animate-drift motion-safe:group-not-data-active/slide:[animation-play-state:paused] md:origin-right md:object-right">
     </picture>
-    <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/35 to-transparent to-60% md:block"></div>
-    <div class="absolute inset-0 -z-10 bg-linear-to-t from-black/60 to-transparent to-55% md:hidden"></div>
-    <div class="w-full px-6 opacity-0 transition-opacity duration-300 group-data-active/slide:opacity-100 group-data-active/slide:delay-500 group-data-active/slide:duration-700 motion-reduce:transition-none {% if count > 1 %}pb-20 md:pb-16{% else %}pb-10 md:pb-0{% endif %} md:px-12 md:pt-16 lg:px-20">
+    <div class="absolute inset-0 -z-10 hidden bg-linear-to-r from-black/60 to-transparent to-70% md:block"></div>
+    <div class="absolute inset-0 -z-10 bg-linear-to-t from-black/75 from-15% to-transparent to-65% md:hidden"></div>
+    <div class="absolute inset-0 -z-10 hidden bg-linear-to-tl from-black/45 to-transparent to-40% md:block"></div>
+    <div class="absolute inset-0 -z-10 hidden bg-linear-to-tr from-black/50 to-transparent to-50% md:block"></div>
+    <div class="@container w-full px-6 opacity-0 transition-opacity duration-300 group-data-active/slide:opacity-100 group-data-active/slide:delay-500 group-data-active/slide:duration-700 motion-reduce:transition-none {% if count > 1 %}pb-20 md:pb-16{% else %}pb-10 md:pb-0{% endif %} md:px-12 md:pt-16 lg:px-20">
         <div class="mx-auto flex max-w-md flex-col items-center text-center md:mx-0 md:max-w-[42%] md:items-start md:text-left">
             {% if lead %}
-                <h1 class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</h1>
+                <h1 class="font-display text-7xl leading-none whitespace-nowrap @max-3xs:whitespace-normal lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</h1>
             {% else %}
-                <p class="font-display text-7xl leading-none whitespace-nowrap lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</p>
+                <p class="font-display text-7xl leading-none whitespace-nowrap @max-3xs:whitespace-normal lg:text-8xl xl:text-9xl">{{ hero.title|accent }}</p>
             {% endif %}
-            {% if hero.text %}<p class="mt-4 text-base text-inverse-muted-foreground md:text-lg">{{ hero.text }}</p>{% endif %}
-            <a href="{{ hero.button_url }}" class="btn btn-light mt-8">{{ hero.button_label }}</a>
+            {% if hero.text %}<p class="mt-4 text-base text-inverse-foreground md:text-lg">{{ hero.text }}</p>{% endif %}
+            <a href="{{ hero.button_url }}" class="btn btn-light btn-wrap mt-8">{{ hero.button_label }}</a>
             {% if hero.product %}
                 <a href="{% url 'shop:product' hero.product.slug %}"
-                   class="link link-quiet link-inverse mt-6 text-xs text-inverse-muted-foreground md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product|price }} →</a>
+                   class="relative link link-quiet link-inverse mt-6 text-xs text-inverse-foreground after:absolute after:inset-x-0 after:-inset-y-3.5 md:hidden">Pictured: {{ hero.product.name }}, {{ hero.product|specs:", "|lower }} · {{ hero.product|price }} →</a>
             {% endif %}
         </div>
     </div>
     {% if hero.product %}
         <div class="absolute right-12 bottom-10 hidden opacity-0 transition-opacity duration-300 group-data-active/slide:opacity-100 group-data-active/slide:delay-500 group-data-active/slide:duration-700 motion-reduce:transition-none md:block lg:right-20 lg:bottom-16">
             <a href="{% url 'shop:product' hero.product.slug %}"
-               class="group flex flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-muted-foreground transition-colors hover:text-inverse-foreground">
-                <span class="eyebrow text-inverse-muted-foreground">Pictured</span>
+               class="group flex flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-foreground">
+                <span class="eyebrow text-inverse-foreground">Pictured</span>
                 <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">{{ hero.product.name }}</span>
                 <span class="mt-2">{{ hero.product|specs }}</span>
                 <span class="mt-0.5">

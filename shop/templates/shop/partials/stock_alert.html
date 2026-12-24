@@ -24,7 +24,7 @@
     </div>
     {% if not alert_state or alert_state == "malformed" %}
         <label for="stock-alert-email" class="label">Tell me when it's back</label>
-        <div class="mt-2 flex gap-2">
+        <div class="mt-2 flex flex-wrap gap-2">
             <input type="email"
                    id="stock-alert-email"
                    name="email"
@@ -34,8 +34,8 @@
                    {% if user.is_authenticated %}value="{{ user.email }}"{% endif %}
                    aria-describedby="stock-alert-note"
                    {% if alert_state == "malformed" %}aria-invalid="true"{% endif %}
-                   class="ph-no-capture input min-w-0 flex-1">
-            <button type="submit" class="btn btn-primary shrink-0">Notify me</button>
+                   class="ph-no-capture input min-w-[min(8rem,100%)] flex-1">
+            <button type="submit" class="btn btn-primary btn-wrap">Notify me</button>
         </div>
         <p id="stock-alert-note"
            class="mt-2 text-xs {% if alert_state == "malformed" %}text-destructive{% else %}text-muted-foreground{% endif %}">

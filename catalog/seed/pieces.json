@@ -1,5 +1,20 @@
 {
-  "lead": {"category": "garden", "sku": "TBD-52", "photo": "garden-lead.webp"},
+  "leads": [
+    {"category": "garden", "sku": "TBD-52", "photo": "garden-lead.webp"},
+    {"category": "busts-faces", "sku": "RC-47"},
+    {"category": "bird-baths", "sku": "XZ-54"},
+    {"category": "planters-urns", "sku": "NH-41"},
+    {"category": "sundials-weathervanes", "sku": "VZ-57"},
+    {"category": "lanterns", "sku": "LA-197"},
+    {"category": "mirrors-wall-decor", "sku": "GM-1705"},
+    {"category": "wall-decor", "sku": "TZ-51L"},
+    {"category": "hooks-shelves", "sku": "HA-36"},
+    {"category": "tableware", "sku": "RF-73"},
+    {"category": "furniture-stands", "sku": "WC-101"},
+    {"category": "model-vehicles", "sku": "BL-373"},
+    {"category": "money-boxes", "sku": "HP-180"},
+    {"category": "skulls-oddities", "sku": "NG-86"}
+  ],
   "pieces": [
     {"sku": "TBB-89", "name": "Heron Fountain", "category": "fountains", "values": {"kind": ["fountains"], "subject": ["herons-cranes-pelicans"], "material": ["bronze"], "colour": ["brown-bronze", "green"], "outdoors": ["all-year"]}},
     {"sku": "NH-68", "name": "Garden Bench", "category": "benches-tables", "values": {"kind": ["garden-benches"], "material": ["cast-iron"], "colour": ["white-cream"], "outdoors": ["all-year"]}},

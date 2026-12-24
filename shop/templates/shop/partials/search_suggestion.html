@@ -1,8 +1,0 @@
-{% load shop %}
-<li class="shrink-0">
-    <a href="{% url 'shop:category' category.slug %}"
-       class="chip chip-inverse block whitespace-nowrap md:border-0 md:p-0 md:font-display md:text-display-sm md:leading-snug">
-        {% if category.parent %}{{ category.parent.name }} ›{% endif %}
-        {{ category.name|highlight:query }}
-    </a>
-</li>

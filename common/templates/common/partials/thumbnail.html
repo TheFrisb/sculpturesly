@@ -1,0 +1,7 @@
+{% if photo %}
+    <img src="{{ photo.picture.thumbnail }}"
+         alt=""
+         loading="lazy"
+         decoding="async"
+         class="size-full {% if photo.is_styled %}object-cover object-top{% else %}object-contain p-1 mix-blend-multiply{% endif %}">
+{% endif %}

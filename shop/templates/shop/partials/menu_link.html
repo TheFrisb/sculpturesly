@@ -1,0 +1,9 @@
+{% load icons %}
+<a href="{{ link.url }}"
+   {% if link.url == request.path %}aria-current="page"{% elif link.url == section_url %}aria-current="true"{% elif "?" in link.url %}rel="nofollow"{% endif %}
+   class="menu-entry {{ class }}">
+    <span>{{ link.name }}<span class="menu-line">{{ link.line }}</span></span>
+    {% if link.url == request.path %}
+        {% icon "check" class="size-4 shrink-0 xl:hidden" %}
+    {% endif %}
+</a>

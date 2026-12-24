@@ -5,12 +5,12 @@
         <div class="space-y-5">
             {% for group in groups %}
                 <section id="section-{{ forloop.counter }}"
-                         class="panel scroll-mt-20 px-6 lg:scroll-mt-24 lg:px-10">
+                         class="panel scroll-mt-[calc(var(--spacing-header)+1.5rem)] px-6 lg:px-10">
                     <header class="flex items-baseline gap-4 border-b border-line-strong py-6 lg:gap-6 lg:py-8">
                         <p class="font-display text-2xl leading-none text-accent lining-nums lg:text-3xl">
                             {{ forloop.counter|stringformat:"02d" }}
                         </p>
-                        <h2 class="font-display text-4xl leading-none lg:text-5xl">{{ group.title }}</h2>
+                        <h2 class="min-w-0 font-display text-4xl leading-none wrap-anywhere lg:text-5xl">{{ group.title }}</h2>
                     </header>
                     <dl class="divide-y divide-line-strong">
                         {% for item in group.questions %}

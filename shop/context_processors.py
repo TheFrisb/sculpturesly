@@ -1,57 +1,18 @@
 from django.conf import settings
-from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
 from cart.models import Cart
 from cart.selectors import get_cart_delivery, get_cart_summary
 from cart.session import get_request_cart
-from catalog.models import Category, Collection, Product
 from common.seo import absolute_url
-from content.models import PopularSearch
+from discovery.selectors import get_menu
 from shipping.session import get_visitor_country
 
-POPULAR_SEARCH_LIMIT = 5
 
-
-def categories(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the active top-level categories to templates as categories.
-
-    Each has as subcategories its active subcategories that hold a listed piece,
-    their own or one of a category under them, so a menu never leads to an empty
-    page.
-    """
-    listed = Product.objects.filter(
-        Q(category=OuterRef("pk")) | Q(category__parent=OuterRef("pk")),
-        is_published=True,
-        is_adult=False,
-    )
-    return {
-        "categories": SimpleLazyObject(
-            lambda: list(
-                Category.objects.filter(parent=None, is_active=True).prefetch_related(
-                    Prefetch(
-                        "children",
-                        queryset=Category.objects.filter(
-                            Exists(listed), is_active=True
-                        ),
-                        to_attr="subcategories",
-                    )
-                )
-            )
-        )
-    }
-
-
-def collections(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the published collections to templates as collections."""
-    return {
-        "collections": SimpleLazyObject(
-            lambda: list(
-                Collection.objects.filter(is_published=True).only("name", "slug")
-            )
-        )
-    }
+def menu(request: HttpRequest) -> dict[str, SimpleLazyObject]:
+    """Expose the entries of the menus to templates as menu, a discovery Menu."""
+    return {"menu": SimpleLazyObject(get_menu)}
 
 
 def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
@@ -76,19 +37,6 @@ def _visitor_cart(request: HttpRequest) -> Cart | None:
     if not hasattr(request, "user"):
         return None
     return get_request_cart(request)
-
-
-def popular_searches(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the first popular search terms to templates as popular_searches."""
-    return {
-        "popular_searches": SimpleLazyObject(
-            lambda: list(
-                PopularSearch.objects.values_list("term", flat=True)[
-                    :POPULAR_SEARCH_LIMIT
-                ]
-            )
-        )
-    }
 
 
 def site(request: HttpRequest) -> dict[str, str | int]:

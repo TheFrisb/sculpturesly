@@ -24,6 +24,11 @@ class Picture:
     jpeg: str
     src: str
 
+    @property
+    def thumbnail(self) -> str:
+        """Return the URL of the smallest copy, for a photo beside a name."""
+        return self.webp.partition(" ")[0]
+
 
 class TrimBackground:
     """Imagekit processor that crops a photo to the piece on its plain background.

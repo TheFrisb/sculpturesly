@@ -37,10 +37,11 @@ class Command(BaseCommand):
         bundle = get_highlights_bundle()
         try:
             remote = fetch_highlights()
-            if set(remote) != set(bundle):
+            unshared = _list_unshared(source=bundle, target=remote)
+            if unshared:
                 raise CommandError(
-                    "The other side runs another version: its highlights hold "
-                    f"{', '.join(sorted(remote))}. Deploy this version there first."
+                    "The other side runs another version: only one of the two has "
+                    f"{', '.join(unshared)}. Deploy this version there first."
                 )
             differences = get_highlight_differences(source=bundle, target=remote)
             if not differences:
@@ -97,3 +98,22 @@ class Command(BaseCommand):
                 if is_last or not left:
                     return left
             time.sleep(POLL_SECONDS)
+
+
+def _list_unshared(*, source: dict[str, Any], target: dict[str, Any]) -> list[str]:
+    """Return the sections and fields of two bundles that only one of them has.
+
+    The fields of a section without rows on either side are unknown and left out.
+    """
+    names = set(source) ^ set(target)
+    for section in set(source) & set(target):
+        fields = [_list_fields(section=bundle[section]) for bundle in (source, target)]
+        if all(fields):
+            names |= {f"{section}.{name}" for name in fields[0] ^ fields[1]}
+    return sorted(names)
+
+
+def _list_fields(*, section: list[dict[str, Any]] | dict[str, Any] | None) -> set[str]:
+    """Return the names of the fields in a section, which is a list or a single row."""
+    rows = section if isinstance(section, list) else [section or {}]
+    return {name for row in rows for name in row}

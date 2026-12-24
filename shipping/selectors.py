@@ -4,9 +4,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
-from django.db.models import Max, Min
+from django.db.models import Max, Min, QuerySet
 from django.utils import timezone
 
+from catalog.models import ProductVariant
 from common.countries import country_name
 from common.money import ZERO
 from shipping.models import ShippingMethod, ShippingRate
@@ -134,6 +135,17 @@ def list_rate_weight_limits() -> list[int]:
                 "max_weight_grams", flat=True
             )
         )
+    )
+
+
+def list_parcel_variants() -> QuerySet[ProductVariant]:
+    """Return the variants that are sent as a parcel, so the checkout can price them.
+
+    Their weight is on file and at most the highest limit of an active method's rates.
+    """
+    limits = list_rate_weight_limits()
+    return ProductVariant.objects.filter(
+        is_freight_only=False, weight_grams__lte=limits[-1] if limits else -1
     )
 
 

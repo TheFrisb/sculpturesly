@@ -1,7 +1,7 @@
 {% extends "shop/base.html" %}
 {% block content %}
     <div data-account
-         class="min-h-[calc(100svh-4rem)] lg:grid lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-2">
+         class="min-h-[calc(100svh-var(--spacing-header))] lg:grid lg:grid-cols-2">
         <div class="bg-inverse">
             {% block photo %}
                 {% include "accounts/partials/photo.html" with slug="heron-night" title="Standing Heron" detail="Bronze · 93 cm" alt="Standing Heron, a bronze sculpture, lit against a dark wall" %}

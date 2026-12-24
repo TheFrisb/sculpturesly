@@ -9,8 +9,8 @@
         </p>
     {% else %}
         <div data-field>
-            <div class="flex items-end gap-3">
-                <label for="newsletter-home-email" class="flex-1">
+            <div class="flex flex-wrap items-end gap-3">
+                <label for="newsletter-home-email" class="min-w-[min(9rem,100%)] flex-1">
                     <span class="sr-only">Email address</span>
                     <input id="newsletter-home-email"
                            type="email"
@@ -23,7 +23,7 @@
                            {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
                            data-missing="Enter your email address"
                            data-invalid="That email address doesn't look right"
-                           class="input-line border-current/60 py-3 text-base text-accent-foreground placeholder:text-current/75 focus:border-current aria-invalid:border-current">
+                           class="input-line border-current/60 py-3 text-base text-accent-foreground placeholder:text-current/85 focus:border-current aria-invalid:border-current">
                 </label>
                 <button class="btn btn-light">Sign up</button>
             </div>
@@ -44,8 +44,8 @@
         </p>
     {% else %}
         <div data-field>
-            <div class="flex items-end gap-3">
-                <label for="newsletter-footer-email" class="flex-1">
+            <div class="flex flex-wrap items-end gap-3">
+                <label for="newsletter-footer-email" class="min-w-[min(9rem,100%)] flex-1">
                     <span class="sr-only">Email address for new arrivals and the occasional offer</span>
                     <input id="newsletter-footer-email"
                            type="email"
@@ -58,9 +58,9 @@
                            {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
                            data-missing="Enter your email address"
                            data-invalid="That email address doesn't look right"
-                           class="input-line text-sm text-inverse-foreground">
+                           class="input-line text-sm text-inverse-foreground max-lg:text-base">
                 </label>
-                <button class="btn btn-sm btn-action">Sign up</button>
+                <button class="btn btn-sm btn-action max-lg:min-h-11">Sign up</button>
             </div>
             <p data-error
                {% if not newsletter_form.email.errors %}hidden{% endif %}

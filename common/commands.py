@@ -120,3 +120,23 @@ class PromptedCreateCommand(BaseCommand):
                 params={"label": capfirst(field.verbose_name), "value": value},
             )
         return value
+
+
+def get_seeded[T: models.Model](model: type[T], *, slug: str, **lookup: str) -> T:
+    """Return the row of model with a slug that a seed file names.
+
+    Raises:
+        CommandError: when there is no such row.
+    """
+    row = model._default_manager.filter(slug=slug, **lookup).first()
+    if row is None:
+        raise CommandError(
+            f"There is no {model._meta.verbose_name} {slug}; run the seed commands in "
+            "their order. Nothing was saved."
+        )
+    return row
+
+
+def find_seeded[T: models.Model](model: type[T], *, slug: str | None) -> T | None:
+    """Return what get_seeded does, or None when the seed file names no row."""
+    return get_seeded(model, slug=slug) if slug else None

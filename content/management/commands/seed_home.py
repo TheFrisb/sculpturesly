@@ -4,9 +4,9 @@ from typing import Any
 from django.core.management.base import BaseCommand
 from django.db import models, transaction
 
-from catalog.models import Category, Product, ProductVariant
+from catalog.models import Collection, Product, ProductVariant
 from common.commands import attach_file
-from content.models import Hero, PopularSearch, Room, SelectedPiece, Spotlight
+from content.models import Hero, Room, SelectedPiece, Spotlight
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
 
@@ -45,8 +45,8 @@ SELECTED = [
 ROOMS: list[dict[str, Any]] = [
     {
         "sku": "TBD-52",
-        "category": "garden",
-        "title": "Garden & Terrace",
+        "collection": "garden-terrace",
+        "title": "Garden & terrace",
         "text": "Fountains, benches, large bronzes",
         "alt": "Bronze heron fountain beside a pond on a stone terrace",
         "pin_left": 60,
@@ -55,7 +55,8 @@ ROOMS: list[dict[str, Any]] = [
     },
     {
         "sku": "TBE-52",
-        "title": "Living Room",
+        "collection": "living-room",
+        "title": "Living room",
         "text": "For shelves, mantels and sideboards",
         "alt": "Bronze art deco horse on an oak sideboard",
         "pin_left": 58,
@@ -64,7 +65,8 @@ ROOMS: list[dict[str, Any]] = [
     },
     {
         "sku": "IM-10",
-        "title": "Study & Desk",
+        "collection": "study-desk",
+        "title": "Study & desk",
         "text": "Instruments, bookends, small bronzes",
         "alt": "Brass telescope on a tripod beside a writing desk",
         "pin_left": 64,
@@ -73,8 +75,9 @@ ROOMS: list[dict[str, Any]] = [
     },
     {
         "sku": "YY-1",
-        "title": "Hallway & Entrance",
-        "text": "Mirrors, columns, statement pieces",
+        "collection": "hallway-entrance",
+        "title": "Hallway & entrance",
+        "text": "Mirrors, coat hooks, statement pieces",
         "alt": "Bronze stag on a console table under a round mirror",
         "pin_left": 74,
         "pin_top": 30,
@@ -82,15 +85,14 @@ ROOMS: list[dict[str, Any]] = [
     },
 ]
 IMAGE_FIELDS = ("image", "mobile_image", "detail_image")
-POPULAR_SEARCHES = ("Heron", "Art Deco", "Garden fountain", "Diana", "Tiffany")
 
 
 class Command(BaseCommand):
     help = (
         "Create the home page content: the hero, the piece in focus, the selected "
-        "pieces and the rooms, and the search panel's popular searches. Run "
-        "seed_catalog first, which publishes the pieces they show. Content that "
-        "already exists is left as it is."
+        "pieces and the rooms. Run seed_catalog and seed_collections first, which "
+        "publish the pieces they show and make the pages the rooms open. Content "
+        "that already exists is left as it is."
     )
 
     @transaction.atomic
@@ -127,20 +129,14 @@ class Command(BaseCommand):
         for order, room in enumerate(ROOMS):
             if room["sku"] not in products:
                 missing.append(room["sku"])
-            elif not Room.objects.filter(title=room["title"]).exists():
-                category = Category.objects.filter(slug=room.get("category")).first()
+            elif not Room.objects.filter(title__iexact=room["title"]).exists():
+                page = Collection.objects.filter(slug=room["collection"]).first()
                 _create(
                     Room,
-                    {**room, "category": category, "sortable_order": order},
+                    {**room, "collection": page, "sortable_order": order},
                     product=products[room["sku"]],
                 )
                 created.append(room["title"])
-        if not PopularSearch.objects.exists():
-            PopularSearch.objects.bulk_create(
-                PopularSearch(term=term, sortable_order=order)
-                for order, term in enumerate(POPULAR_SEARCHES)
-            )
-            created.append("popular searches")
         self.stdout.write(
             self.style.SUCCESS(f"Created: {', '.join(created) or 'nothing'}.")
         )

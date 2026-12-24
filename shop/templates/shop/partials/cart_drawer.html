@@ -13,8 +13,8 @@
     <div role="dialog"
          aria-modal="true"
          aria-labelledby="cart-title"
-         class="absolute inset-y-0 right-0 flex w-full flex-col border-inverse-line bg-inverse text-inverse-foreground shadow-2xl transition-[translate] duration-300 ease-out group-data-open/cart:translate-x-0 group-data-open/cart:translate-y-0 max-sm:translate-y-full sm:max-w-[30rem] sm:translate-x-full sm:border-l">
-        <div class="flex h-[4.0625rem] shrink-0 items-stretch border-b border-inverse-line lg:h-[4.5625rem]">
+         class="absolute inset-y-0 right-0 flex w-full flex-col border-inverse-line bg-inverse text-inverse-foreground shadow-2xl transition-[translate] duration-300 ease-out motion-reduce:transition-none group-data-open/cart:translate-x-0 group-data-open/cart:translate-y-0 max-sm:translate-y-full sm:max-w-[30rem] sm:translate-x-full sm:border-l">
+        <div class="flex h-header shrink-0 items-stretch border-b border-inverse-line xl:h-16">
             <h2 id="cart-title"
                 class="flex flex-1 items-center px-6 font-display text-display-md leading-none sm:px-8 sm:text-3xl">
                 Your cart
@@ -22,7 +22,7 @@
             {% partialdef count inline %}
                 <p id="cart-count"
                    {% if oob %}hx-swap-oob="true"{% endif %}
-                   class="flex items-center border-l border-inverse-line px-5 font-display text-lg leading-none text-inverse-accent lining-nums sm:px-6 sm:text-xl">
+                   class="flex items-center border-l border-inverse-line px-[min(1.25rem,5vw)] py-3 font-display text-lg leading-none text-inverse-accent lining-nums sm:px-6 sm:text-xl">
                     {% if cart_summary.quantity %}
                         {{ cart_summary.quantity }} piece{{ cart_summary.quantity|pluralize }}
                     {% else %}
@@ -33,7 +33,7 @@
             <button type="button"
                     data-cart-close
                     aria-label="Close cart"
-                    class="bar-item grid w-[4.0625rem] place-items-center border-l border-inverse-line lg:w-[4.5625rem]">
+                    class="bar-item grid w-[min(var(--spacing-header),17vw)] shrink-0 place-items-center border-l border-inverse-line xl:w-16">
                 {% icon 'close' class="size-5" %}
             </button>
         </div>
@@ -133,16 +133,16 @@
                             Your cart is <em class="text-inverse-accent">empty.</em>
                         </p>
                         <p class="mt-3 text-sm text-inverse-muted-foreground">Start with a theme.</p>
-                        <ul class="mt-7 border-t border-inverse-line font-display text-2xl leading-none">
-                            {% for category in categories %}
-                                <li class="border-b border-inverse-line">
-                                    <a href="{% url 'shop:category' category.slug %}"
-                                       class="flex items-center justify-between py-4 transition-colors hover:text-inverse-accent">
-                                        {{ category.name }}
-                                        <span aria-hidden="true" class="text-inverse-accent">→</span>
-                                    </a>
-                                </li>
+                        <ul class="mt-7 border-t border-inverse-line">
+                            {% for theme in menu.themes %}
+                                {% with name=theme.link.name url=theme.link.url line=theme.link.line %}
+                                    {% partial start_row %}
+                                {% endwith %}
                             {% endfor %}
+                            {% url 'shop:catalog' as catalog_url %}
+                            {% with name="All pieces" url=catalog_url line="Filter the whole range by price, size and material" %}
+                                {% partial start_row %}
+                            {% endwith %}
                         </ul>
                     </div>
                 {% endif %}
@@ -156,4 +156,17 @@
         {% partial count %}
         {% include "shop/partials/cart_button.html" %}
     {% endwith %}
+{% endpartialdef %}
+{% partialdef start_row %}
+    <li class="border-b border-inverse-line">
+        <a href="{{ url }}"
+           class="flex flex-wrap items-center gap-x-4 py-3 transition-colors hover:text-inverse-accent">
+            <span class="flex-1 wrap-break-word">
+                <span class="block font-display text-2xl leading-tight">{{ name }}</span>
+                {% if line %}<span class="mt-0.5 block text-xs text-inverse-muted-foreground">{{ line }}</span>{% endif %}
+            </span>
+            <span aria-hidden="true"
+                  class="font-display text-2xl leading-none text-inverse-accent">→</span>
+        </a>
+    </li>
 {% endpartialdef %}

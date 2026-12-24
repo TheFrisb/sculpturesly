@@ -1,148 +1,154 @@
-{% load icons shop %}
+{% load icons %}
 <header data-header
-        class="group/header top-0 print:hidden z-30 w-full border-b border-inverse-line text-inverse-foreground transition-colors duration-300 {% if overlay %}fixed inset-x-0 bg-linear-to-b from-black/40 to-black/15 bg-no-repeat not-solid:[--color-inverse-line:color-mix(in_oklab,var(--color-inverse-foreground)_30%,transparent)] solid:bg-inverse solid:bg-none{% else %}sticky bg-inverse{% endif %}">
-    <div class="grid h-16 grid-cols-[auto_1fr_auto] lg:h-18 lg:grid-cols-[1fr_auto_1fr]">
+        class="group/header @container/header top-0 z-30 w-full text-inverse-foreground transition-colors duration-300 print:hidden {% if overlay %}fixed bg-black/60 not-solid:[--color-inverse-line:color-mix(in_oklab,var(--color-inverse-foreground)_30%,transparent)] solid:bg-inverse{% else %}sticky bg-inverse{% endif %}">
+    <div class="grid h-header grid-cols-[auto_1fr_auto] border-b border-inverse-line md:grid-cols-[1fr_auto_1fr] xl:h-16">
         <div class="flex">
             <button type="button"
                     data-menu-toggle
                     aria-expanded="false"
                     aria-controls="site-menu"
-                    aria-label="Menu"
-                    class="bar-cell w-14 justify-center px-0 lg:hidden">
-                {% icon 'menu' class="size-5.5 group-data-menu-open/header:hidden" %}
-                {% icon 'close' class="hidden size-5.5 group-data-menu-open/header:block" %}
+                    class="bar-cell justify-center gap-2 px-[3.5cqi] text-lg @max-[22.5rem]/header:w-[14cqi] @max-[22.5rem]/header:px-0 md:pl-12 lg:pl-20 xl:hidden">
+                {% icon "menu" class="size-[min(1.375rem,8cqi)] group-data-menu-open/header:hidden" %}
+                {% icon "close" class="hidden size-[min(1.375rem,8cqi)] group-data-menu-open/header:block" %}
+                <span class="grid @max-[22.5rem]/header:sr-only">
+                    <span class="col-start-1 row-start-1 group-data-menu-open/header:invisible">Menu</span>
+                    <span class="invisible col-start-1 row-start-1 group-data-menu-open/header:visible">
+                        Close <span class="sr-only">menu</span>
+                    </span>
+                </span>
             </button>
-            <button type="button"
-                    data-menu-toggle
-                    data-menu-hover
-                    aria-expanded="false"
-                    aria-controls="site-menu"
-                    class="bar-cell pl-20 max-lg:hidden xl:pl-20">Shop</button>
-            <nav id="site-menu"
-                 data-menu
-                 aria-label="Shop"
-                 class="absolute inset-x-0 top-full hidden -translate-y-2 overflow-y-auto overscroll-contain border-y border-inverse-line bg-inverse opacity-0 shadow-xl transition-[translate,opacity,display] transition-discrete duration-300 ease-out group-data-menu-open/header:block group-data-menu-open/header:translate-y-0 group-data-menu-open/header:opacity-100 starting:group-data-menu-open/header:-translate-y-2 starting:group-data-menu-open/header:opacity-0 max-lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4.5rem)]">
-                <div class="px-6 pt-6 pb-10 md:px-12 lg:px-20 lg:py-10">
-                    <div class="flex items-baseline justify-between gap-6">
-                        <p class="eyebrow text-inverse-accent">Browse by theme</p>
-                        <a href="{% url 'shop:catalog' %}"
-                           class="eyebrow link-draw link-draw-inverse">View all →</a>
-                    </div>
-                    <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-x-5 xl:gap-x-6">
-                        {% for category in categories %}
-                            <li>
-                                {% include "shop/partials/theme_tile.html" with sizes="(min-width: 1024px) 12vw, (min-width: 640px) 22vw, 46vw" %}
-                                {% if category.subcategories %}
-                                    <ul class="mt-2 space-y-1.5 text-sm text-inverse-muted-foreground max-lg:hidden">
-                                        {% for subcategory in category.subcategories %}
-                                            <li>
-                                                <a href="{% url 'shop:category' subcategory.slug %}"
-                                                   class="link-draw link-draw-inverse">{{ subcategory.name }}</a>
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                        {% if not categories|length|divisibleby:2 %}
-                            <li class="lg:hidden">
-                                <a href="{% url 'shop:catalog' %}" class="group block">
-                                    <div class="grid aspect-3/4 place-items-center border border-inverse-line transition-colors group-hover:bg-inverse-wash">
-                                        <span aria-hidden="true"
-                                              class="font-display text-3xl text-inverse-accent">→</span>
-                                    </div>
-                                    <p class="mt-2 font-display text-base leading-snug transition-colors group-hover:text-inverse-accent md:text-lg">
-                                        All pieces
-                                    </p>
-                                </a>
-                            </li>
-                        {% endif %}
-                    </ul>
-                    {% if collections %}
-                        <p class="eyebrow mt-10 text-inverse-accent">Collections</p>
-                        <ul class="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-                            {% for collection in collections %}
-                                <li>
-                                    <a href="{% url 'shop:collection' collection.slug %}"
-                                       class="link-draw link-draw-inverse font-display text-2xl leading-none">{{ collection.name }}</a>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                    <ul class="mt-10 border-t border-inverse-line lg:hidden">
-                        <li class="border-b border-inverse-line">
-                            <a href="{% url 'shop:our-story' %}"
-                               class="block py-4 font-display text-2xl leading-none transition-colors hover:text-inverse-accent">Our story</a>
-                        </li>
-                        <li class="border-b border-inverse-line">
-                            <a href="{% url 'blog:index' %}"
-                               class="block py-4 font-display text-2xl leading-none transition-colors hover:text-inverse-accent">Journal</a>
-                        </li>
-                        <li class="border-b border-inverse-line">
-                            <a href="{% url 'shop:saved' %}"
-                               data-saved-link
-                               data-label="Saved pieces"
-                               class="flex items-baseline gap-2 py-4 font-display text-2xl leading-none transition-colors hover:text-inverse-accent">
-                                Saved pieces
-                                <span data-saved-count
-                                      hidden
-                                      class="font-body text-sm font-medium tabular-nums text-inverse-accent"></span>
-                            </a>
-                        </li>
-                        <li class="border-b border-inverse-line">
-                            {% if user.is_authenticated %}
-                                <a href="{% url 'accounts:orders' %}"
-                                   class="block py-4 font-display text-2xl leading-none transition-colors hover:text-inverse-accent">
-                                    {% include "shop/partials/account_label.html" with id="menu-account-label" %}
-                                </a>
-                            {% else %}
-                                <a href="{% url 'accounts:sign-in' %}"
-                                   class="block py-4 font-display text-2xl leading-none transition-colors hover:text-inverse-accent">Account</a>
-                            {% endif %}
-                        </li>
-                    </ul>
-                </div>
-            </nav>
             <button type="button"
                     data-search-open
                     aria-label="Search"
-                    class="bar-cell w-14 justify-center px-0 lg:hidden">{% icon 'search' class="size-5.5" %}</button>
+                    class="bar-cell w-12 justify-center px-0 group-data-menu-open/header:invisible @max-[22.5rem]/header:w-[14cqi] md:w-16 xl:hidden noscript:hidden">
+                {% icon "search" class="size-[min(1.375rem,8cqi)]" %}
+            </button>
             <a href="{% url 'shop:our-story' %}"
                {% if request.resolver_match.view_name == "shop:our-story" %}aria-current="page"{% endif %}
-               class="bar-cell max-lg:hidden">Our story</a>
+               class="bar-cell max-xl:hidden xl:pl-20">Our story</a>
             <a href="{% url 'blog:index' %}"
-               {% if request.resolver_match.namespace == "blog" %}aria-current="page"{% endif %}
-               class="bar-cell max-lg:hidden">Journal</a>
+               {% if request.resolver_match.view_name == "blog:index" %}aria-current="page"{% elif request.resolver_match.namespace == "blog" %}aria-current="true"{% endif %}
+               class="bar-cell max-xl:hidden">The Journal</a>
         </div>
         <a href="{% url 'shop:home' %}"
            aria-label="sculpturesly"
-           class="flex items-center justify-center border-inverse-line px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent lg:border-x lg:px-8 xl:px-13">
-            {% include "common/partials/wordmark.html" with class="block text-display-md tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
+           class="flex items-center justify-center border-inverse-line px-[1cqi] focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent md:px-8 @min-[86rem]/header:border-x @min-[86rem]/header:px-13">
+            {% include "common/partials/wordmark.html" with class="block text-[min(1.625rem,11cqi)] tracking-wide sm:text-3xl lg:text-[2.375rem]" tail="text-inverse-accent" %}
         </a>
-        <div class="flex lg:justify-end">
+        <div class="flex md:justify-end">
             <button type="button"
                     data-search-open
-                    class="bar-cell max-lg:hidden xl:border-l">Search</button>
+                    class="bar-cell border-l max-xl:hidden noscript:hidden">Search</button>
             <a href="{% url 'shop:saved' %}"
                data-saved-link
                data-label="Saved pieces"
                {% if request.resolver_match.view_name == "shop:saved" %}aria-current="page"{% endif %}
-               class="bar-cell gap-2 max-lg:hidden">
+               class="bar-cell gap-2 max-xl:hidden">
                 Saved
                 <span data-saved-count
                       hidden
-                      class="font-body text-sm font-medium tabular-nums text-inverse-accent"></span>
+                      class="font-body text-sm font-medium tabular-nums"></span>
             </a>
             {% if user.is_authenticated %}
                 <a href="{% url 'accounts:orders' %}"
-                   class="bar-cell bg-inverse-wash max-lg:hidden">
-                    {% include "shop/partials/account_label.html" with id="header-account-label" %}
+                   {% if request.resolver_match.view_name == "accounts:orders" %}aria-current="page"{% endif %}
+                   class="bar-cell bg-inverse-wash max-xl:hidden">
+                    <span class="max-w-44 truncate">
+                        {% include "shop/partials/account_label.html" with id="header-account-label" %}
+                    </span>
                 </a>
             {% else %}
-                <a href="{% url 'accounts:sign-in' %}" class="bar-cell max-lg:hidden">Account</a>
+                <a href="{% url 'accounts:sign-in' %}"
+                   {% if request.resolver_match.view_name == "accounts:sign-in" %}aria-current="page"{% endif %}
+                   class="bar-cell max-xl:hidden">Account</a>
             {% endif %}
             {% include "shop/partials/cart_button.html" %}
         </div>
     </div>
+    {% spaceless %}
+        <nav id="site-menu" data-menu aria-label="Menu" class="menu">
+            <div class="px-6 py-4 md:px-12 lg:px-20 xl:hidden noscript:hidden">
+                <button type="button"
+                        data-search-open
+                        class="flex min-h-12 w-full items-center gap-3 border border-inverse-line px-4 py-2 text-left text-inverse-muted-foreground transition-colors hover:border-inverse-accent hover:text-inverse-accent">
+                    {% icon "search" class="size-5 shrink-0" %}
+                    <span><span class="sr-only">Search, such as</span> Horse, planter, Tiffany lamp</span>
+                </button>
+            </div>
+            <ul class="min-w-0 xl:flex">
+                {% for theme in menu.themes %}
+                    {% include "shop/partials/menu_theme.html" with is_first=forloop.first %}
+                {% endfor %}
+                <li class="xl:hidden">
+                    <a href="{% url 'shop:catalog' %}"
+                       {% if request.resolver_match.view_name == "shop:catalog" %}aria-current="page"{% endif %}
+                       class="menu-entry">
+                        <span>All pieces<span class="menu-line">Filter the whole range by price, size and material</span></span>
+                        {% if request.resolver_match.view_name == "shop:catalog" %}
+                            {% icon "check" class="size-4 shrink-0" %}
+                        {% endif %}
+                    </a>
+                </li>
+            </ul>
+            {% if menu.collections or menu.groups %}
+                <h2 class="border-t border-inverse-line px-6 pt-10 pb-4 font-display text-2xl leading-none md:px-12 lg:px-20 xl:hidden">
+                    Other ways to find a piece
+                </h2>
+                <ul class="shrink-0 xl:flex">
+                    {% for link in menu.collections %}
+                        <li>{% include "shop/partials/menu_link.html" with class="" %}</li>
+                    {% endfor %}
+                    {% for group in menu.groups|slice:":3" %}
+                        {% include "shop/partials/menu_group.html" %}
+                    {% endfor %}
+                    {% for group in menu.groups|slice:"3:" %}
+                        <li class="xl:hidden">
+                            {% include "shop/partials/menu_link.html" with link=group.link class="" %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <div class="border-t border-inverse-line px-6 pt-10 md:px-12 lg:px-20 xl:hidden">
+                <h2 class="font-display text-2xl leading-none">Help and account</h2>
+                <ul class="link-columns mt-3 font-display text-lg leading-tight [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:underline-offset-4 [&_a]:transition-colors [&_a]:hover:text-inverse-accent [&_a]:aria-[current=page]:underline">
+                    <li>
+                        <a href="{% url 'shop:saved' %}"
+                           data-saved-link
+                           data-label="Saved pieces"
+                           {% if request.resolver_match.view_name == "shop:saved" %}aria-current="page"{% endif %}
+                           class="gap-2">
+                            Saved
+                            <span data-saved-count
+                                  hidden
+                                  class="font-body text-sm font-medium tabular-nums text-inverse-accent"></span>
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li>
+                            <a href="{% url 'accounts:orders' %}"
+                               {% if request.resolver_match.view_name == "accounts:orders" %}aria-current="page"{% endif %}>
+                                {% include "shop/partials/account_label.html" with id="menu-account-label" %}
+                            </a>
+                        </li>
+                    {% else %}
+                        {% url 'accounts:sign-in' as url %}
+                        {% include "shop/partials/menu_help_link.html" with name="Account" %}
+                    {% endif %}
+                    {% url 'shop:delivery' as url %}
+                    {% include "shop/partials/menu_help_link.html" with name="Delivery" %}
+                    {% url 'shop:returns' as url %}
+                    {% include "shop/partials/menu_help_link.html" with name="Returns" %}
+                    {% url 'shop:questions' as url %}
+                    {% include "shop/partials/menu_help_link.html" with name="Questions" %}
+                    {% url 'shop:contact' as url %}
+                    {% include "shop/partials/menu_help_link.html" with name="Contact" %}
+                    {% url 'shop:our-story' as url %}
+                    {% include "shop/partials/menu_help_link.html" with name="Our story" %}
+                    {% url 'blog:index' as url %}
+                    {% include "shop/partials/menu_help_link.html" with name="The Journal" %}
+                </ul>
+            </div>
+        </nav>
+    {% endspaceless %}
 </header>
 {% include "shop/partials/search_panel.html" %}

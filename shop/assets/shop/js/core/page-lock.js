@@ -16,16 +16,13 @@ export function unlockPage(owner) {
 }
 
 function apply() {
-  const active = [...locks]
-    .filter(([, inert]) => inert)
-    .map(([owner]) => owner)
-    .at(-1);
+  const [owner, inert] = [...locks].at(-1) ?? [];
 
   document.documentElement.toggleAttribute("data-locked", locks.size > 0);
   for (const element of inerted) element.inert = false;
   inerted = [];
   for (
-    let node = active;
+    let node = inert ? owner : null;
     node?.parentElement && node !== document.body;
     node = node.parentElement
   ) {

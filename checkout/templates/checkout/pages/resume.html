@@ -1,7 +1,7 @@
 {% extends "shop/base.html" %}
 {% block title %}Pick up where you left off · sculpturesly{% endblock %}
 {% block content %}
-    <section class="relative isolate flex flex-col overflow-hidden bg-inverse text-inverse-foreground lg:min-h-[calc(100svh-4.5rem)]">
+    <section class="relative isolate flex flex-col overflow-hidden bg-inverse text-inverse-foreground lg:min-h-[calc(100svh-var(--spacing-header))]">
         {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
         <div class="flex flex-1 flex-col justify-center px-6 pt-6 pb-10 md:px-12 lg:ml-[40%] lg:py-24 lg:pr-20 lg:pl-0">
             <p class="eyebrow text-inverse-accent">Order {{ order }}</p>

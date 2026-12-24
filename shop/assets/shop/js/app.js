@@ -29,6 +29,7 @@ import { viewer } from "./components/viewer.js";
 import { reportEvents } from "./core/analytics.js";
 import { mount, register } from "./core/mount.js";
 import { reportConversions } from "./core/pixels.js";
+import { keepScroll } from "./core/scroll.js";
 
 register("[data-header]", header);
 register("[data-header]", menu);
@@ -60,5 +61,6 @@ register("[data-request-failure]", failure);
 
 reportEvents();
 reportConversions();
+keepScroll();
 mount();
 window.htmx.onLoad(mount);

@@ -1,4 +1,4 @@
-import { delegate } from "../core/events.js";
+import { delegate, onRequestFailure } from "../core/events.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
 import { readList, writeList } from "../core/storage.js";
 
@@ -11,6 +11,8 @@ export function search(dialog, { signal }) {
   const input = form.elements.q;
   const recent = dialog.querySelector("[data-search-recent]");
   const recentList = dialog.querySelector("[data-search-recent-list]");
+  const results = dialog.querySelector("[data-search-results]");
+  const status = dialog.querySelector("#search-status");
   const termTemplate = dialog.querySelector("[data-search-term-template]");
 
   const loadRecent = () =>
@@ -92,11 +94,21 @@ export function search(dialog, { signal }) {
       } else if (event.target.closest("[data-search-recent-clear]")) {
         writeList(STORAGE_KEY, []);
         renderRecent();
+        input.focus();
       } else if (term) {
         setQuery(term.textContent.trim());
       } else if (event.target.closest("[data-search-results] a")) {
         remember();
       }
+    },
+    { signal },
+  );
+
+  onRequestFailure(
+    dialog,
+    () => {
+      results.replaceChildren();
+      status.textContent = "";
     },
     { signal },
   );

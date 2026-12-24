@@ -1,0 +1,17 @@
+{% load humanize %}
+<label class="filter-option {{ class }}">
+    <input type="{% if facet.is_single %}radio{% else %}checkbox{% endif %}"
+           id="filter-{{ facet.key }}-{{ option.value|default:'any' }}"
+           name="{{ facet.key }}"
+           value="{{ option.value }}"
+           {% if option.is_selected %}checked{% endif %}
+           {% if option.is_partial %}data-partial{% endif %}
+           class="check">
+    {% if has_photos %}
+        <span class="size-10 shrink-0 bg-muted max-[16rem]:hidden">
+            {% include "common/partials/thumbnail.html" with photo=option.photo %}
+        </span>
+    {% endif %}
+    <span class="min-w-0 flex-1 wrap-break-word max-[16rem]:basis-[calc(100%-2rem)]">{{ option.label }}</span>
+    <span class="filter-option-count">{{ option.count|intcomma }}</span>
+</label>

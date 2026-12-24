@@ -6,9 +6,19 @@ Prices are in {{ currency }} and include VAT. Every piece can be returned within
 
 ## Shop
 
-- [The collection]({{ site_url }}{% url 'shop:catalog' %}): every piece in the shop
-{% for category in categories %}- [{{ category.name }}]({{ site_url }}{% url 'shop:category' category.slug %}){% if category.description %}: {{ category.description }}{% endif %}
-{% endfor %}
+- [All pieces]({{ site_url }}{% url 'shop:catalog' %}): every piece in the shop
+{% for link in menu.collections %}- [{{ link.name }}]({{ site_url }}{{ link.url }}){% if link.line %}: {{ link.line }}{% endif %}
+{% endfor %}{% for theme in menu.themes %}
+## {{ theme.link.name }}
+
+- [{{ theme.all_label }}]({{ site_url }}{{ theme.link.url }}){% if theme.link.line %}: {{ theme.link.line }}{% endif %}
+{% for link in theme.subcategories %}- [{{ link.name }}]({{ site_url }}{{ link.url }}){% if link.line %}: {{ link.line }}{% endif %}
+{% endfor %}{% endfor %}{% for group in menu.groups %}
+## {{ group.link.name }}
+
+- [{{ group.all_label }}]({{ site_url }}{{ group.link.url }}){% if group.link.line %}: {{ group.link.line }}{% endif %}
+{% for section in group.sections %}{% for link in section.links %}- [{{ link.name }}]({{ site_url }}{{ link.url }}){% if link.line %}: {{ link.line }}{% endif %}
+{% endfor %}{% endfor %}{% endfor %}
 ## Help
 
 - [Delivery]({{ site_url }}{% url 'shop:delivery' %}): countries, costs and how long a parcel takes

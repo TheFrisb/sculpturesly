@@ -17,6 +17,7 @@ from PIL import Image
 from catalog.models import (
     AttributeValue,
     Category,
+    Collection,
     Product,
     ProductImage,
     ProductVariant,
@@ -24,6 +25,7 @@ from catalog.models import (
 from catalog.selectors import list_product_attributes
 from catalog.services import (
     ProductCopy,
+    make_value_collections,
     replace_product_copy,
     set_product_attribute_values,
 )
@@ -108,6 +110,7 @@ FEED_MAX_BYTES = 50 * 1024 * 1024
 BATCH_SIZE = 500
 TEXT_LIMIT = 255
 LABEL_LIMIT = 60
+LINE_LIMIT = 100
 LONG_LIMIT = 20_000
 WRITER_LIMIT = 50
 URL_LIMIT = 500
@@ -549,8 +552,8 @@ def _values(
 ) -> list[AttributeValue]:
     """Return the attribute values the rows name, creating missing ones.
 
-    Rows whose attribute is not a product attribute of the product type are skipped and
-    noted.
+    A value made here gets its page, as one made in the admin does. Rows whose attribute
+    is not a product attribute of the product type are skipped and noted.
     """
     attributes = {
         attribute.slug: attribute
@@ -566,9 +569,11 @@ def _values(
             if note not in notes:
                 notes.append(note)
             continue
-        value, _ = AttributeValue.objects.get_or_create(
+        value, created = AttributeValue.objects.get_or_create(
             attribute=attribute, slug=value_slug, defaults={"name": name}
         )
+        if created:
+            make_value_collections(attribute=attribute, values=[value])
         values.append(value)
     return values
 
@@ -603,7 +608,7 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     Pieces are renamed to this side's SKU for them. A category this side lacks is
     dropped. A lead piece or a hero's piece it lacks is cleared, the piece in
     focus and a selected piece are dropped, and a room keeps the row this side has
-    under its title, if any. A room's unknown category is cleared.
+    under its title, if any. A room's unknown category or collection is cleared.
     """
     notes: list[str] = []
     sections = [
@@ -622,6 +627,10 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     own = get_product_skus(product_ids=products.values())
     skus = {sku: own[product_id] for sku, product_id in products.items()}
     slugs = set(Category.objects.values_list("slug", flat=True))
+    pages = {
+        "category": slugs,
+        "collection": set(Collection.objects.values_list("slug", flat=True)),
+    }
     current = {row["title"]: row for row in get_highlights_bundle()["rooms"]}
 
     def lacks(label: str, sku: str | None) -> bool:
@@ -660,11 +669,12 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             if row["title"] in current:
                 rooms.append(current[row["title"]])
             continue
-        if row["category"] is not None and row["category"] not in slugs:
-            notes.append(
-                f"{label}: category {row['category']} is missing on the receiving side"
-            )
-            row = row | {"category": None}
+        for name, known in pages.items():
+            if row[name] is not None and row[name] not in known:
+                notes.append(
+                    f"{label}: {name} {row[name]} is missing on the receiving side"
+                )
+                row = row | {name: None}
         rooms.append(row | {"sku": skus[row["sku"]]})
     return {
         "categories": categories,
@@ -687,6 +697,7 @@ def _write_highlights(rows: dict[str, Any]) -> None:
     now = timezone.now()
     products = dict(ProductVariant.objects.values_list("sku", "product_id"))
     categories = dict(Category.objects.values_list("slug", "pk"))
+    collections = dict(Collection.objects.values_list("slug", "pk"))
     for row in rows["categories"]:
         fields = {
             name: value
@@ -750,10 +761,11 @@ def _write_highlights(rows: dict[str, Any]) -> None:
         fields = {
             name: value
             for name, value in row.items()
-            if name not in ("sku", "category")
+            if name not in ("sku", "category", "collection")
         }
         fields["product_id"] = products[row["sku"]]
         fields["category_id"] = categories.get(row["category"])
+        fields["collection_id"] = collections.get(row["collection"])
         if row["title"] in titles:
             kept.append(titles[row["title"]])
             Room.objects.filter(pk=titles[row["title"]]).update(
@@ -810,6 +822,8 @@ def _is_value(value: Any, *, kind: str, folder: str) -> bool:
             return _is_text(value, limit=TEXT_LIMIT)
         case "label":
             return _is_text(value, limit=LABEL_LIMIT) and bool(value)
+        case "line":
+            return _is_text(value, limit=LINE_LIMIT)
         case "long":
             return _is_text(value, limit=LONG_LIMIT)
         case "sku":

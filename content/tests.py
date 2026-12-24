@@ -2,8 +2,8 @@ from typing import Any
 
 from django.test import TestCase
 
-from catalog.testing import make_piece
-from content.models import Hero
+from catalog.testing import make_collection, make_piece
+from content.models import Hero, Room
 from content.selectors import HERO_LIMIT, get_home_page
 
 
@@ -65,3 +65,29 @@ class HomePageHeroesTests(TestCase):
             [hero.title for hero in heroes], ["Listed", "Unlisted", "No piece"]
         )
         self.assertEqual([hero.product is None for hero in heroes], [False, True, True])
+
+
+class HomePageRoomsTests(TestCase):
+    def test_a_room_without_its_piece_shows_while_its_collection_is_open(self) -> None:
+        terrace = make_collection("Terrace")
+        draft = make_collection("Draft", is_published=False)
+        listed = make_piece("Heron")
+        gone = make_piece("Diana", is_published=False)
+        Room.objects.bulk_create(
+            Room(title=title, product=product, collection=page, pin_left=50, pin_top=50)
+            for title, product, page in (
+                ("Both", listed, terrace),
+                ("Piece only", listed, None),
+                ("Collection only", gone, terrace),
+                ("Hidden collection", gone, draft),
+                ("Neither", gone, None),
+            )
+        )
+        self.assertEqual(
+            [(room.title, room.product_id) for room in get_home_page().rooms],
+            [
+                ("Both", listed.pk),
+                ("Piece only", listed.pk),
+                ("Collection only", None),
+            ],
+        )

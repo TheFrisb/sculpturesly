@@ -1,18 +1,19 @@
 {% load icons %}
 <dialog data-search
         aria-label="Search"
-        class="fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none -translate-y-3 flex-col border-0 border-inverse-line bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh] md:border-b">
+        class="@container/search fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 border-inverse-line bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out motion-safe:-translate-y-3 backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 motion-safe:starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh] md:border-b">
     <form role="search"
           method="get"
           action="{% url 'shop:search' %}"
-          class="flex h-[4.0625rem] shrink-0 items-stretch border-b border-inverse-line lg:h-[4.5625rem]">
-        <span class="flex items-center pr-3.5 pl-6 text-inverse-muted-foreground md:pl-12 lg:pr-5 lg:pl-20">{% icon 'search' class="size-5.5" %}</span>
+          class="flex h-16 shrink-0 items-stretch border-b border-inverse-line lg:h-18 xl:h-16">
+        <span class="flex items-center pr-3.5 pl-6 text-inverse-muted-foreground @max-[22.5rem]/search:hidden md:pl-12 lg:pr-5 lg:pl-20">{% icon "search" class="size-5.5" %}</span>
         <input type="text"
                inputmode="search"
                name="q"
-               aria-label="Search the collection"
+               value="{% if answer %}{{ query }}{% elif searched %}{{ searched.query }}{% endif %}"
+               aria-label="Search"
                aria-controls="search-results"
-               placeholder="Search the collection"
+               placeholder="Horse, planter, Tiffany lamp"
                autocomplete="off"
                autocapitalize="off"
                spellcheck="false"
@@ -21,110 +22,153 @@
                hx-get="{% url 'shop:search-suggestions' %}"
                hx-trigger="input changed delay:250ms"
                hx-target="#search-results"
-               hx-swap="innerHTML"
+               hx-swap="innerHTML swapEmpty:true scroll:top scrollTarget:#search-body"
                hx-sync="this:replace"
                hx-indicator="#search-results"
-               class="peer min-w-0 flex-1 bg-transparent font-display text-2xl leading-none caret-inverse-accent outline-none placeholder:text-inverse-foreground/45 md:text-3xl">
+               class="ph-no-capture peer min-w-0 flex-1 bg-transparent font-display text-xl leading-none text-ellipsis caret-inverse-accent outline-none placeholder:text-inverse-muted-foreground @max-[22.5rem]/search:pl-6 md:text-3xl">
         <button type="button"
                 data-search-clear
-                class="bar-cell border-r-0 border-l peer-placeholder-shown:hidden max-md:px-4 max-md:text-lg">
+                class="bar-cell border-r-0 border-l px-[3.5cqi] text-lg peer-placeholder-shown:hidden md:px-7 md:text-xl">
             Clear
         </button>
         <button type="button"
                 data-search-close
                 aria-label="Close search"
-                class="bar-cell gap-2.5 border-r-0 border-l pr-6 md:pr-12 lg:pr-20">
-            <span class="font-body text-sm md:hidden">Cancel</span>
-            <span class="max-md:hidden">Close</span>
-            {% icon 'close' class="size-5 max-md:hidden" %}
+                class="bar-cell justify-center gap-2.5 border-r-0 border-l px-[3.5cqi] text-lg @max-[22.5rem]/search:w-[14cqi] @max-[22.5rem]/search:px-0 md:pr-12 md:pl-7 md:text-xl lg:pr-20">
+            <span class="@max-[22.5rem]/search:hidden">Close</span>
+            {% icon "close" class="hidden size-5 @max-[22.5rem]/search:block md:block" %}
         </button>
     </form>
-    <div class="group/search flex-1 overflow-y-auto overscroll-contain px-6 py-8 md:px-12 md:py-10 lg:px-20">
+    <div id="search-body"
+         class="group/search flex-1 overflow-y-auto overscroll-contain px-6 py-8 md:px-12 md:py-10 lg:px-20">
+        <p id="search-status" role="status" class="ph-no-capture sr-only"></p>
         <div id="search-results"
-             class="transition-opacity duration-200 [&.htmx-request]:opacity-60">
-            {% partialdef results inline %}
-                {% if panel %}
-                    {% if panel.total or panel.categories %}
-                        <div data-search-results
-                             class="grid gap-8 md:grid-cols-[14rem_1fr] md:gap-16 [&_mark]:bg-transparent [&_mark]:text-inverse-accent">
-                            {% if panel.categories %}
-                                <section>
-                                    <h2 class="eyebrow text-inverse-accent">Suggestions</h2>
-                                    <ul class="-mx-6 mt-4 flex gap-2 overflow-x-auto px-6 md:mx-0 md:block md:space-y-2 md:px-0">
-                                        {% for category in panel.categories %}
-                                            {% include "shop/partials/search_suggestion.html" with query=panel.query %}
-                                        {% endfor %}
-                                    </ul>
-                                </section>
-                            {% endif %}
-                            {% if panel.total %}
-                                <section class="md:col-start-2">
-                                    <h2 class="eyebrow text-inverse-accent">
-                                        {% if panel.is_close %}
-                                            Close matches
-                                        {% else %}
-                                            Pieces
-                                        {% endif %}
-                                    </h2>
-                                    <ul class="mt-4 border-t border-inverse-line md:grid md:grid-cols-4 md:gap-6 md:border-0">
-                                        {% for product in panel.products %}
-                                            {% include "shop/partials/search_product.html" with query=panel.query %}
-                                        {% endfor %}
-                                    </ul>
-                                    <a href="{% url 'shop:search' %}?q={{ panel.query|urlencode }}"
-                                       class="mt-5 flex items-center justify-between gap-6 border-inverse-line font-display text-xl transition-colors hover:text-inverse-accent md:mt-10 md:border-t md:pt-4 md:text-display-sm">
-                                        <span class="ph-no-capture">View all <span class="text-inverse-accent">{{ panel.total }} piece{{ panel.total|pluralize }}</span> for “{{ panel.query }}”</span>
-                                        <span aria-hidden="true">→</span>
-                                    </a>
-                                </section>
-                            {% endif %}
-                        </div>
-                    {% else %}
-                        <div role="status" class="mb-10">
-                            <p class="ph-no-capture font-display text-2xl leading-tight md:text-3xl">Nothing found for “{{ panel.query }}”.</p>
-                            <p class="mt-2 text-sm text-inverse-muted-foreground">Check the spelling, or start from a theme below.</p>
-                        </div>
-                    {% endif %}
-                {% endif %}
-            {% endpartialdef %}
-        </div>
-        <div class="grid gap-10 group-has-[[data-search-results]]/search:hidden md:grid-cols-[14rem_1fr] md:gap-16">
-            <div class="space-y-8">
-                <section data-search-recent hidden>
-                    <div class="flex items-baseline justify-between gap-4">
-                        <h2 class="eyebrow text-inverse-accent">Recent</h2>
+             data-search-results
+             class="transition-opacity duration-200 [&.htmx-request]:opacity-60"></div>
+        <div class="space-y-10 group-has-[[data-search-found]]/search:hidden group-has-[[data-search-nearest]]/search:mt-10">
+            <section data-search-recent
+                     hidden
+                     class="group-has-[[data-search-nearest]]/search:hidden">
+                <div class="flex items-baseline justify-between gap-4">
+                    <h2 class="font-display text-2xl leading-none">Recent searches</h2>
+                    <button type="button"
+                            data-search-recent-clear
+                            class="link link-inverse -m-3 p-3 text-sm">Clear</button>
+                </div>
+                <ul data-search-recent-list
+                    class="ph-no-capture mt-4 flex flex-wrap gap-2">
+                </ul>
+                <template data-search-term-template>
+                    <li>
                         <button type="button"
-                                data-search-recent-clear
-                                class="link link-inverse text-xs text-inverse-muted-foreground">Clear</button>
-                    </div>
-                    <ul data-search-recent-list
-                        class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
-                    </ul>
-                    <template data-search-term-template>
-                        {% include "shop/partials/search_term.html" with term="" %}
-                    </template>
-                </section>
-                {% if popular_searches %}
-                    <section>
-                        <h2 class="eyebrow text-inverse-accent">Popular searches</h2>
-                        <ul class="mt-4 flex flex-wrap gap-2 md:block md:space-y-2">
-                            {% for term in popular_searches %}
-                                {% include "shop/partials/search_term.html" %}
-                            {% endfor %}
-                        </ul>
-                    </section>
-                {% endif %}
-            </div>
+                                data-search-term
+                                class="chip chip-inverse max-lg:min-h-11"></button>
+                    </li>
+                </template>
+            </section>
             <section>
-                <h2 class="eyebrow text-inverse-accent">Browse by theme</h2>
-                <ul class="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-5">
-                    {% for category in categories|slice:":6" %}
+                <h2 class="font-display text-2xl leading-none">Themes</h2>
+                <ul class="link-tiles mt-4 lg:grid-cols-3">
+                    {% for theme in menu.themes %}
                         <li>
-                            {% include "shop/partials/theme_tile.html" with sizes="(min-width: 1024px) 15vw, (min-width: 640px) 31vw, 46vw" %}
+                            {% include "shop/partials/link_tile.html" with link=theme.link line=theme.link.line class="link-tile-inverse" %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+            <section>
+                <h2 class="font-display text-2xl leading-none">Other ways to find a piece</h2>
+                <ul class="link-tiles mt-4 lg:grid-cols-5">
+                    <li>
+                        <a href="{% url 'shop:catalog' %}"
+                           class="link-tile link-tile-inverse"><span class="link-tile-text">All pieces</span></a>
+                    </li>
+                    {% for link in menu.collections %}
+                        <li>
+                            <a href="{{ link.url }}"
+                               {% if "?" in link.url %}rel="nofollow"{% endif %}
+                               class="link-tile link-tile-inverse"><span class="link-tile-text">{{ link.name }}</span></a>
+                        </li>
+                    {% endfor %}
+                    {% for group in menu.groups|slice:":3" %}
+                        <li>
+                            <a href="{{ group.link.url }}"
+                               class="link-tile link-tile-inverse"><span class="link-tile-text">{{ group.link.name }}</span></a>
                         </li>
                     {% endfor %}
                 </ul>
             </section>
         </div>
+        <section class="mt-10 hidden group-has-[[data-search-nearest]]/search:block">
+            <h2 class="font-display text-2xl leading-none">Still looking?</h2>
+            <p class="mt-2 text-sm text-inverse-muted-foreground">Tell us what you are looking for.</p>
+            <a href="{% url 'shop:contact' %}"
+               class="bar-item mt-4 inline-flex min-h-12 items-center border border-inverse-line px-7 text-sm font-medium">Write to us</a>
+        </section>
     </div>
 </dialog>
+{% partialdef results %}
+    {% with words=found.read_as|default:query %}
+        <hx-partial hx-target="#search-status">
+        {% if found.total %}
+            {{ found.total }} result{{ found.total|pluralize }} for “{{ words }}”.
+        {% elif found.help %}
+            {{ found.help.name }}.
+        {% elif found %}
+            Nothing matches “{{ query }}”.
+            {% if found.pages or found.products %}These come closest.{% endif %}
+        {% endif %}
+        </hx-partial>
+        {% if found %}
+            <div {% if found.is_nearest %}data-search-nearest{% else %}data-search-found{% endif %}>
+                {% if found.misspelt or found.is_nearest and not found.help %}
+                    <div class="ph-no-capture mb-8 wrap-anywhere">
+                        <p class="font-display text-2xl leading-tight">Nothing matches “{{ found.misspelt|default:query }}”.</p>
+                        {% if found.misspelt %}
+                            <p class="mt-1 text-sm text-inverse-muted-foreground">These are for “{{ words }}”.</p>
+                        {% elif found.pages or found.products %}
+                            <p class="mt-1 text-sm text-inverse-muted-foreground">These come closest.</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <div class="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-16">
+                    {% if found.help or found.pages %}
+                        <div class="space-y-10">
+                            {% if found.help %}
+                                <section>
+                                    <h2 class="font-display text-2xl leading-none">Help</h2>
+                                    <a href="{{ found.help.url }}"
+                                       class="mt-4 flex min-h-14 items-center border-y border-inverse-line py-2 font-display text-lg leading-tight transition-colors hover:text-inverse-accent focus-visible:-outline-offset-2">{{ found.help.name }}</a>
+                                </section>
+                            {% endif %}
+                            {% if found.pages %}
+                                <section>
+                                    <h2 class="font-display text-2xl leading-none">Pages</h2>
+                                    <ul class="mt-4 border-t border-inverse-line">
+                                        {% for link in found.pages %}
+                                            {% include "shop/partials/search_page.html" %}
+                                        {% endfor %}
+                                    </ul>
+                                </section>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    {% if found.products %}
+                        <section class="md:col-span-2 md:only:col-span-3">
+                            <h2 class="font-display text-2xl leading-none">Pieces</h2>
+                            <ul class="mt-4 border-t border-inverse-line">
+                                {% for product in found.products %}
+                                    {% include "shop/partials/search_product.html" %}
+                                {% endfor %}
+                            </ul>
+                            {% if found.total %}
+                                <a href="{% url 'shop:search' %}?q={{ words|urlencode }}&amp;all=1"
+                                   class="ph-no-capture bar-item mt-6 flex min-h-12 items-center justify-center border border-inverse-line px-6 py-3 text-center text-sm font-medium wrap-anywhere">{% if found.total > 1 %}All {% endif %}{{ found.total }} result{{ found.total|pluralize }} for “{{ words }}”</a>
+                            {% endif %}
+                        </section>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    {% endwith %}
+{% endpartialdef %}

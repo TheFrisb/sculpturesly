@@ -9,7 +9,6 @@ from content.models import (
     Craft,
     CraftStep,
     Hero,
-    PopularSearch,
     Post,
     PostSection,
     Room,
@@ -75,12 +74,12 @@ class SelectedPieceAdmin(admin.ModelAdmin):
 
 @admin.register(Room)
 class RoomAdmin(admin.ModelAdmin):
-    list_display = [preview, "title", "product", "category", "sortable_order"]
+    list_display = [preview, "title", "collection", "product", "sortable_order"]
     list_display_links = [preview, "title"]
     list_editable = ["sortable_order"]
-    list_select_related = ["product", "category"]
+    list_select_related = ["product", "collection"]
     search_fields = ["title", "text", "product__name"]
-    autocomplete_fields = ["product", "category"]
+    autocomplete_fields = ["product", "collection", "category"]
 
 
 @admin.register(Story)
@@ -117,13 +116,6 @@ class CraftAdmin(admin.ModelAdmin):
     search_fields = ["title", "text", "material__name"]
     autocomplete_fields = ["material"]
     inlines = [CraftStepInline]
-
-
-@admin.register(PopularSearch)
-class PopularSearchAdmin(admin.ModelAdmin):
-    list_display = ["term", "sortable_order"]
-    list_editable = ["sortable_order"]
-    search_fields = ["term"]
 
 
 @admin.register(Topic)

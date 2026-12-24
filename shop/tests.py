@@ -1,31 +1,45 @@
 import json
 import re
+from datetime import date
 from decimal import Decimal
+from html import unescape
 from typing import Any
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.text import slugify
+from django.utils.html import strip_tags
 
 from accounts.models import Address
 from cart.models import Cart, CartLine
 from catalog.models import (
-    Attribute,
     AttributeValue,
     Category,
     Collection,
+    CollectionGroup,
     CollectionProduct,
     Product,
-    ProductAttributeValue,
     ProductImage,
     ProductVariant,
+    SearchEntry,
 )
-from catalog.selectors import Facet, FacetOption, ProductDetail
-from catalog.testing import make_piece, make_product
+from catalog.selectors import ProductDetail
+from catalog.services import set_search_words, update_search_vectors
+from catalog.testing import (
+    add_line,
+    keep_in_stock,
+    make_category,
+    make_collection,
+    make_filter,
+    make_piece,
+    make_pieces,
+    sell_out,
+)
+from common.seo import absolute_url
 from common.testing import FRAGMENT, page_settings
-from content.models import Hero, Post, SelectedPiece, Spotlight, Topic
+from content.models import Hero, Post, Room, SelectedPiece, Spotlight, Topic
+from discovery.services import count_pages
 from mailer.models import OutboundEmail
 from orders.models import Order, OrderLine
 from orders.testing import make_order
@@ -119,6 +133,9 @@ class AdultProductPageTests(TestCase):
         )
         self.assertEqual(page.context["saved"], [self.adult])
         self.assertEqual(page.context["saved_missing"], [])
+        self.assertRegex(
+            strip_tags(page.content.decode()), r"Remove\s+Reclining Couple"
+        )
 
     def test_saved_page_ignores_what_is_no_product_id(self) -> None:
         page = self.client.get(
@@ -133,9 +150,11 @@ class AdultProductPageTests(TestCase):
 @page_settings
 class ListingOrderPageTests(TestCase):
     def setUp(self) -> None:
-        category = Category.objects.create(name="Bronze", slug="bronze")
+        self.category = make_category("Bronze")
         self.goblin, self.heron, self.hook = (
-            make_piece(name, category=category, tier=tier, published_at=timezone.now())
+            make_piece(
+                name, category=self.category, tier=tier, published_at=timezone.now()
+            )
             for name, tier in (
                 ("Goblin", Product.Tier.STANDARD),
                 ("Heron", Product.Tier.FIRST),
@@ -160,152 +179,524 @@ class ListingOrderPageTests(TestCase):
             list(page.context["products"]), [self.hook, self.heron, self.goblin]
         )
 
-    def test_a_collection_keeps_its_hand_order_then_follows_the_tiers(self) -> None:
-        collection = Collection.objects.create(
-            name="Picks", slug="picks", is_published=True
-        )
-        for product, position in ((self.goblin, 1), (self.heron, 1), (self.hook, 0)):
-            CollectionProduct.objects.create(
-                collection=collection, product=product, sortable_order=position
-            )
+    def test_a_collection_opens_with_its_pinned_pieces_then_follows_the_tiers(
+        self,
+    ) -> None:
+        collection = make_collection("Picks", [self.category])
+        CollectionProduct.objects.create(collection=collection, product=self.hook)
         page = self.client.get(reverse("shop:collection", args=["picks"]))
-        self.assertEqual(page.context["sort"], "selection")
+        self.assertEqual(page.context["sort"], "featured")
         self.assertEqual(
             list(page.context["products"]), [self.hook, self.heron, self.goblin]
         )
-        self.assertNotIn("featured", page.context["sorts"])
 
 
 @page_settings
-class FilterBarTests(TestCase):
-    def page(self, count: int, *, empty: int = 0) -> Any:
-        facets = [
-            Facet(
-                key=f"facet-{number}",
-                label=f"Facet {number}",
-                options=[
-                    FacetOption(
-                        value="a", label="A", count=1, is_selected=number in (1, 7)
-                    )
-                ]
-                if number != empty
-                else [],
+class ListPagesTestCase(TestCase):
+    """A theme with ten horses in bronze and eight owls in glass, and their pages."""
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        keep_in_stock()
+        cls.values = {
+            **make_filter("Subject", "Horses", "Owls"),
+            **make_filter("Material", "Bronze", "Glass"),
+            **make_filter("Style", "Art Deco", "Modern"),
+        }
+        cls.sculptures = make_category(
+            "Sculptures", noun="sculpture", menu_line="Animals and birds"
+        )
+        cls.animals = make_category("Animals", parent=cls.sculptures)
+        cls.birds = make_category("Birds", parent=cls.sculptures)
+        for count, name, category, price, size_cm, slugs in (
+            (10, "Galloping Horse", cls.animals, 90, 40, "horses bronze art-deco"),
+            (8, "Barn Owl", cls.birds, 300, 15, "owls glass modern"),
+        ):
+            make_pieces(
+                count,
+                name,
+                *(cls.values[slug] for slug in slugs.split()),
+                category=category,
+                price=price,
+                size_cm=size_cm,
+                description="A piece for the desk.",
             )
-            for number in range(1, count + 1)
-        ]
-        with patch("shop.views.listing.get_product_facets", return_value=facets):
-            return self.client.get(reverse("shop:catalog"))
+        by_subject, by_material = (
+            CollectionGroup.objects.create(
+                name=f"By {name}",
+                slug=name,
+                all_label=f"All {name}s",
+                attribute=cls.values[slug].attribute,
+            )
+            for name, slug in (("subject", "horses"), ("material", "bronze"))
+        )
+        cls.horses, cls.owls = (
+            make_collection(name, [cls.values[name.lower()]], group=by_subject)
+            for name in ("Horses", "Owls")
+        )
+        cls.bronze = make_collection(
+            "Bronze", [cls.values["bronze"]], group=by_material, is_in_menu=True
+        )
+        update_search_vectors(products=Product.objects.all())
+        count_pages()
 
-    def test_six_filters_stand_side_by_side(self) -> None:
-        page = self.page(6)
-        self.assertContains(page, 'id="facet-facet-', count=6)
-        self.assertNotContains(page, "More filters")
+    def open(self, path: str, **headers: str) -> Any:
+        """Return the response for path, checked to be a page."""
+        page = self.client.get(path, headers=headers)
+        self.assertEqual(page.status_code, 200)
+        return page
 
-    def test_from_seven_on_the_last_cell_holds_the_rest_and_counts_them(self) -> None:
-        page = self.page(7)
-        bar, rest = page.content.decode().split('id="facet-more"')
-        shown = [re.findall(r'id="facet-facet-(\d)"', part) for part in (bar, rest)]
-        self.assertEqual(shown, [["1", "2", "3", "4", "5"], ["6", "7"]])
-        self.assertRegex(rest, r"More filters\s*<span[^>]*>1</span>")
-        self.assertContains(page, "data-filters-more", count=1)
+    def html(self, path: str, **headers: str) -> str:
+        """Return the page at path as text."""
+        return self.open(path, **headers).content.decode()
 
-    def test_a_filter_without_options_is_switched_off_in_its_place(self) -> None:
-        for count, empty in ((7, 7), (7, 2)):
-            with self.subTest(empty=empty):
-                page = self.page(count, empty=empty).content.decode()
-                self.assertIn('id="facet-more"', page)
+    def main(self, path: str) -> str:
+        """Return what the page at path holds between its header and its footer."""
+        return self.html(path).split("<main")[1].split("</main>")[0]
+
+    def links(self, html: str) -> dict[str, str]:
+        """Return the opening tag of every link in html, by its address."""
+        tags = re.findall(r"<a\s[^>]*>", html)
+        found = ((re.search(r'href="([^"]*)"', tag), tag) for tag in tags)
+        return {unescape(href[1]): tag for href, tag in found if href}
+
+
+class FilterPageTests(ListPagesTestCase):
+    path = "/category/sculptures/"
+
+    def filters(self, path: str) -> str:
+        return self.html(path).split('id="filters"')[1].split("</form>")[0]
+
+    def test_every_filter_stands_once_in_one_form(self) -> None:
+        html = self.html(self.path)
+        self.assertCountEqual(
+            re.findall(r'id="facet-([a-z]+)"', self.filters(self.path)),
+            ["sort", "price", "size", "category", "subject", "material", "style"],
+        )
+        ids = re.findall(r'\sid="([^"]+)"', html)
+        self.assertCountEqual(ids, set(ids))
+
+    def test_a_short_list_offers_only_the_order(self) -> None:
+        form = self.filters("/category/birds/")
+        self.assertEqual(re.findall(r'id="facet-([a-z]+)"', form), ["sort"])
+        self.assertNotIn("Filter &amp; sort", form)
+
+    def test_a_choice_is_shown_with_the_name_of_its_filter(self) -> None:
+        page = self.open(f"{self.path}?subject=horses&material=bronze")
+        self.assertEqual(page.context["total"], 10)
+        for text in ("Subject: Horses", "Material: Bronze", "Clear all", "10 pieces"):
+            self.assertContains(page, text)
+        links = self.links(page.content.decode())
+        self.assertIn(f"{self.path}?material=bronze", links)
+        self.assertIn(f"{self.path}?subject=horses", links)
+
+    def test_a_filtered_page_is_not_offered_to_search_engines(self) -> None:
+        html = self.html(f"{self.path}?subject=horses")
+        plain = f'<link rel="canonical" href="{absolute_url(self.path)}">'
+        self.assertIn(plain, html)
+        setting = {
+            url: tag for url, tag in self.links(html).items() if f"{self.path}?" in url
+        }
+        self.assertTrue(setting)
+        for url, tag in setting.items():
+            with self.subTest(url=url):
+                self.assertIn('rel="nofollow"', tag)
+
+    def test_few_pieces_lead_to_wider_lists(self) -> None:
+        both = f"{self.path}?subject=horses&material=glass"
+        none = self.open(both)
+        self.assertContains(none, "No pieces match these filters.")
+        make_pieces(
+            2,
+            "Glass Horse",
+            self.values["horses"],
+            self.values["glass"],
+            category=self.animals,
+        )
+        few = self.open(both)
+        self.assertContains(few, "Close to this")
+        for page in (none, few):
+            with self.subTest(total=page.context["total"]):
+                links = self.links(page.content.decode())
+                self.assertIn(f"{self.path}?subject=horses", links)
+                self.assertIn(f"{self.path}?material=glass", links)
+
+    def test_a_choice_that_no_piece_of_the_page_has_is_named(self) -> None:
+        page = self.open("/category/animals/?subject=owls")
+        self.assertEqual(page.context["total"], 10)
+        self.assertContains(page, "Owls was removed")
+
+    def test_a_theme_opens_with_its_subcategories_until_a_filter_is_set(self) -> None:
+        for query, names in (("", ["Animals", "Birds"]), ("?subject=horses", [])):
+            with self.subTest(query=query):
+                page = self.open(f"{self.path}{query}")
+                shown = [link["name"] for link in page.context["quick_links"]["first"]]
+                self.assertEqual(shown, names)
+        self.assertIn("/category/birds/", self.links(self.main(self.path)))
+
+    def test_htmx_gets_the_list_without_the_page_around_it(self) -> None:
+        url = f"{self.path}?subject=horses"
+        page = self.open(url, **FRAGMENT, **{"HX-Target": "div#listing"})
+        html = page.content.decode()
+        self.assertEqual(page["HX-Push-Url"], url)
+        self.assertIn('id="filters"', html)
+        self.assertEqual(html.count('id="product-'), 10)
+        for part in ("<html", 'id="site-menu"', "<footer"):
+            self.assertNotIn(part, html)
+
+    def test_the_next_pieces_come_alone(self) -> None:
+        make_pieces(10, "Fox", category=self.animals)
+        url = f"{self.path}?page=2"
+        page = self.open(url, **FRAGMENT, **{"HX-Target": "ul#grid"})
+        html = page.content.decode()
+        self.assertEqual(page["HX-Replace-Url"], url)
+        self.assertEqual(html.count('id="product-'), 4)
+        self.assertContains(page, "28 of 28 pieces")
+        self.assertNotIn('id="filters"', html)
+
+    @override_settings(POSTHOG_ENABLED=True, POSTHOG_PROJECT_TOKEN="phc_test")
+    def test_a_filter_is_reported_by_its_name_and_the_pieces_left(self) -> None:
+        page = self.open(
+            f"{self.path}?subject=horses&material=bronze",
+            **FRAGMENT,
+            **{
+                "HX-Target": "div#listing",
+                "HX-Current-URL": f"https://example.com{self.path}?material=bronze",
+            },
+        )
+        self.assertEqual(
+            json.loads(page["HX-Trigger"])["analytics:capture"]["events"],
+            [
+                {
+                    "name": "list_filtered",
+                    "properties": {"filter": "subject", "pieces": 10},
+                }
+            ],
+        )
+
+    @override_settings(POSTHOG_ENABLED=True, POSTHOG_PROJECT_TOKEN="phc_test")
+    def test_nothing_but_a_filter_is_reported(self) -> None:
+        for before in ("https://example.com/?utm_source=x&material=bronze", "//[", ""):
+            with self.subTest(before=before):
+                page = self.open(
+                    f"{self.path}?material=bronze&ref=1&sort=price",
+                    **FRAGMENT,
+                    **{"HX-Target": "div#listing", "HX-Current-URL": before},
+                )
+                sent = json.loads(page.get("HX-Trigger", "{}"))
+                events = sent.get("analytics:capture", {}).get("events", [])
+                filters = [event["properties"]["filter"] for event in events]
+                self.assertEqual(filters, [] if "bronze" in before else ["material"])
+
+
+class SearchPageTests(ListPagesTestCase):
+    def search(self, query: str) -> Any:
+        return self.client.get(reverse("shop:search"), {"q": query})
+
+    def test_the_name_of_a_page_opens_it_and_the_page_says_so(self) -> None:
+        self.assertRedirects(self.search("horses"), "/collection/horses/?q=horses")
+        page = self.open("/collection/horses/?q=horses")
+        self.assertContains(page, "You searched for “horses”")
+        self.assertNotContains(self.open("/collection/owls/?q=horses"), "You searched")
+
+    def test_a_misspelt_word_is_named_with_the_way_to_the_typed_one(self) -> None:
+        self.assertRedirects(self.search("bronse"), "/collection/bronze/?q=bronse")
+        html = self.main("/collection/bronze/?q=bronse")
+        self.assertIn("bronse", html)
+        self.assertIn("/search/?q=bronse&all=1", self.links(html))
+
+    def test_another_meaning_that_sets_a_filter_is_not_followed(self) -> None:
+        modern, birds = (
+            SearchEntry.objects.create(name=name, category=category)
+            for name, category in (
+                ("Modern sculptures", self.sculptures),
+                ("Night birds", self.birds),
+            )
+        )
+        modern.values.add(self.values["modern"])
+        birds.nearest.add(modern)
+        set_search_words(entry=birds, words={"en": ["night birds"]})
+        for path in ("/category/birds/?q=night+birds", "/search/?q=night+birds&all=1"):
+            with self.subTest(path=path):
+                html = self.main(path)
+                self.assertIn("can also mean", html)
+                tag = self.links(html)["/category/sculptures/?style=modern"]
+                self.assertIn('rel="nofollow"', tag)
+
+    def test_the_search_field_keeps_the_words_of_the_search(self) -> None:
+        for path, words in (
+            ("/collection/horses/?q=horses", "horses"),
+            ("/search/?q=galloping", "galloping"),
+            ("/collection/owls/?q=horses", ""),
+            ("/contact/", ""),
+        ):
+            with self.subTest(path=path):
+                panel = self.html(path).split("<dialog data-search")[1]
+                self.assertRegex(panel, rf'name="q"\s+value="{words}"')
+
+    def test_other_words_list_the_pieces_that_hold_them(self) -> None:
+        page = self.open("/search/?q=galloping")
+        self.assertEqual(page.context["total"], 10)
+        self.assertContains(page, "Results for “galloping”")
+        self.assertContains(page, '<meta name="robots" content="noindex">')
+
+    def test_a_search_without_a_match_leads_on(self) -> None:
+        page = self.open("/search/?q=zebra")
+        self.assertContains(page, "Nothing matches “zebra”")
+        links = self.links(page.content.decode().split("<main")[1].split("</main>")[0])
+        for url in ("/category/sculptures/", "/collection/bronze/", "/contact/"):
+            with self.subTest(url=url):
+                self.assertIn(url, links)
+
+    def test_a_letter_and_a_word_about_an_order_leave_the_search(self) -> None:
+        for query, url in (("h", "/category/"), ("refund", "/returns/")):
+            with self.subTest(query=query):
+                self.assertRedirects(self.search(query), url)
+
+    @override_settings(POSTHOG_ENABLED=True, POSTHOG_PROJECT_TOKEN="phc_test")
+    def test_an_answer_is_reported_without_the_typed_words(self) -> None:
+        for path, step in (
+            ("/search/?q=galloping", "pieces"),
+            ("/collection/horses/?q=horses", "page"),
+        ):
+            with self.subTest(path=path):
                 self.assertEqual(
-                    re.findall(r'id="facet-facet-(\d)"\s+inert', page), [str(empty)]
+                    self.open(path).context["analytics_events"],
+                    [
+                        {
+                            "name": "search_answered",
+                            "properties": {"step": step, "pieces": 10},
+                        }
+                    ],
                 )
 
-    def test_a_chosen_option_is_shown_with_the_name_of_its_filter(self) -> None:
-        page = self.page(2)
-        self.assertEqual(
-            [chip["label"] for chip in page.context["chips"]], ["Facet 1: A"]
-        )
-        self.assertContains(page, 'aria-label="Remove Facet 1: A"')
+    def test_the_panel_suggests_pages_and_pieces(self) -> None:
+        links = self.links(self.html("/search/suggestions/?q=hors", **FRAGMENT))
+        for url in ("/collection/horses/", "/search/?q=hors&all=1"):
+            with self.subTest(url=url):
+                self.assertIn(url, links)
+        self.assertTrue(any(url.startswith("/product/galloping") for url in links))
 
-    def test_a_page_without_filters_offers_only_the_order(self) -> None:
-        for count, offers_filters in ((0, False), (1, True)):
-            with self.subTest(count=count):
-                page = self.page(count).content.decode()
-                form = page.split('id="filters"')[1].split("</form>")[0]
-                self.assertEqual("Filter &amp; sort" in form, offers_filters)
-                self.assertEqual("Clear all" in form, offers_filters)
-                self.assertIn('id="facet-sort"', form)
+    def test_the_panel_waits_for_a_second_letter(self) -> None:
+        page = self.open("/search/suggestions/?q=h", **FRAGMENT)
+        self.assertIsNone(page.context["found"])
+        self.assertNotContains(page, "/product/")
 
 
-@page_settings
-class PieceFactsPageTests(TestCase):
-    def test_each_value_of_a_fact_keeps_its_name(self) -> None:
-        subject = Attribute.objects.create(name="Subject", slug="subject")
-        piece = make_piece("Spartan")
-        for name in ("Men", "Soldiers & knights", "Cars, bikes & planes"):
-            value = AttributeValue.objects.create(
-                attribute=subject, name=name, slug=slugify(name)
-            )
-            ProductAttributeValue.objects.create(product=piece, value=value)
-        page = self.client.get(reverse("shop:product", args=["spartan"]))
-        self.assertInHTML(
-            "<dd class='text-right'>"
-            "Cars, bikes &amp; planes&nbsp;· Men&nbsp;· Soldiers &amp; knights</dd>",
-            page.content.decode(),
-        )
+class MenuPageTests(ListPagesTestCase):
+    def menu(self, path: str) -> str:
+        return self.html(path).split('id="site-menu"')[1].split("</nav>")[0]
 
-    def test_a_material_is_not_listed_beside_a_more_exact_one(self) -> None:
-        material = Attribute.objects.create(name="Material", slug="material")
-        piece = make_piece("Moth Vase")
-        for name in ("Glass", "Cameo glass"):
-            value = AttributeValue.objects.create(
-                attribute=material, name=name, slug=slugify(name)
-            )
-            ProductAttributeValue.objects.create(product=piece, value=value)
-        page = self.client.get(reverse("shop:product", args=["moth-vase"]))
-        self.assertInHTML(
-            "<dd class='text-right'>Cameo glass</dd>", page.content.decode()
-        )
-
-
-@page_settings
-class ShopMenuTests(TestCase):
-    def setUp(self) -> None:
-        garden = Category.objects.create(name="Garden", slug="garden")
-        rows = {
-            name: Category.objects.create(name=name, slug=name.lower(), parent=garden)
-            for name in ("Fountains", "Benches", "Sundials", "Urns")
-        }
-        Category.objects.filter(slug="sundials").update(is_active=False)
-        for name, category, fields in (
-            ("Frog fountain", "Fountains", {}),
-            ("Dial", "Sundials", {}),
-            ("Draft urn", "Urns", {"is_published": False}),
-            ("Nude urn", "Urns", {"is_adult": True}),
+    def test_it_lists_the_open_pages_under_their_theme(self) -> None:
+        make_category("Busts", parent=self.sculptures, is_open=False)
+        make_category("Masks", parent=self.sculptures, is_active=False)
+        links = self.links(self.menu("/category/"))
+        for url in (
+            "/category/sculptures/",
+            "/category/animals/",
+            "/category/birds/",
+            "/category/",
+            "/collection/bronze/",
+            "/collections/subject/",
+            "/collection/horses/",
         ):
-            make_product(name, category=rows[category], **fields)
-        for order in range(1, 7):
-            Category.objects.create(
-                name=f"Theme {order}", slug=f"theme-{order}", sortable_order=order
-            )
+            with self.subTest(url=url):
+                self.assertIn(url, links)
+        for url in ("/category/busts/", "/category/masks/"):
+            with self.subTest(url=url):
+                self.assertNotIn(url, links)
 
-    def test_the_menu_lists_every_theme_with_its_subcategories_that_hold_pieces(
+    def test_it_marks_the_page_and_the_theme_of_the_page(self) -> None:
+        for path, is_listed in (
+            ("/category/animals/", True),
+            ("/product/galloping-horse-0/", False),
+        ):
+            with self.subTest(path=path):
+                menu = self.menu(path)
+                self.assertEqual(menu.count('aria-current="page"'), int(is_listed))
+                self.assertRegex(
+                    menu,
+                    r'<button[^>]*aria-controls="menu-sculptures"\s+aria-current="true"',
+                )
+        links = self.links(self.menu("/category/animals/"))
+        self.assertIn('aria-current="page"', links["/category/animals/"])
+
+    def test_the_footer_the_empty_cart_and_the_search_panel_lead_to_the_themes(
         self,
     ) -> None:
-        page = self.client.get(reverse("shop:catalog"))
-        menu = page.content.decode().split('id="site-menu"')[1].split("</nav>")[0]
-        self.assertIn(reverse("shop:category", args=["fountains"]), menu)
-        for slug in ("sundials", "benches", "urns"):
-            with self.subTest(slug=slug):
-                self.assertNotIn(reverse("shop:category", args=[slug]), menu)
-        self.assertIn(reverse("shop:category", args=["theme-6"]), menu)
-        self.assertIn("All pieces", menu)
+        html = self.html("/contact/")
+        for part in (
+            html.split("<footer")[1].split("</footer>")[0],
+            html.split("<dialog data-search")[1],
+            self.html(reverse("shop:cart"), **FRAGMENT),
+        ):
+            with self.subTest(part=part[:80]):
+                self.assertIn("/category/sculptures/", self.links(part))
 
-    def test_a_theme_without_a_photo_shows_a_subcategory_s(self) -> None:
-        Category.objects.filter(slug="fountains").update(
-            image=f"catalog/category/{'a' * 32}.webp"
+    def test_a_link_that_sets_a_filter_is_not_followed(self) -> None:
+        gift = make_collection(
+            "Gifts with horses", group=self.horses.group, opens_collection=self.horses
         )
-        page = self.client.get(reverse("shop:catalog"))
-        menu = page.content.decode().split('id="site-menu"')[1].split("</nav>")[0]
-        self.assertIn(f"CACHE/images/catalog/category/{'a' * 32}/", menu)
+        add_line(gift, self.values["horses"], price_below=200)
+        suggestions = self.html("/search/suggestions/?q=horse+bro", **FRAGMENT)
+        for part in (self.menu("/contact/"), suggestions):
+            filtered = [
+                tag
+                for url, tag in self.links(part).items()
+                if "?" in url and not url.startswith("/search/")
+            ]
+            with self.subTest(part=part[:80]):
+                self.assertEqual(len(filtered), 1)
+                self.assertIn('rel="nofollow"', filtered[0])
+
+    def test_other_ways_need_a_collection_or_a_group(self) -> None:
+        heading = "Other ways to find a piece"
+        self.assertIn(heading, self.menu("/contact/"))
+        Collection.objects.update(is_open=False)
+        self.assertNotIn(heading, self.menu("/contact/"))
+
+    def test_the_summary_for_assistants_names_the_pages(self) -> None:
+        text = self.html("/llms.txt")
+        for path in ("/category/sculptures/", "/category/animals/", "/collection/"):
+            with self.subTest(path=path):
+                self.assertIn(absolute_url(path), text)
+
+
+class IndexPageTests(ListPagesTestCase):
+    def test_it_links_to_the_pages_of_its_group(self) -> None:
+        links = self.links(self.main("/collections/subject/"))
+        self.assertIn("/collection/horses/", links)
+        self.assertIn("/collection/owls/", links)
+        self.assertEqual(self.client.get("/collections/weather/").status_code, 404)
+
+    def test_without_pieces_it_has_no_part_for_htmx(self) -> None:
+        page = self.open("/collections/subject/?sort=price", **FRAGMENT)
+        self.assertEqual(page["HX-Redirect"], "/collections/subject/")
+        self.assertEqual(page.content, b"")
+
+    def test_the_sitemap_names_the_pages_that_show_pieces_or_links(self) -> None:
+        gifts = CollectionGroup.objects.create(
+            name="Gifts", slug="gifts", listed_collection=make_collection("Small gifts")
+        )
+        make_collection("Gifts with horses", group=gifts, opens_collection=self.horses)
+        make_collection("Rare", is_open=False)
+        make_collection("Draft", is_published=False)
+        text = self.html("/sitemap.xml")
+        found = set(re.findall(r"/collections?/[a-z-]+/", text))
+        self.assertEqual(
+            found,
+            {
+                "/collection/horses/",
+                "/collection/owls/",
+                "/collection/bronze/",
+                "/collections/subject/",
+                "/collections/material/",
+                "/collections/gifts/",
+            },
+        )
+
+    def test_it_can_end_with_a_list_of_pieces(self) -> None:
+        gifts = make_collection("Small gifts")
+        add_line(gifts, price_below=100)
+        CollectionGroup.objects.create(
+            name="Gifts", slug="gifts", listed_collection=gifts
+        )
+        page = self.open("/collections/gifts/")
+        self.assertEqual(page.context["total"], 10)
+        self.assertContains(page, 'id="filters"')
+        self.assertRedirects(
+            self.client.get("/collection/small-gifts/"), "/collections/gifts/"
+        )
+
+
+class PieceLinksPageTests(ListPagesTestCase):
+    def facts(self, slug: str) -> list[str]:
+        """Return the facts about a piece as a visitor reads them."""
+        rows = re.findall(
+            r"<dd[^>]*>(.*?)</dd>", self.html(f"/product/{slug}/"), re.DOTALL
+        )
+        return [" ".join(unescape(strip_tags(row)).split()) for row in rows]
+
+    def test_a_fact_leads_to_the_page_of_its_value(self) -> None:
+        html = self.main("/product/galloping-horse-0/")
+        self.assertRegex(html, r'<a href="/collection/horses/"[^>]*>\s*Horses\s*</a>')
+        self.assertRegex(html, r'<a href="/collection/bronze/"[^>]*>\s*Bronze\s*</a>')
+        self.assertNotRegex(html, r"<a [^>]*>\s*Art Deco\s*</a>")
+        self.assertIn("Art Deco", self.facts("galloping-horse-0"))
+
+    def test_each_value_of_a_fact_keeps_its_name(self) -> None:
+        make_piece(
+            "Spartan",
+            *make_filter("Theme", "Men", "Soldiers & knights", "Cars, bikes").values(),
+        )
+        self.assertIn("Men · Soldiers & knights · Cars, bikes", self.facts("spartan"))
+
+    def test_a_material_is_not_listed_beside_a_more_exact_one(self) -> None:
+        cameo = AttributeValue.objects.create(
+            attribute=self.values["glass"].attribute,
+            name="Cameo glass",
+            slug="cameo-glass",
+        )
+        make_piece("Moth Vase", self.values["glass"], cameo)
+        facts = self.facts("moth-vase")
+        self.assertIn("Cameo glass", facts)
+        self.assertNotIn("Glass", " ".join(facts))
+
+    def test_the_page_goes_on_with_more_of_the_same(self) -> None:
+        html = self.main("/product/galloping-horse-0/")
+        more = html.split("More horses")[1]
+        self.assertIn("All horses", more)
+        self.assertEqual(len(set(re.findall(r"/product/(galloping[^/]*)/", more))), 4)
+
+    def test_a_sold_out_piece_leads_to_pieces_in_stock(self) -> None:
+        sold_out = Product.objects.get(slug="galloping-horse-0")
+        path = "/product/galloping-horse-0/"
+        self.assertNotIn("In stock and close to it", self.main(path))
+        sell_out(sold_out)
+        html = self.main(path)
+        self.assertIn("In stock and close to it", html)
+        self.assertIn("/product/galloping-horse-", html)
+
+
+class HomeLinksPageTests(ListPagesTestCase):
+    def test_it_leads_to_the_themes_the_season_and_the_subjects(self) -> None:
+        make_category("Lamps", parent=self.sculptures)
+        Collection.objects.filter(pk=self.horses.pk).update(home_order=1)
+        with patch("django.utils.timezone.localdate", return_value=date(2027, 1, 10)):
+            links = self.links(self.main("/"))
+        for url in (
+            "/category/sculptures/",
+            "/collection/bronze/",
+            "/category/",
+            "/category/lamps/",
+            "/collection/horses/",
+            "/collections/subject/",
+        ):
+            with self.subTest(url=url):
+                self.assertIn(url, links)
+
+    def test_a_room_opens_its_page_and_its_pin_the_piece(self) -> None:
+        listed, gone = Product.objects.filter(slug__startswith="galloping")[:2]
+        Product.objects.filter(pk=gone.pk).update(is_published=False)
+        Room.objects.bulk_create(
+            Room(
+                title=title,
+                product=product,
+                collection=page,
+                image=photo("content/room", "a"),
+                pin_left=50,
+                pin_top=50,
+            )
+            for title, product, page in (
+                ("The desk", listed, self.horses),
+                ("The hall", gone, self.owls),
+            )
+        )
+        links = self.links(self.main("/"))
+        self.assertIn(f"/product/{listed.slug}/", links)
+        self.assertNotIn(f"/product/{gone.slug}/", links)
+        self.assertIn("/collection/horses/", links)
+        self.assertIn("/collection/owls/", links)
 
 
 @page_settings
@@ -314,6 +705,7 @@ class HighlightPhotoPageTests(TestCase):
     the photos made for one screen size."""
 
     def setUp(self) -> None:
+        keep_in_stock()
         self.category = Category.objects.create(name="Garden", slug="garden")
         self.product = make_piece(
             "Fountain", category=self.category, description="A bronze fountain."
@@ -347,22 +739,34 @@ class HighlightPhotoPageTests(TestCase):
         self.assertEqual(page.status_code, 200)
         return page.content.decode()
 
-    def test_banner_uses_the_page_photo_until_it_has_its_own(self) -> None:
-        tile = photo("catalog/category", "a")
-        banner = self.banner(image=tile)
-        self.assertEqual(banner.count('media="(min-width: 768px)"'), 3)
-        self.assertEqual(banner.count(self.renditions(tile)), banner.count("/media/"))
+    def test_wide_screens_show_the_banner_or_else_the_page_photo(self) -> None:
+        tile, wide = (photo("catalog/category", name) for name in "ab")
+        for photos, shown in (
+            ({"image": tile}, tile),
+            ({"image": tile, "banner_image": wide}, wide),
+        ):
+            with self.subTest(shown=shown):
+                banner = self.banner(**photos)
+                self.assertGreater(banner.count("/media/"), 0)
+                self.assertEqual(
+                    banner.count(self.renditions(shown)), banner.count("/media/")
+                )
 
-    def test_banner_shows_its_wide_photo_and_its_phone_photo(self) -> None:
-        tile, wide, phone = (photo("catalog/category", name) for name in "abc")
-        banner = self.banner(image=tile, banner_image=wide, banner_mobile_image=phone)
-        desktop, phones = banner.split("<source type=", 1)
-        self.assertNotIn(self.renditions(tile), banner)
-        self.assertEqual(desktop.count(self.renditions(wide)), desktop.count("/media/"))
-        self.assertEqual(phones.count(self.renditions(phone)), phones.count("/media/"))
+    def test_a_phone_loads_no_banner(self) -> None:
+        banner = self.banner(image=photo("catalog/category", "a"))
+        for source in re.findall(r"<source[^>]*>", banner):
+            with self.subTest(source=source):
+                self.assertIn('media="(min-width: 768px)"', source)
+        self.assertRegex(banner, r'<img[^>]*src="data:,"')
 
     def test_category_without_a_photo_has_no_banner(self) -> None:
         self.assertEqual(self.banner(), "")
+
+    def test_a_subcategory_shows_no_photo_of_its_theme(self) -> None:
+        self.banner(image=photo("catalog/category", "a"))
+        make_category("Fountains", parent=self.category)
+        page = self.client.get(reverse("shop:category", args=["fountains"]))
+        self.assertNotContains(page, 'fetchpriority="high"')
 
     def test_lead_tile_shows_the_lead_piece_on_its_photo(self) -> None:
         lead = photo("catalog/category", "d")
@@ -373,6 +777,17 @@ class HighlightPhotoPageTests(TestCase):
         tile = page.content.decode().split('id="lead"')[1].split("</li>")[0]
         self.assertIn(self.renditions(lead), tile)
         self.assertIn("Fountain", tile)
+
+    def test_a_lead_piece_needs_to_be_in_stock_and_on_the_page(self) -> None:
+        gone = make_piece("Heron", category=self.category)
+        sell_out(gone)
+        elsewhere = make_piece("Lamp", category=make_category("Lighting"))
+        for lead in (gone, elsewhere):
+            with self.subTest(lead=lead.name):
+                Category.objects.filter(pk=self.category.pk).update(lead_product=lead)
+                page = self.client.get(reverse("shop:category", args=["garden"]))
+                self.assertNotContains(page, 'id="lead"')
+                self.assertContains(page, "Fountain")
 
     def test_piece_in_focus_adds_the_wide_photo_for_wide_screens(self) -> None:
         wide = photo("content/spotlight", "b")
@@ -496,11 +911,13 @@ class OurStoryPageTests(TestCase):
         self.assertIn(reverse("shop:product", args=["seated-greyhound"]), page)
         self.assertNotIn("wall-label", page)
 
-    def test_room_links_to_its_category_only_while_it_is_active(self) -> None:
-        bronze = Category.objects.create(name="Bronze", slug="bronze")
-        link = reverse("shop:category", args=["bronze"])
-        self.assertIn(link, self.page())
-        Category.objects.filter(pk=bronze.pk).update(is_active=False)
+    def test_a_room_links_to_its_page_only_while_that_is_open(self) -> None:
+        link = 'class="btn btn-sm btn-light"'
+        self.assertNotIn(link, self.page())
+        garden, bronze = make_category("Garden"), make_collection("Bronze")
+        self.assertEqual(self.page().count(link), 2)
+        Category.objects.filter(pk=garden.pk).update(is_active=False)
+        Collection.objects.filter(pk=bronze.pk).update(is_published=False)
         self.assertNotIn(link, self.page())
 
     def test_foundry_links_to_its_story_once_it_is_published(self) -> None:

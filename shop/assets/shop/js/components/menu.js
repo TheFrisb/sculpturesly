@@ -1,110 +1,129 @@
+import { onCloseRequest } from "../core/close-request.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
 
-const OPEN_DELAY_MILLISECONDS = 90;
-const CLOSE_DELAY_MILLISECONDS = 180;
-const phone = window.matchMedia("(max-width: 63.99rem)");
+const WIDE = window.matchMedia("(min-width: 80rem)");
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
+const SCROLL_AWAY_PIXELS = 48;
+
+const isExpanded = (button) => button.getAttribute("aria-expanded") === "true";
+
+const setExpanded = (button, expanded) =>
+  button.setAttribute("aria-expanded", String(expanded));
 
 export function menu(header, { signal }) {
-  const panel = header.querySelector("[data-menu]");
-  if (!panel) return;
-
-  const toggles = [...header.querySelectorAll("[data-menu-toggle]")];
-  let timer = null;
-  let opener = null;
-  let pointer = "";
+  const nav = header.querySelector("[data-menu]");
+  const toggle = header.querySelector("[data-menu-toggle]");
+  const entries = [...nav.querySelectorAll("[data-menu-entry]")];
+  let isPrepared = false;
+  let openedAt = 0;
+  let stopWatching = null;
 
   const isOpen = () => header.hasAttribute("data-menu-open");
 
-  const setOpen = (open) => {
-    clearTimeout(timer);
-    if (open === isOpen()) return;
-    header.toggleAttribute("data-menu-open", open);
-    for (const toggle of toggles) toggle.setAttribute("aria-expanded", open);
-    if (open && phone.matches) lockPage(header, { inert: true, signal });
-    else unlockPage(header);
+  const openEntry = () => entries.find(isExpanded);
+
+  const collapse = () => {
+    for (const entry of entries) setExpanded(entry, false);
   };
 
-  const schedule = (open, delay) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => setOpen(open), delay);
+  const close = () => {
+    if (WIDE.matches) collapse();
+    stopWatching?.();
+    stopWatching = null;
+    header.removeAttribute("data-menu-open");
+    setExpanded(toggle, false);
+    unlockPage(header);
   };
 
-  header.addEventListener(
-    "pointerover",
-    (event) => {
-      if (event.pointerType !== "mouse") return;
-      const control = event.target.closest("a, button");
+  const open = () => {
+    header.setAttribute("data-menu-open", "");
+    setExpanded(toggle, true);
+    lockPage(header, { inert: true, signal });
+    stopWatching = onCloseRequest(
+      () => {
+        close();
+        toggle.focus();
+      },
+      { signal },
+    );
+    if (isPrepared) return;
+    isPrepared = true;
+    for (const entry of entries) {
+      setExpanded(entry, "menuStandsOpen" in entry.dataset);
+    }
+    nav
+      .querySelector(":scope > ul > li > [aria-current]")
+      ?.parentElement.scrollIntoView({ block: "nearest" });
+  };
 
-      if (control?.matches("[data-menu-hover]")) {
-        schedule(true, OPEN_DELAY_MILLISECONDS);
-      } else if (control && !panel.contains(control)) {
-        schedule(false, CLOSE_DELAY_MILLISECONDS);
-      } else {
-        clearTimeout(timer);
-      }
+  const pressEntry = (entry) => {
+    const expanded = !isExpanded(entry);
+
+    if (WIDE.matches) {
+      collapse();
+      header.toggleAttribute("data-menu-open", expanded);
+      openedAt = window.scrollY;
+    }
+    setExpanded(entry, expanded);
+    if (!expanded || WIDE.matches) return;
+    entry.parentElement.scrollIntoView({
+      behavior: REDUCED_MOTION.matches ? "auto" : "smooth",
+      block: "nearest",
+    });
+  };
+
+  const closeWhenLeft = ({ type, target }) => {
+    if (!isOpen()) return;
+    if (!WIDE.matches) {
+      if (!header.contains(target) && !target.closest("dialog")) close();
+      return;
+    }
+    const pressed = type === "pointerdown" || !target.matches(":focus-visible");
+
+    if (pressed && target.closest("[data-menu-entry]")) return;
+    if (!openEntry().parentElement.contains(target)) close();
+  };
+
+  const closeWhenScrolled = () => {
+    if (!WIDE.matches || !isOpen()) return;
+    if (Math.abs(window.scrollY - openedAt) < SCROLL_AWAY_PIXELS) return;
+    const entry = openEntry();
+    const heldFocus = entry.parentElement.contains(document.activeElement);
+
+    close();
+    if (heldFocus) entry.focus({ preventScroll: true });
+  };
+
+  const closeOnEscape = ({ key, target }) => {
+    if (key !== "Escape" || !WIDE.matches || !isOpen()) return;
+    if (target.closest("dialog")) return;
+    const entry = openEntry();
+
+    close();
+    entry.focus();
+  };
+
+  toggle.addEventListener("click", () => (isOpen() ? close() : open()), {
+    signal,
+  });
+  for (const entry of entries) {
+    entry.addEventListener("click", () => pressEntry(entry), { signal });
+  }
+  document.addEventListener("pointerdown", closeWhenLeft, { signal });
+  document.addEventListener("focusin", closeWhenLeft, { signal });
+  document.addEventListener("keydown", closeOnEscape, { signal });
+  window.addEventListener("scroll", closeWhenScrolled, {
+    passive: true,
+    signal,
+  });
+  window.addEventListener("pagehide", close, { signal });
+  WIDE.addEventListener(
+    "change",
+    () => {
+      close();
+      collapse();
+      isPrepared = false;
     },
     { signal },
   );
-
-  header.addEventListener(
-    "pointerleave",
-    (event) => {
-      if (event.pointerType === "mouse") {
-        schedule(false, CLOSE_DELAY_MILLISECONDS);
-      }
-    },
-    { signal },
-  );
-
-  header.addEventListener(
-    "focusout",
-    (event) => {
-      const next = event.relatedTarget;
-
-      if (next && !panel.contains(next) && !toggles.includes(next)) {
-        setOpen(false);
-      }
-    },
-    { signal },
-  );
-
-  document.addEventListener(
-    "pointerdown",
-    (event) => {
-      pointer = event.pointerType;
-    },
-    { capture: true, signal },
-  );
-
-  document.addEventListener(
-    "click",
-    (event) => {
-      const toggle = event.target.closest("[data-menu-toggle]");
-      const byMouse = event.detail > 0 && pointer === "mouse";
-
-      if (!toggle) {
-        if (!panel.contains(event.target)) setOpen(false);
-        return;
-      }
-      if (byMouse && isOpen() && toggle.matches("[data-menu-hover]")) return;
-      opener = toggle;
-      setOpen(!isOpen());
-    },
-    { capture: true, signal },
-  );
-
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key !== "Escape" || !isOpen()) return;
-      const inside = panel.contains(document.activeElement);
-
-      setOpen(false);
-      if (inside) opener?.focus();
-    },
-    { signal },
-  );
-
-  phone.addEventListener("change", () => setOpen(false), { signal });
-  signal.addEventListener("abort", () => clearTimeout(timer));
 }

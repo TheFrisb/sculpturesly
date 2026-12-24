@@ -5,7 +5,7 @@ from django.contrib.postgres.search import SearchHeadline, SearchRank
 from django.db.models import F, QuerySet
 from django.utils import timezone
 
-from catalog.models import AttributeValue, Product, ProductVariant
+from catalog.models import AttributeValue, Collection, Product, ProductVariant
 from catalog.selectors import get_default_variant, list_products
 from common.search import SEARCH_CONFIG, search_words, text_query
 from content.models import (
@@ -34,9 +34,9 @@ class HomePage:
 
     heroes are the slides of the hero, at most HERO_LIMIT. Every product is a
     list_products row with is_sold_out. When a piece is not listed, because it is
-    unpublished or adult, its hero keeps showing with product None, spotlight is
-    None, and selected and rooms skip its row. spotlight_variant carries the height
-    and weight of the spotlight's piece.
+    unpublished or adult, its hero and a room with a collection keep showing with
+    product_id None, spotlight is None, and selected and the other rooms skip its row.
+    spotlight_variant carries the height and weight of the spotlight's piece.
     """
 
     heroes: list[Hero]
@@ -62,7 +62,11 @@ def get_home_page() -> HomePage:
     heroes = list(Hero.objects.filter(is_active=True)[:HERO_LIMIT])
     spotlight = Spotlight.objects.filter(is_active=True).first()
     selected = list(SelectedPiece.objects.all()[:SELECTED_LIMIT])
-    rooms = list(Room.objects.select_related("category"))
+    rooms = list(
+        Room.objects.select_related(
+            "category", "collection__opens_category", "collection__opens_collection"
+        )
+    )
     rows = [row for row in (*heroes, spotlight, *selected, *rooms) if row is not None]
     products = {
         product.pk: product
@@ -73,9 +77,9 @@ def get_home_page() -> HomePage:
     for row in rows:
         if row.product_id in products:
             row.product = products[row.product_id]
-    for hero in heroes:
-        if hero.product_id not in products:
-            hero.product = None
+    for row in (*heroes, *rooms):
+        if row.product_id not in products:
+            row.product = None
     if spotlight is not None and spotlight.product_id not in products:
         spotlight = None
     variant = None
@@ -86,8 +90,13 @@ def get_home_page() -> HomePage:
         spotlight=spotlight,
         spotlight_variant=variant,
         selected=[piece for piece in selected if piece.product_id in products],
-        rooms=[room for room in rooms if room.product_id in products],
+        rooms=[room for room in rooms if room.product_id or _is_shown(room.collection)],
     )
+
+
+def _is_shown(collection: Collection | None) -> bool:
+    """Return whether the page of a room's collection can be opened."""
+    return collection is not None and collection.is_published
 
 
 def get_product_editorial(
@@ -129,8 +138,8 @@ def list_posts(*, topic: Topic | None = None) -> QuerySet[Post]:
 def search_posts(*, query: str, topic: Topic | None = None) -> QuerySet[Post]:
     """Find the published posts, of one topic or of all, that match query, best first.
 
-    Every word must start a word of a post's title, standfirst or section text; the
-    last one, still being typed, may also start a stop word.
+    Every word must stand in a post's title, standfirst or section text; the last
+    one, still being typed, may be the beginning of a word there.
 
     Returns:
         list_posts rows with marked_title, the title, and excerpt, the passage of

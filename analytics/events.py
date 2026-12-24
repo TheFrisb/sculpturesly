@@ -13,6 +13,8 @@ CAPTURE_TRIGGER = "analytics:capture"
 class Event(StrEnum):
     """Custom events reported to PostHog."""
 
+    SEARCH_ANSWERED = "search_answered"
+    LIST_FILTERED = "list_filtered"
     PRODUCT_VIEWED = "product_viewed"
     CART_ITEM_ADDED = "cart_item_added"
     CART_ITEM_REMOVED = "cart_item_removed"

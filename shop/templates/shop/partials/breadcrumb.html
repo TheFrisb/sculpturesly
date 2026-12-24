@@ -1,0 +1,20 @@
+<nav aria-label="Breadcrumb"
+     class="text-xs {% if dark %}text-inverse-muted-foreground{% else %}text-muted-foreground{% endif %}">
+    <ol class="-ml-2 flex flex-wrap items-center">
+        <li>
+            <a href="{% url 'shop:home' %}"
+               class="link link-quiet block px-2 py-3.5 md:py-1.5 {% if dark %}link-inverse{% endif %}">Home</a>
+        </li>
+        {% for name, url in trail %}
+            <li aria-hidden="true">/</li>
+            <li>
+                <a href="{{ url }}"
+                   class="link link-quiet block px-2 py-3.5 md:py-1.5 {% if dark %}link-inverse{% endif %}">{{ name }}</a>
+            </li>
+        {% endfor %}
+        {% if current %}
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" class="px-2 text-foreground">{{ current }}</li>
+        {% endif %}
+    </ol>
+</nav>

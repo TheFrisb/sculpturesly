@@ -103,7 +103,17 @@ class Room(TimestampedModel, SortableModel):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
-        help_text="Where the room's card leads; empty leads to the piece.",
+        help_text="Where the room's card leads without a collection; empty leads to "
+        "the piece.",
+    )
+    collection = models.ForeignKey(
+        "catalog.Collection",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The pieces for this room, which the room's card opens, such as "
+        "Living room.",
     )
     picture = Renditions(source="image", widths=(600, 1000, 1600))
 
@@ -177,6 +187,8 @@ class CraftStep(SortableModel):
 
 
 class PopularSearch(TimestampedModel, SortableModel):
+    """No longer shown; the next release drops the table."""
+
     term = models.CharField(
         max_length=60, help_text="Shown in the search panel; one click searches it."
     )

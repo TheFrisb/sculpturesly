@@ -1,48 +1,50 @@
 <footer class="border-t border-inverse-line bg-inverse text-inverse-foreground print:hidden">
-    <div class="grid grid-cols-2 border-inverse-line lg:mx-20 lg:grid-cols-3 lg:border-l">
+    <div class="divide-y divide-inverse-line border-inverse-line lg:mx-20 lg:grid lg:grid-cols-[5fr_3fr_4fr] lg:divide-x lg:divide-y-0 lg:border-x">
         <nav aria-label="Shop"
-             class="border-r border-inverse-line px-6 py-10 md:px-12 lg:px-10 lg:py-14">
+             class="px-6 py-10 md:px-12 lg:px-8 lg:py-14 xl:px-10">
             <h2 class="eyebrow text-inverse-accent">Shop</h2>
-            <ul class="mt-5 space-y-1.5 font-display text-display-sm leading-snug">
-                {% for category in categories %}
-                    <li>
-                        <a href="{% url 'shop:category' category.slug %}"
-                           class="link-draw link-draw-inverse">{{ category.name }}</a>
-                    </li>
-                {% endfor %}
-                {% for collection in collections|slice:":4" %}
-                    <li>
-                        <a href="{% url 'shop:collection' collection.slug %}"
-                           class="link-draw link-draw-inverse">{{ collection.name }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
+            <div class="link-columns mt-5 font-display text-xl leading-snug xl:text-display-sm">
+                <ul class="lg:space-y-1.5">
+                    {% for theme in menu.themes %}
+                        <li>
+                            {% include "shop/partials/footer_link.html" with url=theme.link.url name=theme.link.name %}
+                        </li>
+                    {% endfor %}
+                    {% url 'shop:catalog' as url %}
+                    <li>{% include "shop/partials/footer_link.html" with name="All pieces" %}</li>
+                </ul>
+                {% if menu.groups %}
+                    <ul class="lg:space-y-1.5">
+                        {% for group in menu.groups %}
+                            <li>
+                                {% include "shop/partials/footer_link.html" with url=group.link.url name=group.link.name %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
         </nav>
         <nav aria-label="Help"
-             class="border-inverse-line px-6 py-10 md:px-12 lg:border-r lg:px-10 lg:py-14">
+             class="px-6 py-10 md:px-12 lg:px-8 lg:py-14 xl:px-10">
             <h2 class="eyebrow text-inverse-accent">Help</h2>
-            <ul class="mt-5 space-y-1.5 font-display text-display-sm leading-snug">
-                <li>
-                    <a href="{% url 'shop:delivery' %}" class="link-draw link-draw-inverse">Delivery</a>
-                </li>
-                <li>
-                    <a href="{% url 'shop:returns' %}" class="link-draw link-draw-inverse">Returns</a>
-                </li>
-                <li>
-                    <a href="{% url 'shop:questions' %}" class="link-draw link-draw-inverse">Questions &amp; answers</a>
-                </li>
-                <li>
-                    <a href="{% url 'shop:our-story' %}" class="link-draw link-draw-inverse">Our story</a>
-                </li>
-                <li>
-                    <a href="{% url 'blog:index' %}" class="link-draw link-draw-inverse">Journal</a>
-                </li>
+            <ul class="link-columns mt-5 font-display text-xl leading-snug lg:grid-cols-1 lg:gap-y-1.5 xl:text-display-sm">
+                {% url 'shop:delivery' as url %}
+                <li>{% include "shop/partials/footer_link.html" with name="Delivery" %}</li>
+                {% url 'shop:returns' as url %}
+                <li>{% include "shop/partials/footer_link.html" with name="Returns" %}</li>
+                {% url 'shop:questions' as url %}
+                <li>{% include "shop/partials/footer_link.html" with name="Questions &amp; answers" %}</li>
+                {% url 'shop:our-story' as url %}
+                <li>{% include "shop/partials/footer_link.html" with name="Our story" %}</li>
+                {% url 'blog:index' as url %}
+                <li>{% include "shop/partials/footer_link.html" with name="The Journal" %}</li>
             </ul>
         </nav>
-        <div class="col-span-2 border-t border-inverse-line px-6 py-10 md:px-12 lg:col-span-1 lg:border-t-0 lg:border-r lg:px-10 lg:py-14">
+        <div class="px-6 py-10 md:px-12 lg:px-8 lg:py-14 xl:px-10">
             <h2 class="eyebrow text-inverse-accent">Contact</h2>
-            <p class="mt-5 font-display text-display-sm leading-snug">
-                <a href="{% url 'shop:contact' %}" class="link-draw link-draw-inverse">Write to us</a>
+            <p class="mt-5 font-display text-xl leading-snug xl:text-display-sm">
+                {% url 'shop:contact' as url %}
+                {% include "shop/partials/footer_link.html" with name="Write to us" %}
             </p>
             <ul class="mt-3 space-y-2 text-sm text-inverse-muted-foreground">
                 <li>Cards handled by Stripe</li>
@@ -72,23 +74,26 @@
             {% include "common/partials/wordmark.html" with class="-ml-[0.03em] block pb-[0.19em] whitespace-nowrap text-[21.6cqw]" tail="text-inverse-accent" %}
         </span>
     </a>
-    <div class="flex flex-col gap-4 px-6 py-7 text-xs text-inverse-muted-foreground md:flex-row md:items-center md:justify-between md:px-12 lg:px-20">
+    <div class="flex flex-col gap-1 px-6 py-7 text-xs text-inverse-muted-foreground md:flex-row md:items-center md:justify-between md:gap-4 md:px-12 lg:px-20">
         <p>© {% now "Y" %} sculpturesly · Sculpture and decorative objects in bronze, glass and brass.</p>
-        <ul class="flex gap-6">
+        <ul class="-mx-3 flex flex-wrap">
             <li>
-                <a href="{% url 'shop:terms' %}" class="link link-quiet link-inverse">Terms</a>
+                <a href="{% url 'shop:terms' %}"
+                   class="link link-quiet link-inverse block px-3 py-3.5 lg:py-1.5">Terms</a>
             </li>
             <li>
-                <a href="{% url 'shop:privacy' %}" class="link link-quiet link-inverse">Privacy</a>
+                <a href="{% url 'shop:privacy' %}"
+                   class="link link-quiet link-inverse block px-3 py-3.5 lg:py-1.5">Privacy</a>
             </li>
             <li>
-                <a href="{% url 'shop:cookies' %}" class="link link-quiet link-inverse">Cookies</a>
+                <a href="{% url 'shop:cookies' %}"
+                   class="link link-quiet link-inverse block px-3 py-3.5 lg:py-1.5">Cookies</a>
             </li>
             {% if posthog or pixels %}
                 <li>
                     <button type="button"
                             data-consent-open
-                            class="link link-quiet link-inverse">Cookie settings</button>
+                            class="link link-quiet link-inverse px-3 py-3.5 lg:py-1.5">Cookie settings</button>
                 </li>
             {% endif %}
         </ul>

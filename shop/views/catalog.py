@@ -1,7 +1,6 @@
 from collections.abc import Mapping
 
 from django.conf import settings
-from django.db.models import Q
 from django.http import (
     Http404,
     HttpRequest,
@@ -19,18 +18,21 @@ from catalog.models import (
     SlugRedirect,
 )
 from catalog.selectors import (
-    DEFAULT_SORT,
-    SORTS,
     get_active_category_path,
     get_product_detail,
     get_product_title,
-    list_products,
 )
 from catalog.templatetags.pieces import centimetres, names
 from common.requests import read_id
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
 from common.templatetags.formats import without_article
 from content.selectors import get_home_page, get_product_editorial, list_posts
+from discovery.selectors import (
+    get_home_links,
+    get_menu,
+    get_page_url,
+    get_piece_links,
+)
 from reviews.selectors import get_product_reviews
 from shipping.selectors import (
     DeliveryEstimate,
@@ -43,14 +45,12 @@ from shop import markup
 from shop.copy import story
 from shop.scale import get_scale_drawing
 from suppliers.selectors import (
-    annotate_sold_out,
     get_allocation_plan,
     get_available_quantities,
     is_sellable,
 )
 
 LOW_STOCK_UNITS = 3
-RELATED_LIMIT = 4
 JOURNAL_LIMIT = 3
 
 
@@ -67,8 +67,11 @@ def home(request: HttpRequest) -> HttpResponse:
     store = markup.store(
         countries=[place.country for place in list_delivery_destinations()]
     )
+    menu = get_menu()
     context = {
+        "menu": menu,
         "page": get_home_page(),
+        "links": get_home_links(menu=menu),
         "casting_steps": story.CASTING_STEPS,
         "structured_data": structured_data({"@graph": [site, store]}),
     }
@@ -100,17 +103,9 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             depth_mm=variant.depth_mm,
         )
     path = []
-    related = []
     if product.category is not None:
         path = get_active_category_path(category=product.category)
-    if path:
-        related = (
-            annotate_sold_out(
-                products=list_products(category=path[0]).exclude(pk=product.pk)
-            )
-            .annotate(is_other=~Q(category=product.category))
-            .order_by("is_other", "is_sold_out", *SORTS[DEFAULT_SORT])[:RELATED_LIMIT]
-        )
+    is_available = variant is not None and _is_in_stock(variant, quantities)
     name = without_article(product.name)
     material = names(detail.materials)
     reviews = get_product_reviews(product=product)
@@ -123,7 +118,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "detail": detail,
         "variant": variant,
         "title": get_product_title(name=name, materials=detail.materials, path=path),
-        "is_available": variant is not None and _is_in_stock(variant, quantities),
+        "is_available": is_available,
         "units_left": _units_left(variant, quantities),
         "delivery": _delivery(request, product=product, variant=variant),
         "sold_out_ids": {
@@ -133,6 +128,8 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         },
         "currency": settings.STORE_CURRENCY,
         "path": path,
+        "section_url": get_page_url(page=path[0]) if path else "",
+        "links": get_piece_links(detail=detail, path=path, is_available=is_available),
         "reviews": reviews,
         "structured_data": (
             markup.product_data(
@@ -150,7 +147,6 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "editorial": get_product_editorial(product=product, materials=detail.materials),
         "posts": list_posts().filter(products=product)[:JOURNAL_LIMIT],
         "scale": scale,
-        "related": related,
         "conversion": (
             page_conversion(request, Conversion.VIEW_CONTENT, items=[piece(variant)])
             if variant is not None

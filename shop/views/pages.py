@@ -8,11 +8,12 @@ from django.views.decorators.http import require_http_methods
 from analytics.conversions import Conversion
 from analytics.events import Event, track
 from analytics.pixels import track_conversion
-from catalog.models import Category, Product
+from catalog.models import Category, Collection, Product
 from catalog.selectors import list_products
 from common.htmx import render_page
 from common.turnstile import human_required
 from content.selectors import list_posts
+from discovery.selectors import get_page_url
 from mailer.services import send_email
 from notifications.services import notify_contact_message
 from shop.copy import story
@@ -25,7 +26,8 @@ def our_story(request: HttpRequest) -> HttpResponse:
 
     Each label on a wall is a listed piece, sold out or not. A piece that is
     unpublished, adult or gone loses its label, and a room loses its link to a
-    category that is inactive or a Journal story that is not published.
+    category that is inactive, or to a collection or a Journal story that is not
+    published.
     """
     halls = [story.ENTRANCE, *story.ROOMS]
     slugs = {
@@ -40,20 +42,14 @@ def our_story(request: HttpRequest) -> HttpResponse:
         piece.slug: piece
         for piece in annotate_sold_out(products=list_products()).filter(slug__in=slugs)
     }
-    categories = set(
-        Category.objects.filter(
-            is_active=True,
-            slug__in=[room["category"] for room in story.ROOMS if "category" in room],
-        ).values_list("slug", flat=True)
-    )
+    urls = _get_page_urls()
     posts = set(
         list_posts()
         .filter(slug__in=[room["post"] for room in story.ROOMS if "post" in room])
         .values_list("slug", flat=True)
     )
     entrance, *rooms = (
-        _hang(hall=hall, pieces=pieces, categories=categories, posts=posts)
-        for hall in halls
+        _hang(hall=hall, pieces=pieces, urls=urls, posts=posts) for hall in halls
     )
     context = {
         "entrance": entrance,
@@ -64,14 +60,32 @@ def our_story(request: HttpRequest) -> HttpResponse:
     return render(request, "shop/pages/our_story.html", context)
 
 
+def _get_page_urls() -> dict[tuple[str, str], str]:
+    """Return the addresses of the pages that the rooms lead to, by kind and slug."""
+    shown = {
+        "category": Category.objects.filter(is_active=True),
+        "collection": Collection.objects.filter(is_published=True).select_related(
+            "opens_category", "opens_collection"
+        ),
+    }
+    return {
+        (kind, page.slug): get_page_url(page=page)
+        for kind, pages in shown.items()
+        for page in pages.filter(
+            slug__in=[room[kind] for room in story.ROOMS if kind in room]
+        )
+    }
+
+
 def _hang(
     *,
     hall: dict[str, Any],
     pieces: dict[str, Product],
-    categories: set[str],
+    urls: dict[tuple[str, str], str],
     posts: set[str],
 ) -> dict[str, Any]:
     """Return hall with the pieces behind its labels and only the links that open."""
+    kind = "category" if "category" in hall else "collection"
     return {
         **hall,
         "exhibits": [
@@ -80,7 +94,7 @@ def _hang(
             if exhibit["slug"] in pieces
         ],
         "also": [pieces[slug] for slug in hall.get("also", []) if slug in pieces],
-        "category": hall.get("category") if hall.get("category") in categories else "",
+        "url": urls.get((kind, hall.get(kind, "")), ""),
         "post": hall.get("post") if hall.get("post") in posts else "",
     }
 

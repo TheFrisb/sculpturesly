@@ -16,8 +16,6 @@ from catalog.models import (
     Attribute,
     AttributeValue,
     Category,
-    Collection,
-    CollectionProduct,
     Product,
     ProductAttributeValue,
     ProductImage,
@@ -33,6 +31,7 @@ from catalog.services import (
     check_product_attribute_values,
     check_variant_attribute_values,
     delete_attribute_values,
+    make_value_collections,
     move_category,
     publish_product,
     remember_category_slug,
@@ -94,10 +93,19 @@ class VariantAttributeValueFormSet(BaseInlineFormSet):
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     form = CategoryForm
-    list_display = ["name", "slug", "parent", "is_active", "sortable_order"]
-    list_filter = ["is_active"]
+    list_display = [
+        "name",
+        "slug",
+        "parent",
+        "is_active",
+        "is_open",
+        "stock_count",
+        "sortable_order",
+    ]
+    list_filter = ["is_active", "is_open"]
     search_fields = ["name", "slug"]
-    autocomplete_fields = ["parent", "lead_product"]
+    autocomplete_fields = ["parent", "lead_product", "link_attribute"]
+    readonly_fields = ["is_open", "stock_count"]
     prepopulated_fields = {"slug": ["name"]}
     fieldsets = [
         (
@@ -109,18 +117,31 @@ class CategoryAdmin(admin.ModelAdmin):
             {
                 "description": "The page header and, for a top-level category, its "
                 "tile. A subcategory without a photo shows its parent's.",
-                "fields": ["heading", "description", "image", "alt"],
+                "fields": [
+                    "heading",
+                    "description",
+                    "image",
+                    "alt",
+                    "link_attribute",
+                ],
+            },
+        ),
+        (
+            "Menu",
+            {
+                "description": "How the menus show the category.",
+                "fields": ["menu_line", "all_label", "is_open", "stock_count"],
             },
         ),
         (
             "Banner",
             {
-                "description": "The photo beside the page header: a panoramic one "
-                "(14:5) for screens from 768 px and a tighter one (4:3) for phones. "
-                "Show the whole piece in the middle of the panoramic photo with plain "
-                "wall on both sides: its box changes width with the screen and crops "
-                "the sides. Empty uses the page photo above.",
-                "fields": ["banner_image", "banner_mobile_image", "banner_alt"],
+                "description": "The panoramic photo (14:5) beside the page header "
+                "on screens from 768 px; a phone goes straight to the pieces. Show the "
+                "whole piece in the middle with plain wall on both sides: its box "
+                "changes width with the screen and crops the sides. Empty uses the "
+                "page photo above.",
+                "fields": ["banner_image", "banner_alt"],
             },
         ),
         (
@@ -142,10 +163,12 @@ class CategoryAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Lead tile",
+            "Lead piece",
             {
-                "description": "A featured piece on its own upright photo (2:3), "
-                "first in the grid of a top-level category while no filter is set.",
+                "description": "The piece that stands for the category. Without a "
+                "page photo the menus show this piece, from the next night on. With "
+                "its own upright photo (2:3) it also comes first in the grid of a "
+                "top-level category while no filter is set.",
                 "fields": ["lead_product", "lead_image", "lead_alt"],
             },
         ),
@@ -174,8 +197,6 @@ class CategoryAdmin(admin.ModelAdmin):
             remember_category_slug(category=obj, old_slug=form.initial["slug"])
         if change and "parent" in form.changed_data:
             move_category(category=obj, parent=obj.parent)
-        elif change and "name" in form.changed_data:
-            update_search_vectors_of(category=obj)
 
 
 class AttributeValueInline(admin.TabularInline):
@@ -204,6 +225,9 @@ class AttributeAdmin(admin.ModelAdmin):
         super().save_related(request, form, formsets, change)
         if change and (form.has_changed() or any(f.has_changed() for f in formsets)):
             update_search_vectors_of(attribute=form.instance)
+        added = [value for formset in formsets for value in formset.new_objects]
+        if added:
+            make_value_collections(attribute=form.instance, values=added)
 
 
 @admin.register(AttributeValue)
@@ -234,7 +258,11 @@ class AttributeValueAdmin(admin.ModelAdmin):
         permissions=["delete"],
     )
     def retire(self, request: HttpRequest, queryset: QuerySet[AttributeValue]) -> None:
-        count = delete_attribute_values(values=queryset)
+        try:
+            count = delete_attribute_values(values=queryset)
+        except ValidationError as exc:
+            self.message_user(request, " ".join(exc.messages), messages.ERROR)
+            return
         self.message_user(request, f"{count} values deleted.", messages.SUCCESS)
 
     def save_model(
@@ -243,6 +271,8 @@ class AttributeValueAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
         if change and {"name", "attribute"} & set(form.changed_data):
             update_search_vectors_of(value=obj)
+        if not change or "attribute" in form.changed_data:
+            make_value_collections(attribute=obj.attribute, values=[obj])
 
 
 class ProductTypeAttributeInline(admin.TabularInline):
@@ -345,7 +375,7 @@ class CategoryBranchFilter(admin.SimpleListFilter):
             return queryset.filter(category=None)
         if not value.isdigit():
             return queryset.none()
-        ids = get_category_branch_ids(category_id=int(value), only_active=False)
+        ids = get_category_branch_ids(category_ids=[int(value)], only_active=False)
         return queryset.filter(category_id__in=ids)
 
 
@@ -388,6 +418,7 @@ class ProductAdmin(admin.ModelAdmin):
         "tier",
         "has_free_shipping",
         "is_adult",
+        "is_out_of_collections",
         "writer",
         "product_type",
         CategoryBranchFilter,
@@ -545,40 +576,6 @@ class ProductVariantAdmin(admin.ModelAdmin):
                 f"{variant} is now the default variant of {variant.product}.",
                 messages.SUCCESS,
             )
-
-
-class CollectionProductInline(admin.TabularInline):
-    model = CollectionProduct
-    extra = 0
-    autocomplete_fields = ["product"]
-
-
-@admin.register(Collection)
-class CollectionAdmin(admin.ModelAdmin):
-    list_display = ["name", "slug", "is_published"]
-    list_filter = ["is_published"]
-    search_fields = ["name", "slug"]
-    prepopulated_fields = {"slug": ["name"]}
-    inlines = [CollectionProductInline]
-    fieldsets = [
-        (None, {"fields": ["name", "slug", "is_published"]}),
-        (
-            "Page",
-            {
-                "description": "The header of the collection's page at "
-                "/collection/<slug>/. Its pieces come in the order below unless the "
-                "visitor sorts them.",
-                "fields": ["heading", "description", "image", "alt"],
-            },
-        ),
-        (
-            "Search",
-            {
-                "description": "How search results name the collection.",
-                "fields": ["seo_title"],
-            },
-        ),
-    ]
 
 
 @admin.register(SlugRedirect)

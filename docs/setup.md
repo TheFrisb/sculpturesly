@@ -21,25 +21,32 @@ To work with production's catalogue, pages and photos, set `TRANSFER_SSH_HOST` i
 
 To start without production: make a product type, a supplier and its feed with `create_product_type`, `create_supplier` and `create_supplier_feed`, which ask for each value (`seed_shipping_rates` needs the supplier to be named `Baakman`). Import the feed, accept the pieces the pages show (`catalog/seed/pieces.json`) and write their copy with `make describe` (see [Supplier items](operations.md#supplier-items) and [Product copy](operations.md#product-copy)), because a product without a description is not published.
 
-These commands then fill the storefront. They only add what is missing, so they can be run again, with one exception: `seed_catalog` publishes again any of its pieces that was taken off the shop, with its own name, category and attribute values.
+These commands then fill the storefront, in this order. They only add what is missing, so they can be run again, with two exceptions: `seed_catalog` publishes again any of its pieces that was taken off the shop, with its own name, category and attribute values, and `seed_collections` leaves the pieces that its file names out of collections again.
 
 ```sh
 uv run python manage.py seed_catalog    # themes with their subcategories, filters with their values, and the pieces the pages show
-uv run python manage.py seed_home       # the home page content and the search panel's popular searches
+uv run python manage.py seed_shipping_rates  # the supplier's parcel rates per country; pieces over 30 kg become freight-only
+uv run python manage.py seed_collections  # the collections with their rules, and the index pages; a gift must go as a parcel
+uv run python manage.py seed_search_words  # the words that visitors use, and what each opens
+uv run python manage.py seed_home       # the home page content
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
 uv run python manage.py seed_journal    # the journal's sample topics and stories
-uv run python manage.py seed_shipping_rates  # the supplier's parcel rates per country; pieces over 30 kg become freight-only
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
 uv run python manage.py update_search_vectors  # the search index of every product; run it last
 ```
 
 The tree and the filters are written in `catalog/seed/structure.json`: the themes with their subcategories, the filterable attributes with their values, the filing rules of all of them (see [Product copy](operations.md#product-copy)), and what is retired. After a change to that file, run `seed_catalog` with one or more of its options, here and on production. All of it happens or none:
 
-- `--update` brings what exists to the file: a category's name, heading, title for search engines, noun, description, rule, parent and place among its siblings; a filter's name, type, rule and place; a value's name, group, rule and place. A text the file leaves out stays, as do slugs, photos and notes, and nothing is deleted.
+- `--update` brings what exists to the file: a category's name, heading, title for search engines, noun, description, rule, its line and link label in the menus, the filter that its picture links set, parent and place among its siblings; a filter's name, type, rule and place; a value's name, group, rule and place. A text the file leaves out stays, as do slugs, photos and notes, and nothing is deleted.
 - `--retire-categories` switches off the categories listed as retired. Their pieces stay filed there, out of every category page, until they are filed again (see [Filing again](operations.md#filing-again)). It refuses while a category that stays is still under one of them, and names the slides and rooms of the home page that lead to one of them.
 - `--retire-values` takes the values listed as retired off the pieces that have them and deletes them, then deletes a retired filter that has no value left. A category or value the file does not name stays as it is.
 
-On production, run `--update` first. The pieces follow with `make push ARGS="--unwritten"`, until it lists nothing as incomplete or kept (see [Pushing to production](operations.md#pushing-to-production)). An incomplete piece is in a category that production lacks: file it again here. A kept piece was edited on production, so repeating the push does not send it: look at the edit, then replace it with `make push ARGS="--sku ABC --force"`. Run the two retire options there after that: `--retire-values` changes every piece that has a retired value, and a push leaves alone a piece that changed on production.
+The collections are written in `discovery/seed/collections.json` and the words of the search in `discovery/seed/search.json`; both name categories, filters and values by slug, so run `seed_catalog` first. After a change to one of them, run its command with `--update`, which brings the rows that exist to the file and leaves alone what the file does not name:
+
+- `seed_collections --update` sets the texts, the place, the lines and the pinned pieces of a collection, and the texts of an index page with the collection that it lists. A text the file leaves out is emptied; slugs and photos stay. It then counts every page, as the worker does at night, and names the collections with too few pieces for the menus. A collection that was changed in the admin should be changed in the file too, or `--update` takes the change back.
+- `seed_search_words --update` sets what an entry opens and its words in every language.
+
+On production, run `seed_catalog --update` first, then `seed_collections` and `seed_search_words`. The pieces follow with `make push ARGS="--unwritten"`, until it lists nothing as incomplete or kept (see [Pushing to production](operations.md#pushing-to-production)). An incomplete piece is in a category that production lacks: file it again here. A kept piece was edited on production, so repeating the push does not send it: look at the edit, then replace it with `make push ARGS="--sku ABC --force"`. Run the two retire options there after that: `--retire-values` changes every piece that has a retired value, and a push leaves alone a piece that changed on production. Afterwards run `update_search_vectors` and `count_pages`, so that the search and the menus follow the new filing at once.
 
 ## Payments
 
@@ -125,6 +132,7 @@ The consumer also runs the schedule:
 | `cart.tasks.delete_stale_guest_carts_task` | every night at 04:30 UTC |
 | `payments.tasks.strip_old_webhook_payloads_task` | every night at 04:45 UTC |
 | `mailer.tasks.erase_old_email_bodies_task` | every night at 05:00 UTC |
+| `discovery.tasks.count_pages_task` | every night at 05:15 UTC |
 | `mailer.tasks.redeliver_due_emails_task` | every 10 minutes |
 | `analytics.tasks.report_due_purchases_task` | every hour at :40 |
 | `notifications.tasks.send_daily_summary_task` | every morning at 06:00 UTC |

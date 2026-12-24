@@ -4,7 +4,7 @@ How the code is split into apps, which app may import which, and what each file 
 
 ## Structure
 
-- **Domain apps** (`catalog`, `tagging`, `suppliers`, `content`, `shipping`, `discounts`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
+- **Domain apps** (`catalog`, `tagging`, `suppliers`, `content`, `shipping`, `discounts`, `discovery`, `cart`, `orders`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
 - **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper, reading a visitor's address and query parameters, Postgres advisory locks, the admin mixins that keep rows read-only and the icon sprite.
@@ -22,13 +22,14 @@ An app's models, services, selectors and tasks import only from apps on a lower 
 | `orders` | Placing an order from a cart, payment and fulfillment status, canceling, reopening checkout, the unpaid-order sweep. |
 | `analytics` | Visitor statistics and ad measurement: the events sent to PostHog and the ad platforms, the campaign and consent of a visit, the pixels' settings and the product feeds. |
 | `cart` | Cart lines, the checkout email, addresses and note, `get_cart_summary`, the one place a cart is priced, and `get_cart_totals`, which adds delivery. |
+| `discovery` | Finding a piece: which pieces belong to a collection and how many are in stock, the filters of a list, the menu, the links between pages, the season, and what a search opens. |
 | `shipping`, `discounts` | Delivery quotes per supplier; voucher checks, the discount amount and the newsletter's welcome code. |
 | `transfer` | Moving work between installations: the bundle of a supplier item's decision and its product's copy, photos and tags, applying a pushed bundle, the token-guarded endpoints, and pulling production's content to a development machine. |
 | `ai` | Work a model does on the catalogue: enlarging product photos through an upscale provider, and, through a text provider, writing a product's copy from its photo, filing it again under a category and filter values, and tagging it. |
-| `content` | What editors write: the home page's hero slides, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, the search panel's popular searches, and the journal's topics and stories. |
+| `content` | What editors write: the home page's hero slides, piece in focus, selected pieces and rooms, a product's story, the making and care of a material, and the journal's topics and stories. |
 | `suppliers` | Supplier items and their review, stock, allocation plans and feed imports. |
 | `tagging` | Tags on products for the owner's own use, given by a model or by hand: merging them, and turning one into a filter value or a collection. Nothing on the storefront reads them. |
-| `catalog`, `accounts` | Products and variants; users and addresses. |
+| `catalog`, `accounts` | Products and variants, the tree of categories, the filters with their values, collections with their rules, the words of the search, and the search index; users and addresses. |
 | `newsletter` | Newsletter sign-ups and back-in-stock alerts: confirming, leaving, sending an alert, and the nightly sweep of unconfirmed addresses. |
 | `mailer` | The outbound email log, its queued delivery, and the bounces and spam complaints the provider reports. |
 | `notifications` | The messages to Discord: store events, the morning summary and logged errors. Its `selectors.py` says which payments need a refund, for the summary and the payments admin alike. |
@@ -45,7 +46,7 @@ A file that is still empty marks where that logic goes.
 | `models.py` | Schema and constraints. No business logic. |
 | `services.py` | Writes that carry business rules: keyword-only functions that take and return model instances and raise the app's named exceptions. |
 | `exceptions.py` | One `BusinessError` subclass per business rule, each with a fixed `code` and `message`. |
-| `selectors.py` | Computed reads such as totals, quotes and plans, returned as frozen dataclasses. A listing the caller paginates is returned as an unevaluated queryset. |
+| `selectors.py`, `selectors/` | Computed reads such as totals, quotes and plans, returned as frozen dataclasses. A listing the caller paginates is returned as an unevaluated queryset. |
 | `tasks.py` | Thin `<service>_task(id)` wrappers, enqueued with `enqueue_on_commit`. A sweep that runs on a schedule is a huey `db_periodic_task` instead. |
 | `providers/`, `feeds/` | Adapters to an outside system: `base.py` defines the interface, `__init__.py` returns the configured one, every other module is one implementation. |
 | `forms.py` | Shape and type checks on submitted data. Presentation apps and `accounts` only. |
@@ -73,7 +74,8 @@ Besides `admin.py` and the `analytics` app, five files in domain apps touch HTTP
 - Prices and totals come from `get_cart_summary` and `get_cart_totals` on the server, never from the browser.
 - Calls to outside systems such as Stripe or an email provider run outside database transactions; queue them with `enqueue_on_commit`.
 - A JSON call to an outside service goes through `common.http.post_json`, which raises `OutboundError` with `is_transient`: a timeout, a broken connection, a rate limit or a server error may pass and is tried again; any other refusal is not.
-- Keep `services.py` one file until it is hard to navigate, then make it a `services/` package split by flow and re-export from `__init__.py`.
+- Keep `services.py` one file until it is hard to navigate, then make it a `services/` package split by flow and re-export from `__init__.py`. The same goes for `selectors.py`: `discovery/selectors/` is one.
+- A page of pieces is a category, a collection or an index page. Read its pieces with `discovery.selectors.get_page_list`, and get its address and its link from `get_page_url` and `get_page_link`, because a collection can open another page than its own.
 - Presentation apps import from domain apps, never the other way round, and not from each other.
 - Use function views. A page that HTMX also updates in place returns its fragment through `render_page`.
 - A fragment used by one page is a `{% partialdef %}` in that page's template; one used by several goes in `templates/<app>/partials/`. One that several apps need lives in the domain app it is about (`orders/partials/totals.html`) or in `common/partials/` (`field.html` for a labelled text field with its hint and error, `tile.html` for a piece's small photo in a row).

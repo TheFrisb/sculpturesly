@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal
+from functools import partial
 from hashlib import md5
 from io import StringIO
 from itertools import groupby
@@ -11,16 +12,18 @@ from unittest import mock
 from django.contrib import admin
 from django.core.files.base import ContentFile
 from django.core.management import CommandError, call_command
-from django.db.models import QuerySet
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from accounts.models import User
+from catalog.exceptions import AttributeValueInUseError, CollectionCycleError
 from catalog.management.commands.seed_catalog import PIECES, SEED_DIR, STRUCTURE
 from catalog.models import (
     Attribute,
     AttributeValue,
     Category,
+    Collection,
+    CollectionGroup,
     Product,
     ProductAttributeValue,
     ProductImage,
@@ -28,32 +31,45 @@ from catalog.models import (
     ProductVariant,
 )
 from catalog.selectors import (
-    SEARCH_DEFAULT_SORT,
-    SEARCH_SORTS,
-    filter_products,
-    get_category_branches,
-    get_product_facets,
+    get_exact_names,
     get_product_title,
+    get_value_collections,
     list_product_attributes,
     list_products,
-    search_products,
 )
 from catalog.services import (
+    check_collection_parent,
     delete_attribute_values,
+    make_value_collections,
     set_products_tier,
     update_search_vectors,
 )
 from catalog.tasks import download_product_image_task
-from catalog.templatetags.pieces import exact_names, names
-from catalog.testing import make_piece, make_product
+from catalog.templatetags.pieces import names
+from catalog.testing import (
+    add_line,
+    give,
+    make_collection,
+    make_filter,
+    make_piece,
+    make_product,
+)
+from common.search import text_query
 from common.testing import page_settings, png
 from content.models import Hero, Room
+
+
+def find(word: str) -> set[Product]:
+    """Return the products whose search index holds a word."""
+    query = text_query(words=[word], is_typing=False)
+    return set(Product.objects.filter(search_vector=query))
 
 
 class AttributeValueAdminTests(TestCase):
     def test_moving_a_value_to_another_attribute_refreshes_search(self) -> None:
         shown = Attribute.objects.create(name="Material", slug="m", is_filterable=True)
         hidden = Attribute.objects.create(name="Finish", slug="f", is_filterable=False)
+        CollectionGroup.objects.create(name="By m", slug="m", attribute=shown)
         value = AttributeValue.objects.create(attribute=shown, name="Bronze", slug="b")
         product = make_product("Heron")
         ProductAttributeValue.objects.create(product=product, value=value)
@@ -77,8 +93,37 @@ class AttributeValueAdminTests(TestCase):
                 model_admin.save_model(
                     request, form.save(commit=False), form, change=True
                 )
-                product.refresh_from_db()
-                self.assertEqual("bronz" in product.search_words, is_found)
+                self.assertEqual(find("bronze"), {product} if is_found else set())
+
+    def test_a_value_added_by_hand_gets_a_page_and_no_other_value_does(self) -> None:
+        self.client.force_login(
+            User.objects.create_superuser("staff", "staff@example.com", "x")
+        )
+        old = make_filter("Subject", "Birds")["birds"]
+        CollectionGroup.objects.create(name="S", slug="s", attribute=old.attribute)
+        data = {"name": "Owls", "slug": "owls", "sortable_order": 0}
+        added = self.client.post(
+            reverse("admin:catalog_attributevalue_add"),
+            {**data, "attribute": old.attribute_id},
+        )
+        self.assertEqual(added.status_code, 302)
+        names = Collection.objects.order_by("name").values_list("name", flat=True)
+        self.assertEqual(list(names), ["Owls"])
+        inline = {"name": "Dogs", "slug": "dogs", "sortable_order": 0}
+        saved = self.client.post(
+            reverse("admin:catalog_attribute_change", args=[old.attribute_id]),
+            {
+                "name": "Subject",
+                "slug": "subject",
+                "input_type": old.attribute.input_type,
+                "sortable_order": 0,
+                "values-TOTAL_FORMS": 1,
+                "values-INITIAL_FORMS": 0,
+                **{f"values-0-{name}": value for name, value in inline.items()},
+            },
+        )
+        self.assertEqual(saved.status_code, 302)
+        self.assertEqual(list(names.all()), ["Dogs", "Owls"])
 
 
 class FeaturedOrderTests(TestCase):
@@ -106,15 +151,6 @@ class FeaturedOrderTests(TestCase):
     def test_newest_is_still_a_sort(self) -> None:
         listed = list(list_products(sort="newest"))
         self.assertEqual(listed, [self.first, *self.standard[::-1], self.last])
-
-    def test_search_orders_equal_matches_by_tier(self) -> None:
-        low = make_product("Garden Heron", tier=Product.Tier.LAST)
-        high = make_product("Garden Heron", slug="garden-heron-2")
-        update_search_vectors(products=Product.objects.all())
-        found = search_products(query="garden heron").products
-        self.assertEqual(
-            list(found.order_by(*SEARCH_SORTS[SEARCH_DEFAULT_SORT])), [high, low]
-        )
 
     def test_moving_products_changes_only_those_in_another_tier(self) -> None:
         products = Product.objects.filter(pk__in=[self.first.pk, self.last.pk])
@@ -181,178 +217,90 @@ class ProductAdminListTests(TestCase):
         self.assertEqual(set(page.context["cl"].result_list), {self.statues, old})
 
 
-class FacetTests(TestCase):
-    """Fifteen pieces: nine in bronze for a terrace, six in glass for indoors."""
-
-    @classmethod
-    def setUpTestData(cls) -> None:
-        cls.values: dict[str, AttributeValue] = {}
-        cls.add_filter("Material", "glass", "bronze")
-        cls.add_filter("Placement", "terrace", "indoors")
-        cls.herons = [cls.piece(f"Heron {n}", "bronze", "terrace") for n in range(9)]
-        cls.vases = [cls.piece(f"Vase {n}", "glass", "indoors") for n in range(6)]
-        cls.give("indoors", cls.herons[:1])
-
-    @classmethod
-    def add_filter(cls, name: str, *slugs: str) -> None:
-        attribute = Attribute.objects.create(
-            name=name,
-            slug=name.lower(),
-            input_type=Attribute.InputType.MULTISELECT,
-            sortable_order=Attribute.objects.count(),
-        )
-        for order, slug in enumerate(slugs):
-            cls.values[slug] = AttributeValue.objects.create(
-                attribute=attribute, name=slug.title(), slug=slug, sortable_order=order
-            )
-
-    @classmethod
-    def piece(cls, name: str, *slugs: str) -> Product:
-        product = make_product(name)
-        for slug in slugs:
-            cls.give(slug, [product])
-        return product
-
-    @classmethod
-    def give(cls, slug: str, products: list[Product]) -> None:
-        ProductAttributeValue.objects.bulk_create(
-            ProductAttributeValue(product=product, value=cls.values[slug])
-            for product in products
-        )
-
-    def facets(
-        self, products: QuerySet[Product] | None = None, **selected: list[str]
-    ) -> dict[str, dict[str, int]]:
-        facets = get_product_facets(
-            products=list_products() if products is None else products,
-            selected=selected,
-        )
-        return {
-            facet.key: {option.value: option.count for option in facet.options}
-            for facet in facets
-        }
-
-    def test_a_piece_with_two_placements_is_found_under_each(self) -> None:
-        for slug, found in (
-            ("terrace", {*self.herons}),
-            ("indoors", {self.herons[0], *self.vases}),
-        ):
-            with self.subTest(placement=slug):
-                products = filter_products(
-                    products=list_products(), selected={"placement": [slug]}
-                )
-                self.assertEqual(set(products), found)
-
-    def test_an_option_that_would_show_nothing_is_left_out(self) -> None:
-        self.assertEqual(
-            self.facets(placement=["terrace"]),
-            {"material": {"bronze": 9}, "placement": {"terrace": 9, "indoors": 7}},
-        )
-
-    def test_a_filter_that_a_choice_empties_keeps_its_place(self) -> None:
-        self.add_filter("Style", "deco", "classical")
-        self.give("deco", self.herons[:3])
-        self.give("classical", self.herons[3:6])
-        offered = ["material", "placement", "style"]
-        self.assertEqual(list(self.facets()), offered)
-        facets = self.facets(material=["glass"])
-        self.assertEqual(list(facets), offered)
-        self.assertEqual(facets["style"], {})
-
-    def test_a_selected_option_stays_while_it_shows_nothing(self) -> None:
-        facets = self.facets(material=["glass"], placement=["terrace"])
-        self.assertEqual(facets["material"], {"bronze": 9, "glass": 0})
-
-    def give_sizes_and_prices(self) -> None:
-        for product in list_products():
-            ProductVariant.objects.create(
-                product=product,
-                sku=product.slug,
-                price=50 if product in self.vases else 150,
-                weight_grams=1000,
-                height_mm=300 if product in self.vases else 900,
-            )
-
-    def test_the_most_used_values_come_first_and_ranges_keep_their_order(self) -> None:
-        self.give_sizes_and_prices()
-        facets = self.facets()
-        self.assertEqual(
-            {key: list(options.items()) for key, options in facets.items()},
-            {
-                "price": [("0-100", 6), ("100-250", 9)],
-                "size": [("0-40", 6), ("70-120", 9)],
-                "material": [("bronze", 9), ("glass", 6)],
-                "placement": [("terrace", 9), ("indoors", 7)],
-            },
-        )
-        self.assertEqual(list(facets), ["price", "size", "material", "placement"])
-        self.assertEqual(
-            self.facets(price=["0-100"])["price"], {"0-100": 6, "100-250": 9}
-        )
-
-    def test_a_page_of_fewer_than_fifteen_pieces_offers_no_filter(self) -> None:
-        fewer = list_products().exclude(pk=self.herons[1].pk)
-        self.assertEqual(self.facets(fewer), {})
-
-    def test_a_filter_needs_a_value_on_three_pieces_in_ten(self) -> None:
-        self.add_filter("Style", "deco", "classical")
-        self.give("deco", self.herons[:3])
-        self.give("classical", self.herons[1:4])
-        self.assertNotIn("style", self.facets())
-        self.give("deco", self.herons[4:5])
-        self.assertEqual(self.facets()["style"], {"deco": 4, "classical": 3})
-
-    def test_an_attribute_called_size_has_no_say_in_the_size_filter(self) -> None:
-        self.give_sizes_and_prices()
-        self.add_filter("Size", "small")
-        self.give("small", self.vases[:1])
-        self.assertEqual(self.facets()["size"], {"0-40": 6, "70-120": 9})
-
-    def test_a_filter_needs_two_values_with_three_pieces_each(self) -> None:
-        self.add_filter("Style", "deco", "classical")
-        self.give("deco", self.herons)
-        self.give("classical", self.vases[:2])
-        self.assertNotIn("style", self.facets())
-        self.give("classical", self.vases[2:3])
-        self.assertEqual(self.facets()["style"], {"deco": 9, "classical": 3})
-
-    def test_a_value_that_nearly_every_piece_has_is_left_out(self) -> None:
-        self.add_filter("Colour", "brown", "green", "gold")
-        self.give("brown", [*self.herons, *self.vases[2:]])
-        self.give("green", self.herons[:4])
-        self.give("gold", self.vases[:3])
-        self.assertEqual(self.facets()["colour"], {"brown": 13, "green": 4, "gold": 3})
-        self.give("brown", self.vases[1:2])
-        self.assertEqual(self.facets()["colour"], {"green": 4, "gold": 3})
-        self.assertEqual(
-            self.facets(colour=["brown"])["colour"],
-            {"brown": 14, "green": 4, "gold": 3},
-        )
-
-    def test_a_filter_that_is_set_stays_where_it_is_not_offered(self) -> None:
-        fewer = list_products().exclude(pk=self.herons[1].pk)
-        self.assertEqual(
-            self.facets(fewer, material=["glass"]),
-            {"material": {"bronze": 8, "glass": 6}},
-        )
-        self.assertEqual(self.facets(fewer, material=["wood"], glaze=["matt"]), {})
-
+class AttributeValueTests(TestCase):
     def test_deleting_a_value_takes_it_off_its_products(self) -> None:
+        values = make_filter("Material", "Glass", "Bronze")
+        CollectionGroup.objects.create(
+            name="By material", slug="material", attribute=values["glass"].attribute
+        )
+        heron, vase = make_product("Heron"), make_product("Vase")
+        give(values["bronze"], heron)
+        give(values["glass"], heron, vase)
         update_search_vectors(products=Product.objects.all())
+        self.assertEqual(find("bronze"), {heron})
         with self.assertLogs("catalog.services", "INFO") as logs:
             count = delete_attribute_values(
                 values=AttributeValue.objects.filter(slug="bronze")
             )
         self.assertEqual(count, 1)
         self.assertIn("material/bronze", logs.output[-1])
-        heron = self.herons[0]
-        self.assertEqual(
-            set(heron.attribute_values.all()),
-            {self.values["indoors"], self.values["terrace"]},
+        self.assertEqual(list(heron.attribute_values.all()), [values["glass"]])
+        self.assertEqual((find("bronze"), find("glass")), (set(), {heron, vase}))
+
+    def test_a_value_that_a_collection_goes_by_is_not_deleted(self) -> None:
+        bronze, brass = make_filter("Material", "Bronze", "Brass").values()
+        make_collection("Bronze", [bronze])
+        with self.assertRaises(AttributeValueInUseError):
+            delete_attribute_values(values=AttributeValue.objects.all())
+        self.assertEqual(AttributeValue.objects.count(), 2)
+        delete_attribute_values(values=AttributeValue.objects.filter(pk=brass.pk))
+        self.assertEqual(list(AttributeValue.objects.all()), [bronze])
+
+    def test_a_new_value_of_a_filter_with_an_index_page_brings_its_collection(
+        self,
+    ) -> None:
+        horses, owls = make_filter("Subject", "Horses", "Owls").values()
+        group = CollectionGroup.objects.create(
+            name="By subject", slug="subject", attribute=horses.attribute
         )
-        heron.refresh_from_db()
-        self.assertNotIn("bronz", heron.search_words)
-        self.assertNotIn("material", self.facets())
+        make_collection("Horses", [horses], group=group)
+        made = make_value_collections(attribute=horses.attribute)
+        self.assertEqual([page.name for page in made], ["Owls"])
+        self.assertEqual((made[0].group, made[0].is_published), (group, True))
+        pages = get_value_collections(values=[horses, owls])
+        self.assertEqual(pages[owls.pk], made[0])
+        self.assertEqual(make_value_collections(attribute=horses.attribute), [])
+
+    def test_the_page_of_a_value_gets_a_longer_slug_where_its_own_is_taken(
+        self,
+    ) -> None:
+        nautical = make_filter("Style", "Nautical", "Modern")["nautical"]
+        make_collection("Nautical")
+        CollectionGroup.objects.create(
+            name="By style", slug="style", attribute=nautical.attribute
+        )
+        make = partial(make_value_collections, attribute=nautical.attribute)
+        (made,) = make(values=[nautical])
+        self.assertEqual((made.slug, made.name), ("style-nautical", "Nautical"))
+        self.assertEqual(make(values=[nautical]), [])
+        Collection.objects.filter(pk=made.pk).update(is_published=False)
+        self.assertEqual([page.name for page in make()], ["Modern"])
+        self.assertEqual(get_value_collections(values=[nautical]), {})
+
+    def test_a_circle_that_exists_does_not_hold_the_check_of_another_page(self) -> None:
+        first, second, own = (make_collection(name) for name in ("A", "B", "C"))
+        Collection.objects.filter(pk=first.pk).update(parent=second)
+        Collection.objects.filter(pk=second.pk).update(parent=first)
+        parent = Collection.objects.get(pk=first.pk)
+        check_collection_parent(collection=own, parent=parent)
+        with self.assertRaises(CollectionCycleError):
+            check_collection_parent(collection=second, parent=parent)
+
+    def test_the_page_of_a_value_names_nothing_but_values_of_its_filter(self) -> None:
+        bronze, brass, copper = make_filter(
+            "Material", "Bronze", "Brass", "Copper"
+        ).values()
+        group = CollectionGroup.objects.create(
+            name="By material", slug="material", attribute=bronze.attribute
+        )
+        cheap = make_collection("Bronze under €200", group=group)
+        add_line(cheap, bronze, price_below=200)
+        make_collection("Bronze by hand", [bronze])
+        both = make_collection("Brass & copper", [brass, copper], group=group)
+        self.assertEqual(
+            get_value_collections(values=[bronze, brass, copper]),
+            {brass.pk: both, copper.pk: both},
+        )
 
 
 class ExactNamesTests(SimpleTestCase):
@@ -367,7 +315,7 @@ class ExactNamesTests(SimpleTestCase):
             values = [AttributeValue(name=name) for name in materials]
             joined = joined or f"{listed[0]} and {listed[1].lower()}"
             with self.subTest(materials=materials):
-                self.assertEqual(exact_names(values), listed)
+                self.assertEqual(get_exact_names(values=values), listed)
                 self.assertEqual(names(values), joined)
                 self.assertEqual(
                     get_product_title(name="Moth", materials=values, path=[]),
@@ -475,9 +423,13 @@ class SeedFilesTests(SimpleTestCase):
                 group = "Sculptures"
             with self.subTest(sku=row["sku"]):
                 self.assertEqual(groups[row["values"]["kind"][0]], group)
-        lead = self.pieces["lead"]
-        self.assertIn(lead["category"], [theme["slug"] for theme in self.themes])
-        self.assertTrue((SEED_DIR / lead["photo"]).exists())
+        themes = {theme["slug"] for theme in self.themes}
+        for lead in self.pieces["leads"]:
+            with self.subTest(category=lead["category"]):
+                self.assertIn(lead["category"], themes | set(self.subcategories))
+                if "photo" in lead:
+                    self.assertIn(lead["category"], themes)
+                    self.assertTrue((SEED_DIR / lead["photo"]).exists())
 
 
 @page_settings
@@ -511,7 +463,9 @@ class SeedCatalogTests(TestCase):
         )
 
     def listed_piece(self, sku: str) -> Product:
-        product = make_product("Old Name", is_published=False, description="Words.")
+        product = make_product(
+            f"Old Name {sku}", is_published=False, description="Words."
+        )
         ProductVariant.objects.create(
             product=product,
             sku=sku,
@@ -604,7 +558,6 @@ class SeedCatalogTests(TestCase):
 
     def test_update_reshapes_the_rows_that_exist(self) -> None:
         self.old_shape()
-        mirror = make_product("Looking Glass", category=self.mirrors)
         bulldog = make_product("Bulldog")
         ProductAttributeValue.objects.create(product=bulldog, value=self.hounds)
         lamps = AttributeValue.objects.create(
@@ -614,6 +567,7 @@ class SeedCatalogTests(TestCase):
             rule="By hand.",
         )
         Attribute.objects.filter(pk=self.motif.pk).update(is_filterable=True)
+        CollectionGroup.objects.create(name="S", slug="s", attribute=self.motif)
         update_search_vectors(products=Product.objects.all())
         self.seed("--update")
         self.mirrors.refresh_from_db()
@@ -639,9 +593,7 @@ class SeedCatalogTests(TestCase):
         self.assertEqual(
             (lamps.name, lamps.group, lamps.rule), ("Table lamps", "Lamps", "By hand.")
         )
-        for query, found in (("decor", mirror), ("dogs", bulldog)):
-            with self.subTest(query=query):
-                self.assertEqual(list(search_products(query=query).products), [found])
+        self.assertEqual(find("dogs"), {bulldog})
         self.assertEqual(self.seed("--update").count("updated: 0"), 2)
 
     def test_a_category_under_another_slug_is_named_and_nothing_is_saved(self) -> None:
@@ -672,8 +624,9 @@ class SeedCatalogTests(TestCase):
         self.assertEqual(product.name, "My Name")
 
     def test_photos_and_the_lead_piece_are_given_once(self) -> None:
-        lead = json.loads(PIECES.read_text("utf-8"))["lead"]
+        lead, other = json.loads(PIECES.read_text("utf-8"))["leads"][:2]
         piece = self.listed_piece(lead["sku"])
+        bust = self.listed_piece(other["sku"])
         with TemporaryDirectory() as folder:
             for name in (f"{lead['category']}.webp", lead["photo"]):
                 Path(folder, name).write_bytes(png())
@@ -681,6 +634,8 @@ class SeedCatalogTests(TestCase):
             theme = Category.objects.get(slug=lead["category"])
             self.assertTrue(theme.image and theme.lead_image)
             self.assertEqual(theme.lead_product, piece)
+            busts = Category.objects.get(slug=other["category"])
+            self.assertEqual((busts.lead_product, busts.lead_image), (bust, ""))
             theme.image.save("mine.png", ContentFile(png()))
             theme.lead_product = make_piece("Heron")
             theme.save()
@@ -783,6 +738,17 @@ class SeedCatalogTests(TestCase):
         self.assertIn("Filter values deleted: 0. Filters deleted: Placement.", output)
         self.assertFalse(Attribute.objects.filter(slug="placement").exists())
 
+    def test_an_old_value_that_a_collection_goes_by_stops_the_seed(self) -> None:
+        self.seed()
+        subject = Attribute.objects.get(slug="subject")
+        abstract = AttributeValue.objects.create(
+            attribute=subject, name="Abstract", slug="abstract"
+        )
+        make_collection("Abstract", [abstract])
+        with self.assertRaisesMessage(CommandError, "while a collection goes by it"):
+            self.seed("--retire-values")
+        self.assertTrue(AttributeValue.objects.filter(pk=abstract.pk).exists())
+
 
 class AdultProductTests(TestCase):
     def setUp(self) -> None:
@@ -802,36 +768,6 @@ class AdultProductTests(TestCase):
             set(list_products(category=self.garden, with_adult=True)),
             {self.listed, self.adult},
         )
-        branches = get_category_branches(category=self.garden)
-        self.assertEqual(branches.total, 1)
-        self.assertEqual([link.count for link in branches.links], [1])
-
-    def test_a_subcategory_without_listed_pieces_is_offered_only_when_open(
-        self,
-    ) -> None:
-        empty = Category.objects.create(name="Urns", slug="urns", parent=self.garden)
-        offered = get_category_branches(category=self.garden).links
-        self.assertNotIn(empty, [link.category for link in offered])
-        opened = get_category_branches(category=empty).links
-        self.assertEqual(
-            [
-                (link.count, link.is_current)
-                for link in opened
-                if link.category == empty
-            ],
-            [(0, True)],
-        )
-
-    def test_search_leaves_adult_products_out(self) -> None:
-        for query, found, is_close in (
-            ("heron", [self.listed], False),
-            ("nude", [], True),
-            ("reclinng", [self.listed], True),
-        ):
-            with self.subTest(query=query):
-                search = search_products(query=query)
-                self.assertEqual(list(search.products), found)
-                self.assertEqual(search.is_close, is_close)
 
 
 class MarkAdultProductsTests(TestCase):

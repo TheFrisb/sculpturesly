@@ -31,7 +31,18 @@ from content.models import Hero, Room
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
 STRUCTURE = SEED_DIR / "structure.json"
 PIECES = SEED_DIR / "pieces.json"
-UPDATED_FIELDS = ("name", "heading", "seo_title", "noun", "description", "rule")
+UPDATED_FIELDS = (
+    "name",
+    "heading",
+    "seo_title",
+    "noun",
+    "description",
+    "rule",
+    "menu_line",
+    "all_label",
+    "link_attribute",
+)
+OTHER_KEYS = ("slug", "subcategories", "links")
 
 type Values = dict[tuple[str, str], AttributeValue]
 
@@ -51,7 +62,8 @@ class Command(BaseCommand):
             action="store_true",
             help="Also bring the categories and filters that exist to what the file "
             "says: a category's name, heading, title for search engines, noun, "
-            "description, filing rule, parent and place among its siblings, a "
+            "description, filing rule, menu texts, parent and place among its "
+            "siblings, the filter that its picture links set, a "
             "filter's name, type, filing rule and place, and the name, group, filing "
             "rule and place of its values. A text the file leaves out stays, as do "
             "slugs, photos and notes, and nothing is deleted.",
@@ -94,7 +106,8 @@ class Command(BaseCommand):
                 values=retired["values"], attributes=retired["attributes"]
             )
         self._attach_photos(categories=created)
-        self._seed_lead(row=pieces["lead"], categories=categories)
+        for row in pieces["leads"]:
+            self._seed_lead(row=row, categories=categories)
 
     def _seed_attributes(
         self, *, rows: list[dict[str, Any]], update: bool
@@ -152,11 +165,9 @@ class Command(BaseCommand):
         new = []
         updated_count = 0
         for row, parent_slug, order in _category_rows(rows):
-            fields = {
-                key: value
-                for key, value in row.items()
-                if key not in ("slug", "subcategories")
-            }
+            fields = {key: value for key, value in row.items() if key not in OTHER_KEYS}
+            if "links" in row:
+                fields["link_attribute"] = Attribute.objects.get(slug=row["links"])
             parent = categories.get(parent_slug) if parent_slug else None
             try:
                 category, created = Category.objects.get_or_create(
@@ -250,13 +261,16 @@ class Command(BaseCommand):
     def _seed_lead(
         self, *, row: dict[str, str], categories: dict[str, Category]
     ) -> None:
-        """Set the lead category's product and photo unless it has a lead product."""
+        """Give a category its lead piece, and the photo of it that row may name.
+
+        One that has a lead piece keeps it.
+        """
         category = categories[row["category"]]
         product = Product.objects.filter(variants__sku=row["sku"]).first()
         if category.lead_product_id or product is None:
             return
         category.lead_product = product
-        if not category.lead_image:
+        if "photo" in row and not category.lead_image:
             attach_file(
                 instance=category, path=SEED_DIR / row["photo"], field="lead_image"
             )
@@ -307,7 +321,12 @@ class Command(BaseCommand):
         wanted = Q(pk__in=[])
         for attribute, slugs in values.items():
             wanted |= Q(attribute__slug=attribute, slug__in=slugs)
-        count = delete_attribute_values(values=AttributeValue.objects.filter(wanted))
+        try:
+            count = delete_attribute_values(
+                values=AttributeValue.objects.filter(wanted)
+            )
+        except BusinessError as exc:
+            raise CommandError(f"{' '.join(exc.messages)} Nothing was saved.") from exc
         empty = Attribute.objects.filter(slug__in=attributes, values=None)
         names = list(empty.values_list("name", flat=True))
         empty.delete()
@@ -350,8 +369,7 @@ def _reshape(
 ) -> bool:
     """Bring an existing category to its row of the file; return whether it changed.
 
-    Covers its parent, its place among its siblings and UPDATED_FIELDS, through the
-    catalog services that keep the search index right.
+    Covers its parent, its place among its siblings and UPDATED_FIELDS.
     """
     changed = _settle(
         row=category,
@@ -363,6 +381,4 @@ def _reshape(
     is_moved = category.parent_id != (parent.pk if parent else None)
     if is_moved:
         move_category(category=category, parent=parent)
-    elif "name" in changed:
-        update_search_vectors_of(category=category)
     return bool(changed) or is_moved

@@ -40,7 +40,7 @@
             {% include "analytics/pixels.html" %}
         {% endif %}
         <script type="speculationrules" nonce="{{ csp_nonce }}">
-            {"prefetch": [{"where": {"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}]}, "eagerness": "moderate"}]}
+            {"prefetch": [{"where": {"and": [{"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}, {"href_matches": "/collection/*"}, {"href_matches": "/collections/*"}]}, {"not": {"selector_matches": "[rel~=nofollow]"}}]}, "eagerness": "moderate"}]}
         </script>
         {% if structured_data %}
             <script type="application/ld+json">{{ structured_data }}</script>
@@ -48,10 +48,12 @@
         {% block head %}{% endblock %}
     </head>
     <body hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        <a href="#content"
+           class="btn btn-light fixed inset-x-2 top-2 z-50 w-fit text-center whitespace-normal not-focus:sr-only focus-visible:outline-inverse-accent print:hidden">Skip to the content</a>
         {% block header %}
             {% include "shop/partials/header.html" %}
         {% endblock %}
-        <main>
+        <main id="content" class="scroll-mt-header">
             {% block content %}{% endblock %}
         </main>
         {% block footer %}

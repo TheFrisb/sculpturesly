@@ -38,8 +38,8 @@
                                         data-hero-dot
                                         aria-label="Slide {{ forloop.counter }}: {{ hero.title|cut:'*' }}"
                                         {% if forloop.first %}aria-current="true"{% endif %}
-                                        class="group/dot flex h-11 w-11 items-center px-1.5 md:w-12">
-                                    <span class="block h-0.5 w-full overflow-hidden bg-inverse-line transition-colors group-hover/dot:bg-inverse-accent">
+                                        class="group/dot flex h-11 w-[min(2.75rem,17vw)] items-center px-1.5 md:w-12">
+                                    <span class="block h-0.5 w-full overflow-hidden bg-inverse-muted-foreground transition-colors group-hover/dot:bg-inverse-accent group-aria-[current=true]/dot:h-1">
                                         <span class="block h-full origin-left scale-x-0 bg-inverse-foreground group-aria-[current=true]/dot:scale-x-100 group-data-playing/hero:group-aria-[current=true]/dot:animate-fill"></span>
                                     </span>
                                 </button>
@@ -68,24 +68,119 @@
     {% endwith %}
     {% include "shop/partials/trust_line.html" %}
     <section class="px-6 pt-12 pb-16 md:px-12 md:pt-16 md:pb-24 lg:px-20">
-        <div data-reveal class="flex items-baseline justify-between gap-6">
-            <h2 class="font-display text-3xl leading-none md:text-4xl">
-                Six ways <em class="text-accent">in.</em>
-            </h2>
-            <a href="{% url 'shop:catalog' %}"
-               class="eyebrow link link-quiet shrink-0 text-muted-foreground">All themes →</a>
-        </div>
-        <div data-reveal
-             class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:mt-10 md:grid-cols-6 lg:gap-x-6">
-            {% for category in categories|slice:":6" %}
-                {% include "shop/partials/theme_card.html" with sizes="(min-width: 768px) 15vw, 44vw" %}
-            {% endfor %}
+        {% include "shop/partials/section_heading.html" with lead="What are you" tail="looking for?" size="text-3xl md:text-4xl lg:text-5xl" %}
+        <div data-reveal>
+            {% if links.season %}
+                <ul class="mt-5 flex flex-wrap gap-2 md:mt-6">
+                    {% for link in links.season %}
+                        <li>
+                            <a href="{{ link.url }}" class="chip py-3 md:py-2">{{ link.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if links.entries %}
+                <ul class="link-tiles mt-6 md:mt-8">
+                    {% for link in links.entries %}
+                        <li>
+                            {% include "shop/partials/link_tile.html" with line=link.line class="link-tile-large" %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <a href="{% url 'shop:catalog' %}" class="btn btn-outline mt-4 w-full">All pieces</a>
         </div>
     </section>
+    {% if page.rooms %}
+        <section id="places" class="scroll-mt-header bg-muted py-16 md:py-28">
+            <div class="@container mx-auto max-w-page px-6 md:px-12 lg:px-20">
+                <div data-reveal
+                     class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                    <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
+                        Where will it <em class="text-accent">live?</em>
+                    </h2>
+                    <div class="md:max-w-[40%]">
+                        <p class="leading-relaxed text-muted-foreground">
+                            Start from the room, not the catalogue. Pick a place and meet a piece that already feels at home there.
+                        </p>
+                        {% if links.all_rooms %}
+                            <a href="{{ links.all_rooms.url }}"
+                               class="eyebrow link link-quiet mt-2 inline-block py-3.5 text-muted-foreground md:py-1.5">{{ links.all_rooms.name }} →</a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div data-rooms
+                     data-reveal
+                     class="mt-6 grid grid-cols-1 gap-x-4 gap-y-8 @3xs:grid-cols-2 @xl:grid-cols-4 md:mt-14 md:flex md:h-[32rem] md:gap-2 lg:h-[44rem]">
+                    {% for room in page.rooms %}
+                        {% url 'shop:product' room.product.slug as piece_url %}
+                        <article data-room
+                                 {% if forloop.first %}data-active{% endif %}
+                                 class="group relative isolate md:grid md:min-w-0 md:grow md:basis-0 md:overflow-hidden md:bg-inverse md:text-inverse-foreground md:[container-type:size] md:data-active:grow-[5] md:motion-safe:transition-[flex-grow] md:motion-safe:duration-700 md:motion-safe:ease-out">
+                            <div class="aspect-square md:absolute md:inset-0 md:grid md:aspect-auto md:place-content-center">
+                                <div class="relative size-full md:size-[max(100cqw,100cqh)]">
+                                    {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 1024px) 55rem, (min-width: 768px) 40rem, 45vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
+                                    {% if piece_url %}
+                                        <a href="{{ piece_url }}"
+                                           tabindex="-1"
+                                           aria-hidden="true"
+                                           class="absolute z-20 grid size-11 -translate-1/2 place-items-center md:pointer-events-none md:opacity-0 md:transition-opacity md:duration-500 md:group-data-active:pointer-events-auto md:group-data-active:opacity-100 md:group-data-active:delay-300"
+                                           style="left: {{ room.pin_left }}%;
+                                                  top: {{ room.pin_top }}%">
+                                            <span class="absolute hidden size-6 rounded-full bg-accent/70 motion-safe:animate-ping md:block"></span>
+                                            <span class="relative size-2.5 rounded-full bg-accent ring-2 ring-background/90 md:size-4 md:ring-4"></span>
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="pointer-events-none absolute inset-0 hidden bg-linear-to-b from-black/65 from-25% via-transparent via-55% to-black/55 md:block">
+                            </div>
+                            <p aria-hidden="true"
+                               class="absolute bottom-7 left-1/2 hidden -translate-x-1/2 rotate-180 font-display text-2xl leading-none whitespace-nowrap transition-opacity duration-300 [writing-mode:vertical-rl] group-data-active:opacity-0 md:block lg:text-3xl">
+                                {{ room.title }}
+                            </p>
+                            <a href="{% if room.collection.is_published %}{{ room.collection|page_url }}{% elif room.category.is_active %}{{ room.category|page_url }}{% else %}{{ piece_url }}{% endif %}"
+                               class="block pt-3 after:absolute after:inset-0 md:z-10 md:scroll-mt-[min(100cqh-8rem+var(--spacing-header),100svh-8rem)] md:m-7 md:w-80 md:self-end md:bg-card md:px-5 md:py-4 md:text-card-foreground md:opacity-0 md:shadow-lg md:transition-opacity md:duration-500 md:group-data-active:opacity-100 md:group-data-active:delay-300 md:pointer-coarse:pointer-events-none md:pointer-coarse:group-data-active:pointer-events-auto">
+                                <h3 class="font-display text-xl leading-tight md:text-2xl">{{ room.title }}</h3>
+                                {% if room.text %}<p class="mt-1 text-xs text-muted-foreground">{{ room.text }}</p>{% endif %}
+                            </a>
+                            {% if piece_url %}
+                                <a href="{{ piece_url }}"
+                                   class="group/piece relative z-20 mt-1 flex gap-2 py-2 text-xs md:scroll-mb-[min(100cqh-8rem,100svh-var(--spacing-header)-8rem)] md:absolute md:top-7 md:left-7 md:mt-0 md:block md:w-80 md:py-0 md:pointer-events-none md:text-sm md:opacity-0 md:transition-opacity md:duration-500 md:group-data-active:pointer-events-auto md:group-data-active:opacity-100 md:group-data-active:delay-300 md:focus-visible:outline-inverse-accent">
+                                    <span aria-hidden="true"
+                                          class="mt-1 size-2 shrink-0 rounded-full bg-accent md:hidden"></span>
+                                    <span>
+                                        <span class="max-md:link md:block md:font-display md:text-4xl md:leading-none">
+                                            {{ room.product.name }}
+                                            <span aria-hidden="true"
+                                                  class="ml-1 hidden text-2xl transition-transform duration-300 group-hover/piece:translate-x-1 md:inline-block">→</span>
+                                        </span>
+                                        <span class="mt-1 block text-muted-foreground md:mt-2 md:text-inverse-foreground">
+                                            <span class="max-md:hidden">{{ room.product|specs }} ·</span> {{ room.product|price }}
+                                        </span>
+                                    </span>
+                                </a>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+    {% if links.subjects %}
+        <section class="px-6 pt-16 pb-16 md:px-12 md:pt-24 md:pb-28 lg:px-20">
+            {% include "shop/partials/section_heading.html" with lead="By" tail="subject." size="text-3xl md:text-4xl lg:text-5xl" label=links.all_subjects.name href=links.all_subjects.url %}
+            <ul data-reveal class="link-tiles mt-4 md:mt-8">
+                {% for link in links.subjects %}
+                    <li>{% include "shop/partials/link_tile.html" with class="link-tile-large" %}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
     {% with spotlight=page.spotlight variant=page.spotlight_variant %}
         {% if spotlight %}
             <section class="bg-muted">
-                <div class="grid md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                     <div class="relative z-10 aspect-4/5 md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
                         <picture>
                             {% if spotlight.wide_picture %}
@@ -123,36 +218,38 @@
                             {% if spotlight.text %}
                                 <p class="mt-8 max-w-prose leading-relaxed text-muted-foreground">{{ spotlight.text }}</p>
                             {% endif %}
-                            <dl class="mt-10 grid max-w-prose grid-cols-3 divide-x divide-line-strong border-y border-line-strong py-5">
-                                {% if variant.height_mm %}
-                                    <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="eyebrow text-muted-foreground">Height</dt>
-                                        <dd class="mt-1.5 font-display text-2xl leading-none">
-                                            {{ variant.height_mm|centimetres }} cm
-                                        </dd>
-                                    </div>
-                                {% endif %}
-                                {% if variant.weight_grams %}
-                                    <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="eyebrow text-muted-foreground">Weight</dt>
-                                        <dd class="mt-1.5 font-display text-2xl leading-none">
-                                            {{ variant.weight_grams|kilograms }} kg
-                                        </dd>
-                                    </div>
-                                {% endif %}
-                                {% if spotlight.product.materials %}
-                                    <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="eyebrow text-muted-foreground">Material</dt>
-                                        <dd class="mt-1.5 font-display text-2xl leading-none">
-                                            {{ spotlight.product.materials|names }}
-                                        </dd>
-                                    </div>
-                                {% endif %}
-                            </dl>
+                            <div class="mt-10 max-w-prose overflow-hidden border-y border-line-strong py-5">
+                                <dl class="-ml-4 flex flex-wrap gap-x-4 gap-y-5">
+                                    {% if variant.height_mm %}
+                                        <div class="-ml-px flex-1 border-l border-line-strong pl-4">
+                                            <dt class="eyebrow text-muted-foreground">Height</dt>
+                                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                                {{ variant.height_mm|centimetres }} cm
+                                            </dd>
+                                        </div>
+                                    {% endif %}
+                                    {% if variant.weight_grams %}
+                                        <div class="-ml-px flex-1 border-l border-line-strong pl-4">
+                                            <dt class="eyebrow text-muted-foreground">Weight</dt>
+                                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                                {{ variant.weight_grams|kilograms }} kg
+                                            </dd>
+                                        </div>
+                                    {% endif %}
+                                    {% if spotlight.product.materials %}
+                                        <div class="-ml-px flex-1 border-l border-line-strong pl-4">
+                                            <dt class="eyebrow text-muted-foreground">Material</dt>
+                                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                                {{ spotlight.product.materials|names }}
+                                            </dd>
+                                        </div>
+                                    {% endif %}
+                                </dl>
+                            </div>
                             <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
                                 <a href="{% url 'shop:product' spotlight.product.slug %}"
-                                   class="btn btn-action">{{ spotlight.button_label }}</a>
-                                <p class="flex items-baseline gap-3">
+                                   class="btn btn-action btn-wrap">{{ spotlight.button_label }}</a>
+                                <p class="flex flex-wrap items-baseline gap-x-3">
                                     <span class="text-2xl">{{ spotlight.product|price }}</span>
                                     <span class="text-xs text-muted-foreground">VAT included</span>
                                 </p>
@@ -177,70 +274,8 @@
             </div>
         </section>
     {% endif %}
-    {% if page.rooms %}
-        <section id="places" class="scroll-mt-18 bg-muted py-20 md:py-28">
-            <div class="mx-auto max-w-page md:px-12 lg:px-20">
-                <div data-reveal
-                     class="flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-0">
-                    <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
-                        Where will it <em class="text-accent">live?</em>
-                    </h2>
-                    <p class="leading-relaxed text-muted-foreground md:max-w-[40%]">
-                        Start from the room, not the catalogue. Pick a place and meet a piece that already feels at home there.
-                    </p>
-                </div>
-                <div data-rooms
-                     data-reveal
-                     class="mt-10 flex flex-col gap-2 md:mt-14 md:h-[32rem] md:flex-row lg:h-[44rem]">
-                    {% for room in page.rooms %}
-                        {% url 'shop:product' room.product.slug as piece_url %}
-                        <div data-room
-                             {% if forloop.first %}data-active{% endif %}
-                             class="group relative aspect-4/5 overflow-hidden bg-inverse text-inverse-foreground [container-type:size] md:aspect-auto md:min-w-0 md:grow md:basis-0 md:cursor-pointer md:transition-[flex-grow] md:duration-700 md:ease-out md:data-active:grow-[5] md:data-active:cursor-default">
-                            <div class="absolute top-1/2 left-1/2 size-[max(100cqw,100cqh)] -translate-x-1/2 -translate-y-1/2">
-                                {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 1024px) 55rem, (min-width: 768px) 40rem, 125vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
-                                <a href="{{ piece_url }}"
-                                   aria-label="{{ room.product.name }}, {{ room.product|price }}"
-                                   class="absolute grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center transition-opacity duration-500 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300"
-                                   style="left: {{ room.pin_left }}%;
-                                          top: {{ room.pin_top }}%">
-                                    <span class="absolute size-6 rounded-full bg-accent/70 motion-safe:animate-ping"></span>
-                                    <span class="relative size-4 rounded-full bg-accent ring-4 ring-background/90"></span>
-                                </a>
-                            </div>
-                            <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-black/65 via-transparent via-35% to-transparent md:to-black/55">
-                            </div>
-                            <a href="{{ piece_url }}"
-                               class="group/piece absolute top-5 left-5 transition-opacity duration-500 md:top-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
-                                <h3 class="font-display text-3xl leading-none md:text-4xl">
-                                    {{ room.product.name }}
-                                    <span aria-hidden="true"
-                                          class="ml-1 inline-block text-2xl transition-transform duration-300 group-hover/piece:translate-x-1">→</span>
-                                </h3>
-                                <p class="mt-2 text-sm text-inverse-muted-foreground">
-                                    {{ room.product|specs }} · {{ room.product|price }}
-                                </p>
-                            </a>
-                            <p aria-hidden="true"
-                               class="absolute bottom-7 left-1/2 hidden -translate-x-1/2 rotate-180 font-display text-2xl leading-none whitespace-nowrap transition-opacity duration-300 [writing-mode:vertical-rl] group-data-active:opacity-0 md:block lg:text-3xl">
-                                {{ room.title }}
-                            </p>
-                            <a href="{% if room.category %}{% url 'shop:category' room.category.slug %}{% else %}{{ piece_url }}{% endif %}"
-                               class="absolute inset-x-4 bottom-4 flex items-baseline gap-4 bg-card px-5 py-4 text-card-foreground shadow-lg transition-opacity duration-500 md:right-auto md:bottom-7 md:left-7 md:w-80 md:opacity-0 md:group-data-active:opacity-100 md:group-data-active:delay-300">
-                                <span class="text-xs font-medium tabular-nums tracking-caps text-accent">0{{ forloop.counter }}</span>
-                                <span>
-                                    <span class="block font-display text-2xl leading-tight">{{ room.title }}</span>
-                                    {% if room.text %}<span class="mt-1 block text-xs text-muted-foreground">{{ room.text }}</span>{% endif %}
-                                </span>
-                            </a>
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </section>
-    {% endif %}
     <section class="bg-inverse text-inverse-foreground">
-        <div class="grid md:grid-cols-2">
+        <div class="grid grid-cols-1 md:grid-cols-2">
             <div class="relative aspect-4/3 md:aspect-auto md:min-h-[32rem]">
                 {% with slug="chosen" alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf" height="750" %}
                     {% partial feature_photo %}
@@ -255,11 +290,11 @@
                     <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-muted-foreground md:text-lg">
                         We keep one rule: a piece goes on the site only if we would give it room at home. Bronze, glass, brass, and the occasional bulldog in sunglasses.
                     </p>
-                    <a href="{% url 'shop:our-story' %}" class="btn btn-light mt-8">Our story</a>
+                    <a href="{% url 'shop:our-story' %}" class="btn btn-light btn-wrap mt-8">Our story</a>
                 </div>
             </div>
         </div>
-        <div class="grid border-t border-inverse-line md:grid-cols-2">
+        <div class="grid grid-cols-1 border-t border-inverse-line md:grid-cols-2">
             <div class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
                 <div data-reveal>
                     <h3 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
@@ -270,6 +305,8 @@
                     </p>
                 </div>
                 {% include "shop/partials/steps.html" with steps=casting_steps level=4 %}
+                <a href="{% url 'blog:index' %}"
+                   class="eyebrow link link-quiet link-inverse mt-6 inline-block py-3.5 text-inverse-muted-foreground md:py-1.5">More in the Journal →</a>
             </div>
             <div class="relative aspect-4/5 md:aspect-auto">
                 {% with slug="pour" alt="Molten bronze poured from a crucible into a ceramic shell mould in a dark foundry" height="1250" %}

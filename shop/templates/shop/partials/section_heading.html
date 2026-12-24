@@ -1,7 +1,11 @@
-<div data-reveal class="flex items-end justify-between gap-6">
-    <h2 class="font-display text-5xl leading-none md:text-6xl">
-        {{ lead }} <em class="text-accent">{{ tail }}</em>
+<div data-reveal
+     class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+    <h2 class="font-display {{ size|default:'text-5xl md:text-6xl' }} leading-none">
+        {{ lead }}
+        {% if tail %}<em class="text-accent">{{ tail }}</em>{% endif %}
     </h2>
-    <a href="{{ href }}"
-       class="eyebrow link link-quiet hidden shrink-0 text-muted-foreground sm:inline">{{ label }} →</a>
+    {% if href %}
+        <a href="{{ href }}"
+           class="eyebrow link link-quiet py-3.5 text-muted-foreground md:py-1.5">{{ label }} →</a>
+    {% endif %}
 </div>

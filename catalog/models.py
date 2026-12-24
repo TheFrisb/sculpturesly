@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
@@ -17,7 +19,64 @@ from common.models import (
 )
 
 
-class Category(TimestampedModel, SortableModel):
+class ListingPage(models.Model):
+    """A page of pieces, which the menus name while enough of them are in stock."""
+
+    menu_line = models.CharField(
+        max_length=100,
+        blank=True,
+        db_default="",
+        help_text="What it holds, under its name in the menus, such as "
+        '"Lamps, candle holders, lanterns".',
+    )
+    all_label = models.CharField(
+        "label for all of it",
+        max_length=100,
+        blank=True,
+        db_default="",
+        help_text='The link to the whole page, such as "Everything for the garden". '
+        'Empty reads "All" before the name. One that starts with "All" also gives the '
+        'heading over more of its pieces: "All horses", "More horses".',
+    )
+    link_attribute = models.ForeignKey(
+        "Attribute",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The filter that the picture links over the pieces set, such as "
+        "Style on Dancers. Empty leaves the choice to the shop.",
+    )
+    stock_count = models.PositiveIntegerField(
+        "pieces in stock",
+        default=0,
+        db_default=0,
+        editable=False,
+        help_text="Counted every night.",
+    )
+    is_open = models.BooleanField(
+        "in the menus",
+        default=False,
+        db_default=False,
+        editable=False,
+        help_text="The page joins the menus, the index pages and the search "
+        "suggestions with ten pieces in stock and leaves them below six. Its address "
+        "works either way.",
+    )
+    cover = models.ForeignKey(
+        "ProductImage",
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    class Meta:
+        abstract = True
+
+
+class Category(ListingPage, TimestampedModel, SortableModel):
     parent = models.ForeignKey(
         "self",
         null=True,
@@ -25,9 +84,18 @@ class Category(TimestampedModel, SortableModel):
         on_delete=models.PROTECT,
         related_name="children",
     )
+    children: models.Manager[Any]
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
     is_active = models.BooleanField(default=True)
+    is_open = models.BooleanField(
+        "in the menus",
+        default=False,
+        db_default=True,
+        editable=False,
+        help_text="The page joins the menus and the search suggestions with ten "
+        "pieces in stock and leaves them below six. Its address works either way.",
+    )
     heading = models.CharField(
         max_length=255,
         blank=True,
@@ -263,6 +331,13 @@ class Product(TimestampedModel):
         "collection and suggestion: tier 1 before tier 2 before tier 3. Pieces of "
         "one tier are mixed, in an order that stays the same.",
     )
+    is_out_of_collections = models.BooleanField(
+        "leave out of collections",
+        default=False,
+        db_default=False,
+        help_text="The piece stays in its category and in search, and no collection "
+        "shows it, not even one it is pinned to.",
+    )
     attribute_values = models.ManyToManyField(
         AttributeValue,
         through="ProductAttributeValue",
@@ -274,7 +349,7 @@ class Product(TimestampedModel):
         blank=True,
         db_default="",
         editable=False,
-        help_text="The words of search_vector as text, for typo-tolerant matching.",
+        help_text="No longer filled or read; the next release drops it.",
     )
 
     class Meta:
@@ -383,10 +458,151 @@ class VariantAttributeValue(models.Model):
         return f"{self.variant_id} -> {self.value_id}"
 
 
-class Collection(TimestampedModel):
+class CollectionGroup(TimestampedModel, SortableModel):
+    """An index page of collections, such as By subject."""
+
+    name = models.CharField(max_length=255, unique=True)
+    slug = models.SlugField(max_length=255, unique=True)
+    attribute = models.OneToOneField(
+        Attribute,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="collection_group",
+        help_text="Every value of this filter has a collection in the group; a new "
+        "value brings its own.",
+    )
+    menu_line = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="A few of its pages, under its name in the menu, such as "
+        '"Horses, owls, sport, music, nautical".',
+    )
+    all_label = models.CharField(
+        "label for all of it",
+        max_length=100,
+        blank=True,
+        help_text="The link to the index page where only some of its pages stand, such "
+        'as "All subjects". Empty reads "All" before the name.',
+    )
+    heading = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Headline of the index page; wrap the accented words in "
+        "*asterisks*. Empty uses the name.",
+    )
+    description = models.TextField(
+        blank=True,
+        help_text="A sentence under the headline, also used in search results.",
+    )
+    seo_title = models.CharField(
+        max_length=70,
+        blank=True,
+        help_text="Title of the page in the browser tab and in search results. Empty "
+        "uses the name.",
+    )
+    listed_collection = models.ForeignKey(
+        "Collection",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The collection whose pieces stand under the links of the index "
+        "page. Its own address then leads to the index page.",
+    )
+
+    class Meta:
+        ordering = ["sortable_order", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Collection(ListingPage, TimestampedModel):
     name = models.CharField(max_length=255)
+    short_name = models.CharField(
+        max_length=100,
+        blank=True,
+        db_default="",
+        help_text='Its name where the group says the rest, such as "Under €50" for '
+        "Gifts under €50. Empty uses the name.",
+    )
     slug = models.SlugField(max_length=255, unique=True)
     is_published = models.BooleanField(default=False)
+    group = models.ForeignKey(
+        CollectionGroup,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="collections",
+        help_text="The index page that lists it.",
+    )
+    section = models.CharField(
+        max_length=100,
+        blank=True,
+        db_default="",
+        help_text='Heading over collections that stand together there, such as "Birds" '
+        "over the kinds of bird. Keep those of a section side by side in the order.",
+    )
+    sortable_order = models.PositiveIntegerField(default=0, db_default=0)
+    is_in_menu = models.BooleanField(
+        "entry of the menu",
+        default=False,
+        db_default=False,
+        help_text="Stands in the menu by itself, as Bronze does, beside the index "
+        "pages.",
+    )
+    home_order = models.PositiveSmallIntegerField(
+        "place on the home page",
+        null=True,
+        blank=True,
+        help_text="Its place among the subjects of the home page, which shows the "
+        "first eight. Empty leaves it out.",
+    )
+    theme = models.ForeignKey(
+        Category,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="collections",
+        help_text="The theme whose subcategories it stands among, as Garden statues "
+        "does under Garden. It also comes last among those of the themes that its "
+        "lines name.",
+    )
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="children",
+        help_text="The wider collection it belongs to, as Bronze under €200 belongs "
+        "to Bronze.",
+    )
+    listed_in = models.ManyToManyField(
+        Category,
+        blank=True,
+        related_name="listed_collections",
+        help_text="The categories that name it: a theme in the menu of a wide screen, "
+        "beside its subcategories, and a subcategory at the end of its page.",
+    )
+    opens_category = models.ForeignKey(
+        Category,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="The page it leads to in place of one of its own, as the subject "
+        "Dancers leads to the category Dancers. The highest price and the switch In "
+        "stock of its first line are set there as filters.",
+    )
+    opens_collection = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="As above, for a page that is a collection.",
+    )
     heading = models.CharField(
         max_length=255,
         blank=True,
@@ -409,12 +625,27 @@ class Collection(TimestampedModel):
     image = image_field(blank=True, db_default="")
     alt = models.CharField(max_length=255, blank=True, db_default="")
     picture = Renditions(source="image", widths=(320, 600, 1000, 1400))
+    lines: models.Manager[Any]
     products = models.ManyToManyField(
         Product, through="CollectionProduct", related_name="collections", blank=True
     )
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["group__sortable_order", "sortable_order", "name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(opens_category=None) | Q(opens_collection=None),
+                name="catalog_collection_opens_one_page",
+                violation_error_message="Choose a category or a collection to lead "
+                "to, not both.",
+            ),
+            models.CheckConstraint(
+                condition=~Q(opens_collection=F("pk")) & ~Q(parent=F("pk")),
+                name="catalog_collection_not_its_own_target",
+                violation_error_message="A collection cannot lead to itself or "
+                "belong to itself.",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.name
@@ -435,6 +666,216 @@ class CollectionProduct(SortableModel):
 
     def __str__(self) -> str:
         return f"{self.collection_id} -> {self.product_id}"
+
+
+class CollectionLine(SortableModel):
+    """One rule of a collection, which holds the pieces that fit any of its lines."""
+
+    collection = models.ForeignKey(
+        Collection, on_delete=models.CASCADE, related_name="lines"
+    )
+    categories = models.ManyToManyField(
+        Category, through="CollectionLineCategory", related_name="+", blank=True
+    )
+    values = models.ManyToManyField(
+        AttributeValue, through="CollectionLineValue", related_name="+", blank=True
+    )
+    price_from = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    price_below = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    size_from_cm = models.PositiveIntegerField(null=True, blank=True)
+    size_below_cm = models.PositiveIntegerField(null=True, blank=True)
+    is_in_stock = models.BooleanField("in stock", default=False)
+    is_parcel = models.BooleanField("sent as a parcel", default=False)
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(price_from=None)
+                | Q(price_below=None)
+                | Q(price_from__lt=F("price_below")),
+                name="catalog_collectionline_price_range_valid",
+                violation_error_message="The price it starts from must be under the "
+                "price it stays below.",
+            ),
+            models.CheckConstraint(
+                condition=Q(size_from_cm=None)
+                | Q(size_below_cm=None)
+                | Q(size_from_cm__lt=F("size_below_cm")),
+                name="catalog_collectionline_size_range_valid",
+                violation_error_message="The size it starts from must be under the "
+                "size it stays below.",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.collection_id}: line {self.pk}"
+
+
+class CollectionLineCategory(models.Model):
+    line = models.ForeignKey(CollectionLine, on_delete=models.CASCADE)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["line", "category"],
+                name="catalog_collectionlinecategory_unique",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.line_id} -> {self.category_id}"
+
+
+class CollectionLineValue(models.Model):
+    line = models.ForeignKey(CollectionLine, on_delete=models.CASCADE)
+    value = models.ForeignKey(AttributeValue, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["line", "value"],
+                name="catalog_collectionlinevalue_unique",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.line_id} -> {self.value_id}"
+
+
+class SearchEntry(TimestampedModel):
+    """What a visitor means by a group of words: a page, filters, or both.
+
+    An entry with neither names something the shop does not have.
+    """
+
+    words: models.Manager[Any]
+    name = models.CharField(
+        max_length=255,
+        unique=True,
+        help_text="What the words stand for. A visitor sees it where the entry sets "
+        'filters, such as "Farm animals" among the pages that a search suggests.',
+    )
+    category = models.ForeignKey(
+        Category,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="search_entries",
+    )
+    collection = models.ForeignKey(
+        Collection,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="search_entries",
+        help_text="With a category as well, the page that opens when other words "
+        "stand beside these: garden opens Garden, and garden heron opens Garden & "
+        "terrace with the herons. A subject, a material or a style is a value below, "
+        "not a collection: its page follows from the value.",
+    )
+    group = models.ForeignKey(
+        CollectionGroup,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="search_entries",
+        help_text="The index page of the group, such as Gifts.",
+    )
+    values = models.ManyToManyField(
+        AttributeValue,
+        blank=True,
+        related_name="search_entries",
+        help_text="Set as filters on the category. Without a category, a value opens "
+        "the page of its own, such as Horses, a kind of piece the category that holds "
+        "most of it, and any other value all pieces with the filter set.",
+    )
+    size_from_cm = models.PositiveIntegerField(
+        "size from",
+        null=True,
+        blank=True,
+        help_text="In cm. Sets the filter Size to this and larger, such as 150 for "
+        "a floor mirror.",
+    )
+    size_below_cm = models.PositiveIntegerField(
+        "size below",
+        null=True,
+        blank=True,
+        help_text="In cm. Sets the filter Size to what stays below this, such as 30 "
+        "for a small piece.",
+    )
+    nearest = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        blank=True,
+        related_name="+",
+        help_text="Other entries that the words can mean. For something the shop does "
+        "not have: what comes closest.",
+    )
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "search entries"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(group=None) | Q(category=None, collection=None),
+                name="catalog_searchentry_group_alone",
+                violation_error_message="Choose a group, or a category and a "
+                "collection, not both.",
+            ),
+            models.CheckConstraint(
+                condition=Q(size_from_cm=None)
+                | Q(size_below_cm=None)
+                | Q(size_from_cm__lt=F("size_below_cm")),
+                name="catalog_searchentry_size_range_valid",
+                violation_error_message="The size it starts from must be under the "
+                "size it stays below.",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class SearchWord(TimestampedModel):
+    """A word or phrase of a search entry; key is what a search is compared with."""
+
+    MAX_LENGTH = 100
+
+    class Language(models.TextChoices):
+        ENGLISH = "en"
+        GERMAN = "de"
+        DUTCH = "nl"
+        FRENCH = "fr"
+        ITALIAN = "it"
+        SPANISH = "es"
+        POLISH = "pl"
+
+    entry = models.ForeignKey(
+        SearchEntry, on_delete=models.CASCADE, related_name="words"
+    )
+    language = models.CharField(
+        max_length=2, choices=Language.choices, default=Language.ENGLISH
+    )
+    text = models.CharField(max_length=MAX_LENGTH)
+    key = models.CharField(max_length=MAX_LENGTH, editable=False)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["language", "key"],
+                name="catalog_searchword_unique_key_per_language",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.text
 
 
 class ProductImage(ImageModel):

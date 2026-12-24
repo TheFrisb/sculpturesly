@@ -1,0 +1,6 @@
+<div class="flex items-baseline justify-between gap-6 max-xl:hidden">
+    <h2 class="font-display text-3xl leading-none">{{ link.name }}</h2>
+    <a href="{{ link.url }}"
+       {% if link.url == request.path %}aria-current="page"{% endif %}
+       class="link link-inverse shrink-0 py-1.5 text-sm">{{ all_label }}</a>
+</div>

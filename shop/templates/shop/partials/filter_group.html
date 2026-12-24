@@ -1,0 +1,72 @@
+{% load icons %}
+<div class="filter-group {{ class }}">
+    <details id="facet-{{ facet.key }}" data-filter-group class="group/facet">
+        <summary class="filter-heading bar:filter-cell bar:group-open/facet:bg-muted {% if is_first %}bar:pl-20{% endif %}">
+            <span class="min-w-0">
+                {{ facet.label }}
+                {% if facet.selected_options %}
+                    {% include "shop/partials/filter_count.html" with count=facet.selected_options|length class="hidden bar:inline" %}
+                    <span class="filter-choice group-open/facet:hidden bar:hidden">
+                        {% if facet.selected_options|length == 1 %}
+                            {{ facet.selected_options.0.label }}
+                        {% else %}
+                            {{ facet.selected_options|length }} chosen
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </span>
+            {% icon "chevron-down" class="filter-chevron group-open/facet:rotate-180" %}
+        </summary>
+        {% with has_photos=facet.options.0.photo has_themes=facet.options.0.options %}
+            <fieldset class="filter-panel {% if is_first %}bar:left-15{% endif %} {% if has_photos %}bar:w-xl{% elif has_themes %}bar:w-80{% endif %}">
+                <legend class="sr-only">{{ facet.label }}</legend>
+                {% if not facet.options %}
+                    <p class="filter-note">Nothing to choose while the other filters are on.</p>
+                {% elif facet.key == "price" %}
+                    <p class="filter-note">VAT included</p>
+                {% endif %}
+                <div {% if has_photos %}class="bar:grid bar:grid-cols-2"{% endif %}>
+                    {% for option in facet.first_options %}
+                        {% if option.options %}
+                            <div data-filter-theme class="relative">
+                                {% include "shop/partials/filter_option.html" with class="pr-10" %}
+                                <details id="filter-{{ facet.key }}-{{ option.value }}-kinds"
+                                         {% if option.is_partial %}open{% endif %}
+                                         class="group/theme">
+                                    <summary aria-label="Subcategories of {{ option.label }}"
+                                             class="absolute top-0 -right-3.5 grid size-12 list-none place-items-center transition-colors hover:bg-muted focus-visible:-outline-offset-2 bar:right-0 bar:size-10 [&::-webkit-details-marker]:hidden">
+                                        {% icon "chevron-down" class="filter-chevron group-open/theme:rotate-180" %}
+                                    </summary>
+                                    <div class="pl-8 max-[16rem]:pl-0 bar:pl-7">
+                                        {% for kind in option.options %}
+                                            {% include "shop/partials/filter_option.html" with option=kind class="pr-10 max-[16rem]:pr-3" %}
+                                        {% endfor %}
+                                    </div>
+                                </details>
+                            </div>
+                        {% elif has_themes %}
+                            {% include "shop/partials/filter_option.html" with class="pr-10" %}
+                        {% else %}
+                            {% include "shop/partials/filter_option.html" with class="" %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% if facet.other_options %}
+                    <details id="facet-{{ facet.key }}-more"
+                             {% if facet.is_other_selected %}open{% endif %}
+                             class="group/more">
+                        <summary class="filter-more">
+                            {{ facet.more_label }}
+                            {% icon "chevron-down" class="filter-chevron group-open/more:rotate-180" %}
+                        </summary>
+                        <div {% if has_photos %}class="bar:grid bar:grid-cols-2"{% endif %}>
+                            {% for option in facet.other_options %}
+                                {% include "shop/partials/filter_option.html" with class="" %}
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% endif %}
+            </fieldset>
+        {% endwith %}
+    </details>
+</div>

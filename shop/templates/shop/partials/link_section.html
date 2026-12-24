@@ -1,0 +1,17 @@
+<section class="{{ class }}">
+    {% if section.name %}
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6">
+            <h2 class="font-display text-3xl leading-none md:text-4xl lg:text-5xl">{{ section.name }}</h2>
+            {% if section.whole %}
+                <a href="{{ section.whole.url }}"
+                   {% if "?" in section.whole.url %}rel="nofollow"{% endif %}
+                   class="link py-3 text-sm md:py-1.5">{{ section.whole.name }}</a>
+            {% endif %}
+        </div>
+    {% endif %}
+    <ul class="link-tiles {% if section.whole %}mt-2 md:mt-6{% elif section.name %}mt-5 md:mt-6{% endif %}">
+        {% for link in section.links %}
+            <li>{% include "shop/partials/link_tile.html" with line=link.line class="" %}</li>
+        {% endfor %}
+    </ul>
+</section>

@@ -90,7 +90,19 @@ export function savedLists(root, { signal }) {
     if (writeList(SAVED_KEY, kept)) announce();
   };
 
+  const keepFocus = (place) => {
+    if (root.contains(document.activeElement)) return;
+    const buttons = [...root.querySelectorAll("[data-save]")];
+    const next = place < 0 ? null : (buttons[place] ?? buttons.at(-1));
+    (next ?? root.querySelector("[data-saved-title]")).focus();
+  };
+
   const load = () => {
+    const { activeElement } = document;
+    const hadFocus = root.contains(activeElement);
+    const place = [...root.querySelectorAll("[data-save]")].indexOf(
+      activeElement,
+    );
     const params = new URLSearchParams({
       saved: readIds(SAVED_KEY).join(","),
       viewed: readIds(VIEWED_KEY).join(","),
@@ -101,7 +113,10 @@ export function savedLists(root, { signal }) {
         target: root,
         swap: "innerMorph",
       })
-      .then(prune);
+      .then(() => {
+        prune();
+        if (hadFocus) keepFocus(place);
+      });
   };
 
   const showFailure = (event) => {

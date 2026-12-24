@@ -1,0 +1,37 @@
+{% load icons %}
+<li>
+    <button type="button"
+            data-menu-entry
+            {% if is_first or theme.link.url == section_url %}data-menu-stands-open{% endif %}
+            aria-expanded="false"
+            aria-controls="menu-{{ theme.slug }}"
+            {% if theme.link.url == section_url %}aria-current="true"{% endif %}
+            class="menu-entry">
+        <span>{{ theme.link.name }}<span class="menu-line">{{ theme.link.line }}</span></span>
+        {% icon "chevron-down" class="menu-chevron" %}
+    </button>
+    <div id="menu-{{ theme.slug }}" class="menu-panel">
+        {% include "shop/partials/menu_heading.html" with link=theme.link all_label=theme.all_label %}
+        <p class="mt-2 text-sm text-inverse-muted-foreground max-xl:hidden">{{ theme.description }}</p>
+        <ul class="link-tiles xl:mt-6 xl:grid-cols-5">
+            <li class="xl:hidden">
+                {% include "shop/partials/link_tile.html" with link=theme.link tile_name=theme.all_label line="" class="link-tile-inverse" %}
+            </li>
+            {% for link in theme.subcategories %}
+                <li>{% include "shop/partials/link_tile.html" with line="" class="link-tile-inverse" %}</li>
+            {% endfor %}
+        </ul>
+        {% if theme.collections %}
+            <h3 class="mt-8 font-display text-xl leading-none max-xl:hidden">More from this theme</h3>
+            <ul class="mt-4 flex flex-wrap gap-2 max-xl:hidden">
+                {% for link in theme.collections %}
+                    <li>
+                        <a href="{{ link.url }}"
+                           {% if link.url == request.path %}aria-current="page"{% elif "?" in link.url %}rel="nofollow"{% endif %}
+                           class="chip chip-inverse">{{ link.name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</li>

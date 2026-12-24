@@ -119,6 +119,14 @@
 
 @custom-variant low (@media (max-height: 20rem));
 
+@custom-variant bar {
+  @media (min-width: 64rem) {
+    &:not([data-filters][data-open] *) {
+      @slot;
+    }
+  }
+}
+
 @theme {
   /* Page background */
   --color-background: oklch(0.985 0.003 85);
@@ -216,6 +224,10 @@
   --text-display-sm: 1.375rem;
   /* Serif step between 2xl and 3xl: buy buttons, the wordmark, cart lines */
   --text-display-md: 1.625rem;
+  /* Section headings; the screen is their limit when a visitor enlarges the text */
+  --text-5xl: min(3rem, 20vw);
+  /* Page headings, with the same limit */
+  --text-6xl: min(3.75rem, 20vw);
 
   /* Letter-spacing of small caps labels and buttons */
   --tracking-caps: 0.2em;
@@ -230,6 +242,10 @@
 
   /* Widest the page content grows */
   --container-page: 100rem;
+
+  /* Height of the header, under which bars stick and pages stop; the base layer raises
+     it on wide screens, where the menu is a row of its own */
+  --spacing-header: 4rem;
 
   /* Slow zoom on large photographs: the home hero */
   --animate-drift: drift 24s ease-in-out infinite alternate;
@@ -272,14 +288,31 @@
     @apply border-line;
   }
 
+  :root {
+    @variant lg {
+      --spacing-header: 4.5rem;
+    }
+
+    @variant xl {
+      &:has(.menu) {
+        --spacing-header: 7rem;
+      }
+    }
+  }
+
   html[data-locked] {
     @apply overflow-hidden;
+    scrollbar-gutter: stable;
+
+    &:not(:has(#listing[data-open])) {
+      @apply bg-inverse;
+    }
   }
 
   html:has([data-enfilade]) {
     @variant room {
       scroll-snap-type: y mandatory;
-      scroll-padding-top: --spacing(18);
+      scroll-padding-top: var(--spacing-header);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -308,8 +341,22 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 
+  :where(main, footer)
+    :where(a, button, summary, input, select, textarea):where(
+      :not(#filter-sheet *)
+    ) {
+    @apply scroll-mt-header;
+  }
+
   :where(.bg-inverse, .bg-inverse *):focus-visible {
     @apply outline-inverse-accent;
+  }
+
+  img,
+  image {
+    @variant forced-colors {
+      @apply mix-blend-normal!;
+    }
   }
 }
 
@@ -320,6 +367,10 @@
 
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xs px-7 py-3.5 text-xs font-medium tracking-caps whitespace-nowrap uppercase transition-colors;
+
+    @variant forced-colors {
+      @apply border;
+    }
 
     &:is(:disabled, [aria-disabled="true"], .htmx-request, form.htmx-request *) {
       @apply pointer-events-none opacity-50;
@@ -361,7 +412,7 @@
 
   .bar-item,
   .bar-cell {
-    @apply transition-colors hover:bg-inverse-wash focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-expanded:bg-inverse-wash aria-pressed:bg-inverse-wash aria-[current=page]:bg-inverse-wash;
+    @apply transition-colors hover:bg-inverse-wash focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-expanded:bg-inverse-wash aria-pressed:bg-inverse-wash aria-[current]:bg-inverse-wash;
 
     &:is(:disabled, [aria-disabled="true"]) {
       @apply pointer-events-none text-inverse-foreground/30;
@@ -384,6 +435,106 @@
     @apply aria-[current=page]:bg-background aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:focus-visible:outline-ring;
   }
 
+  .menu {
+    @variant max-xl {
+      @apply absolute inset-x-0 top-full hidden h-[calc(100dvh-var(--spacing-header))] overflow-y-auto overscroll-contain bg-inverse pb-16 opacity-0 transition-[translate,opacity,display] transition-discrete duration-300 ease-out motion-safe:-translate-y-2;
+
+      [data-menu-open] > & {
+        @apply block translate-y-0 opacity-100 starting:opacity-0 motion-safe:starting:-translate-y-2;
+      }
+
+      [data-header]:focus-within > & {
+        @apply noscript:block noscript:translate-y-0 noscript:opacity-100;
+      }
+    }
+
+    @variant xl {
+      --menu-gap: clamp(0.5rem, 2.5cqi - 1.5rem, 1.25rem);
+
+      @apply flex h-12 border-b border-inverse-line pl-[calc(--spacing(20)-var(--menu-gap))];
+    }
+  }
+
+  .menu-entry {
+    @apply relative flex min-h-14 w-full items-center justify-between gap-4 border-t border-inverse-line px-6 py-2.5 text-left font-display text-xl leading-tight transition-colors hover:text-inverse-accent focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent aria-[current]:text-inverse-accent md:px-12 lg:px-20;
+
+    @variant xl {
+      @apply h-full min-h-0 justify-center gap-1 border-t-0 px-(--menu-gap) py-0 text-lg leading-none tracking-display hover:bg-inverse-wash hover:text-inherit aria-expanded:bg-inverse-wash aria-[current]:text-inherit aria-[current]:after:absolute aria-[current]:after:inset-x-(--menu-gap) aria-[current]:after:bottom-0 aria-[current]:after:border-b-2 aria-[current]:after:border-inverse-accent;
+    }
+
+    @variant 2xl {
+      @apply text-xl leading-none;
+    }
+  }
+
+  .menu-line {
+    @apply mt-0.5 block font-body text-xs leading-snug text-inverse-muted-foreground xl:hidden;
+  }
+
+  .menu-chevron {
+    @apply size-5 shrink-0 motion-safe:transition-transform motion-safe:duration-300 xl:size-4;
+
+    [aria-expanded="true"] > & {
+      @apply rotate-180;
+    }
+  }
+
+  .menu-panel {
+    @apply hidden px-6 pb-5 md:px-12 lg:px-20;
+
+    @variant xl {
+      @apply absolute inset-x-0 top-full max-h-[calc(100dvh-var(--spacing-header))] overflow-y-auto overscroll-contain border-b border-inverse-line bg-inverse py-10 shadow-xl;
+    }
+
+    [aria-expanded="true"] + & {
+      @apply block;
+    }
+
+    li:focus-within > & {
+      @apply noscript:block;
+    }
+
+    > * {
+      @apply motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out motion-safe:starting:-translate-y-1 motion-safe:starting:opacity-0;
+    }
+  }
+
+  .link-columns {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(7.75rem,100%),1fr))] gap-x-4;
+  }
+
+  .menu-sections {
+    @apply mt-8 grid auto-cols-fr grid-flow-col grid-rows-[auto_auto] gap-x-10;
+
+    section {
+      @apply row-span-2 grid grid-rows-subgrid;
+    }
+
+    h3 {
+      @apply mb-3 font-display text-xl leading-none;
+    }
+
+    ul {
+      @apply row-start-2 columns-[11rem] gap-x-6;
+    }
+
+    li {
+      @apply break-inside-avoid;
+    }
+
+    a {
+      @apply inline-block py-1 text-sm leading-snug text-inverse-muted-foreground transition-colors hover:text-inverse-accent aria-[current]:text-inverse-accent;
+    }
+  }
+
+  .search-row {
+    @apply flex min-h-16 items-center gap-4 py-2 wrap-break-word transition-colors hover:text-inverse-accent focus-visible:-outline-offset-2;
+  }
+
+  .search-row-photo {
+    @apply aspect-square w-12 shrink-0 overflow-hidden @max-[22.5rem]/search:w-[min(3rem,22%)];
+  }
+
   .tab {
     @apply transition-colors hover:bg-muted focus-visible:-outline-offset-2 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground;
   }
@@ -401,7 +552,7 @@
   }
 
   .input {
-    @apply w-full scroll-mt-28 rounded-xs border border-input bg-card px-4 py-3.5 text-base transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive;
+    @apply w-full scroll-mt-[calc(var(--spacing-header)+2.5rem)] rounded-xs border border-input bg-card px-4 py-3.5 text-base transition-colors placeholder:text-muted-foreground focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive;
   }
 
   .input-line {
@@ -428,12 +579,189 @@
     @apply inline-block border px-3.5 py-2 text-sm transition-colors hover:border-foreground hover:text-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground;
   }
 
-  .chip-sm {
-    @apply px-3 py-1.5 text-xs;
+  .chip-inverse {
+    @apply border-inverse-line hover:border-inverse-accent hover:text-inverse-accent aria-[current=page]:border-inverse-accent aria-[current=page]:text-inverse-accent;
   }
 
-  .chip-inverse {
-    @apply border-inverse-line hover:border-inverse-accent hover:text-inverse-accent;
+  .switch {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none border border-input bg-card transition-colors before:absolute before:inset-y-0.5 before:left-0.5 before:aspect-square before:bg-input before:transition-transform checked:border-primary checked:bg-primary checked:before:translate-x-5 checked:before:bg-primary-foreground;
+
+    @variant forced-colors {
+      &::before {
+        background-color: ButtonText;
+      }
+
+      &:checked {
+        background-color: Highlight;
+      }
+
+      &:checked::before {
+        background-color: HighlightText;
+      }
+    }
+  }
+
+  .link-tiles {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(min(9.6875rem,100%),1fr))] pt-px pl-px md:grid-cols-3 lg:grid-cols-4;
+  }
+
+  .link-tiles > li {
+    @apply flex;
+  }
+
+  .link-tile {
+    @apply relative -mt-px -ml-px flex min-h-14 min-w-0 flex-1 border text-left font-display text-lg leading-tight lining-nums transition-colors hover:text-accent focus-visible:z-10 aria-[current=page]:bg-muted max-[24.375rem]:text-base;
+  }
+
+  .link-tile-photo {
+    @apply w-[min(3.5rem,33%)] shrink-0 overflow-hidden bg-muted;
+  }
+
+  .link-tile-text {
+    @apply min-w-0 flex-1 self-center py-2 pr-2 pl-2.5 wrap-anywhere md:px-3;
+  }
+
+  .link-tile-line {
+    @apply mt-0.5 block font-body text-xs leading-snug text-muted-foreground;
+  }
+
+  .link-tile-inverse {
+    @apply border-inverse-line hover:text-inverse-accent aria-[current=page]:bg-inverse-wash;
+  }
+
+  .link-tile-inverse .link-tile-line {
+    @apply text-inverse-muted-foreground;
+  }
+
+  .link-tile-inverse .link-tile-photo {
+    @apply relative;
+  }
+
+  .link-tile-inverse .link-tile-photo > img {
+    @apply absolute inset-0;
+  }
+
+  .link-tiles-row {
+    @apply md:grid-cols-4 xl:grid-cols-8;
+  }
+
+  .link-tiles-row .link-tile {
+    @apply md:text-base lg:text-lg xl:text-base 2xl:text-lg;
+  }
+
+  .link-tiles-row .link-tile-photo {
+    @apply xl:w-10 2xl:w-12;
+  }
+
+  .link-tiles-row .link-tile-text {
+    @apply xl:px-1.5 2xl:px-2.5;
+  }
+
+  .filter-chip {
+    @apply relative flex min-h-9 items-center gap-2 py-1 text-xs after:absolute after:inset-x-0 after:-inset-y-1.25;
+  }
+
+  .filter-group {
+    @apply border-b;
+
+    @variant bar {
+      @apply relative border-b-0;
+    }
+  }
+
+  .filter-heading {
+    @apply -mx-3 flex min-h-17 list-none items-center justify-between gap-4 px-3 py-2.5 font-display text-2xl leading-none transition-colors hover:text-accent focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden;
+
+    @variant bar {
+      @apply mx-0 hover:text-inherit;
+    }
+  }
+
+  .filter-choice {
+    @apply mt-1.5 block font-body text-sm leading-tight tracking-normal text-muted-foreground;
+
+    @variant bar {
+      @apply mt-0 inline tracking-display;
+
+      font: inherit;
+    }
+  }
+
+  .filter-chevron {
+    @apply size-5 shrink-0 text-muted-foreground transition-transform duration-200;
+
+    @variant bar {
+      @apply size-4;
+    }
+  }
+
+  .filter-panel {
+    @apply min-w-0 pb-4;
+
+    @variant bar {
+      @apply absolute top-full left-0 mt-px max-h-[calc(100dvh-var(--spacing-header)-5rem)] w-72 scroll-mb-4 overflow-y-auto overscroll-contain border bg-card p-2 shadow-lg;
+    }
+  }
+
+  .filter-note {
+    @apply pt-1 pb-2 text-sm text-muted-foreground;
+
+    @variant bar {
+      @apply px-3 text-xs;
+    }
+  }
+
+  .filter-option,
+  .filter-more {
+    @apply -mx-3 flex min-h-12 cursor-pointer items-center gap-3 px-3 py-1 leading-snug transition-colors hover:bg-muted;
+
+    @variant bar {
+      @apply mx-0 min-h-10 text-sm;
+    }
+  }
+
+  .filter-option {
+    @apply max-[16rem]:flex-wrap;
+  }
+
+  .filter-option .check {
+    @apply size-5 shrink-0;
+
+    @variant bar {
+      @apply size-4;
+    }
+  }
+
+  .filter-option-count {
+    @apply text-sm text-muted-foreground tabular-nums max-[16rem]:-mt-2 max-[16rem]:pl-8;
+
+    @variant bar {
+      @apply text-xs;
+    }
+  }
+
+  .filter-more {
+    @apply list-none text-sm font-medium [&::-webkit-details-marker]:hidden;
+  }
+
+  .link-tile-large {
+    @apply lg:min-h-24 xl:min-h-32;
+  }
+
+  .link-tile-large .link-tile-photo {
+    @apply lg:w-20 xl:w-28 2xl:w-32;
+  }
+
+  .link-tile-large .link-tile-text {
+    @apply lg:px-4 lg:text-xl xl:px-5 xl:text-2xl;
+  }
+
+  .link-tile-large .link-tile-line {
+    @apply lg:mt-1.5 xl:text-sm;
+  }
+
+  .btn-wrap {
+    @apply max-w-full text-center whitespace-normal;
   }
 
   .panel {
@@ -450,6 +778,10 @@
 
   .notice-destructive {
     @apply border-destructive;
+  }
+
+  body:has(#listing[data-open]) [data-notices] {
+    @apply max-lg:bottom-24!;
   }
 
   [data-wall] {
@@ -483,12 +815,12 @@
   }
 
   .wall {
-    @apply scroll-mt-27 bg-(--wall) text-(--wall-ink) lg:scroll-mt-29;
+    @apply scroll-mt-[calc(var(--spacing-header)+2.75rem)] bg-(--wall) text-(--wall-ink);
 
     @variant room {
       @apply relative scroll-mt-0 snap-start snap-always overflow-hidden;
 
-      height: calc(100svh - --spacing(18));
+      height: calc(100svh - var(--spacing-header));
       container-type: size;
     }
   }
@@ -630,16 +962,20 @@
   .wall-floor {
     @apply flex flex-wrap items-center gap-x-8 gap-y-5 px-6 pt-8 pb-12 text-sm md:px-12;
 
+    .btn {
+      @apply max-md:max-w-full max-md:text-center max-md:whitespace-normal;
+    }
+
     @variant room {
       @apply absolute inset-x-0 bottom-0 flex-nowrap justify-between bg-linear-to-t from-scrim to-transparent px-8 pt-16 pb-5 text-inverse-foreground;
     }
   }
 
   .wall-rail {
-    @apply sticky top-16 z-20 flex h-11 items-center border-t border-inverse-line bg-inverse px-6 text-inverse-foreground md:px-12 lg:top-18;
+    @apply sticky top-header z-20 flex h-11 items-center overflow-x-auto border-t border-inverse-line bg-inverse px-6 text-inverse-foreground [scrollbar-width:none] md:px-12;
 
     @variant room {
-      @apply block h-0 border-0 bg-transparent p-0;
+      @apply block h-0 overflow-visible border-0 bg-transparent p-0;
     }
   }
 
@@ -649,7 +985,7 @@
     @variant room {
       @apply absolute right-4 -translate-y-1/2 flex-col bg-inverse p-1.5 shadow-lg;
 
-      top: calc((100svh - --spacing(18)) / 2);
+      top: calc((100svh - var(--spacing-header)) / 2);
     }
   }
 
@@ -683,7 +1019,7 @@
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  @media screen and (prefers-reduced-motion: no-preference) {
     [data-reveal-ready] [data-reveal] {
       opacity: 0;
       translate: 0 1.5rem;
@@ -697,6 +1033,10 @@
       translate: 0 0;
     }
   }
+}
+
+@utility filter-cell {
+  @apply flex h-14 min-h-0 items-center gap-1.5 border-r px-3 py-0 font-display text-lg leading-none tracking-display whitespace-nowrap transition-colors hover:bg-muted focus-visible:-outline-offset-2 2xl:gap-2.5 2xl:px-5 2xl:text-xl;
 }
 
 @utility link {

@@ -7,10 +7,12 @@ from catalog.models import (
     Attribute,
     AttributeValue,
     Collection,
+    CollectionGroup,
     Product,
     ProductType,
     ProductTypeAttribute,
 )
+from common.search import text_query
 from common.testing import page_settings
 from tagging.exceptions import TagHasNoAttributeError, UnusableTagError
 from tagging.models import ProductTag, Tag
@@ -145,6 +147,7 @@ class TagServiceTests(TaggingTestCase):
         birds = AttributeValue.objects.create(
             attribute=subject, name="Birds", slug="birds", sortable_order=4
         )
+        CollectionGroup.objects.create(name="S", slug="s", attribute=subject)
         other = self.piece(
             "Poster", product_type=ProductType.objects.create(name="Print", slug="p")
         )
@@ -159,8 +162,9 @@ class TagServiceTests(TaggingTestCase):
         self.assertEqual(use_as_filter_value(tag=heron), 2)
         added = AttributeValue.objects.get(attribute=subject, slug="heron")
         self.assertEqual((added.name, added.sortable_order), ("Heron", 5))
-        self.horse.refresh_from_db()
-        self.assertIn("heron", self.horse.search_words)
+        query = text_query(words=["heron"], is_typing=False)
+        found = Product.objects.filter(search_vector=query)
+        self.assertIn(self.horse, found)
 
     def test_a_tag_of_a_kind_without_an_attribute_is_no_filter_value(self) -> None:
         with self.assertRaises(TagHasNoAttributeError):

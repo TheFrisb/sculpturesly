@@ -25,8 +25,14 @@ CONTENT_MODELS = (
     "catalog.ProductAttributeValue",
     "catalog.ProductVariant",
     "catalog.VariantAttributeValue",
+    "catalog.CollectionGroup",
     "catalog.Collection",
     "catalog.CollectionProduct",
+    "catalog.CollectionLine",
+    "catalog.CollectionLineCategory",
+    "catalog.CollectionLineValue",
+    "catalog.SearchEntry",
+    "catalog.SearchWord",
     "catalog.ProductImage",
     "catalog.SlugRedirect",
     "tagging.Tag",
@@ -55,6 +61,8 @@ HIGHLIGHT_SHAPES = {
         "slug": "key",
         "heading": "text",
         "description": "long",
+        "menu_line": "line",
+        "all_label": "line",
         "note_title": "text",
         "note_text": "long",
         "image": "photo?",
@@ -103,6 +111,7 @@ HIGHLIGHT_SHAPES = {
         "pin_left": "percent",
         "pin_top": "percent",
         "category": "slug?",
+        "collection": "slug?",
         "sortable_order": "order",
     },
 }
@@ -291,10 +300,11 @@ def _product_bundle(*, product: Product) -> dict[str, Any]:
 def get_highlights_bundle() -> dict[str, Any]:
     """Return what the category pages and the home page highlight, as JSON-ready data.
 
-    Covers every category's headline, texts, photos and lead piece, the active
-    heroes and piece in focus, the selected pieces and the rooms. Rows are identified
-    by slug, SKU, title and file name, never by id, so bundles are comparable between
-    installations. A piece is named by the SKU of its default variant.
+    Covers every category's headline, texts, menu texts, photos and lead piece, the
+    active heroes and piece in focus, the selected pieces and the rooms. Rows are
+    identified by slug, SKU, title and file name, never by id, so bundles are
+    comparable between installations. A piece is named by the SKU of its default
+    variant.
 
     Returns:
         The bundle; heroes is empty and spotlight is None while there is no active
@@ -304,7 +314,9 @@ def get_highlights_bundle() -> dict[str, Any]:
     heroes = list(Hero.objects.filter(is_active=True).order_by("title", "pk"))
     spotlight = Spotlight.objects.filter(is_active=True).first()
     selected = list(SelectedPiece.objects.all())
-    rooms = list(Room.objects.select_related("category").order_by("title", "pk"))
+    rooms = list(
+        Room.objects.select_related("category", "collection").order_by("title", "pk")
+    )
     rows = [*heroes, *selected, *rooms, *([] if spotlight is None else [spotlight])]
     skus = get_product_skus(
         product_ids=[
@@ -318,6 +330,8 @@ def get_highlights_bundle() -> dict[str, Any]:
                 "slug": category.slug,
                 "heading": category.heading,
                 "description": category.description,
+                "menu_line": category.menu_line,
+                "all_label": category.all_label,
                 "note_title": category.note_title,
                 "note_text": category.note_text,
                 "image": category.image.name or "",
@@ -378,6 +392,7 @@ def get_highlights_bundle() -> dict[str, Any]:
                 "pin_left": room.pin_left,
                 "pin_top": room.pin_top,
                 "category": room.category.slug if room.category else None,
+                "collection": room.collection.slug if room.collection else None,
                 "sortable_order": room.sortable_order,
             }
             for room in rooms

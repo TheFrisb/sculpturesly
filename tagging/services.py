@@ -13,7 +13,7 @@ from catalog.models import (
     CollectionProduct,
     Product,
 )
-from catalog.services import add_attribute_value
+from catalog.services import add_attribute_value, make_value_collections
 from tagging.exceptions import TagHasNoAttributeError, UnusableTagError
 from tagging.models import NAME_LENGTH, ProductTag, Tag
 
@@ -204,6 +204,7 @@ def use_as_filter_value(*, tag: Tag, name: str = "") -> int:
                 slug=slug,
                 sortable_order=0 if last is None else last + 1,
             )
+            make_value_collections(attribute=attribute, values=[value])
         return add_attribute_value(
             products=Product.objects.filter(tags=tag), value=value
         )

@@ -1,6 +1,6 @@
 {% load static %}
 {% with base="shop/images/account/"|add:slug %}
-    <figure class="relative aspect-2/1 overflow-hidden lg:sticky lg:top-18 lg:aspect-auto lg:h-[calc(100svh-4.5rem)]">
+    <figure class="relative aspect-2/1 overflow-hidden lg:sticky lg:top-header lg:aspect-auto lg:h-[calc(100svh-var(--spacing-header))]">
         <picture>
             <source type="image/avif"
                     srcset="{% static base|add:'-1000.avif' %} 1000w,

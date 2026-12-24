@@ -55,9 +55,9 @@
                                            data-contact-topic
                                            data-missing="Choose a subject"
                                            {% if form.subject.value == topic.key %}checked{% endif %}
-                                           class="sr-only scroll-mt-28">
+                                           class="sr-only scroll-mt-[calc(var(--spacing-header)+2.5rem)]">
                                     {% icon topic.icon class="mt-0.5 size-5 shrink-0 text-accent" %}
-                                    <span class="min-w-0 flex-1">
+                                    <span class="min-w-0 flex-1 wrap-anywhere">
                                         <span class="block text-sm leading-snug font-medium">{{ topic.label }}</span>
                                         <span class="mt-1 block text-xs text-muted-foreground">{{ topic.hint }}</span>
                                     </span>

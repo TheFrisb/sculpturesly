@@ -1,0 +1,1401 @@
+{
+  "groups": [
+    {
+      "slug": "gifts",
+      "name": "Gifts",
+      "menu_line": "By price, for a new home, for a couple",
+      "all_label": "All gifts",
+      "seo_title": "Sculpture & decor gifts",
+      "description": "By price, by occasion, by interest or by profession.",
+      "lists": "gifts-up-to-200"
+    },
+    {
+      "slug": "subject",
+      "name": "By subject",
+      "filter": "subject",
+      "menu_line": "Horses, owls, sport, music, nautical",
+      "all_label": "All subjects",
+      "seo_title": "Sculpture & decor by subject",
+      "description": "Every subject across bronze, glass, iron and stone, whatever the piece is for."
+    },
+    {
+      "slug": "rooms",
+      "name": "By room",
+      "menu_line": "Hallway, desk, garden, cafe, large spaces",
+      "all_label": "All rooms",
+      "seo_title": "Sculpture & decor by room",
+      "description": "Choose where it will stand. The pieces are picked by size and use."
+    },
+    {
+      "slug": "style",
+      "name": "By style",
+      "filter": "style",
+      "menu_line": "Art Deco, modern, classical",
+      "all_label": "All styles",
+      "seo_title": "Sculpture & decor by style",
+      "description": "From Art Deco and baroque to modern and pop art."
+    },
+    {
+      "slug": "material",
+      "name": "By material",
+      "filter": "material",
+      "menu_line": "Glass, cast iron, marble, resin",
+      "all_label": "All materials",
+      "seo_title": "Sculpture & decor by material",
+      "description": "Bronze, iron, glass, marble, porcelain and resin."
+    }
+  ],
+  "collections": [
+    {
+      "slug": "dogs",
+      "name": "Dogs",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Dog *sculptures & decor.*",
+      "seo_title": "Dog sculptures & decor",
+      "description": "Bulldogs, greyhounds, pugs and hounds, as sculptures, bookends and bells.",
+      "home_order": 2,
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"subject": ["dogs"]}
+      ]
+    },
+    {
+      "slug": "cats",
+      "name": "Cats",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Cat *sculptures & decor.*",
+      "seo_title": "Cat sculptures & decor",
+      "description": "Cats that climb, play and rest, with a door knocker, a bell and a pair of coat hooks.",
+      "pinned": ["BX-68"],
+      "lines": [
+        {"subject": ["cats"]}
+      ]
+    },
+    {
+      "slug": "lions-big-cats",
+      "name": "Lions & big cats",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Lion & big cat *sculptures.*",
+      "seo_title": "Lion & big cat sculptures",
+      "description": "Lions, panthers, cougars and jaguars, lying, walking and running.",
+      "home_order": 6,
+      "lines": [
+        {"subject": ["lions-big-cats"]}
+      ]
+    },
+    {
+      "slug": "horses",
+      "name": "Horses",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Horse *sculptures & decor.*",
+      "seo_title": "Horse sculptures & decor",
+      "description": "Rearing, galloping and trotting horses, horse heads, vases and bookends.",
+      "home_order": 1,
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"subject": ["horses"]}
+      ]
+    },
+    {
+      "slug": "bulls-cows",
+      "name": "Bulls & cows",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Bull & cow *sculptures.*",
+      "seo_title": "Bull & cow sculptures",
+      "description": "Charging and striding bulls, cows and bison, in bronze and Murano-style glass.",
+      "lines": [
+        {"subject": ["bulls-cows"]}
+      ]
+    },
+    {
+      "slug": "stags-deer",
+      "name": "Stags & deer",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Stag & deer *sculptures.*",
+      "seo_title": "Stag & deer sculptures",
+      "description": "Stags, deer and antelopes, and horned skulls on a stand.",
+      "lines": [
+        {"subject": ["stags-deer"]}
+      ]
+    },
+    {
+      "slug": "pigs-goats-donkeys",
+      "name": "Pigs, goats & donkeys",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Pig, goat & donkey *sculptures.*",
+      "seo_title": "Pig, goat & donkey sculptures",
+      "description": "Pigs, wild boars, goats and donkeys, as sculptures, coat hooks and towel holders.",
+      "lines": [
+        {"subject": ["pigs-goats-donkeys"]}
+      ]
+    },
+    {
+      "slug": "elephants",
+      "name": "Elephants",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Elephant *sculptures & decor.*",
+      "seo_title": "Elephant sculptures & decor",
+      "description": "Elephants with the trunk raised, with bookends, coat hooks and a wall lamp.",
+      "lines": [
+        {"subject": ["elephants"]}
+      ]
+    },
+    {
+      "slug": "rhinos-camels-kangaroos",
+      "name": "Rhinos, camels & kangaroos",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Rhino, camel & kangaroo *sculptures.*",
+      "seo_title": "Rhino, camel & kangaroo sculptures",
+      "description": "Rhinos, kangaroos, camels with a rider, a hippopotamus and a zebra.",
+      "lines": [
+        {"subject": ["rhinos-camels-kangaroos"]}
+      ]
+    },
+    {
+      "slug": "bears-foxes-rabbits",
+      "name": "Bears, foxes & rabbits",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Bear, fox & rabbit *sculptures.*",
+      "seo_title": "Bear, fox & rabbit sculptures",
+      "description": "Bears, foxes, rabbits and squirrels, lifelike, faceted or dressed.",
+      "lines": [
+        {"subject": ["bears-foxes-rabbits"]}
+      ]
+    },
+    {
+      "slug": "monkeys-apes",
+      "name": "Monkeys & apes",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Monkey & ape *sculptures.*",
+      "seo_title": "Monkey & ape sculptures",
+      "description": "Monkeys, chimpanzees and a gorilla.",
+      "lines": [
+        {"subject": ["monkeys-apes"]}
+      ]
+    },
+    {
+      "slug": "frogs-reptiles",
+      "name": "Frogs & reptiles",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Frog & reptile *sculptures.*",
+      "seo_title": "Frog & reptile sculptures",
+      "description": "Frogs that leap, play and meditate, turtles and snails, and frog fountains.",
+      "lines": [
+        {"subject": ["frogs-reptiles"]}
+      ]
+    },
+    {
+      "slug": "fish-sea-life",
+      "name": "Fish & sea life",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Fish & sea life *sculptures.*",
+      "seo_title": "Fish & sea life sculptures",
+      "description": "Fish, marlins, rays and octopuses, many in Murano-style glass, and fish fountains.",
+      "lines": [
+        {"subject": ["fish-sea-life"]}
+      ]
+    },
+    {
+      "slug": "butterflies-insects",
+      "name": "Butterflies & insects",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Butterfly & dragonfly *decor.*",
+      "seo_title": "Butterfly & dragonfly decor",
+      "description": "Dragonflies and butterflies on lamps, vases and a lantern.",
+      "lines": [
+        {"subject": ["butterflies-insects"]}
+      ]
+    },
+    {
+      "slug": "dressed-up-animals",
+      "name": "Dressed-up animals",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Dressed-up *animals.*",
+      "seo_title": "Dressed-up animals",
+      "description": "Bulldogs in sunglasses, a fox in a waistcoat, cats in a space suit and steampunk owls.",
+      "lines": [
+        {"subject": ["dressed-up-animals"]}
+      ]
+    },
+    {
+      "slug": "owls",
+      "name": "Owls",
+      "group": "subject",
+      "section": "Birds",
+      "heading": "Owl *sculptures & decor.*",
+      "seo_title": "Owl sculptures & decor",
+      "description": "Owls on branches and tree stumps, owl bookends and steampunk owls.",
+      "home_order": 3,
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"subject": ["owls"]}
+      ]
+    },
+    {
+      "slug": "eagles-birds-of-prey",
+      "name": "Eagles & birds of prey",
+      "group": "subject",
+      "section": "Birds",
+      "heading": "Eagle & bird of prey *sculptures.*",
+      "seo_title": "Eagle & bird of prey sculptures",
+      "description": "Eagles that take flight, dive or sit on a rock, with a bell and a door knocker.",
+      "lines": [
+        {"subject": ["eagles-birds-of-prey"]}
+      ]
+    },
+    {
+      "slug": "herons-cranes-pelicans",
+      "name": "Herons, cranes & pelicans",
+      "group": "subject",
+      "section": "Birds",
+      "heading": "Heron & crane *sculptures.*",
+      "seo_title": "Heron & crane sculptures",
+      "description": "Herons, storks, pelicans and flamingos, and heron fountains.",
+      "lines": [
+        {"subject": ["herons-cranes-pelicans"]}
+      ]
+    },
+    {
+      "slug": "roosters-hens",
+      "name": "Roosters & hens",
+      "group": "subject",
+      "section": "Birds",
+      "heading": "Rooster & hen *sculptures.*",
+      "seo_title": "Rooster & hen sculptures",
+      "description": "Roosters and hens in bronze, iron and glass, for the house and the garden.",
+      "lines": [
+        {"subject": ["roosters-hens"]}
+      ]
+    },
+    {
+      "slug": "ducks-geese-swans",
+      "name": "Ducks, geese & swans",
+      "group": "subject",
+      "section": "Birds",
+      "heading": "Duck, goose & swan *sculptures.*",
+      "seo_title": "Duck, goose & swan sculptures",
+      "description": "Swans, ducks and flying geese, with a swan lantern.",
+      "lines": [
+        {"subject": ["ducks-geese-swans"]}
+      ]
+    },
+    {
+      "slug": "parrots",
+      "name": "Parrots",
+      "group": "subject",
+      "section": "Birds",
+      "heading": "Parrot *sculptures & candle holders.*",
+      "seo_title": "Parrot sculptures & candle holders",
+      "description": "Parrots, macaws and cockatoos, many as porcelain candle holders.",
+      "lines": [
+        {"subject": ["parrots"]}
+      ]
+    },
+    {
+      "slug": "other-birds",
+      "name": "Other birds",
+      "group": "subject",
+      "section": "Birds",
+      "heading": "Sculptures & decor with *birds.*",
+      "seo_title": "Sculptures & decor with birds",
+      "description": "Pigeons, pheasants, penguins and hummingbirds, bird baths and wall panels with birds.",
+      "lines": [
+        {"subject": ["other-birds"]}
+      ]
+    },
+    {
+      "slug": "women",
+      "name": "Women",
+      "group": "subject",
+      "section": "People",
+      "heading": "Women in *sculpture & decor.*",
+      "seo_title": "Women in sculpture & decor",
+      "description": "Dancers, goddesses, nudes and busts, with candelabra and bells shaped as women.",
+      "all_label": "All pieces with women",
+      "lines": [
+        {"subject": ["women"]}
+      ]
+    },
+    {
+      "slug": "men",
+      "name": "Men",
+      "group": "subject",
+      "section": "People",
+      "heading": "Men in *sculpture & decor.*",
+      "seo_title": "Men in sculpture & decor",
+      "description": "Athletes, thinkers, soldiers and busts, with mechanical money boxes.",
+      "all_label": "All pieces with men",
+      "pinned": ["VG-46"],
+      "lines": [
+        {"subject": ["men"]}
+      ]
+    },
+    {
+      "slug": "children",
+      "name": "Children",
+      "group": "subject",
+      "section": "People",
+      "heading": "Sculptures & fountains with *children.*",
+      "seo_title": "Sculptures & fountains with children",
+      "description": "Boys and girls who read, play and fish, and fountains with children.",
+      "all_label": "All pieces with children",
+      "lines": [
+        {"subject": ["children"]}
+      ]
+    },
+    {
+      "slug": "nudes",
+      "name": "Nudes",
+      "group": "subject",
+      "section": "People",
+      "heading": "Nude *sculptures.*",
+      "seo_title": "Nude sculptures",
+      "description": "Standing, reclining and dancing nudes, lifelike, Art Deco and modern.",
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"subject": ["nudes"]}
+      ]
+    },
+    {
+      "slug": "dancers",
+      "name": "Dancers",
+      "group": "subject",
+      "section": "People",
+      "home_order": 4,
+      "lines": [
+        {"subject": ["dancers"]}
+      ],
+      "opens_category": "dancers"
+    },
+    {
+      "slug": "couples",
+      "name": "Couples",
+      "group": "subject",
+      "section": "People",
+      "heading": "Sculptures of *couples.*",
+      "seo_title": "Sculptures of couples",
+      "description": "Embracing couples, Cupid and Psyche, and a kiss.",
+      "lines": [
+        {"subject": ["couples"]}
+      ]
+    },
+    {
+      "slug": "music",
+      "name": "Music",
+      "group": "subject",
+      "section": "People",
+      "heading": "Music *sculptures & decor.*",
+      "seo_title": "Music sculptures & decor",
+      "description": "Figures that play the flute, the saxophone and the horn, gramophones and music stands.",
+      "all_label": "All pieces with music",
+      "lines": [
+        {"subject": ["music"]}
+      ]
+    },
+    {
+      "slug": "sport",
+      "name": "Sport",
+      "group": "subject",
+      "section": "People",
+      "heading": "Sport *sculptures.*",
+      "seo_title": "Sport sculptures",
+      "description": "Golfers, boxers, a rugby tackle, a tennis player and the Discobolos.",
+      "all_label": "All pieces with sport",
+      "lines": [
+        {"subject": ["sport"]}
+      ]
+    },
+    {
+      "slug": "soldiers-knights",
+      "name": "Soldiers & knights",
+      "group": "subject",
+      "section": "People",
+      "heading": "Soldier & knight *sculptures.*",
+      "seo_title": "Soldier & knight sculptures",
+      "description": "Napoleon, Spartans, knights and warriors, as figures and busts.",
+      "lines": [
+        {"subject": ["soldiers-knights"]}
+      ]
+    },
+    {
+      "slug": "faces-hands",
+      "name": "Faces & hands",
+      "group": "subject",
+      "section": "People",
+      "heading": "Faces & hands in *sculpture & decor.*",
+      "seo_title": "Faces & hands in sculpture & decor",
+      "description": "Busts and masks, vases and planters with a face, and door knockers.",
+      "lines": [
+        {"subject": ["faces-hands"]}
+      ]
+    },
+    {
+      "slug": "market-desert-scenes",
+      "name": "Market & desert scenes",
+      "group": "subject",
+      "section": "People",
+      "heading": "Market & *desert scenes.*",
+      "seo_title": "Market & desert scenes",
+      "description": "Rug sellers, a scribe, a barber and a hunter on a camel, in bronze.",
+      "lines": [
+        {"subject": ["market-desert-scenes"]}
+      ]
+    },
+    {
+      "slug": "gods-heroes",
+      "name": "Gods & heroes",
+      "group": "subject",
+      "section": "Myth & faith",
+      "heading": "Sculptures of *gods & heroes.*",
+      "seo_title": "Sculptures of gods & heroes",
+      "description": "Diana, Mercury, Cupid and Psyche, Europa, David, and Adam and Eve.",
+      "home_order": 5,
+      "pinned": ["YY-112"],
+      "lines": [
+        {"subject": ["gods-heroes"]}
+      ]
+    },
+    {
+      "slug": "lady-justice",
+      "name": "Lady Justice",
+      "group": "subject",
+      "section": "Myth & faith",
+      "heading": "Lady Justice *sculptures.*",
+      "seo_title": "Lady Justice sculptures",
+      "description": "Lady Justice with scales, in bronze and resin, as a figure and as a bust.",
+      "all_label": "All pieces with Lady Justice",
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"subject": ["lady-justice"]}
+      ]
+    },
+    {
+      "slug": "angels-cherubs",
+      "name": "Angels & cherubs",
+      "group": "subject",
+      "section": "Myth & faith",
+      "heading": "Angel & cherub *sculptures & decor.*",
+      "seo_title": "Angel & cherub sculptures & decor",
+      "description": "Angels, cherubs and putti, as figures, bowls, door knockers and pairs of wings.",
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"subject": ["angels-cherubs"]}
+      ]
+    },
+    {
+      "slug": "saints-crosses",
+      "name": "Saints & crosses",
+      "group": "subject",
+      "section": "Myth & faith",
+      "heading": "Saints & *wall crosses.*",
+      "seo_title": "Saints & wall crosses",
+      "description": "Jesus and the Madonna, wall crosses, crucifixes and holy water fonts.",
+      "listed_in": ["mirrors-wall-decor"],
+      "lines": [
+        {"subject": ["saints-crosses"]}
+      ]
+    },
+    {
+      "slug": "goblins-dragons-fairies",
+      "name": "Goblins, dragons & fairies",
+      "group": "subject",
+      "section": "Myth & faith",
+      "heading": "Goblin, dragon & fairy *sculptures.*",
+      "seo_title": "Goblin, dragon & fairy sculptures",
+      "description": "Goblins who play and rest, fairies, dragons and mermaids.",
+      "home_order": 8,
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"subject": ["goblins-dragons-fairies"]}
+      ]
+    },
+    {
+      "slug": "skulls-devils",
+      "name": "Skulls & devils",
+      "group": "subject",
+      "section": "Myth & faith",
+      "heading": "Skulls & *devils.*",
+      "seo_title": "Skulls & devils",
+      "description": "Skulls, skeletons and devils, with door knockers and mechanical money boxes.",
+      "listed_in": ["curiosities"],
+      "lines": [
+        {"subject": ["skulls-devils"]}
+      ]
+    },
+    {
+      "slug": "flowers-plants",
+      "name": "Flowers & plants",
+      "group": "subject",
+      "section": "Nature & symbols",
+      "heading": "Decor with *flowers & plants.*",
+      "seo_title": "Decor with flowers & plants",
+      "description": "Cameo glass vases, Tiffany-style lamps and bird baths with flowers and grapes.",
+      "lines": [
+        {"subject": ["flowers-plants"]}
+      ]
+    },
+    {
+      "slug": "trees-of-life",
+      "name": "Trees of life",
+      "group": "subject",
+      "section": "Nature & symbols",
+      "heading": "Tree of life *wall decor.*",
+      "seo_title": "Tree of life wall decor",
+      "description": "Trees of life in iron, round, in the shape of a heart, or in two and three parts.",
+      "listed_in": ["mirrors-wall-decor"],
+      "lines": [
+        {"subject": ["trees-of-life"]}
+      ]
+    },
+    {
+      "slug": "sun-moon",
+      "name": "Sun & moon",
+      "group": "subject",
+      "section": "Nature & symbols",
+      "heading": "Sun & moon *decor.*",
+      "seo_title": "Sun & moon decor",
+      "description": "Suns for the wall, figures on a crescent moon and a sundial.",
+      "all_label": "All pieces with sun & moon",
+      "listed_in": ["mirrors-wall-decor"],
+      "lines": [
+        {"subject": ["sun-moon"]}
+      ]
+    },
+    {
+      "slug": "nautical",
+      "name": "Nautical",
+      "group": "subject",
+      "section": "Nature & symbols",
+      "heading": "Nautical *decor.*",
+      "seo_title": "Nautical decor",
+      "description": "Ship's wheels, compasses, telescopes, diving helmets and mermaids.",
+      "all_label": "All nautical pieces",
+      "home_order": 7,
+      "listed_in": ["curiosities"],
+      "lines": [
+        {"subject": ["nautical"]}
+      ]
+    },
+    {
+      "slug": "cars-bikes-planes",
+      "name": "Cars, bikes & planes",
+      "group": "subject",
+      "section": "Nature & symbols",
+      "heading": "Cars, bikes & *planes.*",
+      "seo_title": "Cars, bikes & planes",
+      "description": "Model cars, motorcycles and biplanes, car mascots and coat hooks.",
+      "listed_in": ["curiosities"],
+      "pinned": ["BL-239"],
+      "lines": [
+        {"subject": ["cars-bikes-planes"]}
+      ]
+    },
+    {
+      "slug": "art-deco",
+      "name": "Art Deco",
+      "group": "style",
+      "heading": "Art Deco *sculptures & decor.*",
+      "seo_title": "Art Deco sculptures & decor",
+      "description": "Dancers, huntresses and car mascots in the style of the 1920s and 1930s.",
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"style": ["art-deco"]}
+      ]
+    },
+    {
+      "slug": "art-nouveau",
+      "name": "Art Nouveau",
+      "group": "style",
+      "heading": "Art Nouveau *vases & decor.*",
+      "seo_title": "Art Nouveau vases & decor",
+      "description": "Cameo glass vases, candelabra, planters and plant tables with flowers and birds.",
+      "listed_in": ["home-accessories"],
+      "lines": [
+        {"style": ["art-nouveau"]}
+      ]
+    },
+    {
+      "slug": "classical",
+      "name": "Classical",
+      "group": "style",
+      "heading": "Classical *sculptures & busts.*",
+      "seo_title": "Classical sculptures & busts",
+      "description": "Diana, Mercury and Cupid and Psyche, busts of gods and antique style urns.",
+      "lines": [
+        {"style": ["classical"]}
+      ]
+    },
+    {
+      "slug": "baroque-rococo",
+      "name": "Baroque & rococo",
+      "group": "style",
+      "heading": "Baroque & rococo *mirrors & decor.*",
+      "seo_title": "Baroque & rococo mirrors & decor",
+      "description": "Mirrors with carved frames, gilt candelabra, and porcelain with bronze mounts.",
+      "listed_in": ["lighting", "mirrors-wall-decor"],
+      "lines": [
+        {"style": ["baroque-rococo"]}
+      ]
+    },
+    {
+      "slug": "modern-abstract",
+      "name": "Modern & abstract",
+      "group": "style",
+      "heading": "Modern & abstract *sculptures.*",
+      "seo_title": "Modern & abstract sculptures",
+      "description": "Simplified nudes and dancers, faceted animals and abstract glass.",
+      "listed_in": ["sculptures"],
+      "lines": [
+        {"style": ["modern-abstract"]}
+      ]
+    },
+    {
+      "slug": "pop-art",
+      "name": "Pop art",
+      "group": "style",
+      "heading": "Pop art *sculptures.*",
+      "seo_title": "Pop art sculptures",
+      "description": "Bulldogs and masks in splash and drip paint, bulldogs in sunglasses.",
+      "lines": [
+        {"style": ["pop-art"]}
+      ]
+    },
+    {
+      "slug": "industrial-steampunk",
+      "name": "Industrial & steampunk",
+      "group": "style",
+      "heading": "Industrial & steampunk *decor.*",
+      "seo_title": "Industrial & steampunk decor",
+      "description": "Steampunk skulls and owls, clamp-on lamps and stools with a tractor seat.",
+      "pinned": ["SP-18"],
+      "lines": [
+        {"style": ["industrial-steampunk"]}
+      ]
+    },
+    {
+      "slug": "tiffany-style",
+      "name": "Tiffany style",
+      "group": "style",
+      "heading": "Tiffany-style *lamps.*",
+      "seo_title": "Tiffany-style lamps",
+      "description": "Table lamps in stained glass with dragonflies, blossom and leaves.",
+      "listed_in": ["lighting"],
+      "lines": [
+        {"style": ["tiffany-style"]}
+      ]
+    },
+    {
+      "slug": "murano-style",
+      "name": "Murano style",
+      "group": "style",
+      "heading": "Murano-style *glass.*",
+      "seo_title": "Murano-style glass",
+      "description": "Animals, vases and abstract figures in coloured glass.",
+      "lines": [
+        {"style": ["murano-style"]}
+      ]
+    },
+    {
+      "slug": "bronze",
+      "name": "Bronze",
+      "group": "material",
+      "heading": "Bronze *sculptures.*",
+      "seo_title": "Bronze sculptures",
+      "description": "Animals, dancers, birds and gods, with candelabra, fountains and bells.",
+      "menu_line": "Animals, dancers, busts, candelabra",
+      "all_label": "Everything in bronze",
+      "pinned": ["DC-50"],
+      "lines": [
+        {"material": ["bronze"]}
+      ],
+      "in_menu": true
+    },
+    {
+      "slug": "brass-copper",
+      "name": "Brass & copper",
+      "group": "material",
+      "heading": "Brass & copper *decor.*",
+      "seo_title": "Brass & copper decor",
+      "description": "Compasses, telescopes, a sextant, diving helmets and candelabra.",
+      "listed_in": ["curiosities"],
+      "lines": [
+        {"material": ["brass", "copper"]}
+      ]
+    },
+    {
+      "slug": "cast-iron",
+      "name": "Cast iron",
+      "group": "material",
+      "heading": "Cast iron *decor.*",
+      "seo_title": "Cast iron decor",
+      "description": "Money boxes, door knockers, bookends, plant tables and figures.",
+      "lines": [
+        {"material": ["cast-iron"]}
+      ]
+    },
+    {
+      "slug": "iron",
+      "name": "Iron",
+      "group": "material",
+      "heading": "Iron *garden furniture & decor.*",
+      "seo_title": "Iron garden furniture & decor",
+      "description": "Garden benches and tables, wall panels, bird baths and baskets.",
+      "lines": [
+        {"material": ["iron"]}
+      ]
+    },
+    {
+      "slug": "tin-aluminium",
+      "name": "Tin & aluminium",
+      "group": "material",
+      "heading": "Tin & aluminium *decor.*",
+      "seo_title": "Tin & aluminium decor",
+      "description": "Model cars, motorcycles and biplanes, and lanterns.",
+      "listed_in": ["curiosities"],
+      "lines": [
+        {"material": ["tin", "aluminium"]}
+      ]
+    },
+    {
+      "slug": "marble",
+      "name": "Marble",
+      "group": "material",
+      "heading": "Marble *busts & fountains.*",
+      "seo_title": "Marble busts & fountains",
+      "description": "Busts, two fountains and small round tables in marble.",
+      "lines": [
+        {"material": ["marble"]}
+      ]
+    },
+    {
+      "slug": "cast-stone",
+      "name": "Cast stone",
+      "group": "material",
+      "heading": "Cast stone *sculptures.*",
+      "seo_title": "Cast stone sculptures",
+      "description": "Lions, rhinos, putti and urns for the house and the garden.",
+      "lines": [
+        {"material": ["cast-stone"]}
+      ]
+    },
+    {
+      "slug": "resin",
+      "name": "Resin",
+      "group": "material",
+      "heading": "Resin *sculptures & decor.*",
+      "seo_title": "Resin sculptures & decor",
+      "description": "Bulldogs, masks, faceted animals, skulls and Lady Justice.",
+      "lines": [
+        {"material": ["resin"]}
+      ]
+    },
+    {
+      "slug": "porcelain-ceramic",
+      "name": "Porcelain & ceramic",
+      "group": "material",
+      "heading": "Porcelain & ceramic *decor.*",
+      "seo_title": "Porcelain & ceramic decor",
+      "description": "Vases, covered jars, boxes and parrot candle holders, many with bronze mounts.",
+      "listed_in": ["home-accessories"],
+      "lines": [
+        {"material": ["porcelain", "ceramic"]}
+      ]
+    },
+    {
+      "slug": "glass",
+      "name": "Glass",
+      "group": "material",
+      "heading": "Glass vases & *sculptures.*",
+      "seo_title": "Glass vases & sculptures",
+      "description": "Murano-style animals, cameo glass vases and Tiffany-style lamps.",
+      "listed_in": ["home-accessories"],
+      "lines": [
+        {"material": ["glass"]}
+      ]
+    },
+    {
+      "slug": "cameo-glass",
+      "name": "Cameo glass",
+      "group": "material",
+      "heading": "Cameo glass *vases & bowls.*",
+      "seo_title": "Cameo glass vases & bowls",
+      "description": "Vases and bowls with flowers, leaves and birds.",
+      "listed_in": ["home-accessories"],
+      "lines": [
+        {"material": ["cameo-glass"]}
+      ]
+    },
+    {
+      "slug": "stained-glass",
+      "name": "Stained glass",
+      "group": "material",
+      "lines": [
+        {"material": ["stained-glass"]}
+      ],
+      "opens_collection": "tiffany-style"
+    },
+    {
+      "slug": "wood",
+      "name": "Wood",
+      "group": "material",
+      "heading": "Wooden *decor.*",
+      "seo_title": "Wooden decor",
+      "description": "Tea tables, ship's wheels, globe bars and a few figures.",
+      "lines": [
+        {"material": ["wood"]}
+      ]
+    },
+    {
+      "slug": "bronze-under-200",
+      "name": "Bronze under €200",
+      "heading": "Bronze sculptures under *€200.*",
+      "seo_title": "Bronze sculptures under €200",
+      "description": "Small animals, dancers, goblins and busts.",
+      "listed_in": ["sculptures"],
+      "lines": [
+        {
+          "category": ["sculptures"],
+          "material": ["bronze"],
+          "price_eur": {"below": 200}
+        }
+      ],
+      "parent": "bronze"
+    },
+    {
+      "slug": "living-room",
+      "name": "Living room",
+      "group": "rooms",
+      "heading": "Sculpture & decor for the *living room.*",
+      "seo_title": "Sculpture & decor for the living room",
+      "description": "Figures, vases, clocks and candelabra from 30 to 50 cm.",
+      "menu_line": "Shelf, mantelpiece, sideboard",
+      "pinned": ["TBE-52"],
+      "lines": [
+        {
+          "kind": [
+            "sculptures",
+            "busts-faces-hands",
+            "clocks",
+            "candelabra",
+            "candlesticks",
+            "covered-jars-mantel-urns",
+            "vases",
+            "bowls-centrepieces",
+            "table-lamps"
+          ],
+          "size_cm": {"from": 30, "below": 50}
+        }
+      ]
+    },
+    {
+      "slug": "study-desk",
+      "name": "Study & desk",
+      "group": "rooms",
+      "heading": "Sculpture & decor for the *study & desk.*",
+      "seo_title": "Sculpture & decor for the study & desk",
+      "description": "Figures up to 30 cm, bookends, clocks, compasses and desk lamps.",
+      "menu_line": "Up to 30 cm, bookends, clocks",
+      "pinned": ["CM-102", "IM-10"],
+      "lines": [
+        {
+          "kind": [
+            "sculptures",
+            "busts-faces-hands",
+            "clocks",
+            "compasses-telescopes-globes",
+            "card-tablet-holders",
+            "desk-accessories",
+            "paperweights",
+            "skulls-skeletons",
+            "boxes"
+          ],
+          "size_cm": {"below": 30}
+        },
+        {"kind": ["bookends", "desk-lamps"]}
+      ]
+    },
+    {
+      "slug": "hallway-entrance",
+      "name": "Hallway & entrance",
+      "group": "rooms",
+      "heading": "Decor for the *hallway & entrance.*",
+      "seo_title": "Decor for the hallway & entrance",
+      "description": "Mirrors, coat hooks, umbrella stands, door knockers and figures of 80 cm or more.",
+      "menu_line": "Mirrors, coat hooks, tall pieces",
+      "listed_in": ["mirrors-wall-decor"],
+      "pinned": ["JM-2", "YY-1"],
+      "lines": [
+        {
+          "kind": [
+            "door-knockers",
+            "coat-hooks",
+            "umbrella-stands",
+            "door-mats-boot-jacks",
+            "mirrors"
+          ]
+        },
+        {
+          "kind": [
+            "sculptures",
+            "busts-faces-hands",
+            "lanterns",
+            "vases",
+            "candelabra",
+            "candlesticks"
+          ],
+          "size_cm": {"from": 80}
+        }
+      ]
+    },
+    {
+      "slug": "dining-table",
+      "name": "Dining table",
+      "group": "rooms",
+      "heading": "Decor for the *dining table.*",
+      "seo_title": "Decor for the dining table",
+      "description": "Candlesticks, candelabra, bowls, fruit baskets and trays.",
+      "menu_line": "Candlesticks, bowls, baskets",
+      "pinned": ["AX-28"],
+      "listed_in": ["lighting", "home-accessories"],
+      "lines": [
+        {
+          "kind": [
+            "trays-jugs-cake-stands",
+            "fruit-bread-baskets",
+            "bowls-centrepieces"
+          ]
+        },
+        {"kind": ["candlesticks", "candelabra"], "size_cm": {"below": 50}}
+      ]
+    },
+    {
+      "slug": "kitchen-bathroom",
+      "name": "Kitchen & bathroom",
+      "group": "rooms",
+      "heading": "Decor for the *kitchen & bathroom.*",
+      "seo_title": "Decor for the kitchen & bathroom",
+      "description": "Towel rings, toilet roll holders and laundry baskets.",
+      "menu_line": "Towel rings, roll holders",
+      "listed_in": ["mirrors-wall-decor"],
+      "lines": [
+        {"kind": ["towel-rings-roll-holders", "pot-racks", "bins-laundry-baskets"]}
+      ]
+    },
+    {
+      "slug": "home-bar",
+      "name": "Home bar",
+      "group": "rooms",
+      "heading": "Decor for a *home bar.*",
+      "seo_title": "Decor for a home bar",
+      "description": "Bar stools, globe bars and bottle openers.",
+      "menu_line": "Stools, globes, bottle openers",
+      "listed_in": ["home-accessories"],
+      "lines": [
+        {"kind": ["bar-stools", "globe-bars", "bottle-openers-holders"]}
+      ]
+    },
+    {
+      "slug": "garden-terrace",
+      "name": "Garden & terrace",
+      "group": "rooms",
+      "heading": "Pieces for the *garden & terrace.*",
+      "seo_title": "Pieces for the garden & terrace",
+      "description": "Fountains, benches, planters, bird baths and statues that stay outside all year.",
+      "menu_line": "Stays outside all year",
+      "listed_in": ["garden"],
+      "pinned": ["TBD-52"],
+      "lines": [
+        {"category": ["garden"], "outdoors": ["all-year"]},
+        {"category": ["sculptures"], "outdoors": ["all-year"]}
+      ]
+    },
+    {
+      "slug": "pond",
+      "name": "Pond",
+      "group": "rooms",
+      "heading": "Pieces for a *pond.*",
+      "seo_title": "Pieces for a pond",
+      "description": "Fountains, and frogs, herons, turtles and swans that stay outside all year.",
+      "menu_line": "Fountains, frogs, herons",
+      "listed_in": ["garden"],
+      "lines": [
+        {"kind": ["fountains"]},
+        {
+          "category": ["sculptures"],
+          "outdoors": ["all-year"],
+          "subject": [
+            "frogs-reptiles",
+            "herons-cranes-pelicans",
+            "fish-sea-life",
+            "ducks-geese-swans"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "large-spaces",
+      "name": "Large spaces",
+      "group": "rooms",
+      "heading": "Large pieces for *big spaces.*",
+      "seo_title": "Large pieces for big spaces",
+      "description": "Statues, fountains, garden arches and candelabra of 80 cm or more.",
+      "menu_line": "80 cm and up",
+      "listed_in": ["garden"],
+      "pinned": ["TBA-192"],
+      "lines": [
+        {"category": ["sculptures"], "size_cm": {"from": 80}},
+        {"category": ["garden"], "size_cm": {"from": 80}},
+        {"category": ["lighting"], "size_cm": {"from": 80}}
+      ]
+    },
+    {
+      "slug": "cafe-restaurant",
+      "name": "Cafe & restaurant",
+      "group": "rooms",
+      "heading": "Pieces for a *cafe or restaurant.*",
+      "seo_title": "Pieces for a cafe or restaurant",
+      "description": "Tables and chairs, benches, bar stools, planters and menu boards.",
+      "menu_line": "Seats, tables, planters, menu boards",
+      "pinned": ["RZ-309", "RW-309"],
+      "listed_in": ["garden"],
+      "lines": [
+        {
+          "kind": [
+            "garden-tables-chairs",
+            "garden-benches",
+            "bar-stools",
+            "planters-urns"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "gifts-under-50",
+      "name": "Gifts under €50",
+      "short_name": "Under €50",
+      "group": "gifts",
+      "heading": "Gifts *under €50.*",
+      "seo_title": "Gifts under €50",
+      "description": "Model cars, money boxes, small figures and door knockers, up to 30 cm.",
+      "lines": [
+        {
+          "category": ["sculptures"],
+          "size_cm": {"below": 30},
+          "price_eur": {"below": 50},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["curiosities"],
+          "size_cm": {"below": 30},
+          "price_eur": {"below": 50},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["home-accessories"],
+          "size_cm": {"below": 30},
+          "price_eur": {"below": 50},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
+      "slug": "gifts-50-to-100",
+      "name": "Gifts €50 to €100",
+      "short_name": "€50 to €100",
+      "group": "gifts",
+      "heading": "Gifts *from €50 to €100.*",
+      "seo_title": "Gifts from €50 to €100",
+      "description": "Money boxes, bookends, small figures and compasses, up to 30 cm.",
+      "lines": [
+        {
+          "category": ["sculptures"],
+          "size_cm": {"below": 30},
+          "price_eur": {"from": 50, "below": 100},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["curiosities"],
+          "size_cm": {"below": 30},
+          "price_eur": {"from": 50, "below": 100},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["home-accessories"],
+          "size_cm": {"below": 30},
+          "price_eur": {"from": 50, "below": 100},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
+      "slug": "gifts-100-to-200",
+      "name": "Gifts €100 to €200",
+      "short_name": "€100 to €200",
+      "group": "gifts",
+      "heading": "Gifts *from €100 to €200.*",
+      "seo_title": "Gifts from €100 to €200",
+      "description": "Small bronzes, bells and boxes, up to 30 cm.",
+      "lines": [
+        {
+          "category": ["sculptures"],
+          "size_cm": {"below": 30},
+          "price_eur": {"from": 100, "below": 200},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["curiosities"],
+          "size_cm": {"below": 30},
+          "price_eur": {"from": 100, "below": 200},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["home-accessories"],
+          "size_cm": {"below": 30},
+          "price_eur": {"from": 100, "below": 200},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
+      "slug": "gifts-for-a-new-home",
+      "name": "Gifts for a new home",
+      "short_name": "For a new home",
+      "group": "gifts",
+      "heading": "Gifts for *a new home.*",
+      "seo_title": "Gifts for a new home",
+      "description": "Door knockers, coat hooks, lanterns, planters and door mats.",
+      "listed_in": ["home-accessories"],
+      "lines": [
+        {
+          "kind": [
+            "door-knockers",
+            "coat-hooks",
+            "door-mats-boot-jacks",
+            "lanterns",
+            "planters-urns"
+          ],
+          "price_eur": {"below": 200},
+          "size_cm": {"below": 80},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
+      "slug": "gifts-for-a-couple",
+      "name": "Gifts for a couple",
+      "short_name": "For a couple",
+      "group": "gifts",
+      "heading": "Gifts for *a couple.*",
+      "seo_title": "Gifts for a couple",
+      "description": "Embracing couples, Cupid and Psyche, and trees of life in the shape of a heart.",
+      "pinned": ["XW-32", "TZ-28"],
+      "lines": [
+        {"subject": ["couples"], "in_stock": true, "parcel": true}
+      ]
+    },
+    {
+      "slug": "unusual-gifts",
+      "name": "Unusual gifts",
+      "group": "gifts",
+      "heading": "Unusual *gifts.*",
+      "seo_title": "Unusual gifts",
+      "description": "Model cars, mechanical money boxes, compasses and skulls, up to €200.",
+      "listed_in": ["curiosities"],
+      "lines": [
+        {
+          "category": ["curiosities"],
+          "price_eur": {"below": 200},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
+      "slug": "gifts-dogs",
+      "name": "Gifts with dogs",
+      "short_name": "Dogs",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "dogs",
+      "lines": [
+        {"subject": ["dogs"], "price_eur": {"below": 200}, "in_stock": true}
+      ]
+    },
+    {
+      "slug": "gifts-cats",
+      "name": "Gifts with cats",
+      "short_name": "Cats",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "cats",
+      "pinned": ["TBD-71"],
+      "lines": [
+        {"subject": ["cats"], "price_eur": {"below": 200}, "in_stock": true}
+      ]
+    },
+    {
+      "slug": "gifts-horses",
+      "name": "Gifts with horses",
+      "short_name": "Horses",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "horses",
+      "lines": [
+        {"subject": ["horses"], "price_eur": {"below": 200}, "in_stock": true}
+      ]
+    },
+    {
+      "slug": "gifts-owls",
+      "name": "Gifts with owls",
+      "short_name": "Owls",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "owls",
+      "lines": [
+        {"subject": ["owls"], "price_eur": {"below": 200}, "in_stock": true}
+      ]
+    },
+    {
+      "slug": "gifts-music",
+      "name": "Music gifts",
+      "short_name": "Music",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "music",
+      "pinned": ["GR-4"],
+      "lines": [
+        {"subject": ["music"], "price_eur": {"below": 200}, "in_stock": true}
+      ]
+    },
+    {
+      "slug": "gifts-nautical",
+      "name": "Nautical gifts",
+      "short_name": "Nautical",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "nautical",
+      "lines": [
+        {"subject": ["nautical"], "price_eur": {"below": 200}, "in_stock": true}
+      ]
+    },
+    {
+      "slug": "gifts-cars-bikes-planes",
+      "name": "Gifts with cars, bikes & planes",
+      "short_name": "Cars, bikes & planes",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "cars-bikes-planes",
+      "lines": [
+        {
+          "subject": ["cars-bikes-planes"],
+          "price_eur": {"below": 200},
+          "in_stock": true
+        }
+      ]
+    },
+    {
+      "slug": "gifts-lady-justice",
+      "name": "Gifts with Lady Justice",
+      "short_name": "Lady Justice",
+      "group": "gifts",
+      "section": "By interest or profession",
+      "opens_collection": "lady-justice",
+      "lines": [
+        {"subject": ["lady-justice"], "in_stock": true}
+      ]
+    },
+    {
+      "slug": "gifts-up-to-200",
+      "name": "Gifts up to €200",
+      "heading": "Up to 30 cm and up to €200",
+      "pinned": ["SL-115"],
+      "lines": [
+        {
+          "category": ["sculptures"],
+          "size_cm": {"below": 30},
+          "price_eur": {"below": 200},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["curiosities"],
+          "size_cm": {"below": 30},
+          "price_eur": {"below": 200},
+          "in_stock": true,
+          "parcel": true
+        },
+        {
+          "category": ["home-accessories"],
+          "size_cm": {"below": 30},
+          "price_eur": {"below": 200},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
+      "slug": "garden-statues",
+      "name": "Garden statues",
+      "heading": "Garden *statues.*",
+      "seo_title": "Garden statues",
+      "description": "Animals and figures that stay outside all year.",
+      "lines": [
+        {"category": ["sculptures"], "outdoors": ["all-year"]}
+      ],
+      "theme": "garden"
+    },
+    {
+      "slug": "sold-as-a-pair",
+      "name": "Sold as a pair",
+      "heading": "Pieces sold as a *pair.*",
+      "seo_title": "Pieces sold as a pair",
+      "description": "Bookends, candle holders, planters and wall decor, two pieces for one price.",
+      "listed_in": ["bookends", "candle-holders", "planters-urns"],
+      "lines": [
+        {"sold-as": ["pair"]}
+      ]
+    }
+  ],
+  "left_out": [
+    "HA-79",
+    "KL-53",
+    "KL-87",
+    "ML-48",
+    "ML-50",
+    "ML-51",
+    "ML-54",
+    "ML-64",
+    "ML-65",
+    "ML-71",
+    "ML-87",
+    "NB-1",
+    "NB-18",
+    "NB-20",
+    "NH-97"
+  ]
+}

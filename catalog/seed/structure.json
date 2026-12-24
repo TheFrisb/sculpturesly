@@ -3,6 +3,8 @@
     {
       "slug": "sculptures",
       "name": "Sculptures",
+      "menu_line": "Animals, dancers, gods, busts",
+      "all_label": "All sculptures",
       "description": "Statues, figurines and busts of animals and people, in every material and size.",
       "alt": "Bronze statuette of a huntress with bow and quiver",
       "rule": "What the piece shows decides, as it looks when closed. The first question that gets a yes decides.\na. Is it only a head, face, hand or torso of a person? Busts & faces.\nb. Is it a goblin, fairy, gnome, elf, dragon, mermaid or gargoyle, by its name on file or its look? Goblins & fantasy.\nc. Does a person dance or do acrobatics, by the name on file or by the pose described under Dancers? Dancers.\nd. Is the main figure a child, with or without feathered wings? Children & cherubs.\ne. Does the name on file give a figure of myth, faith or allegory, or has a grown figure feathered wings? Mythology & religion.\nf. Is a person the main figure, also with an animal? Women, or Men & couples.\ng. Has it feathers? Birds. Any other animal? Animals.",
@@ -37,6 +39,7 @@
         {
           "slug": "dancers",
           "name": "Dancers",
+          "links": "style",
           "heading": "Dancer *sculptures.*",
           "seo_title": "Dancer sculptures",
           "noun": "sculpture",
@@ -91,7 +94,9 @@
     {
       "slug": "garden",
       "name": "Garden",
-      "heading": "Garden & *Fountains.*",
+      "menu_line": "Statues, fountains, seats, planters",
+      "all_label": "Everything for the garden",
+      "heading": "Garden & *fountains.*",
       "description": "Fountains, benches, urns and planters in bronze, cast iron and marble, made to live outdoors.",
       "alt": "Bronze garden fountain with three standing figures",
       "note_title": "Bronze turns green in the rain, cast iron goes rust-brown. *Both are part of the charm.*",
@@ -102,19 +107,19 @@
           "slug": "fountains",
           "name": "Fountains",
           "noun": "fountain",
-          "description": "Complete fountains, figures for a pond and wall fountains.",
+          "description": "Complete fountains, figures for a pond and wall fountains, made to live outdoors.",
           "rule": "The name on file says fountain, or water runs through the piece. A figure without that word goes to Sculptures, however much it looks like one. A holy water font goes to Wall decor."
         },
         {
           "slug": "benches-tables",
           "name": "Garden furniture",
-          "description": "Benches, bistro sets, chairs and tables in iron.",
+          "description": "Benches, bistro sets, chairs and tables in iron, made to live outdoors.",
           "rule": "Every folding or wrought iron bench, chair or table, sold alone or as a set: garden bench, half-round tree bench, bistro set, bar table, bar chair. A table named side, tea, butler or bathroom table and a stool with a tractor seat go to Small furniture & stands, a plant table to Planters & plant stands."
         },
         {
           "slug": "planters-urns",
           "name": "Planters & plant stands",
-          "description": "Urns, planters, hanging baskets and stands for plants.",
+          "description": "Urns, planters, hanging baskets and plant stands, made to live outdoors.",
           "rule": "Material and size decide. In iron, stone, zinc or resin, and in bronze of 60 cm or more: urn, planter, jardinière, hanging basket. In any material: plant table, flower table, tiered plant stand. A smaller bronze urn and a pot in porcelain, ceramic, glass or wood go to Vases, bowls & pots. A pot with its own legs is a planter; a plant stand lifts a separate pot."
         },
         {
@@ -126,7 +131,7 @@
         {
           "slug": "sundials-weathervanes",
           "name": "Sundials & weathervanes",
-          "description": "Sundials, weathervanes, wind spinners, stakes and garden arches.",
+          "description": "Sundials, weathervanes, wind spinners, stakes and garden arches, made to live outdoors.",
           "rule": "A garden piece that is neither a figure nor a pot nor a seat: sundial, weathervane, wind spinner of any metal, garden stake, garden arch, column, patio heater, and every hitching post, also one shaped as a person or a horse head."
         }
       ]
@@ -134,6 +139,9 @@
     {
       "slug": "lighting",
       "name": "Lighting",
+      "menu_line": "Lamps, candle holders, lanterns",
+      "all_label": "All lighting",
+      "heading": "Lamps & *lanterns.*",
       "description": "Tiffany-style stained glass lamps, tin lanterns, candelabra and candle holders, for light with some colour in it.",
       "alt": "Stained glass table lamp with a floral shade",
       "subcategories": [
@@ -163,6 +171,8 @@
     {
       "slug": "mirrors-wall-decor",
       "name": "Mirrors & wall decor",
+      "menu_line": "Mirrors, panels, hooks, shelves",
+      "all_label": "All mirrors & wall decor",
       "description": "Everything that hangs on a wall.",
       "subcategories": [
         {
@@ -190,6 +200,8 @@
     {
       "slug": "home-accessories",
       "name": "Home accessories",
+      "menu_line": "Vases, clocks, door knockers, small furniture",
+      "all_label": "All home accessories",
       "description": "Useful and decorative pieces for the table, the shelf, the desk and the door.",
       "subcategories": [
         {
@@ -227,6 +239,9 @@
     {
       "slug": "curiosities",
       "name": "Curiosities",
+      "menu_line": "Model cars, money boxes, compasses, skulls",
+      "all_label": "All curiosities",
+      "heading": "Curiosities & *oddities.*",
       "description": "Tin models, mechanical money boxes, gramophones, compasses and the odd diving helmet: objects that start a conversation.",
       "alt": "Copper and brass diving helmet",
       "subcategories": [

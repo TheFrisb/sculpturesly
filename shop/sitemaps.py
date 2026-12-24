@@ -5,8 +5,14 @@ from django.db.models import Max, QuerySet
 from django.db.models.functions import Greatest
 from django.urls import reverse
 
-from catalog.models import Category, Collection, Product
+from catalog.models import Category, Collection, CollectionGroup, Product
 from common.seo import SiteSitemap
+from discovery.selectors import (
+    get_final_page,
+    get_page_url,
+    list_open_collections,
+    list_open_groups,
+)
 
 PAGES = [
     "shop:home",
@@ -33,21 +39,39 @@ class PageSitemap(SiteSitemap):
 
 class CategorySitemap(SiteSitemap):
     def items(self) -> QuerySet[Category]:
-        return Category.objects.filter(is_active=True).order_by("pk")
+        return Category.objects.filter(is_active=True, is_open=True).order_by("pk")
 
     def location(self, item: Category) -> str:
         return reverse("shop:category", args=[item.slug])
 
 
 class CollectionSitemap(SiteSitemap):
-    def items(self) -> QuerySet[Collection]:
-        return Collection.objects.filter(is_published=True).order_by("pk")
+    """Sitemap of the open collections that have a page of their own."""
+
+    def items(self) -> list[Collection]:
+        listed = CollectionGroup.objects.filter(listed_collection__isnull=False)
+        collections = list_open_collections().exclude(
+            pk__in=listed.values("listed_collection")
+        )
+        return [
+            page
+            for page in collections.order_by("pk")
+            if get_final_page(page=page) is page
+        ]
 
     def location(self, item: Collection) -> str:
-        return reverse("shop:collection", args=[item.slug])
+        return get_page_url(page=item)
 
     def lastmod(self, item: Collection) -> datetime:
         return item.last_updated_at
+
+
+class CollectionGroupSitemap(SiteSitemap):
+    def items(self) -> QuerySet[CollectionGroup]:
+        return list_open_groups()
+
+    def location(self, item: CollectionGroup) -> str:
+        return get_page_url(page=item)
 
 
 class ProductSitemap(SiteSitemap):

@@ -7,6 +7,7 @@ from django.urls import include, path
 from blog.sitemaps import PostSitemap, TopicSitemap
 from shop.sitemaps import (
     CategorySitemap,
+    CollectionGroupSitemap,
     CollectionSitemap,
     PageSitemap,
     ProductSitemap,
@@ -16,6 +17,7 @@ SITEMAPS = {
     "pages": PageSitemap,
     "categories": CategorySitemap,
     "collections": CollectionSitemap,
+    "collection-groups": CollectionGroupSitemap,
     "products": ProductSitemap,
     "journal": PostSitemap,
     "topics": TopicSitemap,

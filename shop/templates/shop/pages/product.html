@@ -14,24 +14,9 @@
 {% block content %}
     {% with name=product.name|without_article story=editorial.story craft=editorial.craft %}
         <section data-viewed="{{ product.pk }}"
-                 class="px-6 pt-6 pb-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
-            <nav aria-label="Breadcrumb" class="text-xs text-muted-foreground">
-                <ol class="flex flex-wrap items-center gap-2">
-                    <li>
-                        <a href="{% url 'shop:home' %}" class="link link-quiet">Home</a>
-                    </li>
-                    {% for category in path %}
-                        <li aria-hidden="true">/</li>
-                        <li>
-                            <a href="{% url 'shop:category' category.slug %}"
-                               class="link link-quiet">{{ category.name }}</a>
-                        </li>
-                    {% endfor %}
-                    <li aria-hidden="true">/</li>
-                    <li aria-current="page" class="text-foreground">{{ name }}</li>
-                </ol>
-            </nav>
-            <div class="mt-6 grid gap-10 md:mt-8 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-12 lg:gap-20">
+                 class="px-6 pt-2 pb-16 md:px-12 md:pt-6 md:pb-24 lg:px-20">
+            {% include "shop/partials/breadcrumb.html" with trail=path|crumbs %}
+            <div class="mt-2 grid grid-cols-1 gap-10 md:mt-6 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-12 lg:gap-20">
                 {% with count=detail.gallery|length %}
                     <div class="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:self-start md:overflow-visible md:px-0">
                         {% for image in detail.gallery %}
@@ -46,17 +31,14 @@
                     </div>
                 {% endwith %}
                 <div id="buy"
-                     class="scroll-mt-24 md:sticky md:top-24 md:self-start md:py-4">
-                    {% if product.category %}
-                        <p class="eyebrow text-accent">{{ product.category.name }}</p>
-                    {% endif %}
-                    <h1 class="mt-3 font-display text-5xl leading-none lg:text-6xl">{{ name }}</h1>
+                     class="scroll-mt-[calc(var(--spacing-header)+1.5rem)] md:sticky md:top-[calc(var(--spacing-header)+1.5rem)] md:self-start md:py-4">
+                    <h1 class="font-display text-5xl leading-none max-md:wrap-break-word lg:text-6xl">{{ name }}</h1>
                     {% if product.description %}
                         <p class="mt-4 max-w-sm leading-relaxed text-muted-foreground">{{ product.description }}</p>
                     {% endif %}
                     {% if variant %}
                         <div class="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                            <p class="font-display text-4xl leading-none whitespace-nowrap lining-nums sm:text-5xl md:text-4xl lg:text-5xl">
+                            <p class="font-display text-4xl leading-none lining-nums sm:text-5xl md:text-4xl lg:text-5xl">
                                 {{ variant.price|money }}
                             </p>
                             <p class="text-xs text-muted-foreground">VAT included</p>
@@ -68,32 +50,34 @@
                             </a>
                         {% endif %}
                         {% if variant.height_mm or variant.weight_grams or detail.materials %}
-                            <dl class="mt-8 grid auto-cols-fr grid-flow-col divide-x border-y py-5">
-                                {% if variant.height_mm %}
-                                    <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="eyebrow text-muted-foreground">Height</dt>
-                                        <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
-                                            {{ variant.height_mm|centimetres }} cm
-                                        </dd>
-                                    </div>
-                                {% endif %}
-                                {% if variant.weight_grams %}
-                                    <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="eyebrow text-muted-foreground">Weight</dt>
-                                        <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
-                                            {{ variant.weight_grams|kilograms }} kg
-                                        </dd>
-                                    </div>
-                                {% endif %}
-                                {% if detail.materials %}
-                                    <div class="px-4 first:pl-0 last:pr-0">
-                                        <dt class="eyebrow text-muted-foreground">Material</dt>
-                                        <dd class="mt-1.5 font-display text-2xl leading-none md:text-xl lg:text-2xl">
-                                            {{ detail.materials|names }}
-                                        </dd>
-                                    </div>
-                                {% endif %}
-                            </dl>
+                            <div class="mt-8 overflow-hidden border-y py-5">
+                                <dl class="-ml-3 flex flex-wrap gap-x-3 gap-y-5">
+                                    {% if variant.height_mm %}
+                                        <div class="-ml-px flex-1 border-l pl-3">
+                                            <dt class="eyebrow text-muted-foreground">Height</dt>
+                                            <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
+                                                {{ variant.height_mm|centimetres }} cm
+                                            </dd>
+                                        </div>
+                                    {% endif %}
+                                    {% if variant.weight_grams %}
+                                        <div class="-ml-px flex-1 border-l pl-3">
+                                            <dt class="eyebrow text-muted-foreground">Weight</dt>
+                                            <dd class="mt-1.5 font-display text-2xl leading-none whitespace-nowrap md:text-xl lg:text-2xl">
+                                                {{ variant.weight_grams|kilograms }} kg
+                                            </dd>
+                                        </div>
+                                    {% endif %}
+                                    {% if detail.materials %}
+                                        <div class="-ml-px flex-1 border-l pl-3">
+                                            <dt class="eyebrow text-muted-foreground">Material</dt>
+                                            <dd class="mt-1.5 font-display text-2xl leading-none md:text-xl lg:text-2xl">
+                                                {{ detail.materials|names }}
+                                            </dd>
+                                        </div>
+                                    {% endif %}
+                                </dl>
+                            </div>
                         {% endif %}
                         {% if detail.variants|length > 1 %}
                             <nav aria-label="Size" class="mt-8">
@@ -130,7 +114,7 @@
                                 <input type="hidden" name="variant" value="{{ variant.pk }}">
                                 <button type="submit"
                                         data-buy-anchor
-                                        class="btn btn-xl btn-action flex w-full justify-between">
+                                        class="btn btn-xl btn-action flex w-full justify-between text-left whitespace-normal">
                                     Add to cart
                                     <span aria-hidden="true">+</span>
                                 </button>
@@ -150,16 +134,37 @@
                                     class="btn btn-xl mt-8 flex w-full justify-start bg-muted text-muted-foreground disabled:opacity-100">
                                 Sold out
                             </button>
-                            {% if variant %}
-                                {% include "shop/partials/stock_alert.html" %}
+                            {% if links.close %}
+                                <section aria-labelledby="close-heading" class="my-8">
+                                    <h2 id="close-heading"
+                                        class="font-display text-2xl leading-tight">In stock and close to it</h2>
+                                    <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-1 md:gap-y-4 xl:grid-cols-2">
+                                        {% for piece in links.close %}
+                                            <li>
+                                                <a href="{% url 'shop:product' piece.slug %}"
+                                                   class="group block md:flex md:items-center md:gap-4">
+                                                    {% include "common/partials/tile.html" with image=piece.images.all.0 sizes="(min-width: 768px) 4rem, 45vw" class="md:w-16" %}
+                                                    <div class="max-md:mt-3 md:min-w-0">
+                                                        <h3 class="font-display text-lg leading-snug transition-colors group-hover:text-accent md:leading-tight">
+                                                            {{ piece.name|without_article }}
+                                                        </h3>
+                                                        <p class="mt-1 text-xs text-muted-foreground">{{ piece|specs }}</p>
+                                                        <p class="mt-1 text-sm">{{ piece|price }}</p>
+                                                    </div>
+                                                </a>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                </section>
                             {% endif %}
+                            {% include "shop/partials/stock_alert.html" %}
                         {% endif %}
                         <button type="button"
                                 data-save="{{ product.pk }}"
                                 data-save-text="Save for later"
                                 data-saved-text="Saved"
                                 aria-pressed="false"
-                                class="group btn btn-outline mt-3 flex w-full items-center justify-between aria-pressed:bg-muted">
+                                class="group btn btn-outline mt-3 flex w-full items-center justify-between text-left whitespace-normal aria-pressed:bg-muted">
                             <span data-save-label>Save for later</span>
                             <span class="motion-safe:group-data-pop:animate-pop">
                                 {% icon 'heart' class="size-5 group-aria-pressed:hidden" %}
@@ -273,12 +278,18 @@
                                     </dd>
                                 </div>
                             {% endif %}
-                            {% for row in detail.attributes %}
-                                <div class="flex justify-between gap-6 py-4">
-                                    <dt class="text-muted-foreground">{{ row.attribute.name }}</dt>
+                            {% for fact in links.facts %}
+                                <div class="flex items-baseline justify-between gap-6 py-4 has-[a]:py-1 md:has-[a]:py-3.5">
+                                    <dt class="text-muted-foreground">{{ fact.name }}</dt>
                                     <dd class="text-right">
-                                        {% for name in row.values|exact_names %}
-                                            {{ name }}{% if not forloop.last %}&nbsp;·{% endif %}
+                                        {% for value in fact.values %}
+                                            {% if value.url %}
+                                                <a href="{{ value.url }}"
+                                                   class="link inline-block min-w-11 py-3 md:min-w-0 md:py-0.5">{{ value.name }}</a>
+                                            {% else %}
+                                                {{ value.name }}
+                                            {% endif %}
+                                            {% if not forloop.last %}·{% endif %}
                                         {% endfor %}
                                     </dd>
                                 </div>
@@ -320,7 +331,7 @@
             </section>
         {% endif %}
         <section class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
-            <div class="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:gap-20">
+            <div class="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:gap-20">
                 <h2 data-reveal class="font-display text-5xl leading-none md:text-6xl">
                     {% if craft.care_text %}
                         Delivery, returns and <em class="text-accent">care.</em>
@@ -363,7 +374,8 @@
                         </div>
                     </details>
                     {% if craft.care_text %}
-                        <details id="care" class="group scroll-mt-28">
+                        <details id="care"
+                                 class="group scroll-mt-[calc(var(--spacing-header)+2.5rem)]">
                             {% with label="Care" %}
                                 {% partial summary %}
                             {% endwith %}
@@ -377,8 +389,8 @@
         </section>
         {% if reviews.count %}
             <section id="reviews"
-                     class="scroll-mt-24 border-t px-6 py-16 md:px-12 md:py-24 lg:px-20">
-                <div class="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:gap-20">
+                     class="scroll-mt-header border-t px-6 py-16 md:px-12 md:py-24 lg:px-20">
+                <div class="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:gap-20">
                     <div data-reveal>
                         <h2 class="font-display text-5xl leading-none md:text-6xl">
                             What owners <em class="text-accent">say.</em>
@@ -432,23 +444,23 @@
                 </ul>
             </section>
         {% endif %}
-        {% if related %}
+        {% if links.similar %}
             <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
-                {% url 'shop:category' path.0.slug as theme_url %}
-                {% include "shop/partials/section_heading.html" with lead="From the same" tail="theme." label="View all" href=theme_url %}
-                <div class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
-                    {% for product in related %}
-                        <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                            {% include "shop/partials/product_card.html" with tile="bg-background" sizes="(min-width: 768px) 22vw, 50vw" %}
-                        </div>
+                {% include "shop/partials/section_heading.html" with lead=links.similar.name size="text-4xl md:text-6xl" label=links.similar.whole.name href=links.similar.whole.url %}
+                <ul data-reveal
+                    class="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-4 md:gap-x-8">
+                    {% for piece in links.similar.products %}
+                        <li>
+                            {% include "shop/partials/product_card.html" with product=piece tile="bg-background" sizes="(min-width: 768px) 22vw, 45vw" %}
+                        </li>
                     {% endfor %}
-                </div>
+                </ul>
             </section>
         {% endif %}
         {% if variant and is_available %}
             <div data-buy-bar
                  inert
-                 class="invisible fixed inset-x-0 z-20 flex h-16 border-inverse-line bg-inverse text-inverse-foreground opacity-0 shadow-xl transition-[translate,opacity,visibility] duration-300 ease-out data-visible:visible data-visible:translate-y-0 data-visible:opacity-100 max-lg:bottom-0 max-lg:translate-y-full max-lg:border-t lg:top-18 lg:h-14 lg:-translate-y-full lg:border-b">
+                 class="invisible fixed inset-x-0 z-20 flex h-16 border-inverse-line bg-inverse text-inverse-foreground opacity-0 shadow-xl transition-[translate,opacity,visibility] duration-300 ease-out data-visible:visible data-visible:translate-y-0 data-visible:opacity-100 max-lg:bottom-0 max-lg:translate-y-full max-lg:border-t lg:top-header lg:h-14 lg:-translate-y-full lg:border-b">
                 <div class="flex min-w-0 flex-1 max-lg:flex-col max-lg:justify-center max-lg:px-6 md:max-lg:px-12">
                     <p class="font-display text-xl tracking-display max-lg:truncate max-lg:leading-none lg:flex lg:flex-1 lg:items-center lg:pl-20">
                         {{ name }}
@@ -476,13 +488,13 @@
         <dialog data-viewer
                 aria-label="Photographs of {{ name }}"
                 class="group/viewer fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-inverse p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out open:flex open:opacity-100 starting:open:opacity-0">
-            <div class="flex h-16 shrink-0 items-stretch border-b border-inverse-line lg:h-18">
+            <div class="flex h-header shrink-0 items-stretch border-b border-inverse-line xl:h-16">
                 <p class="flex min-w-0 flex-1 items-center px-6 font-display text-xl leading-none sm:text-2xl md:px-12 lg:px-20 lg:text-3xl">
                     <span class="truncate">{{ name }}</span>
                 </p>
                 <p data-viewer-count
                    aria-live="polite"
-                   class="flex items-center border-l border-inverse-line px-5 font-display text-xl text-inverse-accent tabular-nums lining-nums xl:px-7">
+                   class="flex items-center border-l border-inverse-line px-[min(1.25rem,5vw)] font-display text-xl whitespace-nowrap text-inverse-accent tabular-nums lining-nums xl:px-7">
                 </p>
                 <button type="button"
                         data-viewer-zoom
@@ -496,7 +508,7 @@
                  tabindex="-1"
                  class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain outline-none [scrollbar-width:none] group-data-zoomed/viewer:overflow-hidden">
             </div>
-            <div class="flex h-14 shrink-0 items-stretch border-t border-inverse-line">
+            <div class="flex min-h-14 shrink-0 items-stretch border-t border-inverse-line">
                 <button type="button"
                         data-viewer-step="-1"
                         aria-label="Previous photograph"
@@ -505,7 +517,7 @@
                     <span class="max-sm:hidden">Previous</span>
                 </button>
                 <p data-viewer-caption
-                   class="flex min-w-0 flex-1 items-center justify-center px-4 text-center text-xs leading-snug text-inverse-muted-foreground sm:text-sm">
+                   class="flex min-w-0 flex-1 items-center justify-center px-4 py-2 text-center text-xs leading-snug text-inverse-muted-foreground sm:text-sm">
                 </p>
                 <button type="button"
                         data-viewer-step="1"

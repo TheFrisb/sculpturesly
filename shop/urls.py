@@ -37,6 +37,7 @@ urlpatterns = [
         name="newsletter-confirm",
     ),
     path("collection/<slug:slug>/", listing.collection, name="collection"),
+    path("collections/<slug:slug>/", listing.collection_group, name="collection-group"),
     path("review/<str:token>/", reviews.review, name="review"),
     path("review/<str:token>/stop/", reviews.review_stop, name="review-stop"),
     path("stock-alert/", newsletter.stock_alert, name="stock-alert"),

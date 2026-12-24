@@ -74,12 +74,6 @@ def dimensions(variant: ProductVariant) -> str:
 
 
 @register.filter
-def exact_names(values: list[AttributeValue]) -> list[str]:
-    """Return the names of attribute values, without Glass beside Cameo glass."""
-    return get_exact_names(values=values)
-
-
-@register.filter
 def names(values: list[AttributeValue]) -> str:
     """Join the exact names of attribute values, such as "Bronze and marble"."""
     labels = get_exact_names(values=values)

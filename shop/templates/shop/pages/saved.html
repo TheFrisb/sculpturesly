@@ -24,7 +24,9 @@
                          data-saved-missing="{{ saved_missing|join:',' }}"
                          class="pt-10 md:pt-14">
                     <h2 id="saved-title"
-                        class="font-display text-3xl leading-none md:text-4xl">
+                        data-saved-title
+                        tabindex="-1"
+                        class="scroll-mt-[calc(var(--spacing-header)+1.5rem)] font-display text-3xl leading-none md:text-4xl">
                         Saved
                         {% if saved %}<span class="ml-1 font-body text-sm tabular-nums text-muted-foreground">{{ saved|length }}</span>{% endif %}
                     </h2>
@@ -38,8 +40,9 @@
                                             data-save-text="Save"
                                             data-saved-text="Remove"
                                             aria-pressed="true"
-                                            class="link mt-2 text-xs text-muted-foreground">
+                                            class="relative link mt-2 text-xs text-muted-foreground after:absolute after:-inset-x-2 after:-top-2 after:-bottom-5">
                                         <span data-save-label>Remove</span>
+                                        <span class="sr-only">{{ product.name }}</span>
                                     </button>
                                 </li>
                             {% endfor %}
@@ -48,18 +51,18 @@
                         <p class="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
                             Nothing saved yet. Tap Save on a piece to keep it here while you decide.
                         </p>
-                        <a href="{% url 'shop:catalog' %}" class="btn btn-outline mt-6">Browse all pieces</a>
+                        <a href="{% url 'shop:catalog' %}" class="btn btn-outline btn-wrap mt-6">Browse all pieces</a>
                     {% endif %}
                 </section>
                 {% if viewed %}
                     <section aria-labelledby="viewed-title"
                              class="mt-16 border-t pt-10 md:mt-20 md:pt-14">
-                        <div class="flex items-baseline justify-between gap-6">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-4">
                             <h2 id="viewed-title"
                                 class="font-display text-3xl leading-none md:text-4xl">Recently viewed</h2>
                             <button type="button"
                                     data-viewed-clear
-                                    class="link text-xs text-muted-foreground">Clear</button>
+                                    class="relative link text-xs text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-3.5">Clear</button>
                         </div>
                         <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
                             {% for product in viewed %}

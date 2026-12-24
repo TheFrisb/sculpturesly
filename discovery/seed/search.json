@@ -1,0 +1,3419 @@
+{
+  "entries": [
+    {
+      "name": "Sculptures",
+      "category": "sculptures",
+      "words": {
+        "en": [
+          "sculpture",
+          "statue",
+          "figure",
+          "artwork",
+          "art object",
+          "standing figure",
+          "figurine",
+          "statuette",
+          "ornament",
+          "home ornament",
+          "decor",
+          "decoration",
+          "decorative object",
+          "knick knack"
+        ],
+        "de": [
+          "Skulptur",
+          "Skulpturen",
+          "Figur",
+          "Statue",
+          "Statuen",
+          "Dekofigur",
+          "Statuette",
+          "Deko",
+          "Dekoration",
+          "Dekoobjekt"
+        ],
+        "nl": [
+          "sculptuur",
+          "beeld",
+          "beelden",
+          "standbeeld",
+          "beeldje",
+          "decoratie",
+          "woondecoratie"
+        ],
+        "fr": [
+          "sculpture",
+          "statue",
+          "figurine",
+          "statuette",
+          "bibelot",
+          "objet déco",
+          "décoration maison"
+        ],
+        "it": [
+          "scultura",
+          "sculture",
+          "statua",
+          "statue",
+          "statuina",
+          "statuetta",
+          "soprammobile",
+          "soprammobili",
+          "oggetti decorativi"
+        ],
+        "es": [
+          "escultura",
+          "figura",
+          "estatua",
+          "figura decorativa",
+          "figurita",
+          "estatuilla",
+          "adorno",
+          "decoración hogar"
+        ],
+        "pl": [
+          "rzeźba",
+          "rzeźby",
+          "figura",
+          "posąg",
+          "statua",
+          "figurka",
+          "figurki",
+          "statuetka",
+          "ozdoba",
+          "ozdoby do domu",
+          "dekoracja"
+        ]
+      }
+    },
+    {
+      "name": "Busts & faces",
+      "category": "busts-faces",
+      "words": {
+        "en": ["bust", "head", "head sculpture"],
+        "de": ["Büste"],
+        "nl": ["buste", "borstbeeld"],
+        "fr": ["buste"],
+        "it": ["busto"],
+        "es": ["busto"],
+        "pl": ["popiersie"]
+      }
+    },
+    {
+      "name": "Wall decor",
+      "category": "wall-decor",
+      "words": {
+        "en": [
+          "wall plaque",
+          "relief",
+          "wall sculpture",
+          "wall panel",
+          "wall mount",
+          "wall decor",
+          "wall art",
+          "wall decoration",
+          "wall hanging",
+          "plaque",
+          "panel"
+        ],
+        "de": ["Wandrelief", "Wandfigur", "Wanddeko", "Wanddekoration"],
+        "nl": ["wandpaneel", "wandbord", "wanddecoratie", "muurdecoratie"],
+        "fr": ["bas relief", "plaque murale", "décoration murale"],
+        "it": [
+          "bassorilievo",
+          "scultura da parete",
+          "decorazioni da parete",
+          "decorazioni parete"
+        ],
+        "es": ["placa pared", "escultura pared", "decoración pared", "adorno pared"],
+        "pl": [
+          "płaskorzeźba",
+          "rzeźba ścienna",
+          "dekoracja ścienna",
+          "ozdoby na ścianę"
+        ]
+      }
+    },
+    {
+      "name": "Garden statues",
+      "collection": "garden-statues",
+      "words": {
+        "en": [
+          "garden statue",
+          "garden sculpture",
+          "garden figure",
+          "garden ornament",
+          "outdoor statue",
+          "lawn ornament",
+          "outdoor sculpture",
+          "outdoor figure",
+          "outdoor ornament",
+          "yard statue"
+        ],
+        "de": ["Gartenfigur", "Gartenfiguren", "Gartenskulptur"],
+        "nl": ["tuinbeeld", "tuinbeelden", "tuindecoratie"],
+        "fr": ["statue de jardin", "sculpture jardin", "décoration jardin"],
+        "it": ["statue da giardino", "decorazioni giardino"],
+        "es": ["estatua jardín", "figuras jardín", "decoración jardín"],
+        "pl": ["figura ogrodowa", "figurka ogrodowa", "ozdoby ogrodowe"]
+      }
+    },
+    {
+      "name": "Fountains",
+      "category": "fountains",
+      "words": {
+        "en": [
+          "fountain",
+          "water feature",
+          "garden fountain",
+          "water fountain",
+          "indoor fountain",
+          "wall fountain"
+        ],
+        "de": ["Springbrunnen", "Gartenbrunnen", "Zimmerbrunnen"],
+        "nl": ["fontein", "tuinfontein", "waterornament"],
+        "fr": ["fontaine", "fontaine jardin", "fontaine intérieur"],
+        "it": ["fontana", "fontana da esterno", "fontana da interno"],
+        "es": ["fuente", "fuente jardín", "fuente de agua"],
+        "pl": ["fontanna", "fontanna ogrodowa", "fontanna pokojowa"]
+      }
+    },
+    {
+      "name": "Planters & urns",
+      "category": "planters-urns",
+      "kind": ["planters-urns"],
+      "nearest": ["Indoor plant pots"],
+      "words": {
+        "en": [
+          "planter",
+          "plant pot",
+          "flower pot",
+          "flowerpot",
+          "plant holder",
+          "cache-pot",
+          "jardiniere",
+          "garden vase",
+          "amphora"
+        ],
+        "de": ["Blumentopf", "Pflanzkübel", "Übertopf", "Amphore", "Pflanzschale"],
+        "nl": ["bloempot", "plantenbak", "plantenpot", "tuinvaas", "siervaas"],
+        "fr": [
+          "pot de fleur",
+          "cache pot",
+          "jardinière",
+          "vase jardin",
+          "vase medicis"
+        ],
+        "it": [
+          "fioriera",
+          "portavaso",
+          "vasi da giardino",
+          "anfora",
+          "vaso da giardino"
+        ],
+        "es": ["maceta", "macetero", "jardinera", "ánfora", "jarrón jardín"],
+        "pl": ["donica", "doniczka", "osłonka", "amfora"]
+      }
+    },
+    {
+      "name": "Plant stands",
+      "category": "planters-urns",
+      "kind": ["plant-stands"],
+      "words": {
+        "en": [
+          "plant stand",
+          "flower stand",
+          "plant table",
+          "flower table",
+          "plant shelf"
+        ],
+        "de": ["Blumenständer", "Pflanzenständer"],
+        "nl": ["plantenstandaard", "plantentafel"],
+        "fr": ["porte plante", "support plante"],
+        "it": ["portavasi", "porta piante"],
+        "es": ["soporte plantas", "soporte macetas"],
+        "pl": ["kwietnik", "stojak na kwiaty"]
+      }
+    },
+    {
+      "name": "Bird baths & feeders",
+      "category": "bird-baths",
+      "kind": ["bird-baths-feeders"],
+      "words": {
+        "en": ["bird bath", "birdbath", "bird feeder", "birdfeeder", "bird table"],
+        "de": ["Vogeltränke", "Vogelbad", "Vogelfutterstation", "Vogelhaus"],
+        "nl": ["vogelbad", "vogeldrinkschaal", "voederhuisje", "vogelhuisje"],
+        "fr": ["bain d'oiseaux", "abreuvoir oiseaux", "mangeoire oiseaux"],
+        "it": [
+          "abbeveratoio uccelli",
+          "vaschetta per uccelli",
+          "mangiatoia per uccelli"
+        ],
+        "es": ["bebedero pájaros", "bañera pájaros", "comedero pájaros"],
+        "pl": ["poidełko dla ptaków", "poidełko", "karmnik", "karmnik dla ptaków"]
+      }
+    },
+    {
+      "name": "Bird cages",
+      "category": "bird-baths",
+      "kind": ["bird-cages"],
+      "words": {
+        "en": ["birdcage", "bird cage", "decorative birdcage", "cage"],
+        "de": ["Vogelkäfig"],
+        "nl": ["vogelkooi"],
+        "fr": ["cage oiseau"],
+        "it": ["gabbia decorativa", "gabbietta"],
+        "es": ["jaula decorativa", "jaula pájaros"],
+        "pl": ["klatka dekoracyjna", "klatka dla ptaków"]
+      }
+    },
+    {
+      "name": "Garden benches",
+      "category": "benches-tables",
+      "kind": ["garden-benches"],
+      "words": {
+        "en": [
+          "garden bench",
+          "outdoor bench",
+          "park bench",
+          "tree bench",
+          "metal bench",
+          "bench"
+        ],
+        "de": ["Gartenbank", "Parkbank"],
+        "nl": ["tuinbank", "boombank"],
+        "fr": ["banc de jardin", "banc extérieur"],
+        "it": ["panchina da giardino", "panchina"],
+        "es": ["banco jardín", "banco exterior"],
+        "pl": ["ławka ogrodowa", "ławka"]
+      }
+    },
+    {
+      "name": "Garden tables & chairs",
+      "category": "benches-tables",
+      "kind": ["garden-tables-chairs"],
+      "nearest": ["Bar stools"],
+      "words": {
+        "en": [
+          "garden table",
+          "garden chair",
+          "bistro set",
+          "patio set",
+          "balcony set",
+          "bar chair",
+          "bar table",
+          "standing table",
+          "chair",
+          "garden seat",
+          "cafe table",
+          "restaurant table",
+          "bistro table",
+          "patio table",
+          "terrace table",
+          "balcony table"
+        ],
+        "de": ["Gartentisch", "Gartenstuhl", "Bistroset"],
+        "nl": ["tuintafel", "tuinstoel", "bistroset"],
+        "fr": ["table jardin", "salon de jardin", "table bistrot"],
+        "it": ["tavolo da giardino", "sedia giardino", "set bistrot"],
+        "es": ["mesa jardín", "silla jardín", "conjunto jardín"],
+        "pl": ["stolik ogrodowy", "krzesło ogrodowe", "zestaw balkonowy"]
+      }
+    },
+    {
+      "name": "Garden furniture",
+      "category": "benches-tables",
+      "words": {"en": ["garden furniture", "outdoor furniture", "patio furniture"]}
+    },
+    {
+      "name": "Sundials & weathervanes",
+      "category": "sundials-weathervanes",
+      "words": {
+        "en": [
+          "sundial",
+          "sun dial",
+          "garden sundial",
+          "armillary sphere",
+          "weathervane",
+          "weather vane",
+          "wind vane",
+          "weathercock",
+          "garden stake",
+          "plant stake",
+          "garden pick",
+          "wind spinner"
+        ],
+        "de": [
+          "Sonnenuhr",
+          "Wetterfahne",
+          "Wetterhahn",
+          "Gartenstecker",
+          "Windrad Garten"
+        ],
+        "nl": [
+          "zonnewijzer",
+          "windwijzer",
+          "weerhaan",
+          "tuinsteker",
+          "windmolen tuin"
+        ],
+        "fr": ["cadran solaire", "girouette", "pique jardin", "moulin à vent jardin"],
+        "it": [
+          "meridiana",
+          "orologio solare",
+          "segnavento",
+          "banderuola",
+          "girandola da giardino"
+        ],
+        "es": [
+          "reloj de sol",
+          "veleta",
+          "estaca decorativa jardín",
+          "molinillo de viento jardín"
+        ],
+        "pl": ["zegar słoneczny", "wiatrowskaz", "wiatraczek ogrodowy"]
+      }
+    },
+    {
+      "name": "Table lamps",
+      "category": "lamps",
+      "kind": ["table-lamps"],
+      "words": {
+        "en": [
+          "table lamp",
+          "bedside lamp",
+          "side lamp",
+          "bedroom lamp",
+          "bedside table lamp"
+        ],
+        "de": ["Tischlampe", "Nachttischlampe"],
+        "nl": ["tafellamp", "nachtlampje"],
+        "fr": ["lampe de table", "lampe à poser", "lampe de chevet"],
+        "it": ["lampada da tavolo", "abat jour"],
+        "es": ["lámpara de mesa", "lámpara mesilla"],
+        "pl": ["lampa stołowa", "lampka nocna"]
+      }
+    },
+    {
+      "name": "Desk lamps",
+      "category": "lamps",
+      "kind": ["desk-lamps"],
+      "words": {
+        "en": ["desk lamp", "bankers lamp", "reading lamp"],
+        "de": ["Schreibtischlampe", "Bankerlampe"],
+        "nl": ["bureaulamp", "bankierslamp"],
+        "fr": ["lampe de bureau", "lampe banquier"],
+        "it": ["lampada da scrivania", "lampada ministeriale"],
+        "es": ["lámpara escritorio", "lámpara banquero"],
+        "pl": ["lampka biurkowa", "lampa bankierska"]
+      }
+    },
+    {
+      "name": "Tiffany style",
+      "style": ["tiffany-style"],
+      "words": {
+        "en": [
+          "Tiffany-style lamp",
+          "Tiffany lamp",
+          "stained glass lamp",
+          "leaded glass lamp",
+          "stained glass",
+          "leaded glass",
+          "coloured glass",
+          "colored glass",
+          "Tiffany",
+          "Tiffany glass"
+        ],
+        "de": ["Tiffany Lampe", "Buntglas", "Bleiglas"],
+        "nl": ["tiffany lamp", "glas in lood"],
+        "fr": ["lampe tiffany", "lampe vitrail", "vitrail"],
+        "it": ["lampada tiffany", "vetrata", "vetro colorato"],
+        "es": ["lámpara tiffany", "vidriera"],
+        "pl": ["lampa tiffany", "lampa witrażowa", "witraż"]
+      }
+    },
+    {
+      "name": "Lanterns",
+      "category": "lanterns",
+      "words": {
+        "en": [
+          "lantern",
+          "candle lantern",
+          "storm lantern",
+          "hurricane lamp",
+          "garden lantern",
+          "garden light",
+          "outdoor light",
+          "garden lamp",
+          "outdoor lamp",
+          "terrace lantern",
+          "patio lantern",
+          "balcony lantern"
+        ],
+        "de": ["Laterne", "Windlicht", "Gartenlaterne"],
+        "nl": ["lantaarn", "windlicht"],
+        "fr": ["lanterne", "photophore"],
+        "it": ["lanterna", "lanterne"],
+        "es": ["farol", "farolillo"],
+        "pl": ["latarenka", "lampion", "latarnia"]
+      }
+    },
+    {
+      "name": "Candle holders & candelabra",
+      "category": "candle-holders",
+      "words": {
+        "en": [
+          "candle holder",
+          "candleholder",
+          "candlestick",
+          "candle stick",
+          "tea light holder",
+          "tealight holder",
+          "pillar candle holder",
+          "candle",
+          "candle stand"
+        ],
+        "de": ["Kerzenständer", "Kerzenhalter", "Teelichthalter"],
+        "nl": ["kandelaar", "kaarsenhouder", "theelichthouder"],
+        "fr": ["bougeoir", "porte bougie", "chandelier"],
+        "it": ["portacandele", "candeliere"],
+        "es": ["portavelas", "candelabro", "candelero"],
+        "pl": ["świecznik", "świeczniki"]
+      }
+    },
+    {
+      "name": "Candelabra",
+      "category": "candle-holders",
+      "kind": ["candelabra"],
+      "words": {
+        "en": ["candelabra", "candelabrum"],
+        "de": ["Kerzenleuchter", "Kandelaber"],
+        "nl": ["kandelaber"],
+        "fr": ["candélabre"],
+        "it": ["candelabro"],
+        "pl": ["kandelabr"]
+      }
+    },
+    {
+      "name": "Candle sconces",
+      "category": "candle-holders",
+      "kind": ["candle-sconces"],
+      "nearest": ["Wall lamps"],
+      "words": {
+        "en": ["sconce", "wall sconce", "wall candle holder"],
+        "de": ["Wandlampe", "Wandleuchte"],
+        "nl": ["wandlamp", "wandkandelaar"],
+        "fr": ["applique murale", "bougeoir mural"],
+        "it": ["applique", "lampada da parete"],
+        "es": ["aplique pared", "lámpara pared"],
+        "pl": ["kinkiet", "świecznik ścienny"]
+      }
+    },
+    {
+      "name": "Ceiling lights",
+      "nearest": ["Candle holders & candelabra", "Lamps"],
+      "words": {
+        "en": [
+          "chandelier",
+          "ceiling light",
+          "pendant light",
+          "hanging lamp",
+          "ceiling lamp",
+          "hanging light",
+          "pendant lamp"
+        ],
+        "de": ["Kronleuchter", "Deckenlampe"],
+        "nl": ["kroonluchter", "plafondlamp"],
+        "fr": ["lustre", "plafonnier"],
+        "it": ["lampadario"],
+        "es": ["lámpara de araña", "lámpara techo"],
+        "pl": ["żyrandol", "lampa sufitowa"]
+      }
+    },
+    {
+      "name": "Mirrors",
+      "category": "mirrors",
+      "words": {
+        "en": [
+          "mirror",
+          "wall mirror",
+          "decorative mirror",
+          "overmantle mirror",
+          "overmantel mirror",
+          "mantel mirror",
+          "mantle mirror",
+          "fireplace mirror",
+          "bedroom mirror"
+        ],
+        "de": [
+          "Spiegel",
+          "Wandspiegel",
+          "Barockspiegel",
+          "Kaminspiegel",
+          "Spiegel Kamin"
+        ],
+        "nl": ["spiegel", "wandspiegel", "schouwspiegel"],
+        "fr": ["miroir", "miroir mural", "trumeau", "miroir cheminée"],
+        "it": ["specchio", "specchio da parete", "specchiera", "specchio camino"],
+        "es": ["espejo", "espejo pared", "espejo chimenea"],
+        "pl": ["lustro", "lustro ścienne", "lustro barokowe"]
+      }
+    },
+    {
+      "name": "Tall mirrors",
+      "category": "mirrors",
+      "size_from_cm": 150,
+      "words": {
+        "en": [
+          "full-length mirror",
+          "floor mirror",
+          "standing mirror",
+          "leaning mirror",
+          "tall mirror"
+        ],
+        "de": ["Standspiegel", "Ganzkörperspiegel"],
+        "nl": ["passpiegel", "staande spiegel"],
+        "fr": ["miroir sur pied", "grand miroir"],
+        "it": ["specchio da terra", "specchio figura intera"],
+        "es": ["espejo de pie", "espejo cuerpo entero"],
+        "pl": ["lustro stojące", "duże lustro"]
+      }
+    },
+    {
+      "name": "Bookends",
+      "category": "bookends",
+      "kind": ["bookends"],
+      "words": {
+        "en": ["bookends", "book ends", "book holder"],
+        "de": ["Buchstützen", "Buchstütze"],
+        "nl": ["boekensteun", "boekensteunen"],
+        "fr": ["serre livre"],
+        "it": ["fermalibri", "reggilibri"],
+        "es": ["sujetalibros"],
+        "pl": ["podpórka do książek", "podpórki do książek"]
+      }
+    },
+    {
+      "name": "Card & tablet holders",
+      "category": "bookends",
+      "kind": ["card-tablet-holders"],
+      "words": {
+        "en": [
+          "card holder",
+          "cardholder",
+          "business card holder",
+          "tablet holder",
+          "tablet stand",
+          "ipad holder",
+          "ipad stand"
+        ]
+      }
+    },
+    {
+      "name": "Wall shelves & brackets",
+      "category": "hooks-shelves",
+      "kind": ["wall-shelves-brackets"],
+      "words": {
+        "en": [
+          "wall bracket",
+          "wall console",
+          "shelf bracket",
+          "corbel",
+          "wall shelf",
+          "console"
+        ],
+        "de": ["Wandkonsole", "Regalträger"],
+        "nl": ["wandconsole", "plankdrager"],
+        "fr": ["console murale", "équerre étagère"],
+        "it": ["mensola", "reggimensola"],
+        "es": ["ménsula", "soporte estantería"],
+        "pl": ["konsola ścienna", "wspornik półki"]
+      }
+    },
+    {
+      "name": "Coat hooks",
+      "category": "hooks-shelves",
+      "kind": ["coat-hooks"],
+      "words": {
+        "en": [
+          "coat hook",
+          "coat rack",
+          "wall hook",
+          "hat rack",
+          "coat peg",
+          "clothes hook",
+          "hanger"
+        ],
+        "de": ["Garderobenhaken", "Wandhaken", "Garderobe"],
+        "nl": ["kapstok", "wandhaak", "wandkapstok"],
+        "fr": ["patère", "porte manteau", "crochet mural"],
+        "it": ["appendiabiti", "attaccapanni", "gancio da parete"],
+        "es": ["perchero", "gancho pared", "colgador pared"],
+        "pl": ["wieszak ścienny", "wieszak", "haczyki na ścianę"]
+      }
+    },
+    {
+      "name": "Door knockers",
+      "category": "door-knockers-bells",
+      "kind": ["door-knockers"],
+      "words": {
+        "en": ["door knocker", "doorknocker", "front door knocker", "knocker"],
+        "de": ["Türklopfer"],
+        "nl": ["deurklopper"],
+        "fr": ["heurtoir", "heurtoir de porte"],
+        "it": ["batacchio", "battiporta"],
+        "es": ["aldaba", "llamador puerta"],
+        "pl": ["kołatka", "kołatka do drzwi"]
+      }
+    },
+    {
+      "name": "Door stops",
+      "nearest": ["Door knockers, bells & mats"],
+      "words": {
+        "en": ["door stop", "doorstop", "door stopper", "door wedge"],
+        "de": ["Türstopper", "Türkeil"],
+        "nl": ["deurstopper"],
+        "fr": ["cale porte", "butée de porte"],
+        "it": ["fermaporta"],
+        "es": ["tope puerta", "sujetapuertas"],
+        "pl": ["stoper do drzwi", "odbojnik do drzwi"]
+      }
+    },
+    {
+      "name": "Door mats & boot jacks",
+      "category": "door-knockers-bells",
+      "kind": ["door-mats-boot-jacks"],
+      "words": {
+        "en": ["door mat", "doormat", "welcome mat", "boot scraper"],
+        "de": ["Fußmatte", "Fußabtreter"],
+        "nl": ["deurmat"],
+        "fr": ["paillasson", "décrottoir"],
+        "it": ["zerbino"],
+        "es": ["felpudo"],
+        "pl": ["wycieraczka"]
+      }
+    },
+    {
+      "name": "Bells",
+      "category": "door-knockers-bells",
+      "kind": ["bells"],
+      "words": {
+        "en": [
+          "table bell",
+          "hand bell",
+          "dinner bell",
+          "reception bell",
+          "desk bell",
+          "hotel bell"
+        ],
+        "de": ["Tischglocke", "Tischklingel"],
+        "nl": ["tafelbel", "hotelbel"],
+        "fr": ["sonnette de comptoir", "clochette"],
+        "it": ["campanello da tavolo", "campanella"],
+        "es": ["campanilla", "timbre mesa"],
+        "pl": ["dzwonek stołowy", "dzwonek hotelowy"]
+      }
+    },
+    {
+      "name": "Towel rings & roll holders",
+      "category": "hooks-shelves",
+      "kind": ["towel-rings-roll-holders"],
+      "words": {
+        "en": ["towel holder", "towel rail", "towel ring", "toilet roll holder"],
+        "de": ["Handtuchhalter", "Toilettenpapierhalter"],
+        "nl": ["handdoekhouder", "toiletrolhouder"],
+        "fr": ["porte serviette", "porte papier toilette"],
+        "it": ["porta asciugamani", "porta carta igienica"],
+        "es": ["toallero", "portarrollos baño"],
+        "pl": ["wieszak na ręczniki", "uchwyt na papier toaletowy"]
+      }
+    },
+    {
+      "name": "Vases",
+      "category": "vases-bowls-pots",
+      "kind": ["vases"],
+      "words": {
+        "en": ["vase", "flower vase", "bud vase", "table vase"],
+        "de": ["Vase", "Vasen", "Blumenvase"],
+        "nl": ["vaas", "bloemenvaas"],
+        "fr": ["vase", "vase fleurs"],
+        "it": ["vaso", "vasi", "vaso da fiori"],
+        "es": ["jarrón", "florero", "jarrones"],
+        "pl": ["wazon", "wazony"]
+      }
+    },
+    {
+      "name": "Bowls & centrepieces",
+      "category": "vases-bowls-pots",
+      "kind": ["bowls-centrepieces"],
+      "words": {
+        "en": [
+          "bowl",
+          "decorative bowl",
+          "fruit bowl",
+          "dish",
+          "centrepiece",
+          "centerpiece",
+          "table centrepiece",
+          "table centerpiece"
+        ],
+        "de": ["Schale", "Dekoschale", "Obstschale", "Tischdeko"],
+        "nl": ["schaal", "fruitschaal", "decoratieve schaal"],
+        "fr": ["coupe à fruits", "coupe décorative", "centre de table"],
+        "it": ["ciotola", "fruttiera", "centrotavola"],
+        "es": ["cuenco", "frutero", "centro de mesa"],
+        "pl": ["misa", "misa dekoracyjna", "patera na owoce"]
+      }
+    },
+    {
+      "name": "Fruit & bread baskets",
+      "category": "tableware",
+      "kind": ["fruit-bread-baskets"],
+      "words": {
+        "en": ["fruit basket", "bread basket"],
+        "de": ["Obstkorb"],
+        "nl": ["fruitmand"],
+        "fr": ["corbeille à fruits"],
+        "it": ["portafrutta"],
+        "pl": ["kosz na owoce"]
+      }
+    },
+    {
+      "name": "Boxes",
+      "category": "bookends",
+      "kind": ["boxes"],
+      "words": {
+        "en": [
+          "trinket box",
+          "jewellery box",
+          "jewelry box",
+          "jewel box",
+          "decorative box",
+          "porcelain box"
+        ],
+        "de": ["Schmuckkästchen", "Schatulle"],
+        "nl": ["sieradendoos", "juwelenkistje"],
+        "fr": ["boîte à bijoux", "boîte décorative"],
+        "it": ["portagioie", "cofanetto"],
+        "es": ["joyero", "caja decorativa"],
+        "pl": ["szkatułka", "szkatułka na biżuterię"]
+      }
+    },
+    {
+      "name": "Bottle openers & holders",
+      "category": "tableware",
+      "kind": ["bottle-openers-holders"],
+      "words": {
+        "en": [
+          "bottle opener",
+          "corkscrew",
+          "bottle holder",
+          "wine bottle holder",
+          "wine holder",
+          "wine rack"
+        ],
+        "de": ["Flaschenöffner", "Weinflaschenhalter", "Weinregal"],
+        "nl": ["flesopener", "flessenopener", "wijnfleshouder", "wijnrek"],
+        "fr": ["décapsuleur", "ouvre bouteille", "porte bouteille"],
+        "it": ["apribottiglie", "portabottiglie"],
+        "es": ["abrebotellas", "abridor", "botellero"],
+        "pl": ["otwieracz do butelek", "stojak na wino"]
+      }
+    },
+    {
+      "name": "Clocks",
+      "category": "bookends",
+      "kind": ["clocks"],
+      "words": {
+        "en": [
+          "clock",
+          "table clock",
+          "mantel clock",
+          "mantle clock",
+          "mantelpiece clock",
+          "shelf clock"
+        ],
+        "de": ["Tischuhr", "Kaminuhr", "Uhr"],
+        "nl": ["tafelklok", "klok"],
+        "fr": ["horloge", "pendule"],
+        "it": ["orologio da tavolo", "orologio"],
+        "es": ["reloj de mesa", "reloj sobremesa", "reloj"],
+        "pl": ["zegar", "zegar kominkowy", "zegar stołowy"]
+      }
+    },
+    {
+      "name": "Gramophones",
+      "category": "compasses-gramophones",
+      "kind": ["gramophones"],
+      "words": {
+        "en": ["gramophone", "phonograph", "record player"],
+        "de": ["Grammophon"],
+        "nl": ["grammofoon"],
+        "fr": ["gramophone", "phonographe"],
+        "it": ["grammofono"],
+        "es": ["gramófono"],
+        "pl": ["gramofon"]
+      }
+    },
+    {
+      "name": "Globe bars",
+      "category": "furniture-stands",
+      "kind": ["globe-bars"],
+      "words": {
+        "en": [
+          "bar globe",
+          "globe bar",
+          "drinks globe",
+          "globe drinks cabinet",
+          "drinks cabinet"
+        ],
+        "de": ["Globusbar"],
+        "nl": ["wereldbol bar"],
+        "fr": ["globe bar", "bar globe"],
+        "it": ["mappamondo bar", "bar mappamondo"],
+        "es": ["globo bar", "mueble bar globo"],
+        "pl": ["globus barek", "barek globus"]
+      }
+    },
+    {
+      "name": "Compasses, telescopes & globes",
+      "category": "compasses-gramophones",
+      "kind": ["compasses-telescopes-globes"],
+      "words": {
+        "en": [
+          "globe",
+          "world globe",
+          "terrestrial globe",
+          "telescope",
+          "spyglass",
+          "brass telescope",
+          "monocular",
+          "compass",
+          "pocket compass",
+          "ship's compass",
+          "nautical compass"
+        ],
+        "de": ["Globus", "Teleskop", "Fernrohr", "Kompass", "Schiffskompass"],
+        "nl": [
+          "wereldbol",
+          "globe",
+          "telescoop",
+          "verrekijker",
+          "kompas",
+          "scheepskompas"
+        ],
+        "fr": [
+          "globe terrestre",
+          "mappemonde",
+          "longue vue",
+          "télescope",
+          "boussole",
+          "compas marine"
+        ],
+        "it": [
+          "mappamondo",
+          "globo terrestre",
+          "cannocchiale",
+          "telescopio",
+          "bussola",
+          "bussola nautica"
+        ],
+        "es": [
+          "globo terráqueo",
+          "bola del mundo",
+          "catalejo",
+          "telescopio",
+          "brújula"
+        ],
+        "pl": ["globus", "luneta", "teleskop", "kompas", "busola"]
+      }
+    },
+    {
+      "name": "Diving helmets",
+      "category": "compasses-gramophones",
+      "kind": ["diving-helmets"],
+      "words": {
+        "en": ["diving helmet", "divers helmet", "deep sea diver"],
+        "de": ["Taucherhelm"],
+        "nl": ["duikhelm"],
+        "fr": ["casque scaphandrier", "scaphandrier"],
+        "it": ["palombaro", "casco palombaro"],
+        "es": ["casco buzo", "escafandra"],
+        "pl": ["hełm nurkowy"]
+      }
+    },
+    {
+      "name": "Helmets",
+      "category": "compasses-gramophones",
+      "kind": ["diving-helmets"],
+      "nearest": ["Soldiers & knights"],
+      "words": {"en": ["helmet"]}
+    },
+    {
+      "name": "Ship's wheels",
+      "category": "wall-decor",
+      "kind": ["ships-wheels"],
+      "words": {
+        "en": ["ship's wheel", "boat wheel", "steering wheel"],
+        "de": ["Steuerrad", "Schiffssteuerrad"],
+        "nl": ["stuurwiel boot", "stuurrad"],
+        "fr": ["roue de bateau", "gouvernail"],
+        "it": ["timone", "timone nave"],
+        "es": ["timón barco"],
+        "pl": ["koło sterowe"]
+      }
+    },
+    {
+      "name": "Money boxes",
+      "category": "money-boxes",
+      "words": {
+        "en": [
+          "money bank",
+          "money box",
+          "moneybox",
+          "piggy bank",
+          "coin bank",
+          "savings bank",
+          "bank",
+          "mechanical bank"
+        ],
+        "de": ["Spardose", "Sparschwein"],
+        "nl": ["spaarpot", "spaarvarken"],
+        "fr": ["tirelire"],
+        "it": ["salvadanaio"],
+        "es": ["hucha"],
+        "pl": ["skarbonka", "świnka skarbonka"]
+      }
+    },
+    {
+      "name": "Model cars, bikes & planes",
+      "category": "model-vehicles",
+      "words": {
+        "en": [
+          "tin toy",
+          "tinplate toy",
+          "metal model",
+          "vintage toy",
+          "model",
+          "scale model",
+          "vehicle model"
+        ],
+        "de": ["Blechmodell", "Blechspielzeug"],
+        "nl": ["blikken speelgoed", "metalen model"],
+        "fr": ["jouet tole", "jouet ancien"],
+        "it": ["giocattoli di latta", "modellino latta"],
+        "es": ["juguete hojalata"],
+        "pl": ["model metalowy"]
+      }
+    },
+    {
+      "name": "Model cars, buses & tractors",
+      "category": "model-vehicles",
+      "kind": ["model-cars-buses-tractors"],
+      "nearest": ["Cars, bikes & planes"],
+      "words": {
+        "en": [
+          "model car",
+          "vintage car model",
+          "diecast car",
+          "car",
+          "vintage car",
+          "classic car",
+          "bus",
+          "tractor",
+          "truck",
+          "lorry"
+        ],
+        "de": ["Modellauto", "Blechauto"],
+        "nl": ["modelauto"],
+        "fr": ["voiture miniature"],
+        "it": ["modellino auto", "modellini auto"],
+        "es": ["coches miniatura", "maqueta coche"],
+        "pl": ["model samochodu"]
+      }
+    },
+    {
+      "name": "Model motorcycles & bicycles",
+      "category": "model-vehicles",
+      "kind": ["model-motorcycles-bicycles"],
+      "nearest": ["Cars, bikes & planes"],
+      "words": {
+        "en": [
+          "motorcycle model",
+          "motorbike model",
+          "model motorbike",
+          "motorbike",
+          "scooter model",
+          "motorcycle",
+          "bicycle",
+          "bicycle model",
+          "bike",
+          "scooter",
+          "moped"
+        ],
+        "de": ["Motorrad Modell", "Modellmotorrad"],
+        "nl": ["model motor", "motor model"],
+        "fr": ["moto miniature", "maquette moto"],
+        "it": ["modellino moto"],
+        "es": ["moto miniatura", "maqueta moto"],
+        "pl": ["model motocykla"]
+      }
+    },
+    {
+      "name": "Model planes & rockets",
+      "category": "model-vehicles",
+      "kind": ["model-planes-rockets"],
+      "nearest": ["Cars, bikes & planes"],
+      "words": {
+        "en": [
+          "aircraft model",
+          "model plane",
+          "model aeroplane",
+          "airplane model",
+          "biplane",
+          "aeroplane",
+          "airplane",
+          "aircraft",
+          "plane",
+          "rocket",
+          "jet"
+        ],
+        "de": ["Modellflugzeug", "Flugzeugmodell"],
+        "nl": ["vliegtuig model", "modelvliegtuig"],
+        "fr": ["avion miniature", "maquette avion"],
+        "it": ["modellino aereo"],
+        "es": ["avión miniatura", "maqueta avión"],
+        "pl": ["model samolotu"]
+      }
+    },
+    {
+      "name": "Skulls & devils",
+      "subject": ["skulls-devils"],
+      "words": {
+        "en": [
+          "skull",
+          "skull ornament",
+          "skull decor",
+          "animal skull",
+          "devil",
+          "satan",
+          "demon",
+          "lucifer",
+          "skeleton",
+          "grim reaper",
+          "death",
+          "memento mori",
+          "gothic",
+          "goth",
+          "dark",
+          "macabre",
+          "occult",
+          "Halloween"
+        ],
+        "de": [
+          "Totenkopf",
+          "Schädel",
+          "Teufel",
+          "Teufel Figur",
+          "Skelett",
+          "Sensenmann",
+          "Gothic Deko",
+          "Gargoyle"
+        ],
+        "nl": [
+          "schedel",
+          "doodshoofd",
+          "duivel",
+          "skelet",
+          "magere hein",
+          "gothic",
+          "gothic decoratie",
+          "waterspuwer"
+        ],
+        "fr": [
+          "tête de mort",
+          "crâne",
+          "diable",
+          "statue diable",
+          "squelette",
+          "la faucheuse",
+          "gothique",
+          "déco gothique",
+          "gargouille"
+        ],
+        "it": [
+          "teschio",
+          "cranio",
+          "diavolo",
+          "statua diavolo",
+          "scheletro",
+          "statua morte",
+          "gotico",
+          "oggetti gotici",
+          "gargoyle"
+        ],
+        "es": [
+          "calavera",
+          "cráneo",
+          "diablo",
+          "figura diablo",
+          "esqueleto",
+          "santa muerte",
+          "gótico",
+          "decoración gótica",
+          "gárgola"
+        ],
+        "pl": [
+          "czaszka",
+          "diabeł",
+          "diabeł figurka",
+          "szkielet",
+          "kostucha",
+          "gotycki",
+          "dekoracje gotyckie",
+          "gargulec"
+        ]
+      }
+    },
+    {
+      "name": "Collector's pieces",
+      "category": "skulls-oddities",
+      "kind": ["collectors-pieces"],
+      "words": {
+        "en": ["chess piece", "chess ornament", "chess figure", "chess"],
+        "de": ["Schachfigur", "Schachfiguren"],
+        "nl": ["schaakstuk", "schaakstukken"],
+        "fr": ["pièce échec", "pièces d'échecs"],
+        "it": ["pezzi scacchi"],
+        "es": ["piezas ajedrez"],
+        "pl": ["figura szachowa", "figury szachowe"]
+      }
+    },
+    {
+      "name": "Umbrella stands",
+      "category": "furniture-stands",
+      "kind": ["umbrella-stands"],
+      "words": {
+        "en": ["umbrella stand", "umbrella holder", "umbrella rack"],
+        "de": ["Schirmständer", "Regenschirmständer"],
+        "nl": ["paraplubak"],
+        "fr": ["porte parapluie"],
+        "it": ["portaombrelli"],
+        "es": ["paragüero"],
+        "pl": ["stojak na parasole"]
+      }
+    },
+    {
+      "name": "Bar stools",
+      "category": "furniture-stands",
+      "kind": ["bar-stools"],
+      "words": {
+        "en": ["bar stool", "barstool", "stool"],
+        "de": ["Barhocker"],
+        "nl": ["barkruk", "kruk"],
+        "fr": ["tabouret de bar"],
+        "it": ["sgabello bar", "sgabello"],
+        "es": ["taburete bar", "taburete"],
+        "pl": ["hoker", "stołek barowy"]
+      }
+    },
+    {
+      "name": "Side tables",
+      "category": "furniture-stands",
+      "kind": ["side-tables"],
+      "nearest": ["Garden tables & chairs"],
+      "words": {
+        "en": [
+          "side table",
+          "occasional table",
+          "end table",
+          "accent table",
+          "small table",
+          "table",
+          "coffee table",
+          "bedside table"
+        ],
+        "de": ["Beistelltisch"],
+        "nl": ["bijzettafel"],
+        "fr": ["table d'appoint", "guéridon"],
+        "it": ["tavolino"],
+        "es": ["mesa auxiliar"],
+        "pl": ["stolik pomocniczy", "stolik"]
+      }
+    },
+    {
+      "name": "Music & menu stands",
+      "category": "furniture-stands",
+      "kind": ["music-menu-stands"],
+      "words": {
+        "en": [
+          "music stand",
+          "sheet music stand",
+          "lectern",
+          "menu stand",
+          "menu board",
+          "chalkboard",
+          "blackboard"
+        ],
+        "de": ["Notenständer", "Notenpult"],
+        "nl": ["muziekstandaard"],
+        "fr": ["pupitre", "pupitre musique"],
+        "it": ["leggio"],
+        "es": ["atril"],
+        "pl": ["stojak na nuty", "pulpit do nut"]
+      }
+    },
+    {
+      "name": "Faces & hands",
+      "subject": ["faces-hands"],
+      "words": {
+        "en": [
+          "speak no evil",
+          "see no evil",
+          "hear no evil",
+          "three wise monkeys",
+          "hand",
+          "face"
+        ],
+        "de": ["drei Affen", "nichts sehen nichts hören nichts sagen"],
+        "nl": ["horen zien zwijgen"],
+        "fr": ["singes de la sagesse"],
+        "it": ["tre scimmie sagge", "non vedo non sento non parlo"],
+        "es": ["tres monos sabios"],
+        "pl": ["trzy mądre małpy"]
+      }
+    },
+    {
+      "name": "Horses",
+      "subject": ["horses"],
+      "words": {
+        "en": ["horse", "mare", "stallion", "foal", "pony", "equestrian"],
+        "de": ["Pferd", "Pferdekopf"],
+        "nl": ["paard", "paardenhoofd"],
+        "fr": ["cheval", "tête de cheval"],
+        "it": ["cavallo", "cavalli"],
+        "es": ["caballo", "cabeza caballo"],
+        "pl": ["koń", "figurka konia"]
+      }
+    },
+    {
+      "name": "Dogs",
+      "subject": ["dogs"],
+      "words": {
+        "en": [
+          "dog",
+          "hound",
+          "puppy",
+          "dachshund",
+          "pug",
+          "labrador",
+          "bulldog",
+          "french bulldog",
+          "frenchie",
+          "english bulldog",
+          "greyhound",
+          "whippet",
+          "sighthound",
+          "borzoi",
+          "hunting dog",
+          "bull dog",
+          "german shepherd",
+          "spaniel",
+          "terrier",
+          "scottie",
+          "bloodhound"
+        ],
+        "de": [
+          "Hund",
+          "Hundefigur",
+          "Bulldogge",
+          "Französische Bulldogge",
+          "Windhund",
+          "Whippet"
+        ],
+        "nl": [
+          "hond",
+          "hondenbeeld",
+          "bulldog",
+          "franse bulldog",
+          "windhond",
+          "whippet"
+        ],
+        "fr": [
+          "chien",
+          "statue chien",
+          "bouledogue",
+          "bouledogue français",
+          "lévrier"
+        ],
+        "it": ["cane", "statua cane", "bulldog", "bulldog francese", "levriero"],
+        "es": ["perro", "figura perro", "bulldog", "bulldog francés", "galgo"],
+        "pl": [
+          "pies",
+          "figurka psa",
+          "buldog",
+          "buldog francuski",
+          "chart",
+          "chart figurka"
+        ]
+      }
+    },
+    {
+      "name": "Cats",
+      "subject": ["cats"],
+      "words": {
+        "en": ["cat", "kitten", "kitty"],
+        "de": ["Katze", "Katzenfigur"],
+        "nl": ["kat", "kattenbeeld"],
+        "fr": ["chat", "statue chat"],
+        "it": ["gatto", "statua gatto"],
+        "es": ["gato", "figura gato"],
+        "pl": ["kot", "figurka kota"]
+      }
+    },
+    {
+      "name": "Lions & big cats",
+      "subject": ["lions-big-cats"],
+      "words": {
+        "en": [
+          "lion",
+          "lioness",
+          "lion head",
+          "panther",
+          "jaguar",
+          "cheetah",
+          "cougar",
+          "puma",
+          "leopard",
+          "tiger",
+          "big cat"
+        ],
+        "de": ["Löwe", "Löwenfigur", "Panther", "Leopard"],
+        "nl": ["leeuw", "leeuwenkop", "panter", "luipaard"],
+        "fr": ["lion", "statue lion", "panthère", "léopard"],
+        "it": ["leone", "testa di leone", "pantera", "giaguaro"],
+        "es": ["león", "figura león", "pantera", "guepardo"],
+        "pl": ["lew", "pantera", "gepard"]
+      }
+    },
+    {
+      "name": "Elephants",
+      "subject": ["elephants"],
+      "words": {
+        "en": ["elephant", "elephant ornament", "mammoth"],
+        "de": ["Elefant", "Elefant Figur"],
+        "nl": ["olifant", "olifant beeld"],
+        "fr": ["éléphant", "statue éléphant"],
+        "it": ["elefante", "elefante portafortuna"],
+        "es": ["elefante", "figura elefante"],
+        "pl": ["słoń", "figurka słonia"]
+      }
+    },
+    {
+      "name": "Rhinos, camels & kangaroos",
+      "subject": ["rhinos-camels-kangaroos"],
+      "words": {
+        "en": [
+          "rhinoceros",
+          "rhino",
+          "giraffe",
+          "zebra",
+          "hippo",
+          "hippopotamus",
+          "safari",
+          "camel",
+          "kangaroo"
+        ],
+        "de": ["Nashorn"],
+        "nl": ["neushoorn"],
+        "fr": ["rhinocéros"],
+        "it": ["rinoceronte"],
+        "es": ["rinoceronte"],
+        "pl": ["nosorożec"]
+      }
+    },
+    {
+      "name": "Bulls & cows",
+      "subject": ["bulls-cows"],
+      "words": {
+        "en": [
+          "bison",
+          "buffalo",
+          "bull",
+          "ox",
+          "bullfight",
+          "wall street bull",
+          "cow",
+          "highland cow",
+          "calf",
+          "cattle"
+        ],
+        "de": ["Bison", "Büffel", "Stier", "Bulle Figur", "Kuh", "Kuh Figur"],
+        "nl": ["bizon", "buffel", "stier", "stier beeld", "koe", "schotse hooglander"],
+        "fr": [
+          "bison",
+          "buffle",
+          "taureau",
+          "statue taureau",
+          "vache",
+          "statue vache"
+        ],
+        "it": ["bisonte", "bufalo", "toro", "statua toro", "mucca", "statua mucca"],
+        "es": ["bisonte", "búfalo", "toro", "figura toro", "vaca", "figura vaca"],
+        "pl": [
+          "bizon",
+          "żubr",
+          "bawół",
+          "byk",
+          "figurka byka",
+          "krowa",
+          "figurka krowa"
+        ]
+      }
+    },
+    {
+      "name": "Bears, foxes & rabbits",
+      "subject": ["bears-foxes-rabbits"],
+      "words": {
+        "en": [
+          "bear",
+          "polar bear",
+          "panda",
+          "grizzly",
+          "fox",
+          "vixen",
+          "rabbit",
+          "hare",
+          "bunny",
+          "easter bunny",
+          "squirrel",
+          "hedgehog",
+          "mouse",
+          "rat"
+        ],
+        "de": ["Bär", "Eisbär", "Fuchs", "Hase", "Kaninchen"],
+        "nl": ["beer", "ijsbeer", "vos", "vos beeld", "haas", "konijn"],
+        "fr": ["ours", "ours polaire", "renard", "lapin", "lièvre"],
+        "it": ["orso", "orso polare", "volpe", "coniglio", "lepre"],
+        "es": ["oso", "oso polar", "zorro", "conejo", "liebre"],
+        "pl": ["niedźwiedź", "miś polarny", "lis", "figurka lisa", "królik", "zając"]
+      }
+    },
+    {
+      "name": "Monkeys & apes",
+      "subject": ["monkeys-apes"],
+      "words": {
+        "en": ["monkey", "ape", "chimpanzee", "chimp", "gorilla"],
+        "de": ["Affe", "Schimpanse", "Gorilla", "Gorilla Figur"],
+        "nl": ["aap", "aapjes", "gorilla"],
+        "fr": ["singe", "gorille"],
+        "it": ["scimmia", "gorilla"],
+        "es": ["mono", "gorila"],
+        "pl": ["małpa", "małpka", "goryl"]
+      }
+    },
+    {
+      "name": "Stags & deer",
+      "subject": ["stags-deer"],
+      "words": {
+        "en": [
+          "stag",
+          "deer",
+          "elk",
+          "moose",
+          "reindeer",
+          "stag head",
+          "hunting",
+          "hunter",
+          "huntsman",
+          "country sports",
+          "gazelle",
+          "antelope"
+        ],
+        "de": ["Hirsch", "Hirschkopf", "Jagd", "Jäger"],
+        "nl": ["hert", "hertenkop", "jacht", "jager"],
+        "fr": ["cerf", "tête de cerf", "chasse", "chasseur"],
+        "it": ["cervo", "testa di cervo", "caccia", "cacciatore"],
+        "es": ["ciervo", "cabeza ciervo", "caza", "cazador"],
+        "pl": ["jeleń", "figurka jelenia", "myśliwy", "prezent dla myśliwego"]
+      }
+    },
+    {
+      "name": "Pigs, goats & donkeys",
+      "subject": ["pigs-goats-donkeys"],
+      "words": {
+        "en": [
+          "pig",
+          "piglet",
+          "hog",
+          "flying pig",
+          "wild boar",
+          "boar",
+          "warthog",
+          "ram",
+          "mule",
+          "goat",
+          "donkey"
+        ],
+        "de": ["Schwein", "Glücksschwein", "Wildschwein"],
+        "nl": ["varken", "wild zwijn"],
+        "fr": ["cochon", "sanglier"],
+        "it": ["maiale", "maialino", "cinghiale"],
+        "es": ["cerdo", "cerdito", "jabalí"],
+        "pl": ["świnka", "dzik"]
+      }
+    },
+    {
+      "name": "Frogs & reptiles",
+      "subject": ["frogs-reptiles"],
+      "words": {
+        "en": [
+          "frog",
+          "toad",
+          "turtle",
+          "tortoise",
+          "sea turtle",
+          "crocodile",
+          "alligator",
+          "snake",
+          "serpent",
+          "lizard",
+          "reptile"
+        ],
+        "de": ["Frosch", "Frosch Figur", "Schildkröte"],
+        "nl": ["kikker", "kikker beeld", "schildpad"],
+        "fr": ["grenouille", "statue grenouille", "tortue"],
+        "it": ["rana", "rane da giardino", "tartaruga"],
+        "es": ["rana", "figura rana", "tortuga"],
+        "pl": ["żaba", "żaba ogrodowa", "żółw"]
+      }
+    },
+    {
+      "name": "Fish & sea life",
+      "subject": ["fish-sea-life"],
+      "words": {
+        "en": [
+          "fish",
+          "koi",
+          "koi carp",
+          "carp",
+          "marlin",
+          "octopus",
+          "lobster",
+          "crab",
+          "starfish",
+          "seahorse",
+          "whale",
+          "shark",
+          "swordfish",
+          "sailfish",
+          "stingray"
+        ],
+        "de": ["Fisch", "Koi", "Oktopus", "Krake"],
+        "nl": ["vis", "koi", "octopus"],
+        "fr": ["poisson", "carpe koi", "pieuvre", "poulpe"],
+        "it": ["pesce", "carpa koi", "polpo"],
+        "es": ["pez", "carpa koi", "pulpo"],
+        "pl": ["ryba", "karp koi", "ośmiornica"]
+      }
+    },
+    {
+      "name": "Owls",
+      "subject": ["owls"],
+      "words": {
+        "en": ["owl", "barn owl", "tawny owl", "owlet"],
+        "de": ["Eule", "Eule Figur"],
+        "nl": ["uil", "uil beeld"],
+        "fr": ["chouette", "hibou"],
+        "it": ["gufo", "civetta"],
+        "es": ["búho", "lechuza"],
+        "pl": ["sowa", "figurka sowa"]
+      }
+    },
+    {
+      "name": "Eagles & birds of prey",
+      "subject": ["eagles-birds-of-prey"],
+      "words": {
+        "en": ["eagle", "hawk", "falcon", "bird of prey"],
+        "de": ["Adler", "Falke"],
+        "nl": ["adelaar", "arend"],
+        "fr": ["aigle", "faucon"],
+        "it": ["aquila", "falco"],
+        "es": ["águila", "halcón"],
+        "pl": ["orzeł", "sokół"]
+      }
+    },
+    {
+      "name": "Parrots",
+      "subject": ["parrots"],
+      "words": {
+        "en": ["parrot", "macaw", "cockatoo", "budgie", "budgerigar", "toucan"],
+        "de": ["Papagei", "Kakadu"],
+        "nl": ["papegaai", "kaketoe"],
+        "fr": ["perroquet", "cacatoès"],
+        "it": ["pappagallo", "cacatua"],
+        "es": ["loro", "papagayo"],
+        "pl": ["papuga", "kakadu"]
+      }
+    },
+    {
+      "name": "Roosters & hens",
+      "subject": ["roosters-hens"],
+      "words": {
+        "en": ["rooster", "cockerel", "cock", "hen", "chicken"],
+        "de": ["Hahn", "Gockel", "Huhn", "Hühner Deko"],
+        "nl": ["haan", "kip"],
+        "fr": ["coq", "poule"],
+        "it": ["gallo", "gallina"],
+        "es": ["gallo", "gallina"],
+        "pl": ["kogut", "kura"]
+      }
+    },
+    {
+      "name": "Herons, cranes & pelicans",
+      "subject": ["herons-cranes-pelicans"],
+      "words": {
+        "en": [
+          "heron",
+          "egret",
+          "wading bird",
+          "pelican",
+          "flamingo",
+          "ibis",
+          "crane",
+          "crane bird",
+          "stork"
+        ],
+        "de": ["Reiher", "Fischreiher", "Kranich", "Storch"],
+        "nl": ["reiger", "kraanvogel", "ooievaar"],
+        "fr": ["héron", "grue", "cigogne"],
+        "it": ["airone", "gru", "cicogna"],
+        "es": ["garza", "grulla", "cigüeña"],
+        "pl": ["czapla", "żuraw", "bocian"]
+      }
+    },
+    {
+      "name": "Ducks, geese & swans",
+      "subject": ["ducks-geese-swans"],
+      "words": {
+        "en": ["swan", "duck", "mallard", "goose"],
+        "de": ["Schwan", "Ente", "Gans"],
+        "nl": ["zwaan", "eend", "gans"],
+        "fr": ["cygne", "canard", "oie"],
+        "it": ["cigno", "anatra", "papera", "oca"],
+        "es": ["cisne", "pato", "ganso"],
+        "pl": ["łabędź", "kaczka", "gęś"]
+      }
+    },
+    {
+      "name": "Birds",
+      "category": "birds",
+      "words": {
+        "en": ["bird", "bird ornament"],
+        "de": ["Vogel", "Vögel Deko"],
+        "nl": ["vogel", "vogel beeld"],
+        "fr": ["oiseau", "statue oiseau"],
+        "it": ["uccello", "uccellini decorativi"],
+        "es": ["pájaro", "pájaro decoración"],
+        "pl": ["ptak", "figurka ptaka"]
+      }
+    },
+    {
+      "name": "Other birds",
+      "subject": ["other-birds"],
+      "words": {
+        "en": [
+          "pigeon",
+          "dove",
+          "peacock",
+          "crow",
+          "raven",
+          "pheasant",
+          "penguin",
+          "hummingbird",
+          "sparrow",
+          "seagull",
+          "woodpecker",
+          "swallow",
+          "kingfisher",
+          "ostrich"
+        ],
+        "de": ["Taube"],
+        "nl": ["duif"],
+        "fr": ["pigeon", "colombe"],
+        "it": ["piccione", "colomba"],
+        "es": ["paloma"],
+        "pl": ["gołąb"]
+      }
+    },
+    {
+      "name": "Butterflies & insects",
+      "subject": ["butterflies-insects"],
+      "words": {
+        "en": [
+          "butterfly",
+          "dragonfly",
+          "insect",
+          "bee",
+          "scarab",
+          "beetle",
+          "ladybird",
+          "bumblebee",
+          "ladybug"
+        ],
+        "de": ["Schmetterling", "Libelle"],
+        "nl": ["vlinder", "libelle"],
+        "fr": ["papillon", "libellule"],
+        "it": ["farfalla", "libellula"],
+        "es": ["mariposa", "libélula"],
+        "pl": ["motyl", "ważka"]
+      }
+    },
+    {
+      "name": "Dancers",
+      "category": "dancers",
+      "words": {
+        "en": [
+          "ballerina",
+          "ballet dancer",
+          "ballet",
+          "dancer",
+          "dancing woman",
+          "dancing couple",
+          "dance"
+        ],
+        "de": ["Ballerina", "Balletttänzerin", "Tänzerin", "Tanzpaar"],
+        "nl": ["ballerina", "ballet", "danseres"],
+        "fr": ["danseuse", "ballerine", "couple danseurs"],
+        "it": [
+          "ballerina",
+          "ballerina danza classica",
+          "danzatrice",
+          "coppia ballerini"
+        ],
+        "es": ["bailarina", "bailarina ballet", "figura bailarina"],
+        "pl": ["baletnica", "figurka baletnica", "tancerka", "figurka tancerka"]
+      }
+    },
+    {
+      "name": "Nudes",
+      "subject": ["nudes"],
+      "words": {
+        "en": ["nude", "female nude", "naked"],
+        "de": ["Aktfigur", "nackte Frau"],
+        "nl": ["naakt", "naakte vrouw beeld"],
+        "fr": ["femme nue", "nu féminin"],
+        "it": ["nudo", "donna nuda"],
+        "es": ["desnudo", "mujer desnuda"],
+        "pl": ["naga kobieta", "figurka naga kobieta"]
+      }
+    },
+    {
+      "name": "Women",
+      "subject": ["women"],
+      "words": {
+        "en": ["woman", "lady", "female figure"],
+        "de": ["Frau", "Frauenfigur"],
+        "nl": ["vrouw", "vrouwenbeeld"],
+        "fr": ["femme", "statue femme"],
+        "it": ["donna", "statua donna"],
+        "es": ["mujer", "figura mujer"],
+        "pl": ["kobieta", "figurka kobiety"]
+      }
+    },
+    {
+      "name": "Couples",
+      "subject": ["couples"],
+      "words": {
+        "en": ["couple", "lovers", "embracing couple", "the kiss", "love", "romantic"],
+        "de": ["Liebespaar", "Paar Figur"],
+        "nl": ["liefdespaar", "verliefd stel"],
+        "fr": ["couple", "couple amoureux"],
+        "it": ["innamorati", "coppia innamorati"],
+        "es": ["pareja", "enamorados"],
+        "pl": ["zakochani", "figurka zakochani"]
+      }
+    },
+    {
+      "name": "Children",
+      "subject": ["children"],
+      "words": {
+        "en": [
+          "mother and child",
+          "mother and baby",
+          "family",
+          "motherhood",
+          "child",
+          "boy",
+          "girl",
+          "kid"
+        ],
+        "de": ["Mutter und Kind", "Familie Figur", "Kind Figur", "Mädchen Figur"],
+        "nl": ["moeder en kind", "familie beeld", "beeldje jongen", "beeldje meisje"],
+        "fr": ["mère et enfant", "maternité", "statue enfant", "statue fille"],
+        "it": ["madre e figlio", "maternità", "statua bambino", "statua bambina"],
+        "es": ["madre e hijo", "maternidad", "figura niño", "figura niña"],
+        "pl": [
+          "macierzyństwo",
+          "figurka rodzina",
+          "figurka dziecka",
+          "figurka dziewczynki"
+        ]
+      }
+    },
+    {
+      "name": "Angels & cherubs",
+      "subject": ["angels-cherubs"],
+      "words": {
+        "en": [
+          "angel",
+          "guardian angel",
+          "archangel",
+          "cherub",
+          "putto",
+          "cupid",
+          "angel wings",
+          "wings",
+          "wall wings"
+        ],
+        "de": ["Engel", "Schutzengel", "Putte", "Putto", "Engelsflügel"],
+        "nl": ["engel", "beschermengel", "cherubijn", "engeltje", "engelenvleugels"],
+        "fr": ["ange", "ange gardien", "angelot", "chérubin", "ailes d'ange"],
+        "it": ["angelo", "angelo custode", "putto", "ali d'angelo"],
+        "es": ["ángel", "angel de la guarda", "querubín", "angelito", "alas de ángel"],
+        "pl": ["anioł", "anioł stróż", "aniołek", "cherubin", "skrzydła anioła"]
+      }
+    },
+    {
+      "name": "Saints & crosses",
+      "subject": ["saints-crosses"],
+      "words": {
+        "en": [
+          "Jesus",
+          "Christ",
+          "Jesus Christ",
+          "Sacred Heart",
+          "Madonna",
+          "Virgin Mary",
+          "Mary",
+          "Our Lady",
+          "cross",
+          "crucifix",
+          "wall cross",
+          "church",
+          "religious",
+          "nun",
+          "prayer",
+          "saint"
+        ],
+        "de": [
+          "Jesus Figur",
+          "Christus Figur",
+          "Madonna",
+          "Maria Statue",
+          "Mutter Gottes",
+          "Kruzifix",
+          "Kreuz Wand"
+        ],
+        "nl": [
+          "jezus beeld",
+          "heilig hart beeld",
+          "Maria beeld",
+          "heilige maria",
+          "kruisbeeld",
+          "crucifix"
+        ],
+        "fr": [
+          "statue jésus",
+          "sacré coeur",
+          "vierge marie",
+          "madone",
+          "notre dame de lourdes",
+          "crucifix",
+          "croix murale"
+        ],
+        "it": [
+          "statua gesù",
+          "sacro cuore di gesù",
+          "statua madonna",
+          "madonnina",
+          "crocifisso",
+          "croce da parete"
+        ],
+        "es": [
+          "figura jesús",
+          "sagrado corazón de jesús",
+          "virgen maría",
+          "virgen de lourdes",
+          "crucifijo",
+          "cruz pared"
+        ],
+        "pl": [
+          "figurka Jezusa",
+          "serce Jezusa",
+          "Matka Boska",
+          "figurka Matki Boskiej",
+          "krzyż",
+          "krucyfiks"
+        ]
+      }
+    },
+    {
+      "name": "Gods & heroes",
+      "subject": ["gods-heroes"],
+      "words": {
+        "en": [
+          "Buddha",
+          "budda",
+          "zen",
+          "meditation",
+          "mythology",
+          "Greek god",
+          "Greek statue",
+          "Roman god",
+          "Roman statue",
+          "goddess",
+          "nymph",
+          "sea nymph",
+          "Roman emperor",
+          "Diana",
+          "huntress",
+          "David",
+          "Mercury",
+          "Apollo",
+          "Athena",
+          "Minerva",
+          "Medusa",
+          "Icarus",
+          "Bacchus",
+          "satyr",
+          "faun",
+          "Psyche",
+          "Europa",
+          "Nike",
+          "winged victory",
+          "Hercules",
+          "Atlas",
+          "Neptune",
+          "Poseidon",
+          "Greek mythology",
+          "titan",
+          "minotaur",
+          "god",
+          "hero"
+        ],
+        "de": [
+          "Buddha",
+          "Buddha Figur",
+          "griechische Statue",
+          "griechische Götter",
+          "römische Statue"
+        ],
+        "nl": ["boeddha", "boeddha beeld", "Griekse beelden", "Griekse goden"],
+        "fr": [
+          "bouddha",
+          "statue bouddha",
+          "statue grecque",
+          "dieu grec",
+          "statue romaine"
+        ],
+        "it": [
+          "buddha",
+          "statua buddha",
+          "statua greca",
+          "dei greci",
+          "statua romana"
+        ],
+        "es": [
+          "buda",
+          "figura buda",
+          "estatua griega",
+          "dioses griegos",
+          "estatua romana"
+        ],
+        "pl": ["budda", "figurka budda", "grecka rzeźba", "greccy bogowie"]
+      }
+    },
+    {
+      "name": "Goblins, dragons & fairies",
+      "subject": ["goblins-dragons-fairies"],
+      "words": {
+        "en": [
+          "mermaid",
+          "siren",
+          "fairy",
+          "pixie",
+          "elf",
+          "goblin",
+          "gnome",
+          "troll",
+          "gremlin",
+          "dwarf",
+          "leprechaun",
+          "gargoyle",
+          "griffin",
+          "dragon",
+          "chinese dragon",
+          "fantasy",
+          "witch"
+        ],
+        "de": [
+          "Meerjungfrau",
+          "Nixe",
+          "Fee",
+          "Elfe",
+          "Kobold",
+          "Troll",
+          "Drache",
+          "Drachenfigur"
+        ],
+        "nl": [
+          "zeemeermin",
+          "elf",
+          "elfje",
+          "kabouter",
+          "trol",
+          "draak",
+          "draken beeld"
+        ],
+        "fr": ["sirène", "fée", "elfe", "lutin", "gnome", "dragon", "statue dragon"],
+        "it": [
+          "sirena",
+          "fata",
+          "fatina",
+          "gnomo",
+          "folletto",
+          "drago",
+          "statua drago"
+        ],
+        "es": ["sirena", "hada", "duende", "gnomo", "dragón", "figura dragón"],
+        "pl": [
+          "syrena",
+          "syrenka",
+          "wróżka",
+          "elf",
+          "krasnal",
+          "goblin",
+          "smok",
+          "figurka smoka"
+        ]
+      }
+    },
+    {
+      "name": "Lady Justice",
+      "subject": ["lady-justice"],
+      "words": {
+        "en": [
+          "Lady Justice",
+          "Justitia",
+          "Themis",
+          "scales of justice",
+          "blind justice",
+          "lawyer",
+          "judge"
+        ],
+        "de": ["Justitia", "Justitia Figur"],
+        "nl": ["Vrouwe Justitia", "justitia"],
+        "fr": ["statue justice", "thémis"],
+        "it": ["dea della giustizia", "giustizia bendata"],
+        "es": ["dama justicia", "diosa justicia"],
+        "pl": ["Temida", "figurka Temida"]
+      }
+    },
+    {
+      "name": "Men",
+      "subject": ["men"],
+      "words": {
+        "en": ["the Thinker", "thinking man", "Rodin"],
+        "de": ["Der Denker", "Denker Figur"],
+        "nl": ["de denker", "denker beeld"],
+        "fr": ["le penseur", "penseur"],
+        "it": ["il pensatore", "pensatore"],
+        "es": ["el pensador", "pensador"],
+        "pl": ["myśliciel"]
+      }
+    },
+    {
+      "name": "Soldiers & knights",
+      "subject": ["soldiers-knights"],
+      "words": {
+        "en": [
+          "knight",
+          "warrior",
+          "soldier",
+          "gladiator",
+          "spartan",
+          "crusader",
+          "medieval",
+          "armour",
+          "Roman soldier",
+          "knight helmet",
+          "soldier helmet",
+          "medieval helmet"
+        ],
+        "de": ["Ritter", "Krieger"],
+        "nl": ["ridder", "krijger"],
+        "fr": ["chevalier", "guerrier"],
+        "it": ["cavaliere medievale", "guerriero"],
+        "es": ["caballero medieval", "guerrero"],
+        "pl": ["rycerz", "wojownik"]
+      }
+    },
+    {
+      "name": "Sport",
+      "subject": ["sport"],
+      "words": {
+        "en": [
+          "golfer",
+          "golf",
+          "golf gift",
+          "golf player",
+          "golf trophy",
+          "tennis",
+          "football",
+          "soccer",
+          "skier",
+          "skiing",
+          "gymnast",
+          "rugby",
+          "swimmer",
+          "cricketer",
+          "cricket",
+          "discus thrower",
+          "athlete",
+          "runner",
+          "wrestler",
+          "fitness"
+        ],
+        "de": ["Golfer Figur", "Golf Geschenk"],
+        "nl": ["golfer", "golf cadeau"],
+        "fr": ["golfeur", "cadeau golf"],
+        "it": ["golfista", "regalo golf"],
+        "es": ["golfista", "regalo golf"],
+        "pl": ["golf prezent"]
+      }
+    },
+    {
+      "name": "Music",
+      "subject": ["music"],
+      "words": {
+        "en": [
+          "musician",
+          "music",
+          "violin",
+          "saxophone",
+          "trumpet",
+          "flute",
+          "harp",
+          "drum",
+          "lyre",
+          "jazz",
+          "band",
+          "instrument",
+          "orchestra"
+        ],
+        "de": ["Musiker Figur"],
+        "nl": ["muzikant"],
+        "fr": ["musicien"],
+        "it": ["musicista"],
+        "es": ["músico"],
+        "pl": ["muzyk"]
+      }
+    },
+    {
+      "name": "Trees of life",
+      "subject": ["trees-of-life"],
+      "words": {
+        "en": ["tree of life", "family tree", "metal tree"],
+        "de": ["Lebensbaum", "Baum des Lebens"],
+        "nl": ["levensboom"],
+        "fr": ["arbre de vie"],
+        "it": ["albero della vita"],
+        "es": ["árbol de la vida"],
+        "pl": ["drzewo życia"]
+      }
+    },
+    {
+      "name": "Bronze",
+      "material": ["bronze"],
+      "words": {
+        "en": ["bronze", "solid bronze", "real bronze", "lost wax"],
+        "de": ["Bronze", "Bronzefigur", "Bronzefiguren"],
+        "nl": ["brons", "bronzen beeld", "bronzen beelden"],
+        "fr": ["bronze", "statue bronze"],
+        "it": ["bronzo", "statua bronzo"],
+        "es": ["bronce", "figura bronce"],
+        "pl": ["brąz", "rzeźba z brązu", "figurka z brązu"]
+      }
+    },
+    {
+      "name": "Brass & copper",
+      "material": ["brass", "copper"],
+      "nearest": ["Bronze"],
+      "words": {
+        "en": ["brass", "solid brass", "brass ornament", "copper"],
+        "de": ["Messing", "Messing Deko", "Kupfer"],
+        "nl": ["messing", "messing beeldje", "koper"],
+        "fr": ["laiton", "laiton décoration", "cuivre"],
+        "it": ["ottone", "oggetti in ottone", "rame"],
+        "es": ["latón", "figura latón", "cobre"],
+        "pl": ["mosiądz", "mosiężna figurka", "miedź"]
+      }
+    },
+    {
+      "name": "Cast iron",
+      "material": ["cast-iron"],
+      "nearest": ["Iron"],
+      "words": {
+        "en": ["cast iron"],
+        "de": ["Gusseisen", "Schmiedeeisen"],
+        "nl": ["gietijzer", "gietijzeren"],
+        "fr": ["fonte", "fer forgé"],
+        "it": ["ghisa", "ferro battuto"],
+        "es": ["hierro fundido", "hierro forjado"],
+        "pl": ["żeliwo", "żeliwny"]
+      }
+    },
+    {
+      "name": "Rust",
+      "colour": ["rust"],
+      "words": {
+        "en": ["rusted", "rust", "rusty", "corten", "weathered steel"],
+        "de": ["Edelrost", "Rost Deko"],
+        "nl": ["roest", "cortenstaal"],
+        "fr": ["rouille", "corten"],
+        "it": ["ruggine", "corten"],
+        "es": ["óxido", "acero corten"],
+        "pl": ["rdza", "corten"]
+      }
+    },
+    {
+      "name": "Resin",
+      "material": ["resin"],
+      "words": {
+        "en": ["resin", "polyresin", "polystone"],
+        "de": ["Polyresin", "Kunstharz Figur"],
+        "nl": ["polyresin", "kunsthars"],
+        "fr": ["résine", "statue résine"],
+        "it": ["resina", "statua resina"],
+        "es": ["resina", "figura resina"],
+        "pl": ["żywica", "figurka z żywicy"]
+      }
+    },
+    {
+      "name": "Marble",
+      "material": ["marble"],
+      "words": {
+        "en": ["marble"],
+        "de": ["Marmor", "Marmor Statue"],
+        "nl": ["marmer", "marmer beeld"],
+        "fr": ["marbre", "statue marbre"],
+        "it": ["marmo", "statua marmo"],
+        "es": ["mármol"],
+        "pl": ["marmur", "marmurowy"]
+      }
+    },
+    {
+      "name": "Wood",
+      "material": ["wood"],
+      "words": {
+        "en": ["wood", "wooden"],
+        "de": ["Holz"],
+        "nl": ["hout"],
+        "fr": ["bois"],
+        "it": ["legno"],
+        "es": ["madera"],
+        "pl": ["drewno"]
+      }
+    },
+    {
+      "name": "Cast stone",
+      "material": ["cast-stone"],
+      "words": {
+        "en": ["cast stone", "stone", "concrete", "cement"],
+        "de": ["Steinfigur", "Steinguss"],
+        "nl": ["betonnen beeld", "stenen beeld"],
+        "fr": ["pierre reconstituée", "statue pierre"],
+        "it": ["statua in pietra", "cemento"],
+        "es": ["figura piedra", "piedra artificial"],
+        "pl": ["kamień", "beton"]
+      }
+    },
+    {
+      "name": "Porcelain & ceramic",
+      "material": ["porcelain", "ceramic"],
+      "words": {
+        "en": ["porcelain", "ceramic", "china", "pottery", "bone china"],
+        "de": ["Porzellan", "Porzellanfigur"],
+        "nl": ["porselein", "keramiek"],
+        "fr": ["porcelaine", "céramique"],
+        "it": ["porcellana", "ceramica"],
+        "es": ["porcelana", "cerámica"],
+        "pl": ["porcelana", "ceramika"]
+      }
+    },
+    {
+      "name": "Glass",
+      "material": ["glass"],
+      "words": {
+        "en": ["glass", "art glass", "crystal", "blown glass"],
+        "de": ["Glas", "Glasfigur"],
+        "nl": ["glas", "glaskunst"],
+        "fr": ["verre", "verre soufflé"],
+        "it": ["vetro", "vetro soffiato"],
+        "es": ["vidrio", "cristal"],
+        "pl": ["szkło", "figurka szklana"]
+      }
+    },
+    {
+      "name": "Murano style",
+      "style": ["murano-style"],
+      "words": {
+        "en": [
+          "Murano-style",
+          "Murano glass",
+          "Murano",
+          "Venetian glass",
+          "Italian glass"
+        ],
+        "de": ["Murano Glas"],
+        "nl": ["murano glas"],
+        "fr": ["verre de murano"],
+        "it": ["vetro di murano"],
+        "es": ["cristal de murano"],
+        "pl": ["szkło murano"]
+      }
+    },
+    {
+      "name": "Gold & brass",
+      "colour": ["gold-brass"],
+      "words": {
+        "en": ["gold", "golden", "gilt", "gilded"],
+        "de": ["gold", "Gold Deko"],
+        "nl": ["goud", "gouden"],
+        "fr": ["doré", "déco dorée"],
+        "it": ["dorato", "oro"],
+        "es": ["dorado", "decoración dorada"],
+        "pl": ["złoty", "złote dekoracje"]
+      }
+    },
+    {
+      "name": "Silver",
+      "colour": ["silver"],
+      "words": {
+        "en": ["silver", "silver plated", "chrome", "nickel"],
+        "de": ["silber", "Silber Deko"],
+        "nl": ["zilver", "verzilverd"],
+        "fr": ["argenté", "argent"],
+        "it": ["argento", "argentato"],
+        "es": ["plateado", "plata"],
+        "pl": ["srebrny", "srebro"]
+      }
+    },
+    {
+      "name": "Art Deco",
+      "style": ["art-deco"],
+      "words": {
+        "en": ["Art Deco", "1920s", "twenties", "gatsby", "flapper"],
+        "de": ["Art Deco", "20er Jahre Deko"],
+        "nl": ["art deco", "jaren 20"],
+        "fr": ["art déco", "années 20"],
+        "it": ["art deco", "anni 20"],
+        "es": ["art deco", "años 20"],
+        "pl": ["art deco", "lata 20"]
+      }
+    },
+    {
+      "name": "Art Nouveau",
+      "style": ["art-nouveau"],
+      "words": {
+        "en": ["Art Nouveau", "Jugendstil", "Liberty style", "belle epoque"],
+        "de": ["Jugendstil"],
+        "nl": ["jugendstil"],
+        "fr": ["art nouveau", "belle époque"],
+        "it": ["liberty", "stile liberty"],
+        "es": ["modernista", "art nouveau"],
+        "pl": ["secesja"]
+      }
+    },
+    {
+      "name": "Modern & abstract",
+      "style": ["modern-abstract"],
+      "words": {
+        "en": [
+          "modern",
+          "modernist",
+          "contemporary",
+          "minimalist",
+          "designer",
+          "abstract",
+          "geometric"
+        ],
+        "de": ["modern", "Moderne Skulptur", "abstrakt", "Abstrakte Skulptur"],
+        "nl": ["modern", "eigentijds", "abstract", "abstract beeld"],
+        "fr": ["moderne", "contemporain", "abstrait", "sculpture abstraite"],
+        "it": ["moderno", "contemporaneo", "astratto", "scultura astratta"],
+        "es": ["moderno", "contemporáneo", "abstracto", "escultura abstracta"],
+        "pl": ["nowoczesny", "współczesny", "abstrakcja", "figurka abstrakcyjna"]
+      }
+    },
+    {
+      "name": "Baroque & rococo",
+      "style": ["baroque-rococo"],
+      "words": {
+        "en": ["ornate", "baroque", "rococo", "French style", "carved"],
+        "de": ["Barock", "Rokoko"],
+        "nl": ["barok", "rococo"],
+        "fr": ["baroque", "rococo"],
+        "it": ["barocco", "rococò"],
+        "es": ["barroco", "rococó"],
+        "pl": ["barok", "barokowy"]
+      }
+    },
+    {
+      "name": "Industrial & steampunk",
+      "style": ["industrial-steampunk"],
+      "words": {
+        "en": ["steampunk", "cogs", "gears", "industrial"],
+        "de": ["Steampunk", "Steampunk Figur"],
+        "nl": ["steampunk", "steampunk beeld"],
+        "fr": ["steampunk", "statue steampunk"],
+        "it": ["steampunk", "steampunk oggetti"],
+        "es": ["steampunk", "figura steampunk"],
+        "pl": ["steampunk"]
+      }
+    },
+    {
+      "name": "Pop art",
+      "style": ["pop-art"],
+      "words": {
+        "en": ["pop art", "street art", "graffiti", "colourful", "colorful", "splash"],
+        "de": ["Pop Art", "bunte Figur"],
+        "nl": ["pop art", "balloon dog"],
+        "fr": ["pop art", "statue colorée"],
+        "it": ["pop art", "statua pop art"],
+        "es": ["pop art", "figura pop art"],
+        "pl": ["pop art", "kolorowa figurka"]
+      }
+    },
+    {
+      "name": "Nautical",
+      "subject": ["nautical"],
+      "words": {
+        "en": [
+          "nautical",
+          "maritime",
+          "marine",
+          "seaside",
+          "coastal",
+          "sailor",
+          "sea",
+          "ship",
+          "boat",
+          "sailing",
+          "anchor"
+        ],
+        "de": ["maritim", "Maritime Deko"],
+        "nl": ["maritiem", "maritieme decoratie"],
+        "fr": ["déco marine", "décoration bord de mer"],
+        "it": ["arredamento marinaro", "nautico"],
+        "es": ["decoración marinera", "náutico"],
+        "pl": ["dekoracje marynistyczne", "marynistyczny"]
+      }
+    },
+    {
+      "name": "Farm animals",
+      "subject": [
+        "roosters-hens",
+        "pigs-goats-donkeys",
+        "bulls-cows",
+        "ducks-geese-swans"
+      ],
+      "words": {
+        "en": ["rustic", "farmhouse", "country", "shabby chic", "cottage", "farm"],
+        "de": ["Landhaus", "Shabby Chic"],
+        "nl": ["landelijk", "shabby chic"],
+        "fr": ["déco campagne", "rustique"],
+        "it": ["rustico", "shabby chic"],
+        "es": ["rústico", "shabby chic"],
+        "pl": ["rustykalny", "shabby chic"]
+      }
+    },
+    {
+      "name": "Garden",
+      "category": "garden",
+      "collection": "garden-terrace",
+      "words": {
+        "en": [
+          "outdoor",
+          "outside",
+          "garden",
+          "patio",
+          "terrace",
+          "balcony",
+          "weatherproof",
+          "frost proof",
+          "frostproof",
+          "winter proof",
+          "winterproof",
+          "frost resistant",
+          "weather resistant"
+        ],
+        "de": ["Garten", "Balkon", "wetterfest"],
+        "nl": ["tuin", "buiten", "terras"],
+        "fr": ["jardin", "extérieur", "terrasse"],
+        "it": ["giardino", "da esterno", "terrazzo"],
+        "es": ["jardín", "exterior", "terraza"],
+        "pl": ["ogród", "na zewnątrz", "taras"]
+      }
+    },
+    {
+      "name": "Pond",
+      "collection": "pond",
+      "words": {
+        "en": ["pond", "koi pond", "garden pond", "water garden", "pool"],
+        "de": ["Teich", "Teichdeko"],
+        "nl": ["vijver", "vijver decoratie"],
+        "fr": ["bassin de jardin", "décoration bassin"],
+        "it": ["laghetto da giardino", "decorazioni laghetto"],
+        "es": ["estanque", "decoración estanque"],
+        "pl": ["oczko wodne", "staw"]
+      }
+    },
+    {
+      "name": "Living room",
+      "collection": "living-room",
+      "words": {
+        "en": [
+          "living room",
+          "lounge",
+          "sitting room",
+          "sideboard",
+          "mantelpiece",
+          "mantel",
+          "fireplace",
+          "shelf ornament",
+          "windowsill",
+          "window sill"
+        ],
+        "de": [
+          "Wohnzimmer",
+          "Wohnzimmer Deko",
+          "Kaminsims",
+          "Fensterbank Deko",
+          "Regal Deko"
+        ],
+        "nl": ["woonkamer", "decoratie woonkamer", "schouw", "vensterbank decoratie"],
+        "fr": ["salon", "déco salon", "déco cheminée", "décoration étagère"],
+        "it": ["soggiorno", "salotto", "camino", "decorazioni camino"],
+        "es": ["salón", "decoración salón", "chimenea", "decoración chimenea"],
+        "pl": [
+          "salon",
+          "dekoracje do salonu",
+          "kominek",
+          "dekoracje na parapet",
+          "ozdoby na półkę"
+        ]
+      }
+    },
+    {
+      "name": "Hallway & entrance",
+      "collection": "hallway-entrance",
+      "words": {
+        "en": ["hallway", "hall", "entrance", "entryway", "console table", "porch"],
+        "de": ["Flur", "Eingangsbereich", "Flur Deko"],
+        "nl": ["gang", "hal", "entree"],
+        "fr": ["entrée", "déco entrée"],
+        "it": ["ingresso", "decorazioni ingresso"],
+        "es": ["recibidor", "decoración entrada"],
+        "pl": ["przedpokój", "dekoracje do przedpokoju"]
+      }
+    },
+    {
+      "name": "Study & desk",
+      "collection": "study-desk",
+      "words": {
+        "en": ["desk", "office", "study", "desk ornament", "boss gift", "desk gift"],
+        "de": ["Schreibtisch Deko", "Büro Deko", "Büro Geschenk"],
+        "nl": ["bureau", "bureau decoratie", "kantoor"],
+        "fr": ["bureau", "déco bureau"],
+        "it": ["scrivania", "oggetti da scrivania"],
+        "es": ["escritorio", "decoración escritorio", "despacho"],
+        "pl": ["biurko", "ozdoby na biurko", "gabinet"]
+      }
+    },
+    {
+      "name": "Kitchen & bathroom",
+      "collection": "kitchen-bathroom",
+      "words": {
+        "en": ["bathroom", "cloakroom", "toilet", "WC", "kitchen"],
+        "de": ["Badezimmer Deko", "Gäste WC Deko"],
+        "nl": ["badkamer", "wc decoratie"],
+        "fr": ["salle de bain", "déco wc"],
+        "it": ["bagno", "accessori bagno"],
+        "es": ["baño", "accesorios baño"],
+        "pl": ["łazienka", "akcesoria łazienkowe"]
+      }
+    },
+    {
+      "name": "Home bar",
+      "collection": "home-bar",
+      "words": {
+        "en": ["home bar", "man cave", "pub", "games room", "bar decor"],
+        "de": ["Hausbar", "Partykeller Deko"],
+        "nl": ["mancave", "thuisbar"],
+        "fr": ["déco bar", "accessoire bar"],
+        "it": ["angolo bar", "accessori bar"],
+        "es": ["decoración bar", "mueble bar"],
+        "pl": ["barek", "akcesoria barowe"]
+      }
+    },
+    {
+      "name": "Memorials",
+      "subject": ["angels-cherubs"],
+      "outdoors": ["all-year"],
+      "words": {
+        "en": [
+          "memorial",
+          "grave ornament",
+          "headstone",
+          "cemetery",
+          "remembrance",
+          "pet memorial",
+          "sympathy gift",
+          "grave",
+          "gravestone",
+          "tombstone",
+          "tomb",
+          "funeral"
+        ],
+        "de": ["Grabschmuck", "Grabengel"],
+        "nl": ["grafdecoratie", "gedenksteen"],
+        "fr": ["décoration tombe", "plaque funéraire"],
+        "it": ["decorazioni tomba", "cimitero"],
+        "es": ["decoración tumba", "lápida"],
+        "pl": ["ozdoby na grób", "figurka na grób"]
+      }
+    },
+    {
+      "name": "Gifts",
+      "group": "gifts",
+      "words": {
+        "en": [
+          "gift",
+          "present",
+          "gift idea",
+          "gifts for him",
+          "gifts for her",
+          "retirement gift",
+          "leaving gift",
+          "farewell gift",
+          "colleague gift",
+          "Christmas",
+          "xmas",
+          "Santa",
+          "festive",
+          "Christmas gift",
+          "birthday",
+          "birthday gift",
+          "Father's Day",
+          "Mother's Day",
+          "gift for a man",
+          "gift for a woman",
+          "art lover",
+          "animal lover",
+          "retirement",
+          "farewell",
+          "leaving present",
+          "gift for mother",
+          "dad",
+          "father",
+          "mum",
+          "mom",
+          "grandma",
+          "grandpa",
+          "husband",
+          "wife",
+          "boyfriend",
+          "girlfriend",
+          "friend",
+          "teacher",
+          "brother",
+          "sister",
+          "son",
+          "daughter"
+        ],
+        "de": [
+          "Geschenk",
+          "Geschenkidee",
+          "ausgefallene Geschenke",
+          "Ruhestand Geschenk",
+          "Abschiedsgeschenk",
+          "Weihnachten",
+          "Weihnachtsdeko",
+          "Weihnachtsgeschenke",
+          "Kunstliebhaber"
+        ],
+        "nl": [
+          "cadeau",
+          "kado",
+          "origineel cadeau",
+          "pensioen cadeau",
+          "afscheidscadeau",
+          "kerst",
+          "kerstdecoratie",
+          "kerstcadeau",
+          "kunstliefhebber"
+        ],
+        "fr": [
+          "cadeau",
+          "idée cadeau",
+          "cadeau original",
+          "cadeau retraite",
+          "cadeau départ retraite",
+          "noël",
+          "décoration noël",
+          "cadeau noël",
+          "amateur d'art"
+        ],
+        "it": [
+          "regalo",
+          "idea regalo",
+          "regalo originale",
+          "regalo pensione",
+          "natale",
+          "decorazioni natalizie",
+          "regali di natale",
+          "amante dell'arte"
+        ],
+        "es": [
+          "regalo",
+          "regalos originales",
+          "regalo jubilación",
+          "regalo despedida",
+          "navidad",
+          "decoración navidad",
+          "regalos navidad",
+          "amante del arte"
+        ],
+        "pl": [
+          "prezent",
+          "pomysł na prezent",
+          "upominek",
+          "prezent na emeryturę",
+          "prezent na pożegnanie",
+          "boże narodzenie",
+          "ozdoby świąteczne",
+          "prezent na święta",
+          "miłośnik sztuki"
+        ]
+      }
+    },
+    {
+      "name": "Gifts for a new home",
+      "collection": "gifts-for-a-new-home",
+      "words": {
+        "en": [
+          "housewarming gift",
+          "house warming",
+          "new home gift",
+          "moving in",
+          "housewarming",
+          "new home"
+        ],
+        "de": ["Einweihungsgeschenk", "Einzugsgeschenk"],
+        "nl": ["housewarming cadeau", "nieuw huis cadeau"],
+        "fr": ["cadeau crémaillère", "cadeau nouvelle maison"],
+        "it": ["regalo casa nuova", "regalo inaugurazione casa"],
+        "es": ["regalo casa nueva", "regalo inauguración casa"],
+        "pl": ["prezent na parapetówkę", "prezent na nowe mieszkanie"]
+      }
+    },
+    {
+      "name": "Gifts for a couple",
+      "collection": "gifts-for-a-couple",
+      "words": {
+        "en": [
+          "wedding gift",
+          "anniversary gift",
+          "bronze anniversary",
+          "8th anniversary",
+          "couple gift",
+          "wedding",
+          "anniversary",
+          "engagement gift",
+          "Valentine",
+          "Valentine's gift",
+          "engagement present",
+          "engagement",
+          "present for a couple",
+          "Valentine's Day",
+          "newlyweds"
+        ],
+        "de": ["Hochzeitsgeschenk", "Hochzeitstag Geschenk"],
+        "nl": ["huwelijkscadeau", "trouwdag cadeau"],
+        "fr": ["cadeau mariage", "cadeau anniversaire mariage"],
+        "it": ["regalo matrimonio", "regalo anniversario"],
+        "es": ["regalo boda", "regalo aniversario"],
+        "pl": ["prezent ślubny", "prezent na rocznicę"]
+      }
+    },
+    {
+      "name": "Trophies",
+      "nearest": ["Sport"],
+      "words": {
+        "en": ["trophy", "award", "prize", "sports trophy"],
+        "de": ["Pokal", "Trophäe"],
+        "nl": ["trofee", "prijs beker"],
+        "fr": ["trophée", "récompense"],
+        "it": ["trofeo", "targa premio"],
+        "es": ["trofeo", "trofeo personalizado"],
+        "pl": ["puchar", "trofeum"]
+      }
+    },
+    {
+      "name": "Large spaces",
+      "collection": "large-spaces",
+      "words": {
+        "en": ["life-size", "statement piece", "hotel", "lobby", "showroom"],
+        "de": ["Figur groß", "Skulptur groß"],
+        "nl": ["levensgroot", "groot beeld"],
+        "fr": ["statue grande taille", "grandeur nature"],
+        "it": ["statua grande", "grandezza naturale"],
+        "es": ["figura grande", "tamaño real"],
+        "pl": ["duża figura", "duży"]
+      }
+    },
+    {
+      "name": "Wall lamps",
+      "category": "lamps",
+      "kind": ["wall-lamps"],
+      "nearest": ["Candle sconces"],
+      "words": {"en": ["wall lamp", "wall light"]}
+    },
+    {
+      "name": "Lamps",
+      "category": "lamps",
+      "nearest": ["Tiffany style"],
+      "words": {"en": ["lamp", "light"]}
+    },
+    {
+      "name": "Iron",
+      "material": ["iron"],
+      "nearest": ["Cast iron"],
+      "words": {"en": ["iron", "wrought iron", "ironwork"]}
+    },
+    {
+      "name": "Metal",
+      "material": [
+        "bronze",
+        "cast-iron",
+        "iron",
+        "tin",
+        "aluminium",
+        "brass",
+        "copper"
+      ],
+      "words": {"en": ["metal", "metalwork"]}
+    },
+    {
+      "name": "Pewter",
+      "nearest": ["Tin & aluminium"],
+      "words": {"en": ["pewter", "tin plate"]}
+    },
+    {
+      "name": "Unusual gifts",
+      "collection": "unusual-gifts",
+      "words": {"en": ["unusual gift", "quirky gift", "funny gift", "novelty gift"]}
+    },
+    {
+      "name": "Gifts with dogs",
+      "collection": "gifts-dogs",
+      "words": {
+        "en": ["dog lover", "dog lover gift"],
+        "de": ["Hundeliebhaber", "Geschenk für Hundeliebhaber"],
+        "nl": ["hondenliefhebber", "cadeau hondenliefhebber"],
+        "fr": ["amoureux des chiens", "cadeau amoureux des chiens"],
+        "it": ["amante dei cani", "regalo amante dei cani"],
+        "es": ["amante de los perros", "regalo amante de los perros"],
+        "pl": ["miłośnik psów", "prezent dla miłośnika psów"]
+      }
+    },
+    {
+      "name": "Gifts with cats",
+      "collection": "gifts-cats",
+      "words": {
+        "en": ["cat lover", "cat lover gift"],
+        "de": ["Katzenliebhaber", "Geschenk für Katzenliebhaber"],
+        "nl": ["kattenliefhebber", "cadeau kattenliefhebber"],
+        "fr": ["amoureux des chats", "cadeau amoureux des chats"],
+        "it": ["amante dei gatti", "regalo amante dei gatti"],
+        "es": ["amante de los gatos", "regalo amante de los gatos"],
+        "pl": ["miłośnik kotów", "prezent dla miłośnika kotów"]
+      }
+    },
+    {
+      "name": "Gifts with horses",
+      "collection": "gifts-horses",
+      "words": {
+        "en": ["horse lover", "horse lover gift"],
+        "de": ["Pferdeliebhaber", "Geschenk für Pferdeliebhaber"],
+        "nl": ["paardenliefhebber", "cadeau paardenliefhebber"],
+        "fr": ["amoureux des chevaux", "cadeau amoureux des chevaux"],
+        "it": ["amante dei cavalli", "regalo amante dei cavalli"],
+        "es": ["amante de los caballos", "regalo amante de los caballos"],
+        "pl": ["miłośnik koni", "prezent dla miłośnika koni"]
+      }
+    },
+    {
+      "name": "Gifts with owls",
+      "collection": "gifts-owls",
+      "words": {
+        "en": ["owl lover", "owl lover gift"],
+        "de": ["Eulenliebhaber", "Geschenk für Eulenliebhaber"],
+        "nl": ["uilenliefhebber", "cadeau uilenliefhebber"],
+        "fr": ["amoureux des chouettes", "cadeau amoureux des chouettes"],
+        "it": ["amante dei gufi", "regalo amante dei gufi"],
+        "es": ["amante de los búhos", "regalo amante de los búhos"],
+        "pl": ["miłośnik sów", "prezent dla miłośnika sów"]
+      }
+    },
+    {
+      "name": "Gifts with cars, bikes & planes",
+      "collection": "gifts-cars-bikes-planes",
+      "words": {
+        "en": ["car lover", "car lover gift"],
+        "de": ["Autoliebhaber", "Geschenk für Autoliebhaber"],
+        "nl": ["autoliefhebber", "cadeau autoliefhebber"],
+        "fr": ["amoureux des voitures", "cadeau amoureux des voitures"],
+        "it": ["amante delle auto", "regalo amante delle auto"],
+        "es": ["amante de los coches", "regalo amante de los coches"],
+        "pl": ["miłośnik samochodów", "prezent dla miłośnika samochodów"]
+      }
+    },
+    {
+      "name": "Music gifts",
+      "collection": "gifts-music",
+      "words": {
+        "en": ["music gift", "music lover", "music lover gift", "musician gift"],
+        "de": ["Musik Geschenk"],
+        "nl": ["muziek cadeau"],
+        "fr": ["cadeau musicien"],
+        "it": ["regalo musicista"],
+        "es": ["regalo músico"],
+        "pl": ["prezent dla muzyka"]
+      }
+    },
+    {
+      "name": "Nautical gifts",
+      "collection": "gifts-nautical",
+      "words": {
+        "en": ["nautical gift", "sailor gift", "boat lover", "boat lover gift"],
+        "de": ["Geschenk für Segler"],
+        "nl": ["cadeau zeiler"],
+        "fr": ["cadeau marin"],
+        "it": ["regalo velista"],
+        "es": ["regalo marinero"],
+        "pl": ["prezent dla żeglarza"]
+      }
+    },
+    {
+      "name": "Gifts with Lady Justice",
+      "collection": "gifts-lady-justice",
+      "words": {
+        "en": ["lawyer gift", "judge gift"],
+        "de": ["Geschenk für Anwalt"],
+        "nl": ["cadeau advocaat"],
+        "fr": ["cadeau avocat"],
+        "it": ["regalo avvocato"],
+        "es": ["regalo abogado"],
+        "pl": ["prezent dla prawnika"]
+      }
+    },
+    {
+      "name": "Curiosities",
+      "category": "curiosities",
+      "words": {
+        "en": [
+          "curiosity",
+          "oddity",
+          "collectable",
+          "collectible",
+          "cabinet of curiosities"
+        ]
+      }
+    },
+    {
+      "name": "Home accessories",
+      "category": "home-accessories",
+      "words": {
+        "en": [
+          "home decor",
+          "home accessories",
+          "interiors",
+          "homeware",
+          "home furnishings"
+        ]
+      }
+    },
+    {
+      "name": "Indoor plant pots",
+      "category": "vases-bowls-pots",
+      "kind": ["indoor-plant-pots"]
+    },
+    {
+      "name": "Door knockers, bells & mats",
+      "category": "door-knockers-bells"
+    },
+    {
+      "name": "Tin & aluminium",
+      "material": ["tin", "aluminium"]
+    },
+    {
+      "name": "Cameo glass",
+      "collection": "cameo-glass",
+      "words": {"en": ["cameo", "cameo glass"]}
+    },
+    {
+      "name": "Floor lamps",
+      "nearest": ["Lamps"],
+      "words": {"en": ["floor lamp", "standard lamp", "standing lamp"]}
+    },
+    {
+      "name": "Wall clocks",
+      "nearest": ["Clocks"],
+      "words": {"en": ["wall clock", "grandfather clock", "cuckoo clock"]}
+    },
+    {
+      "name": "Cars, bikes & planes",
+      "subject": ["cars-bikes-planes"],
+      "words": {"en": ["vehicle", "transport", "automobile"]}
+    },
+    {
+      "name": "Trays, jugs & cake stands",
+      "category": "tableware",
+      "kind": ["trays-jugs-cake-stands"],
+      "words": {"en": ["tray", "serving tray", "jug", "pitcher", "cake stand"]}
+    },
+    {
+      "name": "Covered jars & mantel urns",
+      "category": "vases-bowls-pots",
+      "kind": ["covered-jars-mantel-urns"],
+      "words": {
+        "en": [
+          "jar",
+          "covered jar",
+          "ginger jar",
+          "lidded jar",
+          "mantel urn",
+          "porcelain urn"
+        ]
+      }
+    },
+    {
+      "name": "Garden stakes, arches & columns",
+      "category": "sundials-weathervanes",
+      "kind": ["garden-stakes-arches-columns"],
+      "words": {
+        "en": [
+          "garden arch",
+          "rose arch",
+          "arch",
+          "trellis",
+          "obelisk",
+          "garden column"
+        ]
+      }
+    },
+    {
+      "name": "Bins & laundry baskets",
+      "category": "furniture-stands",
+      "kind": ["bins-laundry-baskets"],
+      "words": {
+        "en": [
+          "bin",
+          "waste bin",
+          "paper bin",
+          "waste paper basket",
+          "laundry basket"
+        ]
+      }
+    },
+    {
+      "name": "Gods the shop does not have",
+      "nearest": ["Gods & heroes"],
+      "words": {
+        "en": [
+          "Venus",
+          "Aphrodite",
+          "Zeus",
+          "Jupiter",
+          "Hermes",
+          "Mars",
+          "Ares",
+          "Perseus",
+          "Achilles",
+          "Artemis",
+          "Eros",
+          "Dionysus",
+          "Hera",
+          "Juno",
+          "Prometheus",
+          "Thor",
+          "Odin",
+          "Shiva",
+          "Ganesha",
+          "Ganesh",
+          "Krishna"
+        ]
+      }
+    },
+    {
+      "name": "Saints the shop does not have",
+      "nearest": ["Saints & crosses"],
+      "words": {
+        "en": ["Moses", "pope", "Noah", "Saint Francis", "St Francis", "Saint Joseph"]
+      }
+    },
+    {
+      "name": "Sea animals the shop does not have",
+      "nearest": ["Fish & sea life"],
+      "words": {
+        "en": [
+          "dolphin",
+          "orca",
+          "seal",
+          "jellyfish",
+          "shrimp",
+          "prawn",
+          "squid",
+          "eel",
+          "trout",
+          "salmon",
+          "goldfish",
+          "walrus"
+        ]
+      }
+    },
+    {
+      "name": "Dog breeds the shop does not have",
+      "nearest": ["Dogs"],
+      "words": {
+        "en": [
+          "poodle",
+          "beagle",
+          "collie",
+          "corgi",
+          "husky",
+          "retriever",
+          "golden retriever",
+          "dalmatian",
+          "chihuahua",
+          "rottweiler",
+          "doberman",
+          "great dane",
+          "schnauzer",
+          "basset",
+          "mastiff",
+          "pinscher",
+          "pomeranian",
+          "shih tzu",
+          "jack russell",
+          "yorkshire terrier",
+          "st bernard"
+        ]
+      }
+    },
+    {
+      "name": "Birds the shop does not have",
+      "nearest": ["Birds"],
+      "words": {
+        "en": [
+          "robin",
+          "blackbird",
+          "starling",
+          "finch",
+          "canary",
+          "magpie",
+          "wren",
+          "nightingale",
+          "partridge",
+          "quail",
+          "turkey",
+          "puffin"
+        ]
+      }
+    },
+    {
+      "name": "Birds of prey the shop does not have",
+      "nearest": ["Eagles & birds of prey"],
+      "words": {"en": ["kite", "vulture", "condor", "osprey", "buzzard"]}
+    },
+    {
+      "name": "Insects the shop does not have",
+      "nearest": ["Butterflies & insects", "Frogs & reptiles"],
+      "words": {"en": ["spider", "moth", "grasshopper", "wasp", "caterpillar"]}
+    },
+    {
+      "name": "Reptiles the shop does not have",
+      "nearest": ["Frogs & reptiles"],
+      "words": {"en": ["newt", "salamander", "gecko", "iguana", "chameleon"]}
+    },
+    {
+      "name": "Farm animals the shop does not have",
+      "nearest": ["Farm animals"],
+      "words": {"en": ["sheep", "lamb", "llama", "alpaca"]}
+    },
+    {
+      "name": "Wild animals the shop does not have",
+      "nearest": ["Bears, foxes & rabbits"],
+      "words": {"en": ["wolf", "badger", "otter", "beaver"]}
+    },
+    {
+      "name": "Sports the shop does not have",
+      "nearest": ["Sport"],
+      "words": {"en": ["boxer", "cyclist", "cycling", "basketball", "surfer"]}
+    },
+    {
+      "name": "Instruments the shop does not have",
+      "nearest": ["Music"],
+      "words": {"en": ["piano", "guitar", "cello", "accordion"]}
+    },
+    {
+      "name": "Christmas nativity",
+      "nearest": ["Saints & crosses", "Angels & cherubs"],
+      "words": {"en": ["nativity", "crib", "nativity scene"]}
+    },
+    {
+      "name": "Makes the shop does not name",
+      "nearest": ["Model cars, buses & tractors", "Model motorcycles & bicycles"],
+      "words": {
+        "en": [
+          "Porsche",
+          "Ferrari",
+          "Mercedes",
+          "BMW",
+          "Volkswagen",
+          "Lamborghini",
+          "Harley",
+          "Harley Davidson",
+          "Vespa"
+        ]
+      }
+    },
+    {
+      "name": "Buildings the shop does not have",
+      "nearest": ["Sculptures", "Wall decor"],
+      "words": {"en": ["castle", "lighthouse", "windmill", "Eiffel Tower"]}
+    },
+    {
+      "name": "Street artists",
+      "nearest": ["Pop art", "Dogs"],
+      "words": {
+        "en": ["Banksy", "Warhol", "Keith Haring", "Jeff Koons", "balloon dog"]
+      }
+    },
+    {
+      "name": "Warriors the shop does not have",
+      "nearest": ["Soldiers & knights"],
+      "words": {"en": ["samurai", "viking", "ninja"]}
+    },
+    {
+      "name": "Pictures",
+      "nearest": ["Wall decor"],
+      "words": {"en": ["painting", "canvas", "picture", "poster", "print"]}
+    },
+    {
+      "name": "Large",
+      "size_from_cm": 80,
+      "nearest": ["Large spaces"],
+      "words": {
+        "en": ["large", "extra large", "big", "giant", "huge", "tall", "oversized"]
+      }
+    },
+    {
+      "name": "Small",
+      "size_below_cm": 30,
+      "words": {"en": ["small", "mini", "miniature", "tiny"]}
+    },
+    {
+      "name": "Flowers & plants",
+      "subject": ["flowers-plants"],
+      "nearest": ["Planters & urns"],
+      "words": {"en": ["flower", "plant", "floral", "botanical"]}
+    },
+    {
+      "name": "Sun & moon",
+      "subject": ["sun-moon"],
+      "words": {"en": ["sun", "moon"]}
+    },
+    {
+      "name": "Cafe & restaurant",
+      "collection": "cafe-restaurant",
+      "words": {"en": ["cafe", "restaurant", "coffee shop", "terrace cafe"]}
+    },
+    {
+      "name": "White & cream",
+      "colour": ["white-cream"],
+      "words": {"en": ["white", "cream"]}
+    },
+    {
+      "name": "Grey & stone",
+      "colour": ["grey-stone"],
+      "words": {"en": ["grey", "gray"]}
+    },
+    {
+      "name": "Red, pink & purple",
+      "colour": ["red-pink-purple"],
+      "words": {"en": ["red", "pink", "purple"]}
+    },
+    {
+      "name": "Yellow & orange",
+      "colour": ["yellow-orange"],
+      "words": {"en": ["yellow", "orange"]}
+    },
+    {
+      "name": "Brown & bronze",
+      "colour": ["brown-bronze"],
+      "words": {"en": ["brown"]}
+    },
+    {
+      "name": "Hooks & shelves",
+      "category": "hooks-shelves",
+      "words": {"en": ["hook", "shelf"]}
+    },
+    {
+      "name": "Tableware & baskets",
+      "category": "tableware",
+      "words": {"en": ["tableware", "basket"]}
+    },
+    {
+      "name": "Small furniture & stands",
+      "category": "furniture-stands",
+      "words": {"en": ["furniture", "small furniture"]}
+    },
+    {
+      "name": "Dining table",
+      "collection": "dining-table",
+      "words": {"en": ["dining", "dining room", "tabletop"]}
+    },
+    {
+      "name": "Gift cards",
+      "nearest": ["Gifts"],
+      "words": {
+        "en": ["gift card", "gift voucher", "voucher"],
+        "de": ["Geschenkgutschein", "Gutschein"],
+        "nl": ["cadeaubon"],
+        "fr": ["carte cadeau", "chèque cadeau"],
+        "it": ["buono regalo", "carta regalo"],
+        "es": ["tarjeta regalo", "cheque regalo"],
+        "pl": ["karta podarunkowa", "bon podarunkowy"]
+      }
+    },
+    {
+      "name": "Bedroom",
+      "nearest": ["Living room", "Lamps", "Mirrors"],
+      "words": {"en": ["bedroom", "bedside"]}
+    }
+  ]
+}

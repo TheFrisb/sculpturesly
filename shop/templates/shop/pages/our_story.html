@@ -4,7 +4,8 @@
 {% block description %}A museum where everything is for sale. Walk through five rooms of bronze, glass, garden pieces and curiosities, and see how a bronze is cast.{% endblock %}
 {% block og_image %}{{ site_url }}{% static 'shop/images/story/entrance-share.jpg' %}{% endblock %}
 {% block content %}
-    <div data-enfilade>
+    <div data-enfilade
+         class="[&_a]:scroll-mt-[calc(var(--spacing-header)+2.75rem)]">
         <nav data-contents aria-label="Rooms" class="wall-rail">
             <ol class="wall-rail-list">
                 {% for marker in markers %}
@@ -40,7 +41,7 @@
                             --width: {{ entrance.place.width|stringformat:'s' }}">
                     <h1 class="wall-headline">{{ entrance.title }}</h1>
                     <p class="mt-6 wall-copy">{{ entrance.text }}</p>
-                    <a href="#{{ rooms.0.id }}" class="mt-8 btn btn-primary">Begin in the bronze hall</a>
+                    <a href="#{{ rooms.0.id }}" class="mt-8 btn btn-primary btn-wrap">Begin in the bronze hall</a>
                 </div>
                 {% with hall=entrance %}
                     {% partial labels %}
@@ -80,7 +81,7 @@
                     {% if room.steps %}
                         <ol class="grid gap-8 px-6 pb-14 md:grid-cols-3 md:px-12 room:contents">
                             {% for step in room.steps %}
-                                <li class="grid grid-cols-[7rem_1fr] items-start gap-5 wall-pin md:block"
+                                <li class="grid grid-cols-[min(7rem,33%)_1fr] items-start gap-5 wall-pin md:block"
                                     style="--left: {{ step.left|stringformat:'s' }};
                                            --top: {{ step.top|stringformat:'s' }};
                                            --width: {{ step.width|stringformat:'s' }}">
@@ -89,13 +90,13 @@
                                             <source type="image/avif"
                                                     srcset="{% static path|add:'-400.avif' %} 400w,
                                                             {% static path|add:'-800.avif' %} 800w"
-                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 4.5rem) * 0.2),
+                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 7rem) * 0.2),
                                                            (min-width: 768px) 28vw,
                                                            6rem">
                                             <source type="image/webp"
                                                     srcset="{% static path|add:'-400.webp' %} 400w,
                                                             {% static path|add:'-800.webp' %} 800w"
-                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 4.5rem) * 0.2),
+                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 7rem) * 0.2),
                                                            (min-width: 768px) 28vw,
                                                            6rem">
                                             <img src="{% static path|add:'-800.jpg' %}"
@@ -122,7 +123,7 @@
                         {% partial labels %}
                     {% endwith %}
                 </div>
-                {% if room.also or room.category %}
+                {% if room.also or room.url %}
                     <div class="wall-floor">
                         {% if room.also %}
                             <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
@@ -138,9 +139,8 @@
                                 </ul>
                             </div>
                         {% endif %}
-                        {% if room.category %}
-                            <a href="{% url 'shop:category' room.category %}"
-                               class="btn btn-sm btn-light">{{ room.more }}</a>
+                        {% if room.url %}
+                            <a href="{{ room.url }}" class="btn btn-sm btn-light">{{ room.more }}</a>
                         {% endif %}
                     </div>
                 {% endif %}
@@ -161,7 +161,7 @@
                             --width: {{ exit.place.width|stringformat:'s' }}">
                     <h2 id="{{ exit.id }}-title" class="wall-headline">{{ exit.title }}</h2>
                     <p class="mt-6 wall-copy">{{ exit.text }}</p>
-                    <a href="{% url 'shop:catalog' %}" class="mt-8 btn btn-primary">Enter the shop</a>
+                    <a href="{% url 'shop:catalog' %}" class="mt-8 btn btn-primary btn-wrap">Enter the shop</a>
                     <p class="mt-8 wall-caption">
                         Everything <a href="{% url 'shop:delivery' %}"
                                       class="link">travels insured</a>, VAT is in the price,

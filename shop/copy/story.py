@@ -79,7 +79,7 @@ ROOMS: list[dict[str, Any]] = [
         ],
         "also": ["seated-greyhound", "standing-bull"],
         "also_label": "Also in the hall",
-        "category": "bronze",
+        "collection": "bronze",
         "more": "All bronze",
     },
     {
@@ -143,7 +143,7 @@ ROOMS: list[dict[str, Any]] = [
         ],
         "also": ["murano-style-glass-school-of-fish"],
         "also_label": "Also in the glass room",
-        "category": "glass",
+        "collection": "glass",
         "more": "All glass",
     },
     {

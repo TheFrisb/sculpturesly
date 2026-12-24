@@ -19,11 +19,15 @@ from django.utils import timezone
 from accounts.models import User
 from catalog.models import (
     Category,
+    Collection,
+    CollectionGroup,
     Product,
     ProductImage,
     ProductType,
+    ProductTypeAttribute,
     ProductVariant,
 )
+from catalog.testing import make_filter
 from common.testing import png
 from content.models import Hero, Room, SelectedPiece, Spotlight
 from discounts.models import Voucher
@@ -382,6 +386,21 @@ class ApplyItemBundleTests(StoreTestCase):
         self.assertEqual(applied.result, APPLIED)
         self.assertEqual(self.description(), "From the push")
 
+    def test_a_value_that_a_push_makes_gets_its_page(self) -> None:
+        birds = make_filter("Subject", "Birds")["birds"]
+        ProductTypeAttribute.objects.create(
+            product_type=self.product_type, attribute=birds.attribute
+        )
+        CollectionGroup.objects.create(name="S", slug="s", attribute=birds.attribute)
+        bundle = self.bundle("From the push", base=self.base)
+        bundle["product"]["values"] = [
+            ["subject", "birds", "Birds"],
+            ["subject", "donkeys", "Donkeys"],
+        ]
+        self.assertEqual(apply_item_bundle(bundle=bundle).result, APPLIED)
+        page = Collection.objects.get()
+        self.assertEqual((page.name, page.is_published), ("Donkeys", True))
+
     def test_a_second_machine_does_not_replace_the_first_ones_push(self) -> None:
         first = self.bundle("First machine", base=self.base)
         second = self.bundle("Second machine", base=self.base)
@@ -503,6 +522,7 @@ class HighlightsTestCase(TestCase):
             name="Garden",
             slug="garden",
             heading="Garden & *Fountains.*",
+            menu_line="Statues, fountains, seats, planters",
             image=self.photo(Category),
             banner_image=self.photo(Category),
             lead_image=self.photo(Category),
@@ -535,6 +555,7 @@ class HighlightsTestCase(TestCase):
             image=self.photo(Spotlight),
         )
         self.make(SelectedPiece, product=self.heron, image=self.photo(SelectedPiece))
+        self.terrace = self.make(Collection, name="Terrace", slug="terrace")
         self.make(
             Room,
             title="Terrace",
@@ -543,6 +564,7 @@ class HighlightsTestCase(TestCase):
             pin_left=50,
             pin_top=40,
             category=self.garden,
+            collection=self.terrace,
         )
 
     def make(self, model: type[models.Model], **fields: Any) -> Any:
@@ -570,11 +592,13 @@ class HighlightsTestCase(TestCase):
         return json.loads(json.dumps(get_highlights_bundle()))
 
     def change_everything(self) -> None:
-        Category.objects.update(heading="Changed", banner_image="", lead_product=None)
+        Category.objects.update(
+            heading="Changed", menu_line="", banner_image="", lead_product=None
+        )
         Hero.objects.update(text="Changed", product=None)
         Spotlight.objects.update(title="Changed", product=self.heron)
         SelectedPiece.objects.update(product=self.diana, alt="Changed")
-        Room.objects.update(text="Changed", category=None)
+        Room.objects.update(text="Changed", category=None, collection=None)
         self.make(
             Room,
             title="Only here",
@@ -594,6 +618,7 @@ class HighlightsBundleTests(HighlightsTestCase):
         self.assertEqual(bundle["spotlight"]["sku"], "D-1")
         self.assertEqual([row["sku"] for row in bundle["selected"]], ["H-1"])
         self.assertEqual(bundle["rooms"][0]["category"], "garden")
+        self.assertEqual(bundle["rooms"][0]["collection"], "terrace")
         self.assertNotRegex(json.dumps(bundle), r'"(id|pk|\w+_id)"')
 
     def test_differences_name_changed_rows_and_rows_to_remove(self) -> None:
@@ -603,12 +628,12 @@ class HighlightsBundleTests(HighlightsTestCase):
         self.assertEqual(
             get_highlight_differences(source=bundle, target=self.bundle()),
             [
-                "category garden: heading, banner_image, lead_sku",
+                "category garden: heading, menu_line, banner_image, lead_sku",
                 "hero Say *less.*: text, sku",
                 "piece in focus: sku, title",
                 "selected piece H-1: not on the other side",
                 "selected piece D-1: only on the other side, to be removed",
-                "room Terrace: text, category",
+                "room Terrace: text, category, collection",
                 "room Only here: only on the other side, to be removed",
             ],
         )
@@ -714,6 +739,23 @@ class ApplyHighlightsTests(HighlightsTestCase):
         hero = Hero.objects.get()
         self.assertTrue(hero.is_active)
         self.assertIsNone(hero.product)
+
+    def test_a_room_keeps_showing_without_the_pages_this_side_lacks(self) -> None:
+        bundle = self.bundle()
+        self.terrace.delete()
+        bundle["rooms"][0] |= {"category": "gone", "text": "Applied"}
+        planned = apply_highlights(bundle=bundle)
+        self.assertEqual(
+            planned.notes,
+            [
+                "room Terrace: category gone is missing on the receiving side",
+                "room Terrace: collection terrace is missing on the receiving side",
+            ],
+        )
+        room = Room.objects.get()
+        self.assertEqual(
+            (room.text, room.category, room.collection), ("Applied", None, None)
+        )
 
     def test_unknown_category_and_pieces_are_left_out_and_noted(self) -> None:
         bundle = self.bundle()
@@ -904,6 +946,11 @@ class PushHighlightsCommandTests(HighlightsTestCase):
         remote["hero"] = remote.pop("heroes")[0]
         with self.assertRaisesMessage(CommandError, "Deploy this version there"):
             self.run_command(remote=remote)
+        remote = self.bundle()
+        for row in remote["categories"]:
+            del row["menu_line"]
+        with self.assertRaisesMessage(CommandError, "categories.menu_line. Deploy"):
+            self.run_command("--dry-run", remote=remote)
 
     def test_a_failed_request_while_waiting_is_tried_again(self) -> None:
         remote = self.bundle()

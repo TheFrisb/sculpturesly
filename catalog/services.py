@@ -1,6 +1,6 @@
 import logging
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -11,47 +11,56 @@ from django.contrib.postgres.search import SearchVector
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import (
-    F,
-    Func,
     OuterRef,
     Q,
     QuerySet,
     StringAgg,
     Subquery,
-    TextField,
     Value,
 )
-from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.text import slugify
 from PIL import Image
 
 from catalog.exceptions import (
     AttributeNotAssignedError,
+    AttributeValueInUseError,
     CategoryCycleError,
+    CollectionCycleError,
+    CollectionTargetError,
     DuplicateVariantError,
     ProductHasNoCategoryError,
     ProductHasNoDescriptionError,
     ProductHasNoPhotoError,
     ProductHasNoVariantsError,
     RequiredAttributeMissingError,
+    SearchWordTakenError,
     SingleValueAttributeError,
 )
 from catalog.models import (
     Attribute,
     AttributeValue,
     Category,
+    Collection,
+    CollectionLine,
+    CollectionLineValue,
     Product,
     ProductAttributeValue,
     ProductImage,
     ProductTypeAttribute,
     ProductVariant,
+    SearchEntry,
+    SearchWord,
     SlugRedirect,
     VariantAttributeValue,
 )
-from catalog.selectors import get_category_path
+from catalog.selectors import (
+    KIND_SLUG,
+    get_category_path,
+    get_value_collections,
+)
 from common.images import generate_renditions
-from common.search import SEARCH_CONFIG
+from common.search import SEARCH_CONFIG, search_key
 
 logger = logging.getLogger(__name__)
 
@@ -156,7 +165,19 @@ def delete_attribute_values(*, values: QuerySet[AttributeValue]) -> int:
 
     Returns:
         The number of values deleted.
+
+    Raises:
+        AttributeValueInUseError: when a line of a collection names one of them;
+            nothing is deleted then.
     """
+    uses = CollectionLineValue.objects.filter(value__in=values).select_related(
+        "value", "line__collection"
+    )
+    if uses:
+        raise AttributeValueInUseError(
+            values=", ".join(sorted({str(use.value) for use in uses})),
+            collections=", ".join(sorted({str(use.line.collection) for use in uses})),
+        )
     names = {
         pk: f"{attribute}/{slug}"
         for pk, attribute, slug in values.values_list("pk", "attribute__slug", "slug")
@@ -176,6 +197,66 @@ def delete_attribute_values(*, values: QuerySet[AttributeValue]) -> int:
         deleted,
     )
     return len(ids)
+
+
+def make_value_collections(
+    *, attribute: Attribute, values: Iterable[AttributeValue] | None = None
+) -> list[Collection]:
+    """Give the values of a filter pages of their own, if the filter has a group.
+
+    A value that get_value_collections finds a page for is left alone, and so is one
+    whose page was taken offline. A new page is published, holds the pieces with the
+    value and takes the value's place and group as its place and section. Its slug is
+    the value's, with the filter's before it where a collection elsewhere has that one.
+
+    Args:
+        values: Values of the filter that are new to it. None takes all of them, for a
+            filter that has just got its group.
+
+    Returns:
+        The collections made.
+    """
+    group = getattr(attribute, "collection_group", None)
+    if group is None:
+        return []
+    made = []
+    if values is None:
+        values = AttributeValue.objects.filter(attribute=attribute)
+    values = list(values)
+    pages = get_value_collections(values=values)
+    taken = set(
+        Collection.objects.filter(slug__in=[value.slug for value in values])
+        .exclude(group=group)
+        .values_list("slug", flat=True)
+    )
+    with transaction.atomic():
+        for value in values:
+            if value.pk in pages:
+                continue
+            slug = value.slug
+            if slug in taken:
+                slug = f"{attribute.slug}-{slug}"
+            collection, created = Collection.objects.get_or_create(
+                slug=slug,
+                defaults={
+                    "name": value.name,
+                    "group": group,
+                    "section": value.group,
+                    "sortable_order": value.sortable_order,
+                    "is_published": True,
+                },
+            )
+            if created:
+                line = CollectionLine.objects.create(collection=collection)
+                CollectionLineValue.objects.create(line=line, value=value)
+                made.append(collection)
+    if made:
+        logger.info(
+            "Collections made for new values of attribute %s: %s",
+            attribute.pk,
+            ", ".join(str(collection.pk) for collection in made),
+        )
+    return made
 
 
 def add_attribute_value(*, products: QuerySet[Product], value: AttributeValue) -> int:
@@ -377,7 +458,7 @@ def check_category_parent(*, category: Category, parent: Category | None) -> Non
 
 
 def move_category(*, category: Category, parent: Category | None) -> Category:
-    """Move the category under parent and refresh the affected search vectors.
+    """Move the category under parent.
 
     Args:
         category: Category to move; saved in place.
@@ -389,26 +470,67 @@ def move_category(*, category: Category, parent: Category | None) -> Category:
     """
     check_category_parent(category=category, parent=parent)
     category.parent = parent
-    with transaction.atomic():
-        category.save(update_fields=["parent", "last_updated_at"])
-        update_search_vectors_of(category=category)
+    category.save(update_fields=["parent", "last_updated_at"])
     return category
 
 
+def check_collection_parent(
+    *, collection: Collection, parent: Collection | None
+) -> None:
+    """Check that parent is neither the collection nor one of the narrower ones.
+
+    Args:
+        collection: Collection to place; may be unsaved.
+        parent: Proposed wider collection; None is none.
+
+    Raises:
+        CollectionCycleError: when the collection would come to belong to itself.
+    """
+    seen: set[int] = set()
+    wider = parent
+    while wider is not None and wider.pk not in seen:
+        if wider == collection:
+            raise CollectionCycleError(collection=collection)
+        seen.add(wider.pk)
+        wider = wider.parent
+
+
+def check_collection_target(
+    *, collection: Collection, target: Category | Collection | None
+) -> None:
+    """Check that a collection can lead to target in place of a page of its own.
+
+    Args:
+        collection: Collection that is to lead there; may be unsaved.
+        target: Proposed page; None is none.
+
+    Raises:
+        CollectionTargetError: when a collection would lead to one that leads on, or
+            to itself.
+    """
+    if target is None:
+        return
+    if isinstance(target, Collection) and (
+        target.opens_category_id is not None or target.opens_collection_id is not None
+    ):
+        raise CollectionTargetError(collection=target)
+    is_led_to = (
+        collection.pk is not None
+        and Collection.objects.filter(opens_collection=collection).exists()
+    )
+    if target == collection or is_led_to:
+        raise CollectionTargetError(collection=collection)
+
+
 def update_search_vectors_of(
-    *,
-    category: Category | None = None,
-    attribute: Attribute | None = None,
-    value: AttributeValue | None = None,
+    *, attribute: Attribute | None = None, value: AttributeValue | None = None
 ) -> int:
     """Refresh the search vectors of the published products indexed under a row's name.
 
-    Call after the name is saved. Arguments combine with AND; without any, every
-    published product is refreshed.
+    Call after the name is saved, or after the filter gets or loses its index page.
+    Arguments combine with AND; without any, every published product is refreshed.
 
     Args:
-        category: Selects its products and those of its direct subcategories, which
-            are also indexed under the parent's name.
         attribute: Selects the products with any value of it.
         value: Selects the products with this value.
 
@@ -416,8 +538,6 @@ def update_search_vectors_of(
         The number of products updated.
     """
     products = Product.objects.filter(is_published=True)
-    if category is not None:
-        products = products.filter(Q(category=category) | Q(category__parent=category))
     chosen = ProductAttributeValue.objects.all()
     if attribute is not None:
         chosen = chosen.filter(value__attribute=attribute)
@@ -429,11 +549,12 @@ def update_search_vectors_of(
 
 
 def update_search_vectors(*, products: QuerySet[Product]) -> int:
-    """Rebuild search_vector and search_words for products.
+    """Rebuild the search_vector of products.
 
-    Weights: A for the name, B for the category, its parent and the filterable
-    attribute values, C for the description. search_words holds the vector's lexemes
-    as space-separated text.
+    Weights: A for the name, B for the kind of piece and the values of the filters
+    that have pages of their own, D for the description. The name of a value that
+    joins two things is left out, because a search for one of them would also bring
+    the pieces of the other: its parts are search words instead.
 
     Args:
         products: Plain Product queryset, without annotations.
@@ -441,39 +562,81 @@ def update_search_vectors(*, products: QuerySet[Product]) -> int:
     Returns:
         The number of products updated.
     """
-    category = Category.objects.filter(pk=OuterRef("category_id"))
-    values = (
-        ProductAttributeValue.objects.filter(
-            product=OuterRef("pk"), value__attribute__is_filterable=True
-        )
+    values = ProductAttributeValue.objects.filter(
+        Q(value__attribute__slug=KIND_SLUG)
+        | Q(value__attribute__collection_group__isnull=False),
+        product=OuterRef("pk"),
+    )
+    names = (
+        values.exclude(value__name__regex="[&,]")
         .order_by()
         .values("product")
         .annotate(names=StringAgg("value__name", delimiter=Value(" ")))
         .values("names")
     )
-    count = products.update(
+    return products.update(
         search_vector=SearchVector("name", weight="A", config=SEARCH_CONFIG)
-        + SearchVector(
-            Subquery(category.values("name")),
-            Subquery(category.values("parent__name")),
-            Subquery(values),
-            weight="B",
-            config=SEARCH_CONFIG,
-        )
-        + SearchVector("description", weight="C", config=SEARCH_CONFIG)
+        + SearchVector(Subquery(names), weight="B", config=SEARCH_CONFIG)
+        + SearchVector("description", weight="D", config=SEARCH_CONFIG)
     )
-    products.update(
-        search_words=Coalesce(
-            Func(
-                Func(F("search_vector"), function="tsvector_to_array"),
-                Value(" "),
-                function="array_to_string",
-                output_field=TextField(),
-            ),
-            Value(""),
+
+
+def set_search_words(
+    *, entry: SearchEntry, words: Mapping[str, Iterable[str]]
+) -> list[SearchWord]:
+    """Replace the words of a search entry in the languages given.
+
+    Spellings that a search cannot tell apart are kept once.
+
+    Args:
+        words: The words by SearchWord.Language. A language that is left out keeps
+            its own.
+
+    Raises:
+        SearchWordTakenError: when another entry has one of the words; nothing is
+            changed then.
+    """
+    check_search_words(entry=entry, words=words)
+    rows = _read_search_words(words)
+    with transaction.atomic():
+        entry.words.filter(language__in=words).delete()
+        made = SearchWord.objects.bulk_create(
+            SearchWord(entry=entry, language=language, text=text, key=key)
+            for (language, key), text in rows.items()
         )
-    )
-    return count
+    logger.info("Search entry %s has %s new words", entry.pk, len(made))
+    return made
+
+
+def check_search_words(
+    *, entry: SearchEntry, words: Mapping[str, Iterable[str]]
+) -> None:
+    """Check that no other search entry has one of the words in the same language.
+
+    Args:
+        entry: The entry the words are for; it need not be saved.
+        words: The words by SearchWord.Language.
+
+    Raises:
+        SearchWordTakenError: when another entry has one of them.
+    """
+    rows = _read_search_words(words)
+    others = SearchWord.objects.exclude(entry_id=entry.pk).select_related("entry")
+    for taken in others.filter(language__in=words, key__in={key for _, key in rows}):
+        if (taken.language, taken.key) in rows:
+            raise SearchWordTakenError(word=taken.text, entry=taken.entry.name)
+
+
+def _read_search_words(
+    words: Mapping[str, Iterable[str]],
+) -> dict[tuple[str, str], str]:
+    """Return the text of each word by its language and its search_key."""
+    rows = {}
+    for language, texts in words.items():
+        for text in texts:
+            if key := search_key(text):
+                rows.setdefault((language, key), " ".join(text.split()))
+    return rows
 
 
 def download_product_image(

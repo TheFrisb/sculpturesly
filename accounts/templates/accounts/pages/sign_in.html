@@ -13,7 +13,7 @@
                  {% if notice %}data-account-focus{% else %}hidden{% endif %}
                  tabindex="-1"
                  role="alert"
-                 class="notice notice-destructive mt-8 scroll-mt-28 focus:outline-none">
+                 class="notice notice-destructive mt-8 scroll-mt-[calc(var(--spacing-header)+2.5rem)] focus:outline-none">
                 {% if notice %}
                     <p class="font-medium">{{ notice }}</p>
                     {% if unconfirmed %}

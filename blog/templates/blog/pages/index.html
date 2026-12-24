@@ -77,7 +77,7 @@
             </nav>
             {% if query %}
                 <div class="grid gap-x-16 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:pb-24">
-                    <div class="pt-9 lg:sticky lg:top-24 lg:self-start lg:pt-12">
+                    <div class="pt-9 lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)] lg:self-start lg:pt-12">
                         <p class="eyebrow text-accent">
                             Search
                             {% if topic %}· {{ topic.name }}{% endif %}
@@ -227,12 +227,12 @@
                     <li class="bg-inverse max-lg:last:odd:col-span-2 lg:first:*:pl-20">
                         <a href="{% url 'blog:topic' item.slug %}"
                            class="bar-item flex h-full flex-col justify-between gap-8 px-6 py-7 md:px-12 lg:gap-14 lg:px-10 lg:py-10">
-                            <span class="flex items-end gap-3">
+                            <span class="flex flex-wrap items-end gap-3">
                                 <span class="font-display text-6xl leading-[0.8] text-inverse-accent italic lining-nums lg:text-8xl">{{ item.stories }}</span>
                                 <span class="eyebrow pb-0.5 text-inverse-muted-foreground">stor{{ item.stories|pluralize:"y,ies" }}</span>
                             </span>
                             <span>
-                                <span class="block font-display text-3xl leading-none lg:text-5xl">{{ item.name }}</span>
+                                <span class="block font-display text-3xl leading-none wrap-anywhere lg:text-5xl">{{ item.name }}</span>
                                 {% if item.text %}
                                     <span class="mt-2.5 block text-sm leading-relaxed text-inverse-muted-foreground">{{ item.text }}</span>
                                 {% endif %}
@@ -251,7 +251,7 @@
                    class="font-display text-2xl leading-none tabular-nums lining-nums md:text-3xl">
                     {{ shown }} of {{ total }} stories
                 </p>
-                <div class="mt-5 h-0.5 w-64 bg-line">
+                <div class="mt-5 h-0.5 w-64 max-w-full bg-line">
                     <div class="h-full bg-accent transition-[width] duration-500 ease-out"
                          style="width: {% widthratio shown total 100 %}%"></div>
                 </div>

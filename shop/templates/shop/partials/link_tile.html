@@ -1,0 +1,15 @@
+{% load icons %}
+<a href="{{ link.url }}"
+   {% if link.url == request.path %}aria-current="page"{% elif "?" in link.url %}rel="nofollow"{% endif %}
+   class="link-tile {{ class }}">
+    {% if link.photo %}
+        <span class="link-tile-photo">{% include "common/partials/thumbnail.html" with photo=link.photo %}</span>
+    {% endif %}
+    <span class="link-tile-text">
+        {{ tile_name|default:link.name }}
+        {% if line %}<span class="link-tile-line">{{ line }}</span>{% endif %}
+    </span>
+    {% if link.url == request.path %}
+        {% icon "check" class="absolute bottom-0 left-0 size-5 bg-inverse p-0.5 text-inverse-foreground" %}
+    {% endif %}
+</a>
