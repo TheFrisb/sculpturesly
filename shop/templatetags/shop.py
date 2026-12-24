@@ -5,9 +5,13 @@ from django import template
 from catalog.models import Category, Collection, Product
 from catalog.templatetags.pieces import (
     centimetres,
-    dimensions,
+    compared,
+    exact_centimetres,
     kilograms,
+    longest_first,
     names,
+    size_letters,
+    sizes,
     specs,
     variant_specs,
 )
@@ -24,10 +28,14 @@ for shared in (
     without_article,
     name_list,
     centimetres,
+    compared,
     kilograms,
     specs,
     variant_specs,
-    dimensions,
+    exact_centimetres,
+    sizes,
+    longest_first,
+    size_letters,
     names,
     accent,
 ):

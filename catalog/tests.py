@@ -45,7 +45,7 @@ from catalog.services import (
     update_search_vectors,
 )
 from catalog.tasks import download_product_image_task
-from catalog.templatetags.pieces import names
+from catalog.templatetags.pieces import compared, exact_centimetres, names
 from catalog.testing import (
     add_line,
     give,
@@ -832,3 +832,24 @@ class PhotoDownloadTaskTests(TestCase):
         self.assertEqual(
             caught.exception.__notes__, [f"product_id={product.pk} url={self.URL}"]
         )
+
+
+class SizeTextTests(SimpleTestCase):
+    def test_a_size_has_a_decimal_only_when_it_needs_one(self) -> None:
+        self.assertEqual(
+            [exact_centimetres(size) for size in (207, 400)], ["20.7", "40"]
+        )
+
+    def test_the_difference_is_that_of_the_rounded_heights(self) -> None:
+        for height, other, text in (
+            (240, 400, "16 cm shorter"),
+            (750, 400, "35 cm taller"),
+            (401, 400, "The same height"),
+            (None, 400, ""),
+            (400, None, ""),
+        ):
+            with self.subTest(height=height, other=other):
+                found = compared(
+                    ProductVariant(height_mm=height), ProductVariant(height_mm=other)
+                )
+                self.assertEqual(found, text)

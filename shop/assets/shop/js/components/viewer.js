@@ -14,8 +14,8 @@ export function viewer(dialog, { signal }) {
   const template = dialog.querySelector("[data-viewer-slide]");
   const steps = [...dialog.querySelectorAll("[data-viewer-step]")];
   const zoomButton = dialog.querySelector("[data-viewer-zoom]");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let current = 0;
-  let active = null;
   let zoom = { scale: 1, x: 0, y: 0 };
   let gesture = null;
   let lastTap = null;
@@ -23,6 +23,20 @@ export function viewer(dialog, { signal }) {
 
   const slides = openers.map((opener) => {
     const slide = template.content.firstElementChild.cloneNode(true);
+    const crop = opener.querySelector("[data-viewer-crop]");
+
+    if (crop) {
+      const layer = document.createElement("div");
+
+      layer.className = template.dataset.cropClass;
+      layer.dataset.viewerLayer = "";
+      layer.append(crop.cloneNode(true));
+      layer.querySelector("img").draggable = false;
+      slide.toggleAttribute("data-cutout", true);
+      slide.append(layer);
+      track.append(slide);
+      return slide;
+    }
     const picture = opener.querySelector("picture").cloneNode(true);
     const image = picture.querySelector("img");
 
@@ -34,16 +48,18 @@ export function viewer(dialog, { signal }) {
     image.removeAttribute("fetchpriority");
     image.draggable = false;
     image.className = template.dataset.imageClass;
+    image.dataset.viewerLayer = "";
     slide.toggleAttribute("data-cutout", "viewerCutout" in opener.dataset);
     slide.append(picture);
     track.append(slide);
     return slide;
   });
 
-  const imageOf = (slide) => slide.querySelector("img");
+  const layerOf = (slide) => slide.querySelector("[data-viewer-layer]");
 
   const sharpen = () => {
     const slide = slides[current];
+    if (!layerOf(slide).matches("img")) return;
     const width = Math.ceil(slide.clientWidth * zoom.scale);
     for (const element of slide.querySelectorAll("source, img")) {
       element.sizes = `${width}px`;
@@ -52,7 +68,7 @@ export function viewer(dialog, { signal }) {
 
   const apply = () => {
     const zoomed = zoom.scale > 1;
-    imageOf(slides[current]).style.transform = zoomed
+    layerOf(slides[current]).style.transform = zoomed
       ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`
       : "";
     dialog.toggleAttribute("data-zoomed", zoomed);
@@ -92,18 +108,26 @@ export function viewer(dialog, { signal }) {
   };
 
   const render = () => {
+    count.hidden = slides.length < 2;
     count.textContent = `${current + 1} / ${slides.length}`;
-    caption.textContent = imageOf(slides[current]).alt;
+    caption.textContent = slides[current].querySelector("img").alt;
     for (const step of steps) {
       const next = current + Number(step.dataset.viewerStep);
-      step.disabled = next < 0 || next >= slides.length;
+      step.hidden = slides.length < 2;
+      step.setAttribute(
+        "aria-disabled",
+        String(next < 0 || next >= slides.length),
+      );
     }
   };
 
   const show = (index, behavior) => {
     reset();
     current = Math.max(0, Math.min(index, slides.length - 1));
-    track.scrollTo({ left: slides[current].offsetLeft, behavior });
+    track.scrollTo({
+      left: slides[current].offsetLeft,
+      behavior: calm.matches ? "instant" : behavior,
+    });
     render();
   };
 
@@ -111,7 +135,6 @@ export function viewer(dialog, { signal }) {
     opener.addEventListener(
       "click",
       () => {
-        active = opener;
         lockPage(dialog, { signal });
         dialog.showModal();
         show(index, "instant");
@@ -124,7 +147,10 @@ export function viewer(dialog, { signal }) {
   for (const step of steps) {
     step.addEventListener(
       "click",
-      () => show(current + Number(step.dataset.viewerStep), "smooth"),
+      () => {
+        if (step.getAttribute("aria-disabled") === "true") return;
+        show(current + Number(step.dataset.viewerStep), "smooth");
+      },
       { signal },
     );
   }
@@ -324,7 +350,12 @@ export function viewer(dialog, { signal }) {
     () => {
       reset();
       unlockPage(dialog);
-      active?.focus();
+      openers[current].scrollIntoView({
+        behavior: "instant",
+        block: "nearest",
+        inline: "start",
+      });
+      openers[current].focus({ preventScroll: true });
     },
     { signal },
   );

@@ -1,12 +1,30 @@
-<button type="button" data-viewer-open {% if not image.is_styled %}data-viewer-cutout{% endif %} aria-label="View larger: {{ image.alt|default:name }}" class="group shrink-0 cursor-zoom-in snap-start overflow-hidden bg-muted {% if alone %}aspect-4/5 w-full md:col-span-2 {% if not image.is_styled %}md:aspect-square{% endif %}{% elif wide %}aspect-3/4 w-[86%] md:col-span-2 md:aspect-4/3 md:w-auto{% else %}aspect-3/4 w-[86%] md:w-auto{% endif %}">
-    {% if alone or wide %}
-        {% firstof "(min-width: 768px) 60vw, 100vw" as tile_sizes %}
+{% load icons l10n %}
+<button type="button"
+        data-viewer-open
+        {% if not image.is_styled %}data-viewer-cutout{% endif %}
+        aria-label="Zoom: {% if close %}close view of {% endif %}{{ image.alt|default:name }}"
+        class="slide-photo">
+    {% if stance %}
+        <span class="slide-piece"
+              style="--aspect: {{ stance.aspect|unlocalize }};
+                     --left: {{ stance.left|unlocalize }}%;
+                     --top-share: {{ stance.top|unlocalize }}%;
+                     --width: {{ stance.width|unlocalize }}%">
+            {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 1024px) 46rem, 100vw" alt=image.alt|default:name %}
+        </span>
+    {% elif close %}
+        <span data-viewer-crop
+              class="slide-crop"
+              style="--aspect: {{ close.aspect|unlocalize }};
+                     --left: {{ close.left|unlocalize }}%;
+                     --top-share: {{ close.top|unlocalize }}%;
+                     --width: {{ close.width|unlocalize }}%">
+            {% include "common/partials/picture.html" with picture=image.picture sizes="1600px" alt="Close view of "|add:name %}
+        </span>
+    {% elif image.is_styled %}
+        {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 1024px) 60vw, 100vw" alt=image.alt|default:name class="absolute inset-0 size-full object-contain" %}
     {% else %}
-        {% firstof "(min-width: 768px) 30vw, 86vw" as tile_sizes %}
+        {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 1024px) 46rem, 100vw" alt=image.alt|default:name class="absolute inset-0 size-full object-contain p-6 mix-blend-multiply md:p-10" %}
     {% endif %}
-    {% if image.is_styled %}
-        {% include "common/partials/picture.html" with picture=image.picture sizes=tile_sizes alt=image.alt|default:name class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
-    {% else %}
-        {% include "common/partials/picture.html" with picture=image.picture sizes=tile_sizes alt=image.alt|default:name class="size-full object-contain p-6 mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-104 md:p-10" %}
-    {% endif %}
+    <span class="slide-zoom" aria-hidden="true">{% icon "zoom" class="size-4" %} Zoom</span>
 </button>

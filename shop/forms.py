@@ -3,6 +3,7 @@ from typing import Any, NamedTuple
 from django import forms
 
 from catalog.models import ProductVariant
+from common.countries import COUNTRIES
 from reviews.models import MAX_RATING
 
 MAX_QUANTITY = 999
@@ -55,6 +56,13 @@ class CartLineQuantityForm(forms.Form):
     """Absolute quantity of a cart line; 0 removes the line."""
 
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY)
+
+
+class DeliveryCountryForm(forms.Form):
+    """Country picked on a product page, and the variant whose delivery it prices."""
+
+    country = forms.ChoiceField(choices=list(COUNTRIES.items()))
+    variant = forms.IntegerField(min_value=1)
 
 
 class NewsletterForm(forms.Form):

@@ -65,7 +65,7 @@ class ProductDetail:
 
     @property
     def gallery(self) -> list[ProductImage]:
-        """Return the photos shown on the product page, as get_gallery picks them."""
+        """Return the photos for shares and search engines, by get_gallery."""
         return get_gallery(images=self.images)
 
     @property

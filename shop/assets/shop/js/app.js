@@ -25,6 +25,7 @@ import {
   viewedPiece,
 } from "./components/saved.js";
 import { search } from "./components/search.js";
+import { slider } from "./components/slider.js";
 import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
 import { reportEvents } from "./core/analytics.js";
@@ -38,6 +39,7 @@ register("[data-reveal]", reveal);
 register("[data-hero]", hero);
 register("[data-picker]", picker);
 register("[data-filters]", filters);
+register("[data-slider]", slider);
 register("[data-viewer]", viewer);
 register("[data-save]", saveButton);
 register("[data-saved-link]", savedLink);

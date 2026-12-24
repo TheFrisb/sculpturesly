@@ -37,7 +37,7 @@ The enlarged file replaces the product photo, and the photo it replaces is kept 
 
 ## Product copy
 
-`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "The piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page as "The piece", in a dark band under the gallery; a product that has a story shows the story there instead. The command needs `ANTHROPIC_API_KEY`, or the `claude` command when the provider is the headless one below:
+`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "About the piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page under "About the piece", after the one-line description; a product that has a story shows the story in a dark band below instead. The command needs `ANTHROPIC_API_KEY`, or the `claude` command when the provider is the headless one below:
 
 ```sh
 make describe ARGS="--sku TBB-148 --dry-run"  # print what would be written for one product

@@ -61,6 +61,14 @@ class CategoryForm(ModelForm):
 class ProductImageForm(ModelForm):
     """Product photo form that clears the upscale data when the file changes."""
 
+    class Meta:
+        help_texts = {
+            "is_styled": "Tick for a photo with a background, such as a room or a "
+            "detail. Leave off for a piece on plain white.",
+            "sortable_order": "The slider shows photos in this order. The first one on "
+            "plain white always leads, beside the ruler.",
+        }
+
     def save(self, commit: bool = True) -> ProductImage:
         if "image" in self.changed_data:
             self.instance.original = ""

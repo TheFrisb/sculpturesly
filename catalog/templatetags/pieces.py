@@ -13,6 +13,26 @@ def centimetres(millimetres: int | None) -> int | None:
 
 
 @register.filter
+def exact_centimetres(millimetres: int) -> str:
+    """Return millimetres as centimetres, with a decimal only when there is one."""
+    return f"{millimetres / 10:g}"
+
+
+@register.filter
+def compared(variant: ProductVariant, other: ProductVariant) -> str:
+    """Return how much taller a variant is than another, such as "16 cm shorter".
+
+    Empty when the height of either is unknown.
+    """
+    if not variant.height_mm or not other.height_mm:
+        return ""
+    difference = round(variant.height_mm / 10) - round(other.height_mm / 10)
+    if not difference:
+        return "The same height"
+    return f"{abs(difference)} cm {'taller' if difference > 0 else 'shorter'}"
+
+
+@register.filter
 def kilograms(grams: int | None) -> str:
     """Format grams as kilograms without trailing zeros; None gives an empty string."""
     return "" if grams is None else f"{grams / 1000:g}"
@@ -44,33 +64,34 @@ def size(product: Product) -> str:
 
 @register.filter
 def variant_specs(variant: ProductVariant, separator: str = " · ") -> str:
-    """Return the materials and longest side of a variant, formatted like specs.
+    """Return the materials and sizes of a variant, "Bronze · 62 × 22 × 20 cm".
 
     Requires the product's material values loaded as materials, as get_cart_summary
     does.
     """
-    sides = (variant.height_mm, variant.width_mm, variant.depth_mm)
-    longest = max((side for side in sides if side is not None), default=None)
-    size_text = "" if longest is None else f"{centimetres(longest)} cm"
-    return _joined(variant.product.materials, size_text, separator)
+    return _joined(variant.product.materials, sizes(variant), separator)
 
 
 @register.filter
-def dimensions(variant: ProductVariant) -> str:
-    """Return the variant's known sizes, such as "62 × 22 × 20 cm (H × W × D)"."""
-    sides = [
-        (centimetres(side), letter)
-        for side, letter in (
-            (variant.height_mm, "H"),
-            (variant.width_mm, "W"),
-            (variant.depth_mm, "D"),
-        )
-        if side is not None
-    ]
-    if not sides:
-        return ""
-    sizes = " × ".join(str(size) for size, _ in sides)
-    return f"{sizes} cm ({' × '.join(letter for _, letter in sides)})"
+def sizes(variant: ProductVariant) -> str:
+    """Return the variant's known sizes, such as "62 × 22.5 × 20 cm"; empty if none."""
+    sides = [exact_centimetres(side) for side, _ in _sides(variant)]
+    return f"{' × '.join(sides)} cm" if sides else ""
+
+
+@register.filter
+def longest_first(variant: ProductVariant) -> str:
+    """Return the variant's known sizes from the longest to the shortest."""
+    sides = sorted((side for side, _ in _sides(variant)), reverse=True)
+    return (
+        f"{' × '.join(exact_centimetres(side) for side in sides)} cm" if sides else ""
+    )
+
+
+@register.filter
+def size_letters(variant: ProductVariant) -> str:
+    """Return what the numbers of sizes stand for, such as "H × W × D"."""
+    return " × ".join(letter for _, letter in _sides(variant))
 
 
 @register.filter
@@ -80,6 +101,19 @@ def names(values: list[AttributeValue]) -> str:
     return " and ".join(
         [label if index == 0 else label.lower() for index, label in enumerate(labels)]
     )
+
+
+def _sides(variant: ProductVariant) -> list[tuple[int, str]]:
+    """Return the variant's known sides in millimetres, each with its letter."""
+    return [
+        (side, letter)
+        for side, letter in (
+            (variant.height_mm, "H"),
+            (variant.width_mm, "W"),
+            (variant.depth_mm, "D"),
+        )
+        if side is not None
+    ]
 
 
 def _joined(materials: list[AttributeValue], size_text: str, separator: str) -> str:

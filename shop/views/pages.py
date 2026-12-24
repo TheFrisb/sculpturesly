@@ -21,6 +21,11 @@ from shop.copy import story
 from shop.forms import CONTACT_SUBJECTS, CONTACT_TOPICS, ContactForm
 from suppliers.selectors import annotate_sold_out
 
+PHOTO_REQUEST = (
+    "Could you send me more photos of this piece? I would like to see the back and "
+    "the base."
+)
+
 
 def our_story(request: HttpRequest) -> HttpResponse:
     """Render the Our story page: the shop as a museum of five rooms.
@@ -121,7 +126,8 @@ def contact(request: HttpRequest) -> HttpResponse:
     """Render the contact page, or email the posted message to the store's inbox.
 
     ?subject= preselects the topic, and ?piece= names the variant the question is
-    about, which the page shows and the email carries. The email is about the topic's
+    about, which the page shows and the email carries. ?ask=photos beside it starts the
+    message with a request for more photos. The email is about the topic's
     label, or about the subject the customer typed for "Something else". A sent message
     also notifies Discord, by the topic's label, the piece and the order number only,
     and the analytics event carries the topic's key; neither gets the typed subject.
@@ -152,7 +158,13 @@ def contact(request: HttpRequest) -> HttpResponse:
             piece = None
             is_sent = True
     else:
-        form = ContactForm(initial={"subject": request.GET.get("subject", "")})
+        asks_photos = piece is not None and request.GET.get("ask") == "photos"
+        form = ContactForm(
+            initial={
+                "subject": request.GET.get("subject", ""),
+                "message": PHOTO_REQUEST if asks_photos else "",
+            }
+        )
     context = {
         "form": form,
         "topics": CONTACT_TOPICS,

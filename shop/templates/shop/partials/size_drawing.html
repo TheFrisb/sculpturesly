@@ -1,0 +1,59 @@
+{% load l10n shop %}
+{% localize off %}
+    <div class="sizing"
+         style="--top: {{ drawing.top }};
+                --span: {{ drawing.span }}">
+        <div class="sizing-lay">
+            <p class="sizing-figure" aria-hidden="true">{{ variant.height_mm|exact_centimetres }} <span>cm</span></p>
+            <div class="sizing-stage">
+                <ul class="sizing-row">
+                    <li class="sizing-item sizing-current"
+                        style="--broad: {{ drawing.width }};
+                               --tall: {{ drawing.height }};
+                               --foot: {{ drawing.bottom }}">
+                        <span class="sizing-spot">
+                            <span class="sizing-height" aria-hidden="true"></span>
+                            <img src="{{ detail.cutout.trimmed.url }}"
+                                 alt=""
+                                 loading="lazy"
+                                 class="sizing-piece">
+                        </span>
+                        <span class="sizing-text">{{ variant.height_mm|exact_centimetres }} cm <span>This piece</span></span>
+                    </li>
+                    {% for thing in drawing.things %}
+                        <li class="sizing-item"
+                            style="--broad: {{ thing.width }};
+                                   --tall: {{ thing.height }};
+                                   --foot: 0">
+                            <span class="sizing-spot">
+                                <svg viewBox="0 0 {{ thing.width }} {{ thing.height }}"
+                                     aria-hidden="true"
+                                     class="sizing-piece">
+                                    {% if thing.key == "mug" %}
+                                        <path d="M0 0H8.4V8.3Q8.4 9.5 7.2 9.5H1.2Q0 9.5 0 8.3Z" />
+                                        <path d="M8.4 1.8H9.8Q12 1.8 12 4.4T9.8 7H8.4" />
+                                    {% elif thing.key == "bottle" %}
+                                        <path d="M2.4 0H5.1V1.6H4.9V8.4C4.9 10.6 7.5 11 7.5 14V29.2Q7.5 30 6.7 30H.8Q0 30 0 29.2V14C0 11 2.6 10.6 2.6 8.4V1.6H2.4Z" />
+                                        <path d="M.7 17H6.8V25H.7Z" />
+                                    {% elif thing.key == "chair" %}
+                                        <path d="M4.5 1Q21.5 3.5 38.5 1L38 10Q21.5 12.5 5 10Z" />
+                                        <path d="M4.5 1L2.5 46M38.5 1L40.5 46M3 35H40M2.9 38H40.1" />
+                                        <path d="M10 11V35M15.7 11.5V35M21.5 11.7V35M27.3 11.5V35M33 11V35" />
+                                        <path d="M1.5 46H41.5Q43 46 43 48V51H0V48Q0 46 1.5 46Z" />
+                                        <path d="M3 57H40M1.5 51L2.5 90H5.5L6 57M41.5 51L40.5 90H37.5L37 57" />
+                                        <path d="M9 57L9.5 84H11.5L12 57M34 57L33.5 84H31.5L31 57" />
+                                    {% else %}
+                                        <path d="M0 203V0H83V203" />
+                                        <path d="M5 203V5H78V203" />
+                                        <path d="M16 18H67V92H16ZM16 112H67V186H16ZM69 102H75" />
+                                    {% endif %}
+                                </svg>
+                            </span>
+                            <span class="sizing-text">{{ thing.height|floatformat:"-1" }} cm <span>{{ thing.name }}</span></span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endlocalize %}

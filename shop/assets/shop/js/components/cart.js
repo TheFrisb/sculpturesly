@@ -1,6 +1,8 @@
 import { onRequestFailure } from "../core/events.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
 
+const ANNOUNCE_DELAY = 300;
+
 export function cart(root, { signal }) {
   const region = root.querySelector("[data-cart-region]");
   const closeButton = root.querySelector("button[data-cart-close]");
@@ -15,6 +17,12 @@ export function cart(root, { signal }) {
       notice.replaceChildren();
       notice.removeAttribute("data-shown");
     }
+  };
+
+  const announce = () => {
+    const notice = root.querySelector("[data-cart-notice][data-shown]");
+
+    notice?.replaceChildren(...notice.childNodes);
   };
 
   const setOpen = (open) => {
@@ -77,7 +85,14 @@ export function cart(root, { signal }) {
     { signal },
   );
 
-  document.addEventListener("cart:open", () => setOpen(true), { signal });
+  document.addEventListener(
+    "cart:open",
+    () => {
+      setOpen(true);
+      setTimeout(announce, ANNOUNCE_DELAY);
+    },
+    { signal },
+  );
   document.addEventListener("htmx:after:swap", keepFocus, { signal });
   onRequestFailure(document, showFailure, { signal });
 }

@@ -1,6 +1,8 @@
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
+from django.core.files.storage import default_storage
 from django.db import models
 from imagekit.models import ImageSpecField
 from imagekit.processors import ResizeToFit
@@ -12,6 +14,8 @@ FORMATS = (
     ("jpeg", "JPEG", {"quality": 82}),
 )
 BACKGROUND_TOLERANCE = 16
+SHADOW_TOLERANCE = 50
+SHADOW_SHARE = 0.04
 PICTURE_CACHE_SIZE = 4096
 
 
@@ -23,6 +27,7 @@ class Picture:
     webp: str
     jpeg: str
     src: str
+    smallest: str
 
     @property
     def thumbnail(self) -> str:
@@ -41,13 +46,109 @@ class TrimBackground:
 
     def process(self, image: Image.Image) -> Image.Image:
         """Return image cropped to the box around the piece."""
-        plain = image.convert("RGB")
-        background = Image.new("RGB", plain.size, plain.getpixel((0, 0)))
-        difference = ImageChops.difference(plain, background).convert("L")
-        box = difference.point(
-            lambda value: 255 if value > BACKGROUND_TOLERANCE else 0
-        ).getbbox()
+        box = _find_piece(image)
         return image.crop(box) if box else image
+
+
+@dataclass(frozen=True, slots=True)
+class Outline:
+    """Where a piece stands in its photo, as shares of the photo's width and height.
+
+    aspect is the width of the piece divided by its height, as the photo shows it.
+    """
+
+    left: float
+    top: float
+    width: float
+    height: float
+    aspect: float
+
+
+def get_outline(*, name: str) -> Outline | None:
+    """Return the box around the piece in a stored cut-out photo.
+
+    A faint shadow under or beside the piece is left out of it.
+
+    The answer is kept per process by file name, up to PICTURE_CACHE_SIZE of them.
+
+    Args:
+        name: Name of the file in storage; a small rendition is enough.
+
+    Returns:
+        The outline, or None when the file is missing or shows no piece.
+    """
+    try:
+        return _read_outline(name)
+    except OSError:
+        return None
+
+
+def get_aspect(*, name: str) -> float | None:
+    """Return the width of a stored photo divided by its height, None if unreadable."""
+    size = get_size(name=name)
+    return round(size[0] / size[1], 4) if size else None
+
+
+def get_size(*, name: str) -> tuple[int, int] | None:
+    """Return the width and height of a stored photo in pixels.
+
+    The answer is kept per process by file name; None when the file cannot be read.
+    """
+    try:
+        return _read_size(name)
+    except OSError:
+        return None
+
+
+@lru_cache(maxsize=PICTURE_CACHE_SIZE)
+def _read_size(name: str) -> tuple[int, int]:
+    with default_storage.open(name) as file, Image.open(file) as image:
+        return image.size
+
+
+@lru_cache(maxsize=PICTURE_CACHE_SIZE)
+def _read_outline(name: str) -> Outline | None:
+    with default_storage.open(name) as file, Image.open(file) as image:
+        box = _without_shadow(image, _find_piece(image))
+        photo_width, photo_height = image.size
+    if box is None:
+        return None
+    left, top, right, bottom = box
+    return Outline(
+        left=left / photo_width,
+        top=top / photo_height,
+        width=(right - left) / photo_width,
+        height=(bottom - top) / photo_height,
+        aspect=(right - left) / (bottom - top),
+    )
+
+
+def _without_shadow(
+    image: Image.Image, box: tuple[int, int, int, int] | None
+) -> tuple[int, int, int, int] | None:
+    """Return box drawn in to the solid piece, at most SHADOW_SHARE on each side.
+
+    A side that would move further belongs to a pale piece and stays where it is.
+    """
+    solid = _find_piece(image, tolerance=SHADOW_TOLERANCE)
+    if box is None or solid is None:
+        return box
+    limits = (image.width, image.height, image.width, image.height)
+    left, top, right, bottom = (
+        inner if abs(inner - outer) <= limit * SHADOW_SHARE else outer
+        for outer, inner, limit in zip(box, solid, limits, strict=True)
+    )
+    return left, top, right, bottom
+
+
+def _find_piece(
+    image: Image.Image, *, tolerance: int = BACKGROUND_TOLERANCE
+) -> tuple[int, int, int, int] | None:
+    """Return the box around what differs from the top-left pixel, or None."""
+    plain = image.convert("RGB")
+    background = Image.new("RGB", plain.size, plain.getpixel((0, 0)))
+    difference = ImageChops.difference(plain, background).convert("L")
+    return difference.point(lambda value: 255 if value > tolerance else 0).getbbox()
 
 
 def generate_renditions(*, instance: models.Model, source: str | None = None) -> None:
@@ -114,6 +215,7 @@ class Renditions:
                 webp=self._srcset(instance, "webp"),
                 jpeg=self._srcset(instance, "jpeg"),
                 src=self._url(instance, "jpeg", self.widths[len(self.widths) // 2]),
+                smallest=self._copy(instance, "webp", min(self.widths)).name,
             )
             if len(self.pictures) >= PICTURE_CACHE_SIZE:
                 self.pictures.clear()
@@ -127,4 +229,7 @@ class Renditions:
         )
 
     def _url(self, instance: Any, key: str, width: int) -> str:
-        return getattr(instance, f"{self.name}_{key}_{width}").url
+        return self._copy(instance, key, width).url
+
+    def _copy(self, instance: Any, key: str, width: int) -> Any:
+        return getattr(instance, f"{self.name}_{key}_{width}")

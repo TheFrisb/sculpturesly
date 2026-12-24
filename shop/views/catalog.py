@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from django.conf import settings
@@ -7,12 +7,15 @@ from django.http import (
     HttpRequest,
     HttpResponse,
 )
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from analytics.conversions import Conversion
 from analytics.events import Event, page_events, piece_properties
 from analytics.pixels import page_conversion, piece
+from cart.models import CartLine
+from cart.session import get_request_cart
 from catalog.models import (
     Product,
     ProductVariant,
@@ -24,7 +27,9 @@ from catalog.selectors import (
     get_product_title,
 )
 from catalog.templatetags.pieces import centimetres, names
-from common.htmx import render_page, wants_fragment
+from common.countries import EU_COUNTRIES
+from common.htmx import redirect_page, render_page, wants_fragment
+from common.images import get_aspect
 from common.requests import read_id
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
 from common.templatetags.formats import without_article
@@ -35,6 +40,7 @@ from discovery.selectors import (
     get_page_url,
     get_picker,
     get_piece_links,
+    list_namesakes,
 )
 from quotes.selectors import get_due_day, list_open_quotes
 from quotes.session import get_quote_tokens, get_request_user
@@ -45,10 +51,18 @@ from shipping.selectors import (
     get_shipping_quote,
     list_delivery_destinations,
 )
-from shipping.session import get_visitor_country
+from shipping.session import get_visitor_country, remember_visitor_country
 from shop import markup
 from shop.copy import story
-from shop.scale import get_scale_drawing
+from shop.forms import DeliveryCountryForm
+from shop.scale import (
+    get_close_view,
+    get_ruler,
+    get_size_drawing,
+    get_stance,
+    is_hanging,
+    shows_height,
+)
 from suppliers.selectors import (
     get_allocation_plan,
     get_available_quantities,
@@ -103,9 +117,10 @@ def home(request: HttpRequest) -> HttpResponse:
 def product(request: HttpRequest, slug: str) -> HttpResponse:
     """Render a published product with the variant selected by ?variant=.
 
-    Delivery is quoted to the visitor's country. A former slug redirects permanently to
-    the current one, and an unpublished product redirects to its nearest active
-    category.
+    Delivery is quoted to the visitor's country. htmx receives the "cart_state"
+    fragment, which says whether the piece is in the cart. A former slug redirects
+    permanently to the current one, and an unpublished product redirects to its nearest
+    active category.
     """
     product = (
         Product.objects.select_related("category", "product_type")
@@ -117,16 +132,27 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
     detail = get_product_detail(product=product, variant_id=read_id(request, "variant"))
     variant = detail.variant
     quantities = get_available_quantities(variants=detail.variants)
-    scale = None
-    if variant is not None and detail.cutout is not None:
-        scale = get_scale_drawing(
-            height_mm=variant.height_mm,
-            width_mm=variant.width_mm,
-            depth_mm=variant.depth_mm,
+    in_cart = _cart_context(request, variant=variant, quantities=quantities)
+    if wants_fragment(request):
+        context = {"product": product, "variant": variant, **in_cart}
+        return render_page(
+            request, "shop/pages/product.html", context, partial="cart_state"
         )
     path = []
     if product.category is not None:
         path = get_active_category_path(category=product.category)
+    stance = get_stance(image=detail.cutout) if detail.cutout else None
+    namesakes = list_namesakes(detail=detail)
+    hangs = is_hanging(detail=detail)
+    ruler = drawing = None
+    lies_flat = False
+    if variant is not None and stance is not None and variant.height_mm:
+        lies_flat = not shows_height(variant=variant, stance=stance)
+        if not lies_flat:
+            ruler = get_ruler(variant=variant)
+            drawing = get_size_drawing(variant=variant, stance=stance, hangs=hangs)
+    photos = [photo for photo in detail.images if photo != detail.cutout]
+    close_view = get_close_view(image=detail.cutout) if detail.cutout else None
     is_available = variant is not None and _is_in_stock(variant, quantities)
     name = without_article(product.name)
     material = names(detail.materials)
@@ -142,8 +168,9 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "title": get_product_title(name=name, materials=detail.materials, path=path),
         "is_available": is_available,
         "units_left": _units_left(variant, quantities),
-        "delivery": _delivery(request, product=product, variant=variant),
+        **_delivery_context(request, product=product, variant=variant),
         **_quote_context(request, product=product, variant=variant),
+        **in_cart,
         "sold_out_ids": {
             option.pk
             for option in detail.variants
@@ -152,7 +179,26 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "currency": settings.STORE_CURRENCY,
         "path": path,
         "section_url": get_page_url(page=path[0]) if path else "",
-        "links": get_piece_links(detail=detail, path=path, is_available=is_available),
+        "links": get_piece_links(
+            detail=detail,
+            path=path,
+            is_available=is_available,
+            shown=[namesake.variant.product for namesake in namesakes],
+        ),
+        "photos": [
+            (photo, get_aspect(name=photo.picture.smallest) or 1) for photo in photos
+        ],
+        "photo_count": len(photos) + bool(detail.cutout) + bool(close_view),
+        "close_view": close_view,
+        "hangs": hangs,
+        "stance": stance,
+        "ruler": ruler,
+        "drawing": drawing,
+        "lies_flat": lies_flat,
+        "namesakes": namesakes,
+        "namesake_heights": _height_range(
+            [namesake.variant.height_mm for namesake in namesakes]
+        ),
         "reviews": reviews,
         "structured_data": (
             markup.product_data(
@@ -169,7 +215,6 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         ),
         "editorial": get_product_editorial(product=product, materials=detail.materials),
         "posts": list_posts().filter(products=product)[:JOURNAL_LIMIT],
-        "scale": scale,
         "conversion": (
             page_conversion(request, Conversion.VIEW_CONTENT, items=[piece(variant)])
             if variant is not None
@@ -182,6 +227,40 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         ),
     }
     return render(request, "shop/pages/product.html", context)
+
+
+@require_POST
+def delivery_country(request: HttpRequest, slug: str) -> HttpResponse:
+    """Remember the delivery country picked on a product page and quote it again.
+
+    htmx receives the "delivery" fragment; without it the product page opens again, as
+    it does for an unknown country or variant. An unknown country is not remembered.
+    """
+    product = get_object_or_404(
+        Product.objects.select_related("product_type"), slug=slug, is_published=True
+    )
+    form = DeliveryCountryForm(request.POST)
+    variant = None
+    if form.is_valid():
+        remember_visitor_country(request, form.cleaned_data["country"])
+        variant = ProductVariant.objects.filter(
+            pk=form.cleaned_data["variant"], product=product
+        ).first()
+    if not wants_fragment(request) or variant is None:
+        url = reverse("shop:product", args=[product.slug])
+        if variant is not None and not variant.is_default:
+            url = f"{url}?variant={variant.pk}"
+        return redirect_page(request, url)
+    variant.product = product
+    context = {
+        "product": product,
+        "variant": variant,
+        "is_available": _is_in_stock(
+            variant, get_available_quantities(variants=[variant])
+        ),
+        **_delivery_context(request, product=product, variant=variant),
+    }
+    return render_page(request, "shop/pages/product.html", context, partial="delivery")
 
 
 def _quote_context(
@@ -265,17 +344,73 @@ def _units_left(
     return quantity
 
 
+def _height_range(heights: Sequence[int | None]) -> str:
+    """Return the known heights in millimetres as "28 to 133 cm"; empty without any."""
+    known = [height for height in heights if height]
+    if not known:
+        return ""
+    least, most = centimetres(min(known)), centimetres(max(known))
+    return f"{least} cm" if least == most else f"{least} to {most} cm"
+
+
+def _cart_context(
+    request: HttpRequest,
+    *,
+    variant: ProductVariant | None,
+    quantities: Mapping[int, int | None],
+) -> dict[str, Any]:
+    """Return how many of a variant are in the visitor's cart, and if one more fits."""
+    cart = get_request_cart(request)
+    line = (
+        CartLine.objects.filter(cart=cart, variant=variant).first()
+        if cart is not None and variant is not None
+        else None
+    )
+    in_cart = line.quantity if line else 0
+    available = quantities[variant.pk] if variant is not None else 0
+    return {
+        "in_cart": in_cart,
+        "takes_another": available is None or available > in_cart,
+    }
+
+
 def _is_in_stock(variant: ProductVariant, quantities: Mapping[int, int | None]) -> bool:
     """Return whether the variant is sellable, from get_available_quantities."""
     return is_sellable(quantities[variant.pk])
 
 
-def _delivery(
+def _delivery_context(
     request: HttpRequest, *, product: Product, variant: ProductVariant | None
-) -> DeliveryEstimate | None:
-    """Estimate delivery of one unit to the visitor's country; None when unavailable."""
+) -> dict[str, Any]:
+    """Return the delivery line: the countries to pick from and what one unit costs.
+
+    destinations is empty for a piece that is not sold with a delivery price online.
+    asked_countries are the EU countries that a parcel this heavy has no price for yet.
+    """
+    if (
+        variant is None
+        or variant.is_freight_only
+        or not product.product_type.is_shipping_required
+    ):
+        return {"destinations": [], "delivery": None, "delivery_country": ""}
     country = get_visitor_country(request)
-    if variant is None or variant.is_freight_only or not country:
+    destinations = list_delivery_destinations(weight_grams=variant.weight_grams)
+    priced = {place.country for place in destinations}
+    return {
+        "destinations": destinations,
+        "asked_countries": {
+            code: name for code, name in EU_COUNTRIES.items() if code not in priced
+        },
+        "delivery_country": country,
+        "delivery": _delivery(product=product, variant=variant, country=country),
+    }
+
+
+def _delivery(
+    *, product: Product, variant: ProductVariant, country: str
+) -> DeliveryEstimate | None:
+    """Estimate delivery of one unit to a country; None when unavailable."""
+    if not country:
         return None
     variant.product = product
     plan = get_allocation_plan(lines=[(variant, 1)])

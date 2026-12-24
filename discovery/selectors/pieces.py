@@ -11,12 +11,15 @@ from catalog.models import (
     Collection,
     Product,
     ProductAttributeValue,
+    ProductImage,
+    ProductVariant,
 )
 from catalog.selectors import (
     ProductDetail,
     get_exact_names,
     get_value_collections,
     list_products,
+    prefetch_materials,
 )
 from discovery.selectors.filters import KIND_KEY
 from discovery.selectors.pages import (
@@ -30,11 +33,18 @@ from discovery.selectors.pages import (
     list_line_products,
     list_open_collections,
 )
-from suppliers.selectors import annotate_sold_out
+from suppliers.selectors import (
+    annotate_sold_out,
+    get_available_quantities,
+    is_sellable,
+)
 
 SIMILAR_LIMIT = 4
 ROOM_LIMIT = 2
+OUTDOORS_KEY = "outdoors"
+ALIKE_SIZE_RATIO = Decimal("1.4")
 SAME_PIECE_PRICE_RATIO = 3
+NAMESAKE_LIMIT = 11
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +76,14 @@ class SimilarPieces:
 
 
 @dataclass(frozen=True, slots=True)
+class Namesake:
+    """A variant that carries the name of another piece, and its cut-out photo."""
+
+    variant: ProductVariant
+    image: ProductImage
+
+
+@dataclass(frozen=True, slots=True)
 class PieceLinks:
     """Where the page of a piece leads.
 
@@ -79,22 +97,60 @@ class PieceLinks:
 
 
 def get_piece_links(
-    *, detail: ProductDetail, path: Sequence[Category], is_available: bool
+    *,
+    detail: ProductDetail,
+    path: Sequence[Category],
+    is_available: bool,
+    shown: Sequence[Product] = (),
 ) -> PieceLinks:
     """Return the facts of a piece with their pages, and the pieces to go on to.
 
     Args:
         path: The active categories of the piece from the theme down.
         is_available: Whether the shown variant can be bought.
+        shown: Pieces that stand elsewhere on the page and are left out of close and
+            similar.
     """
     values = [value for row in detail.attributes for value in row.values]
     pages = get_value_collections(values=values)
-    close = [] if is_available else _list_close(detail=detail)
+    close = [] if is_available else _list_close(detail=detail, shown=shown)
     return PieceLinks(
         facts=_list_facts(detail=detail, pages=pages),
         close=close,
-        similar=_get_similar(detail=detail, path=path, pages=pages, shown=close),
+        similar=_get_similar(
+            detail=detail, path=path, pages=pages, shown=[*close, *shown]
+        ),
     )
+
+
+def list_namesakes(*, detail: ProductDetail) -> list[Namesake]:
+    """Return the variants in stock that carry the name of a piece, by height.
+
+    They can differ in material as well as in height; those of unknown height come last.
+    Up to NAMESAKE_LIMIT are looked at, and one without a cut-out photo is left out.
+    """
+    products = _rank(detail=detail).filter(name__iexact=detail.product.name)
+    variants = list(
+        ProductVariant.objects.filter(product__in=products.order_by().values("pk"))
+        .select_related("product__product_type")
+        .prefetch_related(prefetch_materials("product__"))
+        .order_by(F("height_mm").asc(nulls_last=True), "price", "pk")[:NAMESAKE_LIMIT]
+    )
+    quantities = get_available_quantities(variants=variants)
+    photos: dict[int, ProductImage] = {}
+    for image in (
+        ProductImage.objects.filter(
+            product__in=[variant.product for variant in variants], is_styled=False
+        )
+        .select_related("product")
+        .exclude(image="")
+    ):
+        photos.setdefault(image.product.pk, image)
+    return [
+        Namesake(variant=variant, image=photos[variant.product.pk])
+        for variant in variants
+        if variant.product.pk in photos and is_sellable(quantities[variant.pk])
+    ]
 
 
 def list_rooms(*, product: Product) -> list[Collection]:
@@ -219,12 +275,14 @@ def _similar_pages(
         yield category, products.filter(pk__in=listed.values("pk"))
 
 
-def _list_close(*, detail: ProductDetail) -> list[Product]:
+def _list_close(*, detail: ProductDetail, shown: Sequence[Product]) -> list[Product]:
     """Return the pieces in stock that come nearest to a sold-out one.
 
     The same name in another size comes first, then the same subject in the same
-    material, the same subject, and the same category, each by the nearest price. A
-    piece that shares none of these is not close. Beyond SAME_PIECE_PRICE_RATIO times
+    material, the same subject, and the same category. Among equals the pieces that suit
+    the same place outdoors lead, then those within ALIKE_SIZE_RATIO of its size, then
+    the nearest price. A piece that shares no name, subject or category is not close.
+    Beyond SAME_PIECE_PRICE_RATIO times
     the price, up or down, a name is only shared by chance.
     """
     product = detail.product
@@ -240,17 +298,27 @@ def _list_close(*, detail: ProductDetail) -> list[Product]:
     showing = ProductAttributeValue.objects.filter(value__in=_subjects(detail=detail))
     return list(
         _rank(detail=detail)
+        .exclude(pk__in=[product.pk for product in shown])
         .filter(is_same_name | is_beside | Q(pk__in=showing.values("product")))
         .annotate(
             is_same_name=is_same_name,
             is_same_kind=Q(shared_subjects__gt=0, is_same_material=True),
             is_beside=is_beside,
+            is_same_place=Exists(
+                ProductAttributeValue.objects.filter(
+                    product=OuterRef("pk"),
+                    value__in=_values_of(detail=detail, slug=OUTDOORS_KEY),
+                )
+            ),
+            is_alike_in_size=_is_alike_in_size(detail=detail),
         )
         .order_by(
             "-is_same_name",
             "-is_same_kind",
             "-shared_subjects",
             "-is_beside",
+            "-is_same_place",
+            "-is_alike_in_size",
             "-is_same_material",
             "price_gap",
             "pk",
@@ -289,11 +357,30 @@ def _get_price(*, detail: ProductDetail) -> Decimal:
     return detail.variant.price if detail.variant is not None else Decimal(0)
 
 
+def _is_alike_in_size(*, detail: ProductDetail) -> Q | Value:
+    """Return whether the longest side of a listed product is near that of a piece."""
+    variant = detail.variant
+    sides = (
+        [variant.height_mm, variant.width_mm, variant.depth_mm]
+        if variant is not None
+        else []
+    )
+    longest = max((side for side in sides if side), default=None)
+    if longest is None:
+        return Value(False)
+    return Q(size_mm__range=(longest / ALIKE_SIZE_RATIO, longest * ALIKE_SIZE_RATIO))
+
+
 def _subjects(*, detail: ProductDetail) -> list[AttributeValue]:
     """Return the values of the subject of a piece."""
+    return _values_of(detail=detail, slug=SUBJECT_KEY)
+
+
+def _values_of(*, detail: ProductDetail, slug: str) -> list[AttributeValue]:
+    """Return the values that a piece holds of one filter."""
     return [
         value
         for row in detail.attributes
-        if row.attribute.slug == SUBJECT_KEY
+        if row.attribute.slug == slug
         for value in row.values
     ]

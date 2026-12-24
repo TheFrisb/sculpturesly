@@ -3,13 +3,16 @@ import re
 from datetime import date
 from decimal import Decimal
 from html import unescape
+from io import BytesIO
 from typing import Any
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.core.files.base import ContentFile
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
+from PIL import Image
 
 from accounts.models import Address
 from cart.models import Cart, CartLine
@@ -21,10 +24,11 @@ from catalog.models import (
     CollectionProduct,
     Product,
     ProductImage,
+    ProductType,
     ProductVariant,
     SearchEntry,
 )
-from catalog.selectors import ProductDetail
+from catalog.selectors import ProductDetail, get_product_detail
 from catalog.services import set_search_words, update_search_vectors
 from catalog.testing import (
     add_line,
@@ -37,16 +41,27 @@ from catalog.testing import (
     sell_out,
 )
 from common.seo import absolute_url
-from common.testing import FRAGMENT, page_settings
+from common.testing import FRAGMENT, page_settings, png
 from content.models import Hero, Post, Room, SelectedPiece, Spotlight, Topic
+from discovery.selectors import list_namesakes
 from discovery.services import count_pages
 from mailer.models import OutboundEmail
 from orders.models import Order, OrderLine
 from orders.testing import make_order
 from reviews.models import Review, ReviewInvite
 from reviews.selectors import ProductReviews
+from shipping.models import ShippingMethod, ShippingRate
 from shipping.selectors import DeliveryDestination
+from shipping.session import get_visitor_country
 from shop.markup import product_data
+from shop.scale import (
+    SizeDrawing,
+    Stance,
+    get_ruler,
+    get_size_drawing,
+    is_hanging,
+    shows_height,
+)
 from suppliers.models import Supplier, SupplierStock
 
 CONTACT_DETAILS = {"name": "Ada", "email": "ada@example.com", "message": "Hello."}
@@ -651,11 +666,281 @@ class PieceLinksPageTests(ListPagesTestCase):
     def test_a_sold_out_piece_leads_to_pieces_in_stock(self) -> None:
         sold_out = Product.objects.get(slug="galloping-horse-0")
         path = "/product/galloping-horse-0/"
-        self.assertNotIn("In stock and close to it", self.main(path))
+        self.assertNotIn('id="close-heading"', self.main(path))
         sell_out(sold_out)
         html = self.main(path)
-        self.assertIn("In stock and close to it", html)
+        self.assertIn('id="close-heading"', html)
         self.assertIn("/product/galloping-horse-", html)
+
+    def test_a_sold_out_piece_leads_to_pieces_of_its_size_first(self) -> None:
+        sold_out = Product.objects.get(slug="galloping-horse-0")
+        ProductVariant.objects.update(height_mm=2000)
+        alike = Product.objects.get(slug="galloping-horse-3")
+        for product, height in ((sold_out, 400), (alike, 450)):
+            ProductVariant.objects.filter(product=product).update(height_mm=height)
+        sell_out(sold_out)
+        close = self.main("/product/galloping-horse-0/").split('id="close-heading"')[1]
+        found = re.findall(r"/product/([^/]+)/", close)
+        self.assertEqual(found[0], alike.slug)
+
+
+class SizeDrawingTests(SimpleTestCase):
+    def draw(self, height: int, *, hangs: bool = False) -> SizeDrawing:
+        """Return the drawing of a piece of this height in millimetres."""
+        drawing = get_size_drawing(
+            variant=ProductVariant(height_mm=height),
+            stance=Stance(aspect=0.5, left=0, top=0, width=100),
+            hangs=hangs,
+        )
+        assert drawing is not None
+        return drawing
+
+    def test_a_piece_stands_beside_things_of_about_its_height(self) -> None:
+        for height, keys in (
+            (210, ["bottle", "mug"]),
+            (900, ["chair"]),
+            (1930, ["door", "chair"]),
+        ):
+            with self.subTest(height=height):
+                drawing = self.draw(height)
+                self.assertEqual([thing.key for thing in drawing.things], keys)
+                self.assertEqual(drawing.bottom, 0)
+                self.assertEqual(drawing.width, height / 20)
+
+    def test_a_large_piece_for_the_wall_hangs_at_eye_level(self) -> None:
+        self.assertEqual(self.draw(600, hangs=True).bottom, 120)
+        self.assertEqual(self.draw(600, hangs=True).eye_level, 150)
+        self.assertEqual(self.draw(200, hangs=True).bottom, 0)
+        self.assertIsNone(self.draw(200, hangs=True).eye_level)
+
+    def test_a_piece_that_lies_flat_shows_no_height(self) -> None:
+        for sizes, aspect, expected in (
+            ((400, 120, 130), 0.4, True),
+            ((45, 111, 188), 0.6, False),
+            ((100, 300, 110), 2.8, True),
+            ((400, None, None), 0.4, True),
+            ((None, 100, 100), 1, False),
+        ):
+            with self.subTest(sizes=sizes):
+                height, width, depth = sizes
+                variant = ProductVariant(
+                    height_mm=height, width_mm=width, depth_mm=depth
+                )
+                stance = Stance(aspect=aspect, left=0, top=0, width=100)
+                self.assertEqual(shows_height(variant=variant, stance=stance), expected)
+
+    def test_the_ruler_reaches_over_the_piece(self) -> None:
+        for height, top, figures in (
+            (400, 45, [0, 5, 10, 15, 20, 25, 30, 35, 45]),
+            (1930, 200, [0, 50, 100, 150]),
+        ):
+            with self.subTest(height=height):
+                ruler = get_ruler(variant=ProductVariant(height_mm=height))
+                assert ruler is not None
+                self.assertEqual((ruler.top, ruler.figures), (top, figures))
+        self.assertIsNone(get_ruler(variant=ProductVariant()))
+
+
+@page_settings
+class ProductPageTests(TestCase):
+    def setUp(self) -> None:
+        keep_in_stock()
+        self.piece = make_piece("Heron", size_cm=40)
+        self.path = reverse("shop:product", args=[self.piece.slug])
+
+    def test_namesakes_need_a_photo_and_stock(self) -> None:
+        others = [
+            make_piece("Heron", size_cm=size, slug=f"heron-{size}")
+            for size in (24, 75, None, 60)
+        ]
+        ProductImage.objects.bulk_create(
+            ProductImage(product=other, image=photo("products", "a"))
+            for other in others
+        )
+        sell_out(others[-1])
+        make_piece("Heron", size_cm=90, slug="heron-without-photo")
+        found = list_namesakes(detail=get_product_detail(product=self.piece))
+        self.assertEqual(
+            [row.variant.product.slug for row in found],
+            ["heron-24", "heron-75", "heron-None"],
+        )
+
+    def test_a_sold_out_variant_is_no_namesake(self) -> None:
+        shipped, _ = ProductType.objects.get_or_create(name="S", slug="s")
+        other = make_piece("Heron", size_cm=24, slug="heron-24", product_type=shipped)
+        ProductImage.objects.create(
+            product=other, image=ContentFile(png(), "heron.png")
+        )
+        small = ProductVariant.objects.get(product=other)
+        large = ProductVariant.objects.create(
+            product=other,
+            sku="large",
+            price=Decimal(200),
+            height_mm=750,
+            weight_grams=2000,
+        )
+        supplier = Supplier.objects.create(name="Foundry", slug="foundry")
+        SupplierStock.objects.create(supplier=supplier, variant=large, quantity=1)
+        found = list_namesakes(detail=get_product_detail(product=self.piece))
+        self.assertEqual([row.variant for row in found], [large])
+        html = self.client.get(self.path).content.decode()
+        self.assertIn(f"/product/heron-24/?variant={large.pk}", html)
+        self.assertNotIn(f"variant={small.pk}", html)
+
+    def test_a_sold_out_piece_shows_its_namesakes_once(self) -> None:
+        other = make_piece("Heron", size_cm=24, slug="heron-24")
+        ProductImage.objects.create(
+            product=other, image=ContentFile(png(), "heron.png")
+        )
+        sell_out(self.piece)
+        html = self.client.get(self.path).content.decode()
+        self.assertEqual(html.count('href="/product/heron-24/"'), 1)
+
+    def test_a_piece_hangs_by_its_kind_unless_it_is_very_tall(self) -> None:
+        kind = make_filter("Kind", "Mirrors")["mirrors"]
+        for size, expected in ((80, True), (190, False)):
+            with self.subTest(size=size):
+                mirror = make_piece("Mirror", kind, size_cm=size, slug=f"mirror-{size}")
+                detail = get_product_detail(product=mirror)
+                self.assertEqual(is_hanging(detail=detail), expected)
+        self.assertFalse(is_hanging(detail=get_product_detail(product=self.piece)))
+
+    def test_every_photo_is_a_slide_and_the_cut_out_leads(self) -> None:
+        ProductImage.objects.bulk_create(
+            ProductImage(
+                product=self.piece,
+                image=photo("products", name),
+                alt=alt,
+                is_styled=is_styled,
+                sortable_order=order,
+            )
+            for order, (name, alt, is_styled) in enumerate(
+                (("a", "In a hall", True), ("b", "Cut out", False), ("c", "Back", True))
+            )
+        )
+        html = self.client.get(self.path).content.decode()
+        self.assertEqual(
+            re.findall(r'aria-label="Zoom: ([^"]+)"', html),
+            ["Cut out", "In a hall", "Back"],
+        )
+        self.assertEqual(html.count("data-slider-pick"), 3)
+
+    def add_cut_out(self, size: tuple[int, int]) -> None:
+        """Give the piece a white photo of this size with a tall figure on it."""
+        image = Image.new("RGB", size, "white")
+        width, height = size
+        image.paste(
+            (40, 30, 20),
+            (width * 2 // 5, height // 20, width * 3 // 5, height * 19 // 20),
+        )
+        content = BytesIO()
+        image.save(content, "PNG")
+        ProductImage.objects.filter(product=self.piece).delete()
+        ProductImage.objects.create(
+            product=self.piece,
+            image=ContentFile(content.getvalue(), f"heron-{height}.png"),
+            alt="Heron",
+        )
+
+    def test_a_sharp_cut_out_is_shown_closer_as_well(self) -> None:
+        for size, labels in (
+            ((2048, 2048), ["Heron", "close view of Heron"]),
+            ((800, 800), ["Heron"]),
+        ):
+            with self.subTest(size=size):
+                self.add_cut_out(size)
+                html = self.client.get(self.path).content.decode()
+                found = re.findall(r'aria-label="Zoom: ([^"]+)"', html)
+                self.assertEqual(found, labels)
+                self.assertIn('class="slide-height"', html)
+
+    def test_the_page_says_when_the_piece_is_in_the_cart(self) -> None:
+        shipped, _ = ProductType.objects.get_or_create(name="S", slug="s")
+        Product.objects.filter(pk=self.piece.pk).update(product_type=shipped)
+        variant = ProductVariant.objects.get()
+        supplier = Supplier.objects.create(name="Foundry", slug="foundry")
+        SupplierStock.objects.create(supplier=supplier, variant=variant, quantity=2)
+        add = {"variant": variant.pk, "quantity": 1}
+        for in_cart, shown, hidden in (
+            (0, "Add to cart", "View cart"),
+            (1, "Add another", "Add to cart"),
+            (2, "In your cart: 2", "Add another"),
+        ):
+            with self.subTest(in_cart=in_cart):
+                response = self.client.get(self.path, headers=FRAGMENT)
+                html = " ".join(response.content.decode().split())
+                self.assertNotIn("<html", html)
+                self.assertIn('id="bar-action"', html)
+                self.assertIn(shown, html)
+                self.assertNotIn(hidden, html)
+                self.client.post(reverse("shop:cart-add"), add)
+
+    def test_a_sold_out_piece_offers_an_alert_and_no_delivery(self) -> None:
+        sell_out(self.piece)
+        html = self.client.get(self.path).content.decode()
+        self.assertIn('href="#stock-alert"', html)
+        self.assertNotIn('id="delivery-line"', html)
+        self.assertNotIn("Buying for a company", html)
+
+    def test_the_link_for_photos_starts_the_message(self) -> None:
+        variant = ProductVariant.objects.get()
+        link = f"?subject=piece&amp;piece={variant.pk}&amp;ask=photos"
+        self.assertIn(link, self.client.get(self.path).content.decode())
+        query = {"subject": "piece", "piece": variant.pk, "ask": "photos"}
+        page = self.client.get(reverse("shop:contact"), query).content.decode()
+        self.assertIn("more photos of this piece", page)
+        del query["piece"]
+        page = self.client.get(reverse("shop:contact"), query).content.decode()
+        self.assertNotIn("more photos of this piece", page)
+
+    def test_a_country_picked_on_the_page_is_priced_and_remembered(self) -> None:
+        shipped = ProductType.objects.create(name="Shipped", slug="shipped")
+        self.piece.product_type = shipped
+        self.piece.save(update_fields=["product_type"])
+        variant = ProductVariant.objects.get()
+        supplier = Supplier.objects.create(name="Foundry", slug="foundry")
+        stock = SupplierStock.objects.create(
+            supplier=supplier, variant=variant, quantity=1
+        )
+        method = ShippingMethod.objects.create(supplier=supplier, name="Parcel")
+        ShippingRate.objects.bulk_create(
+            ShippingRate(
+                method=method,
+                country=country,
+                max_weight_grams=30_000,
+                cost_price=4,
+                price=price,
+                min_delivery_days=2,
+                max_delivery_days=4,
+            )
+            for country, price in (("NL", 16), ("FR", 21))
+        )
+        url = reverse("shop:delivery-country", args=[self.piece.slug])
+        data = {"country": "FR", "variant": variant.pk}
+        html = self.client.post(url, data, headers=FRAGMENT).content.decode()
+        self.assertNotIn("<html", html)
+        self.assertRegex(html, r'value="FR"\s+selected')
+        self.assertIn("21.00", html)
+        request = RequestFactory().get("/")
+        request.session = self.client.session
+        self.assertEqual(get_visitor_country(request), "FR")
+        malta = {**data, "country": "MT"}
+        html = self.client.post(url, malta, headers=FRAGMENT).content.decode()
+        self.assertRegex(html, r'value="MT"\s+selected')
+        self.assertIn("Priced on request", html)
+        stock.delete()
+        html = self.client.post(url, data, headers=FRAGMENT).content.decode()
+        self.assertIn("Insured delivery across the EU", html)
+        self.assertNotIn("<select", html)
+
+    def test_a_country_without_htmx_opens_the_page_again(self) -> None:
+        url = reverse("shop:delivery-country", args=[self.piece.slug])
+        variant = ProductVariant.objects.get()
+        response = self.client.post(url, {"country": "FR", "variant": variant.pk})
+        self.assertRedirects(response, self.path)
+        response = self.client.post(url, {"country": "XX", "variant": variant.pk})
+        self.assertRedirects(response, self.path)
+        self.assertEqual(self.client.get(url).status_code, 405)
 
 
 class HomeLinksPageTests(ListPagesTestCase):

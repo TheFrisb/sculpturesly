@@ -1,160 +1,237 @@
 from dataclasses import dataclass
 from math import ceil
 
-FLOOR = 170
-LEFT = 30
-WIDTH = 194
-AXIS_UNITS = 160
-AXIS_CENTIMETRES = 160
-GAP = 16
-CHAIR_WIDTH = 43
-CHAIR_HEIGHT = 90
-CONSOLE_WIDTH = 76
-CONSOLE_HEIGHT = 80
-SLACK = 1.15
-HEADROOM = 1.05
-STROKE = 0.8
-RULE_SHARE = 0.4
-RULE_MINIMUM = 6
-RULE_MAXIMUM = 24
+from catalog.models import ProductImage, ProductVariant
+from catalog.selectors import KIND_SLUG, ProductDetail
+from common.images import get_outline, get_size
+
+EYE_LEVEL = 150
+HEADROOM = 1.02
+LYING_RATIO = 0.5
+CLOSE_ASPECT = 1.1
+CLOSE_MARGIN = 0.12
+CLOSE_PIXELS = 600
+MARK_CLEARANCE = 0.05
+SMALL_HEIGHT = 45
+MIDDLE_HEIGHT = 130
+TALLEST_HUNG = 165
+HANGING_KINDS = frozenset(
+    {
+        "candle-sconces",
+        "coat-hooks",
+        "door-knockers",
+        "hanging-lamps",
+        "holy-water-fonts",
+        "mirrors",
+        "pot-racks",
+        "ships-wheels",
+        "towel-rings-roll-holders",
+        "wall-crosses",
+        "wall-lamps",
+        "wall-panels-plaques",
+        "wall-shelves-brackets",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
-class ScaleMark:
-    """One horizontal rule of the drawing and the height it marks."""
+class Thing:
+    """Something everybody knows the size of, in centimetres.
 
-    y: float
-    label: str
+    key names its drawing in size_drawing.html, phrase is the name within a sentence.
+    """
 
-
-@dataclass(frozen=True, slots=True)
-class ScaleFigure:
-    """The piece at one spot: the box its photo fits in, its top rule and label."""
-
-    x: float
-    y: float
+    key: str
+    name: str
+    phrase: str
     width: float
     height: float
-    centre: float
-    rule_start: float
-    rule_end: float
-    label: str
+
+
+MUG = Thing(key="mug", name="Coffee mug", phrase="a coffee mug", width=12, height=9.5)
+BOTTLE = Thing(
+    key="bottle", name="Wine bottle", phrase="a wine bottle", width=7.5, height=30
+)
+CHAIR = Thing(
+    key="chair", name="Dining chair", phrase="a dining chair", width=43, height=90
+)
+DOOR = Thing(key="door", name="Room door", phrase="a room door", width=83, height=203)
 
 
 @dataclass(frozen=True, slots=True)
-class ScaleDrawing:
-    """Geometry of the "How big is it?" drawing, in units of its 242 by 186 view box.
+class SizeDrawing:
+    """A piece beside things of a known size, in centimetres for the stylesheet.
 
-    The chair and the console are drawn in centimetres from their left foot and
-    scaled by factor, the units per centimetre; stroke is the line width that keeps
-    their lines as thick as the rest. console, console_centre and raised are None
-    for a piece too tall or too wide to stand on the console.
+    bottom is the height above the floor at which the piece begins, top the height that
+    the drawing reaches and span the width of all that stands in it. eye_level is the
+    height of the middle of a hung piece, None for one that stands.
     """
 
-    marks: list[ScaleMark]
-    factor: float
-    stroke: float
-    chair: float
-    chair_centre: float
-    piece: ScaleFigure
-    console: float | None
-    console_centre: float | None
-    raised: ScaleFigure | None
+    things: list[Thing]
+    width: float
+    height: float
+    bottom: float
+    top: float
+    span: float
+    eye_level: int | None
 
 
-def get_scale_drawing(
-    *, height_mm: int | None, width_mm: int | None, depth_mm: int | None
-) -> ScaleDrawing | None:
-    """Lay out a piece beside a dining chair and, when it fits, on a console table.
+@dataclass(frozen=True, slots=True)
+class Stance:
+    """How the photo of a piece is laid so that the piece alone fills its box.
 
-    The axis reaches 160 cm and grows for a taller piece; a wide piece shrinks the whole
-    drawing so that everything still fits.
+    left, top and width are percentages of the box, for the photo inside it.
+    """
+
+    aspect: float
+    left: float
+    top: float
+    width: float
+
+
+@dataclass(frozen=True, slots=True)
+class CloseView:
+    """The upper part of a cut-out photo, and how the photo is laid in that frame.
+
+    aspect is the width of the frame divided by its height; left and width are
+    percentages of its width, top of its height.
+    """
+
+    aspect: float
+    left: float
+    top: float
+    width: float
+
+
+@dataclass(frozen=True, slots=True)
+class Ruler:
+    """A ruler beside a piece, in centimetres.
+
+    figures are the marks that carry a number. One that the height of the piece would
+    cover carries none.
+    """
+
+    height: float
+    step: int
+    top: int
+    figures: list[int]
+
+
+def is_hanging(*, detail: ProductDetail) -> bool:
+    """Return whether a piece hangs, by its kind; the tallest ones lean or stand."""
+    height = detail.variant.height_mm if detail.variant else None
+    if height and height / 10 > TALLEST_HUNG:
+        return False
+    return any(
+        value.slug in HANGING_KINDS
+        for row in detail.attributes
+        if row.attribute.slug == KIND_SLUG
+        for value in row.values
+    )
+
+
+def get_stance(*, image: ProductImage) -> Stance | None:
+    """Return how to lay a cut-out photo, or None when its piece cannot be found."""
+    outline = get_outline(name=image.picture.smallest) if image.image else None
+    if outline is None:
+        return None
+    return Stance(
+        aspect=round(outline.aspect, 4),
+        left=round(-outline.left / outline.width * 100, 2),
+        top=round(-outline.top / outline.height * 100, 2),
+        width=round(100 / outline.width, 2),
+    )
+
+
+def get_close_view(*, image: ProductImage) -> CloseView | None:
+    """Return a closer look at the upper part of a piece, from its cut-out photo.
+
+    None for a wide piece, which the whole photo shows as large already, and for a photo
+    that came with fewer than CLOSE_PIXELS there: an enlarged copy adds no detail.
+    """
+    outline = get_outline(name=image.picture.smallest) if image.image else None
+    if outline is None or outline.aspect > CLOSE_ASPECT:
+        return None
+    size = get_size(name=str(image.original or image.image))
+    share = outline.height * min(max(1.25 * outline.aspect, 0.4), 0.55)
+    if size is None or size[1] * share < CLOSE_PIXELS:
+        return None
+    width = outline.width * (1 + 2 * CLOSE_MARGIN)
+    left = outline.left - outline.width * CLOSE_MARGIN
+    top = outline.top - share * CLOSE_MARGIN
+    photo_aspect = outline.aspect * outline.height / outline.width
+    return CloseView(
+        aspect=round(width * photo_aspect / share, 4),
+        left=round(-left / width * 100, 2),
+        top=round(-top / share * 100, 2),
+        width=round(100 / width, 2),
+    )
+
+
+def shows_height(*, variant: ProductVariant, stance: Stance) -> bool:
+    """Return whether the photo of a piece shows its height from foot to top.
+
+    A piece whose height is the least of its sizes may lie flat, photographed from
+    above. Its photo then shows it far smaller at that height than it is.
+    """
+    if not variant.height_mm:
+        return False
+    others = [size for size in (variant.width_mm, variant.depth_mm) if size]
+    if not others or variant.height_mm >= min(others):
+        return True
+    shown = variant.height_mm * max(stance.aspect, 1)
+    return shown >= max(others) * LYING_RATIO
+
+
+def get_ruler(*, variant: ProductVariant) -> Ruler | None:
+    """Return a ruler as tall as a piece, or None for a piece without a height."""
+    if not variant.height_mm:
+        return None
+    height = variant.height_mm / 10
+    step = next((step for step in (5, 10, 20, 50) if height <= step * 8), 100)
+    top = ceil(height * HEADROOM / step) * step
+    return Ruler(
+        height=height,
+        step=step,
+        top=top,
+        figures=[
+            mark
+            for mark in range(0, top + 1, step)
+            if abs(mark - height) >= top * MARK_CLEARANCE
+        ],
+    )
+
+
+def get_size_drawing(
+    *, variant: ProductVariant, stance: Stance, hangs: bool
+) -> SizeDrawing | None:
+    """Draw a piece beside things that are about as tall, or None without a height.
 
     Args:
-        width_mm, depth_mm: The photo shows the longer of the two; half the height
-            stands in when both are unknown.
-
-    Returns:
-        The drawing, or None for a piece without a height.
+        stance: How the cut-out photo is laid; its aspect gives the width.
+        hangs: Whether the piece hangs. One taller than SMALL_HEIGHT then hangs at eye
+            level.
     """
-    if not height_mm:
+    if not variant.height_mm:
         return None
-    height = height_mm / 10
-    sides = [side / 10 for side in (width_mm, depth_mm) if side]
-    width = (max(sides) if sides else height / 2) * SLACK
-    is_raised = height <= CONSOLE_HEIGHT and width <= CONSOLE_WIDTH
-    tallest = max(CHAIR_HEIGHT, height + (CONSOLE_HEIGHT if is_raised else 0))
-    span = CHAIR_WIDTH + width + (CONSOLE_WIDTH if is_raised else 0)
-    gaps = GAP * (2 if is_raised else 1)
-    factor = min(
-        AXIS_UNITS / max(AXIS_CENTIMETRES, _axis_top(tallest * HEADROOM)),
-        (WIDTH - gaps) / span,
-    )
-    top = AXIS_UNITS / factor
-    step = 20 if top <= 200 else 50 if top <= 500 else 100
-    values = range(step, int(top) + 1, step)
-    chair = LEFT + (WIDTH - span * factor - gaps) / 2
-    piece_x = chair + CHAIR_WIDTH * factor + GAP
-    console = piece_x + width * factor + GAP if is_raised else None
-    console_centre = None
-    raised = None
-    if console is not None:
-        console_centre = console + CONSOLE_WIDTH * factor / 2
-        raised = _figure(
-            x=console_centre - width * factor / 2,
-            base=FLOOR - CONSOLE_HEIGHT * factor,
-            width=width * factor,
-            height=height * factor,
-            label=f"{round(height + CONSOLE_HEIGHT)} cm",
-        )
-    return ScaleDrawing(
-        marks=[
-            ScaleMark(
-                y=round(FLOOR - value * factor, 1),
-                label=f"{value} cm" if value == values[-1] else str(value),
-            )
-            for value in values
-        ],
-        factor=round(factor, 4),
-        stroke=round(STROKE / factor, 2),
-        chair=round(chair, 1),
-        chair_centre=round(chair + CHAIR_WIDTH * factor / 2, 1),
-        piece=_figure(
-            x=piece_x,
-            base=FLOOR,
-            width=width * factor,
-            height=height * factor,
-            label=f"{round(height)} cm",
-        ),
-        console=None if console is None else round(console, 1),
-        console_centre=None if console_centre is None else round(console_centre, 1),
-        raised=raised,
-    )
-
-
-def _axis_top(centimetres: float) -> int:
-    """Round up to a height the axis can end on: steps of 20, 50 or 100."""
-    top = 0
-    for step in (20, 50, 100):
-        top = ceil(centimetres / step) * step
-        if top <= step * 10:
-            break
-    return top
-
-
-def _figure(
-    *, x: float, base: float, width: float, height: float, label: str
-) -> ScaleFigure:
-    """Place the piece's box with its foot on base, rounded for the drawing."""
-    centre = x + width / 2
-    reach = min(max(width * RULE_SHARE, RULE_MINIMUM), RULE_MAXIMUM)
-    return ScaleFigure(
-        x=round(x, 1),
-        y=round(base - height, 1),
-        width=round(width, 1),
-        height=round(height, 1),
-        centre=round(centre, 1),
-        rule_start=round(centre - reach, 1),
-        rule_end=round(centre + reach, 1),
-        label=label,
+    height = variant.height_mm / 10
+    if height <= SMALL_HEIGHT:
+        things = [BOTTLE, MUG]
+    elif height <= MIDDLE_HEIGHT and not hangs:
+        things = [CHAIR]
+    else:
+        things = [DOOR, CHAIR]
+    bottom = 0.0
+    is_hung = hangs and height > SMALL_HEIGHT
+    if is_hung:
+        bottom = round(max(EYE_LEVEL - height / 2, 0), 1)
+    width = round(height * stance.aspect, 1)
+    return SizeDrawing(
+        things=things,
+        width=width,
+        height=height,
+        bottom=bottom,
+        top=max(bottom + height, *(thing.height for thing in things)),
+        span=round(width + sum(thing.width for thing in things), 1),
+        eye_level=EYE_LEVEL if is_hung else None,
     )

@@ -5,7 +5,7 @@
       hx-post="{% url 'shop:stock-alert' %}"
       hx-target="#stock-alert"
       hx-swap="outerMorph"
-      class="panel mt-3 p-5">
+      class="panel mt-3 scroll-mt-header p-5">
     {% csrf_token %}
     <input type="hidden"
            name="variant"
@@ -23,27 +23,29 @@
         {% endif %}
     </div>
     {% if not alert_state or alert_state == "malformed" %}
-        <label for="stock-alert-email" class="label">Tell me when it's back</label>
+        <p class="font-medium">Tell me when it's back</p>
+        <label for="stock-alert-email"
+               class="mt-1 block text-sm text-muted-foreground">Email address</label>
         <div class="mt-2 flex flex-wrap gap-2">
             <input type="email"
                    id="stock-alert-email"
                    name="email"
                    required
                    autocomplete="email"
-                   placeholder="Email address"
                    {% if user.is_authenticated %}value="{{ user.email }}"{% endif %}
-                   aria-describedby="stock-alert-note"
+                   aria-describedby="{% if alert_state == 'malformed' %}stock-alert-error {% endif %}stock-alert-note"
                    {% if alert_state == "malformed" %}aria-invalid="true"{% endif %}
                    class="ph-no-capture input min-w-[min(8rem,100%)] flex-1">
             <button type="submit" class="btn btn-primary btn-wrap">Notify me</button>
         </div>
+        {% if alert_state == "malformed" %}
+            <p id="stock-alert-error"
+               role="alert"
+               class="mt-2 text-sm text-destructive">
+                That email address doesn't look right. It should read like name@example.com.
+            </p>
+        {% endif %}
         <p id="stock-alert-note"
-           class="mt-2 text-xs {% if alert_state == "malformed" %}text-destructive{% else %}text-muted-foreground{% endif %}">
-            {% if alert_state == "malformed" %}
-                That email address doesn't look right.
-            {% else %}
-                One email when it's back, then we delete your address.
-            {% endif %}
-        </p>
+           class="mt-2 text-xs text-muted-foreground">One email when it's back, then we delete your address.</p>
     {% endif %}
 </form>

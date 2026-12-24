@@ -55,9 +55,11 @@ from discovery.selectors.picker import (
 from discovery.selectors.pieces import (
     Fact,
     FactValue,
+    Namesake,
     PieceLinks,
     SimilarPieces,
     get_piece_links,
+    list_namesakes,
 )
 from discovery.selectors.search import (
     SEARCH_DEFAULT_SORT,
@@ -89,6 +91,7 @@ __all__ = [
     "Menu",
     "MenuGroup",
     "MenuTheme",
+    "Namesake",
     "Page",
     "PageLink",
     "Photo",
@@ -129,6 +132,7 @@ __all__ = [
     "holds_words",
     "list_collection_products",
     "list_group_sections",
+    "list_namesakes",
     "list_nearest_products",
     "list_open_collections",
     "list_open_groups",
