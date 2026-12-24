@@ -78,8 +78,18 @@ class RoomAdmin(admin.ModelAdmin):
     list_display_links = [preview, "title"]
     list_editable = ["sortable_order"]
     list_select_related = ["product", "collection"]
-    search_fields = ["title", "text", "product__name"]
-    autocomplete_fields = ["product", "collection", "category"]
+    search_fields = ["title", "product__name"]
+    autocomplete_fields = ["product", "collection"]
+    fields = [
+        "collection",
+        "title",
+        "image",
+        "alt",
+        "product",
+        "pin_left",
+        "pin_top",
+        "sortable_order",
+    ]
 
 
 @admin.register(Story)

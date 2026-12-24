@@ -13,8 +13,10 @@ from unittest import mock
 
 from django.core.files.base import ContentFile
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.db.models import F
 from django.test import SimpleTestCase, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import User
@@ -70,6 +72,7 @@ from discovery.selectors import (
     get_next_pages,
     get_page_list,
     get_page_url,
+    get_picker,
     get_piece_links,
     get_product_list,
     get_quick_links,
@@ -893,13 +896,148 @@ class HomeLinksTests(PagesTestCase):
                 self.assertEqual([link.name for link in links.entries], entries)
                 self.assertEqual([link.name for link in links.season], pages)
 
-    def test_subjects_stand_in_the_order_the_admin_gives_them(self) -> None:
-        links = self.links(date(2027, 5, 1))
-        self.assertEqual([link.name for link in links.subjects], ["Owls", "Horses"])
-        self.assertEqual(links.all_subjects.name, "All subjects")
-        self.assertEqual(links.all_rooms.name, "All rooms")
-        Collection.objects.filter(group=self.rooms).update(is_open=False)
-        self.assertIsNone(self.links(date(2027, 5, 1)).all_rooms)
+
+@page_settings
+class PickerTests(PagesTestCase):
+    """The terrace has three jets, three basins and five giants, dearer each time."""
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        super().setUpTestData()
+        cls.jets, cls.basins, cls.giants = (
+            make_pieces(
+                count, name, cls.kinds[kind], category=cls.fountains, price=price
+            )
+            for count, name, kind, price in (
+                (3, "Jet", "fountain", 30),
+                (3, "Basin", "bird-bath", 90),
+                (5, "Giant", "statue", 400),
+            )
+        )
+
+    def picker(self, **asked: str) -> Any:
+        return get_picker(**asked)
+
+    def pick(self, **asked: str) -> Any:
+        return self.picker(**asked).pick
+
+    def photo(self, page: Collection, product: Product) -> None:
+        Room.objects.bulk_create(
+            [
+                Room(
+                    title=page.name,
+                    product=product,
+                    collection=page,
+                    image="content/room/a.webp",
+                    pin_left=50,
+                    pin_top=50,
+                )
+            ]
+        )
+
+    def test_it_offers_the_open_rooms_and_the_subjects_with_a_place(self) -> None:
+        make_collection("Pond", group=self.rooms, is_open=False)
+        picker = self.picker()
+        self.assertEqual([one.link.name for one in picker.rooms], ["Garden & terrace"])
+        self.assertEqual([one.link.name for one in picker.subjects], ["Owls", "Horses"])
+        self.assertEqual(picker.all_subjects.name, "All subjects")
+        self.assertEqual(picker.subjects[0].link.url, "/collection/owls/")
+        self.assertEqual(picker.subjects[0].url, "/?subject=owls")
+        with mock.patch("discovery.selectors.picker.HOME_SUBJECTS", 1):
+            picker = self.picker()
+        self.assertEqual([one.link.name for one in picker.subjects], ["Owls"])
+        Collection.objects.update(is_open=False)
+        self.assertIsNone(get_picker())
+
+    def test_the_first_room_with_its_pictured_piece_in_stock_is_open(self) -> None:
+        study, hall = (
+            make_collection(name, [self.garden], group=self.rooms, sortable_order=order)
+            for order, name in enumerate(("Study", "Hall"), start=1)
+        )
+        for asked in ({}, {"room": "no-such-room"}, {"room": "owls"}):
+            with self.subTest(asked=asked):
+                picker = self.picker(**asked)
+                self.assertEqual(picker.pick.link.name, "Garden & terrace")
+                self.assertFalse(picker.is_asked)
+        self.photo(study, self.jets[0])
+        self.photo(hall, self.jets[1])
+        self.assertEqual(self.pick().link.name, "Study")
+        sell_out(self.jets[0])
+        self.assertEqual(self.pick().link.name, "Hall")
+        picker = self.picker(room="study")
+        self.assertEqual((picker.key, picker.is_asked), ("room", True))
+        self.assertEqual([one.is_picked for one in picker.rooms], [False, True, False])
+
+    def test_each_limit_counts_the_pieces_in_stock_and_leads_to_them(self) -> None:
+        sell_out(self.jets[0])
+        pick = self.pick(room="garden-terrace", price="0-100")
+        self.assertEqual(
+            [(limit.label, limit.total) for limit in pick.limits],
+            [("€50", 2), ("€100", 5), ("€200", 5), ("€500", 10), ("Any", 10)],
+        )
+        self.assertEqual(
+            (pick.limit.name, pick.limit.url, pick.limit.page_url),
+            (
+                "Up to €100",
+                "/?room=garden-terrace&price=0-100",
+                "/collection/garden-terrace/?price=0-100&stock=in",
+            ),
+        )
+        self.assertEqual({piece.name[:3] for piece in pick.pieces}, {"Jet", "Bas"})
+        listing = self.client.get(pick.limit.page_url)
+        self.assertEqual(listing.context["total"], 5)
+
+    def test_few_pieces_point_to_the_next_limit_that_has_enough(self) -> None:
+        few = self.pick(room="garden-terrace", price="0-50")
+        self.assertEqual((few.limit.total, few.wider.name), (3, "Up to €100"))
+        self.assertIsNone(self.pick(room="garden-terrace", price="0-100").wider)
+        Product.objects.filter(name__startswith="Jet").update(is_published=False)
+        raised = self.pick(room="garden-terrace", price="0-50")
+        self.assertEqual((raised.limit.name, raised.limit.total), ("Up to €100", 3))
+        self.assertEqual(raised.wider.name, "Up to €500")
+        sell_out(*self.basins, *self.giants)
+        empty = self.pick(room="garden-terrace", price="0-50")
+        self.assertEqual((empty.limit.name, empty.pieces), ("Any price", []))
+        self.assertIsNone(empty.wider)
+
+    def test_one_of_each_kind_comes_before_a_second_of_any(self) -> None:
+        pieces = self.pick(room="garden-terrace").pieces
+        self.assertEqual(len(pieces), 10)
+        self.assertEqual(
+            {piece.name[:3] for piece in pieces[:3]}, {"Jet", "Bas", "Gia"}
+        )
+
+    def test_the_pictured_piece_leads_while_it_fits(self) -> None:
+        giant = self.giants[-1]
+        self.photo(self.terrace, giant)
+        pick = self.pick(room="garden-terrace")
+        self.assertEqual((pick.pieces[0], len(pick.pieces)), (giant, 7))
+        self.assertTrue(pick.link.photo.is_styled)
+        cheap = self.pick(room="garden-terrace", price="0-100")
+        self.assertNotIn(giant, cheap.pieces)
+        self.assertEqual(cheap.photo.product, giant)
+        sell_out(giant)
+        sold_out = self.pick(room="garden-terrace")
+        self.assertNotIn(giant, sold_out.pieces)
+        self.assertTrue(sold_out.photo.product.is_sold_out)
+
+    def test_a_subject_that_opens_a_category_leads_there(self) -> None:
+        make_pieces(5, "Owl", self.kinds["statue"], category=self.birds, price=80)
+        Collection.objects.filter(pk=self.owls.pk).update(opens_category=self.birds)
+        picker = self.picker(subject="owls", price="0-100")
+        self.assertEqual((picker.key, picker.pick.limit.total), ("subject", 5))
+        self.assertEqual(
+            picker.pick.limit.page_url, "/category/birds/?price=0-100&stock=in"
+        )
+        self.assertIsNone(picker.pick.photo)
+
+    def test_it_takes_as_many_queries_with_more_rooms(self) -> None:
+        with CaptureQueriesContext(connection) as before:
+            get_picker(room="garden-terrace")
+        for name in ("Pond", "Hall", "Study"):
+            make_collection(name, [self.garden], group=self.rooms)
+        with self.assertNumQueries(len(before)):
+            get_picker(room="garden-terrace")
 
 
 class PageLinksTests(PagesTestCase):

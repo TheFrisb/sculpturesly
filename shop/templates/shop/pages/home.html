@@ -91,95 +91,147 @@
             <a href="{% url 'shop:catalog' %}" class="btn btn-outline mt-4 w-full">All pieces</a>
         </div>
     </section>
-    {% if page.rooms %}
-        <section id="places" class="scroll-mt-header bg-muted py-16 md:py-28">
-            <div class="@container mx-auto max-w-page px-6 md:px-12 lg:px-20">
-                <div data-reveal
-                     class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-                    <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
-                        Where will it <em class="text-accent">live?</em>
-                    </h2>
-                    <div class="md:max-w-[40%]">
-                        <p class="leading-relaxed text-muted-foreground">
-                            Start from the room, not the catalogue. Pick a place and meet a piece that already feels at home there.
-                        </p>
-                        {% if links.all_rooms %}
-                            <a href="{{ links.all_rooms.url }}"
-                               class="eyebrow link link-quiet mt-2 inline-block py-3.5 text-muted-foreground md:py-1.5">{{ links.all_rooms.name }} →</a>
-                        {% endif %}
-                    </div>
-                </div>
-                <div data-rooms
-                     data-reveal
-                     class="mt-6 grid grid-cols-1 gap-x-4 gap-y-8 @3xs:grid-cols-2 @xl:grid-cols-4 md:mt-14 md:flex md:h-[32rem] md:gap-2 lg:h-[44rem]">
-                    {% for room in page.rooms %}
-                        {% url 'shop:product' room.product.slug as piece_url %}
-                        <article data-room
-                                 {% if forloop.first %}data-active{% endif %}
-                                 class="group relative isolate md:grid md:min-w-0 md:grow md:basis-0 md:overflow-hidden md:bg-inverse md:text-inverse-foreground md:[container-type:size] md:data-active:grow-[5] md:motion-safe:transition-[flex-grow] md:motion-safe:duration-700 md:motion-safe:ease-out">
-                            <div class="aspect-square md:absolute md:inset-0 md:grid md:aspect-auto md:place-content-center">
-                                <div class="relative size-full md:size-[max(100cqw,100cqh)]">
-                                    {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 1024px) 55rem, (min-width: 768px) 40rem, 45vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:max-lg:brightness-60 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
-                                    {% if piece_url %}
-                                        <a href="{{ piece_url }}"
-                                           tabindex="-1"
-                                           aria-hidden="true"
-                                           class="absolute z-20 grid size-11 -translate-1/2 place-items-center md:pointer-events-none md:opacity-0 md:transition-opacity md:duration-500 md:group-data-active:pointer-events-auto md:group-data-active:opacity-100 md:group-data-active:delay-300"
-                                           style="left: {{ room.pin_left }}%;
-                                                  top: {{ room.pin_top }}%">
-                                            <span class="absolute hidden size-6 rounded-full bg-accent/70 motion-safe:animate-ping md:block"></span>
-                                            <span class="relative size-2.5 rounded-full bg-accent ring-2 ring-background/90 md:size-4 md:ring-4"></span>
-                                        </a>
-                                    {% endif %}
+    {% if picker %}
+        <section id="places"
+                 data-picker
+                 class="group/places scroll-mt-header bg-muted py-16 md:py-28"
+                 hx-target:inherited="#places"
+                 hx-swap:inherited="innerMorph show:none"
+                 hx-sync:inherited="#places:replace"
+                 hx-indicator:inherited="#places">
+            {% partialdef picker inline %}
+                {% with pick=picker.pick %}
+                    <div id="picker"
+                         {% if picker.is_asked %}data-folded{% endif %}
+                         class="group/picker mx-auto max-w-page px-6 md:px-12 lg:px-20">
+                        <div data-reveal
+                             class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                            <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
+                                <span class="group-has-[#by-subject:checked]/picker:hidden">Where will it <em class="text-accent">live?</em></span>
+                                <span class="hidden group-has-[#by-subject:checked]/picker:inline">What will it <em class="text-accent">be?</em></span>
+                            </h2>
+                            <p class="max-w-prose leading-relaxed text-muted-foreground lg:max-w-[40%]">
+                                <span class="group-has-[#by-subject:checked]/picker:hidden">Start from the room, not the catalogue. Pick a place and a budget, and meet the pieces that feel at home there.</span>
+                                <span class="hidden group-has-[#by-subject:checked]/picker:inline">Start from a horse, an owl or a goblin, not the catalogue. Pick a subject and a budget, and meet the pieces.</span>
+                            </p>
+                        </div>
+                        <div data-reveal class="picker mt-7 md:mt-10 lg:mt-12">
+                            <div>
+                                {% if picker.rooms and picker.subjects %}
+                                    <fieldset data-picker-tabs
+                                              class="grid scroll-mt-[calc(var(--spacing-header)+1rem)] grid-cols-2 border border-line-strong bg-background font-display text-lg leading-none tracking-display sm:text-xl">
+                                        <legend class="sr-only">Pick by</legend>
+                                        <label class="tab relative flex h-12 cursor-pointer items-center justify-center px-2">
+                                            <input type="radio"
+                                                   id="by-room"
+                                                   name="by"
+                                                   value="room"
+                                                   autocomplete="off"
+                                                   {% if picker.key == "room" %}checked{% endif %}
+                                                   class="sr-only">
+                                            By room
+                                        </label>
+                                        <label class="tab relative flex h-12 cursor-pointer items-center justify-center border-l border-line-strong px-2">
+                                            <input type="radio"
+                                                   id="by-subject"
+                                                   name="by"
+                                                   value="subject"
+                                                   autocomplete="off"
+                                                   {% if picker.key == "subject" %}checked{% endif %}
+                                                   class="sr-only">
+                                            By subject
+                                        </label>
+                                    </fieldset>
+                                {% endif %}
+                                <div class="picker-lists">
+                                    <div data-picker-list="room"
+                                         class="{% if not picker.rooms %}hidden{% else %}group-has-[#by-subject:checked]/picker:hidden{% endif %}">
+                                        <ul aria-label="Rooms" class="link-tiles picker-tiles">
+                                            {% for choice in picker.rooms %}
+                                                <li>{% partial choice %}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    <div data-picker-list="subject"
+                                         class="{% if picker.rooms %}hidden group-has-[#by-subject:checked]/picker:block{% endif %}">
+                                        <ul aria-label="Subjects"
+                                            class="link-tiles picker-tiles md:max-lg:grid-cols-4">
+                                            {% for choice in picker.subjects %}
+                                                <li>{% partial choice %}</li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% if picker.all_subjects %}
+                                            <a href="{{ picker.all_subjects.url }}"
+                                               class="btn btn-outline mt-4 w-full">{{ picker.all_subjects.name }}</a>
+                                        {% endif %}
+                                    </div>
                                 </div>
                             </div>
-                            <div class="pointer-events-none absolute inset-0 hidden bg-linear-to-b from-black/65 from-25% via-transparent via-55% to-black/55 md:block">
+                            <div class="picker-results transition-opacity duration-200 group-[.htmx-request]/places:opacity-50 group-[.htmx-request]/places:delay-150">
+                                <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-8">
+                                    <div data-picker-picked
+                                         class="flex min-w-0 flex-1 scroll-mt-[calc(var(--spacing-header)+1rem)] items-center gap-3 md:gap-4 lg:sr-only">
+                                        {% if pick.link.photo %}
+                                            <span class="aspect-square w-14 shrink-0 overflow-hidden bg-background">
+                                                {% include "common/partials/thumbnail.html" with photo=pick.link.photo %}
+                                            </span>
+                                        {% endif %}
+                                        <div class="min-w-0 flex-1">
+                                            <h3 id="picked"
+                                                tabindex="-1"
+                                                class="font-display text-2xl leading-tight focus:outline-none focus-visible:outline-2">{{ pick.link.name }}</h3>
+                                            {% if pick.link.line %}<p class="text-xs leading-snug text-muted-foreground">{{ pick.link.line }}</p>{% endif %}
+                                        </div>
+                                        <button type="button"
+                                                data-picker-change
+                                                class="btn btn-sm btn-outline min-h-11 shrink-0 lg:hidden noscript:hidden">
+                                            Change <span class="sr-only">{{ picker.key }}</span>
+                                        </button>
+                                    </div>
+                                    <div class="shrink-0 lg:flex lg:flex-1 lg:items-center lg:gap-5">
+                                        <p id="budget" class="label max-lg:mb-2">Your budget, up to</p>
+                                        <ul data-picker-limits
+                                            aria-labelledby="budget"
+                                            class="grid grid-cols-5 border border-line-strong bg-background text-sm tabular-nums">
+                                            {% for limit in pick.limits %}
+                                                <li class="border-line-strong not-first:border-l">
+                                                    <a {% if limit.total %}href="{{ limit.page_url }}" rel="nofollow" hx-get="{{ limit.url }}"{% else %}role="link" aria-disabled="true"{% endif %}
+                                                       {% if limit == pick.limit %}aria-current="true"{% endif %}
+                                                       aria-label="{{ limit.name }}"
+                                                       class="tab flex h-12 items-center justify-center md:min-w-16 lg:px-4">{{ limit.label }}</a>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                                <p role="status" class="sr-only">
+                                    {{ pick.link.name }}: {{ pick.limit.total }} piece{{ pick.limit.total|pluralize }} in stock, {{ pick.limit.name|lower }}.
+                                </p>
+                                <div class="picker-show {% if pick.wider and not pick.photo %}picker-show-few{% endif %}"
+                                     style="--pieces: {{ pick.pieces|length }}">
+                                    <ul aria-label="Pieces" class="picker-pieces">
+                                        {% if pick.photo %}
+                                            {% partial room_photo %}
+                                        {% endif %}
+                                        {% for piece in pick.pieces %}
+                                            <li id="pick-{{ piece.pk }}"
+                                                {% if piece == pick.photo.product %}data-pictured{% endif %}>
+                                                {% include "shop/partials/product_card.html" with product=piece tile="bg-background" sizes="(min-width: 1024px) 18rem, (min-width: 768px) 30vw, 45vw" %}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                    <div class="picker-outcome">{% partial outcome %}</div>
+                                </div>
                             </div>
-                            <p aria-hidden="true"
-                               class="absolute bottom-7 left-1/2 hidden -translate-x-1/2 rotate-180 font-display text-2xl leading-none whitespace-nowrap transition-opacity duration-300 [writing-mode:vertical-rl] group-data-active:opacity-0 md:block lg:text-3xl">
-                                {{ room.title }}
-                            </p>
-                            <a href="{% if room.collection.is_published %}{{ room.collection|page_url }}{% elif room.category.is_active %}{{ room.category|page_url }}{% else %}{{ piece_url }}{% endif %}"
-                               class="block pt-3 after:absolute after:inset-0 md:z-10 md:scroll-mt-[min(100cqh-8rem+var(--spacing-header),100svh-8rem)] md:m-7 md:w-80 md:self-end md:bg-card md:px-5 md:py-4 md:text-card-foreground md:opacity-0 md:shadow-lg md:transition-opacity md:duration-500 md:group-data-active:opacity-100 md:group-data-active:delay-300 md:pointer-coarse:pointer-events-none md:pointer-coarse:group-data-active:pointer-events-auto">
-                                <h3 class="font-display text-xl leading-tight md:text-2xl">{{ room.title }}</h3>
-                                {% if room.text %}<p class="mt-1 text-xs text-muted-foreground">{{ room.text }}</p>{% endif %}
-                            </a>
-                            {% if piece_url %}
-                                <a href="{{ piece_url }}"
-                                   class="group/piece relative z-20 mt-1 flex gap-2 py-2 text-xs md:scroll-mb-[min(100cqh-8rem,100svh-var(--spacing-header)-8rem)] md:absolute md:top-7 md:left-7 md:mt-0 md:block md:w-80 md:py-0 md:pointer-events-none md:text-sm md:opacity-0 md:transition-opacity md:duration-500 md:group-data-active:pointer-events-auto md:group-data-active:opacity-100 md:group-data-active:delay-300 md:focus-visible:outline-inverse-accent">
-                                    <span aria-hidden="true"
-                                          class="mt-1 size-2 shrink-0 rounded-full bg-accent md:hidden"></span>
-                                    <span>
-                                        <span class="max-md:link md:block md:font-display md:text-4xl md:leading-none">
-                                            {{ room.product.name }}
-                                            <span aria-hidden="true"
-                                                  class="ml-1 hidden text-2xl transition-transform duration-300 group-hover/piece:translate-x-1 md:inline-block">→</span>
-                                        </span>
-                                        <span class="mt-1 block text-muted-foreground md:mt-2 md:text-inverse-foreground">
-                                            <span class="max-md:hidden">{{ room.product|specs }} ·</span> {{ room.product|price }}
-                                        </span>
-                                    </span>
-                                </a>
-                            {% endif %}
-                        </article>
-                    {% endfor %}
-                </div>
-            </div>
-        </section>
-    {% endif %}
-    {% if links.subjects %}
-        <section class="px-6 pt-16 pb-16 md:px-12 md:pt-24 md:pb-28 lg:px-20">
-            {% include "shop/partials/section_heading.html" with lead="By" tail="subject." size="text-3xl md:text-4xl lg:text-5xl" label=links.all_subjects.name href=links.all_subjects.url %}
-            <ul data-reveal class="link-tiles mt-4 md:mt-8">
-                {% for link in links.subjects %}
-                    <li>{% include "shop/partials/link_tile.html" with class="link-tile-large" %}</li>
-                {% endfor %}
-            </ul>
+                        </div>
+                    </div>
+                {% endwith %}
+            {% endpartialdef %}
         </section>
     {% endif %}
     {% with spotlight=page.spotlight variant=page.spotlight_variant %}
         {% if spotlight %}
-            <section class="bg-muted">
+            <section>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                     <div class="relative z-10 aspect-4/5 md:aspect-auto md:min-h-[36rem] lg:min-h-[46rem]">
                         <picture>
@@ -206,7 +258,7 @@
                                  class="absolute inset-0 size-full object-cover">
                         </picture>
                         {% if spotlight.detail_picture %}
-                            {% include "common/partials/picture.html" with picture=spotlight.detail_picture sizes="11rem" alt=spotlight.detail_alt class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-muted lg:block xl:w-44" %}
+                            {% include "common/partials/picture.html" with picture=spotlight.detail_picture sizes="11rem" alt=spotlight.detail_alt class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-background lg:block xl:w-44" %}
                         {% endif %}
                     </div>
                     <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:pr-20 lg:pl-32 2xl:pl-40">
@@ -365,5 +417,88 @@
                  loading="lazy"
                  class="absolute inset-0 size-full object-cover">
         </picture>
+    {% endwith %}
+{% endpartialdef %}
+{% partialdef choice %}
+    <a href="{{ choice.link.url }}" {% if "?" in choice.link.url %}rel="nofollow"{% endif %} hx-get="{{ choice.url }}" data-pick="{{ choice.slug }}" {% if choice.is_picked %}{% if picker.is_asked %}aria-current="true"{% else %}data-stands-open{% endif %}{% endif %} class="link-tile picker-tile">
+        {% if choice.link.photo %}
+            <span class="link-tile-photo">
+                {% include "common/partials/thumbnail.html" with photo=choice.link.photo %}
+            </span>
+        {% endif %}
+        <span class="link-tile-text">
+            {{ choice.link.name }}
+            {% if choice.link.line %}<span class="link-tile-line">{{ choice.link.line }}</span>{% endif %}
+        </span>
+        {% icon "chevron-down" class="picker-tile-mark" %}
+    </a>
+{% endpartialdef %}
+{% partialdef room_photo %}
+    {% with room=pick.photo.room piece=pick.photo.product %}
+        <li id="room-photo-{{ room.pk }}" class="picker-photo">
+            <div class="picker-photo-view"
+                 style="--left: {{ room.pin_left }};
+                        --top: {{ room.pin_top }}">
+                <div class="picker-photo-frame">
+                    {% include "common/partials/picture.html" with picture=room.picture sizes="42rem" alt=room.alt class="size-full object-cover" %}
+                    {% if piece %}
+                        <a href="{% url 'shop:product' piece.slug %}"
+                           tabindex="-1"
+                           aria-hidden="true"
+                           class="absolute grid size-11 -translate-1/2 place-items-center"
+                           style="left: {{ room.pin_left }}%;
+                                  top: {{ room.pin_top }}%">
+                            <span class="size-4 rounded-full bg-accent ring-4 ring-background/90"></span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% if piece %}
+                <a href="{% url 'shop:product' piece.slug %}"
+                   class="group/piece flex items-baseline justify-between gap-4 bg-card px-5 py-4 text-card-foreground transition-colors hover:text-accent">
+                    <span class="font-display text-2xl leading-tight">{{ piece.name|without_article }}</span>
+                    <span class="shrink-0 text-sm">
+                        {% if piece.is_sold_out %}
+                            Sold out
+                        {% else %}
+                            {{ piece|price }}
+                        {% endif %}
+                    </span>
+                </a>
+            {% endif %}
+        </li>
+    {% endwith %}
+{% endpartialdef %}
+{% partialdef outcome %}
+    {% with limit=pick.limit wider=pick.wider %}
+        {% if not limit.total %}
+            <p class="font-display text-2xl leading-tight">Every piece here is sold out for now.</p>
+            <a href="{{ pick.link.url }}" class="btn btn-primary mt-4">See them all</a>
+        {% elif wider %}
+            <p class="font-display text-2xl leading-tight lining-nums">
+                {% if limit.total == 1 %}
+                    One piece is
+                {% else %}
+                    {{ limit.total }} pieces are
+                {% endif %}
+                in stock {{ limit.name|lower }}.
+                {% if wider.cap %}
+                    {{ wider.name }}
+                {% else %}
+                    At any price
+                {% endif %}
+                there are {{ wider.total }}.
+            </p>
+            <a href="{{ wider.page_url }}"
+               rel="nofollow"
+               hx-get="{{ wider.url }}"
+               id="picker-widen"
+               data-picker-widen
+               class="btn btn-primary mt-4">Show pieces {% if wider.cap %}{{ wider.name|lower }}{% else %}at any price{% endif %}</a>
+        {% else %}
+            <a href="{{ limit.page_url }}"
+               rel="nofollow"
+               class="btn btn-primary">See {% if limit.total > 1 %}all {{ limit.total }} pieces{% else %}the piece{% endif %}</a>
+        {% endif %}
     {% endwith %}
 {% endpartialdef %}

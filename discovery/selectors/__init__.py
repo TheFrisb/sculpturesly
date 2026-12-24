@@ -44,6 +44,14 @@ from discovery.selectors.pages import (
     list_page_products,
     list_theme_links,
 )
+from discovery.selectors.picker import (
+    ROOM_KEY,
+    Pick,
+    Picker,
+    PickerChoice,
+    PickerLimit,
+    get_picker,
+)
 from discovery.selectors.pieces import (
     Fact,
     FactValue,
@@ -67,6 +75,7 @@ __all__ = [
     "CATEGORY_KEY",
     "KIND_KEY",
     "PRICE_KEY",
+    "ROOM_KEY",
     "SEARCH_DEFAULT_SORT",
     "SEARCH_SORTS",
     "SIZE_KEY",
@@ -83,6 +92,10 @@ __all__ = [
     "Page",
     "PageLink",
     "Photo",
+    "Pick",
+    "Picker",
+    "PickerChoice",
+    "PickerLimit",
     "Piece",
     "PieceLinks",
     "ProductList",
@@ -107,6 +120,7 @@ __all__ = [
     "get_page_list",
     "get_page_photo",
     "get_page_url",
+    "get_picker",
     "get_piece_links",
     "get_product_list",
     "get_product_photos",

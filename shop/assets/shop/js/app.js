@@ -14,9 +14,9 @@ import { human } from "./components/human.js";
 import { menu } from "./components/menu.js";
 import { passwordToggle } from "./components/password.js";
 import { payment, paymentResume } from "./components/payment.js";
+import { picker } from "./components/picker.js";
 import { print } from "./components/print.js";
 import { reveal } from "./components/reveal.js";
-import { rooms } from "./components/rooms.js";
 import {
   savedLink,
   savedLists,
@@ -35,7 +35,7 @@ register("[data-header]", header);
 register("[data-header]", menu);
 register("[data-reveal]", reveal);
 register("[data-hero]", hero);
-register("[data-rooms]", rooms);
+register("[data-picker]", picker);
 register("[data-filters]", filters);
 register("[data-viewer]", viewer);
 register("[data-save]", saveButton);

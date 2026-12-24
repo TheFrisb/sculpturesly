@@ -23,6 +23,7 @@ from catalog.selectors import (
     get_product_title,
 )
 from catalog.templatetags.pieces import centimetres, names
+from common.htmx import render_page, wants_fragment
 from common.requests import read_id
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
 from common.templatetags.formats import without_article
@@ -31,6 +32,7 @@ from discovery.selectors import (
     get_home_links,
     get_menu,
     get_page_url,
+    get_picker,
     get_piece_links,
 )
 from reviews.selectors import get_product_reviews
@@ -55,7 +57,23 @@ JOURNAL_LIMIT = 3
 
 
 def home(request: HttpRequest) -> HttpResponse:
-    """Render the home page from its stored content."""
+    """Render the home page from its stored content.
+
+    ?room= or ?subject= picks in the picker, and ?price= sets its price limit. htmx
+    receives the picker alone, with the address that opens it again.
+    """
+    picker = get_picker(
+        room=request.GET.get("room", ""),
+        subject=request.GET.get("subject", ""),
+        price=request.GET.get("price", ""),
+    )
+    if wants_fragment(request):
+        response = render_page(
+            request, "shop/pages/home.html", {"picker": picker}, partial="picker"
+        )
+        if picker is not None:
+            response["HX-Replace-Url"] = f"{picker.pick.limit.url}#places"
+        return response
     home_url = absolute_url(reverse("shop:home"))
     site = {
         "@type": "WebSite",
@@ -71,11 +89,12 @@ def home(request: HttpRequest) -> HttpResponse:
     context = {
         "menu": menu,
         "page": get_home_page(),
+        "picker": picker,
         "links": get_home_links(menu=menu),
         "casting_steps": story.CASTING_STEPS,
         "structured_data": structured_data({"@graph": [site, store]}),
     }
-    return render(request, "shop/pages/home.html", context)
+    return render_page(request, "shop/pages/home.html", context, partial="picker")
 
 
 def product(request: HttpRequest, slug: str) -> HttpResponse:

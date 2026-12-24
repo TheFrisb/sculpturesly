@@ -269,13 +269,13 @@ def list_group_sections(*, group: CollectionGroup) -> list[LinkSection]:
         shared = groups.get(opened.pop()) if len(opened) == 1 else None
         links = [get_page_link(page=page, name=page.short_name) for page in collections]
         listed.append(
-            LinkSection(name=name, links=links, whole=_get_whole(group=shared))
+            LinkSection(name=name, links=links, whole=get_group_link(group=shared))
         )
     return listed
 
 
-def _get_whole(*, group: CollectionGroup | None) -> PageLink | None:
-    """Return the link to the index page of a group, or None without one."""
+def get_group_link(*, group: CollectionGroup | None) -> PageLink | None:
+    """Return the link to all of a group, such as All subjects, or None without one."""
     if group is None:
         return None
     return PageLink(

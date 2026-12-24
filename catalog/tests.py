@@ -56,7 +56,7 @@ from catalog.testing import (
 )
 from common.search import text_query
 from common.testing import page_settings, png
-from content.models import Hero, Room
+from content.models import Hero
 
 
 def find(word: str) -> set[Product]:
@@ -690,18 +690,11 @@ class SeedCatalogTests(TestCase):
             Hero(title=title, button_label="Go", button_url=url, is_active=is_active)
             for title, url, is_active in slides
         )
-        heron = make_piece("Heron")
-        Room.objects.bulk_create(
-            Room(title=title, category=category, product=heron, pin_left=50, pin_top=50)
-            for title, category in (("Hallway", self.interiors), ("Study", None))
-        )
         output = self.seed("--update", "--retire-categories")
         for title, is_named in (
             ("the hero See the rooms leads", True),
-            ("the room Hallway leads", True),
             ("See the garden", False),
             ("Last year", False),
-            ("Study", False),
         ):
             with self.subTest(title=title):
                 self.assertEqual(title in output, is_named)

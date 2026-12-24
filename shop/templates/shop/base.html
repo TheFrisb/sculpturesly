@@ -40,7 +40,7 @@
             {% include "analytics/pixels.html" %}
         {% endif %}
         <script type="speculationrules" nonce="{{ csp_nonce }}">
-            {"prefetch": [{"where": {"and": [{"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}, {"href_matches": "/collection/*"}, {"href_matches": "/collections/*"}]}, {"not": {"selector_matches": "[rel~=nofollow]"}}]}, "eagerness": "moderate"}]}
+            {"prefetch": [{"where": {"and": [{"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}, {"href_matches": "/collection/*"}, {"href_matches": "/collections/*"}]}, {"not": {"selector_matches": "[rel~=nofollow], [hx-get]"}}]}, "eagerness": "moderate"}]}
         </script>
         {% if structured_data %}
             <script type="application/ld+json">{{ structured_data }}</script>

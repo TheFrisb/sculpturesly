@@ -659,6 +659,27 @@ class PieceLinksPageTests(ListPagesTestCase):
 
 
 class HomeLinksPageTests(ListPagesTestCase):
+    def setUp(self) -> None:
+        self.study = make_collection(
+            "Study",
+            [self.sculptures],
+            group=CollectionGroup.objects.create(name="By room", slug="rooms"),
+        )
+
+    def picture(self, product: Product) -> None:
+        Room.objects.bulk_create(
+            [
+                Room(
+                    title="The desk",
+                    product=product,
+                    collection=self.study,
+                    image=photo("content/room", "a"),
+                    pin_left=50,
+                    pin_top=50,
+                )
+            ]
+        )
+
     def test_it_leads_to_the_themes_the_season_and_the_subjects(self) -> None:
         make_category("Lamps", parent=self.sculptures)
         Collection.objects.filter(pk=self.horses.pk).update(home_order=1)
@@ -675,28 +696,61 @@ class HomeLinksPageTests(ListPagesTestCase):
             with self.subTest(url=url):
                 self.assertIn(url, links)
 
-    def test_a_room_opens_its_page_and_its_pin_the_piece(self) -> None:
-        listed, gone = Product.objects.filter(slug__startswith="galloping")[:2]
-        Product.objects.filter(pk=gone.pk).update(is_published=False)
-        Room.objects.bulk_create(
-            Room(
-                title=title,
-                product=product,
-                collection=page,
-                image=photo("content/room", "a"),
-                pin_left=50,
-                pin_top=50,
-            )
-            for title, product, page in (
-                ("The desk", listed, self.horses),
-                ("The hall", gone, self.owls),
-            )
-        )
+    def test_a_tile_opens_its_page_and_picks_in_place_with_htmx(self) -> None:
         links = self.links(self.main("/"))
-        self.assertIn(f"/product/{listed.slug}/", links)
-        self.assertNotIn(f"/product/{gone.slug}/", links)
-        self.assertIn("/collection/horses/", links)
-        self.assertIn("/collection/owls/", links)
+        tile = links["/collection/study/"]
+        self.assertIn('hx-get="/?room=study"', tile)
+        self.assertIn("data-stands-open", tile)
+        self.assertNotIn("aria-current", tile)
+        picked = self.links(self.main("/?room=study"))["/collection/study/"]
+        self.assertIn('aria-current="true"', picked)
+
+    def test_a_pick_returns_the_section_and_its_address(self) -> None:
+        path = "/?room=study&price=0-100"
+        page = self.open(path, **FRAGMENT)
+        self.assertEqual(page.headers["HX-Replace-Url"], f"{path}#places")
+        html = page.content.decode()
+        self.assertNotIn("<main", html)
+        self.assertIn("data-folded", html)
+        self.assertIn("See all 10 pieces", html)
+        links = self.links(html)
+        self.assertIn("/collection/study/?price=0-100&stock=in", links)
+        self.assertIn("/product/galloping-horse-0/", links)
+        self.assertNotIn("/product/barn-owl-0/", links)
+        self.assertRegex(
+            html, r'<a role="link" aria-disabled="true"\s+aria-label="Up to €50"'
+        )
+        whole = self.open(path)
+        self.assertNotIn("HX-Replace-Url", whole.headers)
+        self.assertIn("See all 10 pieces", whole.content.decode())
+
+    def test_few_pieces_offer_a_wider_budget(self) -> None:
+        make_piece("Small Owl", category=self.birds, price=20)
+        html = self.main("/?room=study&price=0-50")
+        self.assertIn("One piece is", html)
+        self.assertIn("Show pieces up to €100", html)
+        self.assertNotIn("See all", html.split('id="places"')[1].split("</section>")[0])
+
+    def test_the_photo_of_a_room_leads_to_its_piece_while_listed(self) -> None:
+        horse = Product.objects.get(slug="galloping-horse-0")
+        self.picture(horse)
+        html = self.main("/?room=study")
+        self.assertIn(f"/product/{horse.slug}/", self.links(html))
+        self.assertIn("data-pictured", html)
+        sell_out(horse)
+        html = self.main("/?room=study")
+        self.assertNotIn("data-pictured", html)
+        self.assertIn("Sold out", html)
+        Product.objects.filter(pk=horse.pk).update(is_published=False)
+        self.assertNotIn(f"/product/{horse.slug}/", self.main("/?room=study"))
+
+    def test_a_shop_without_rooms_offers_the_subjects_alone(self) -> None:
+        Collection.objects.filter(pk=self.study.pk).update(is_open=False)
+        self.assertNotIn('id="places"', self.main("/"))
+        Collection.objects.filter(pk=self.horses.pk).update(home_order=1)
+        html = self.main("/")
+        self.assertIn('hx-get="/?subject=horses"', html)
+        self.assertNotIn("data-picker-tabs", html)
 
 
 @page_settings

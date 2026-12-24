@@ -103,8 +103,7 @@ class Room(TimestampedModel, SortableModel):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
-        help_text="Where the room's card leads without a collection; empty leads to "
-        "the piece.",
+        help_text="Not used: the photo belongs to its collection.",
     )
     collection = models.ForeignKey(
         "catalog.Collection",
@@ -112,8 +111,8 @@ class Room(TimestampedModel, SortableModel):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
-        help_text="The pieces for this room, which the room's card opens, such as "
-        "Living room.",
+        help_text="The room of the home page that shows the photo, such as Living "
+        "room. Without one the photo is not shown.",
     )
     picture = Renditions(source="image", widths=(600, 1000, 1600))
 

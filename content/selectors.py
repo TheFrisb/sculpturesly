@@ -5,7 +5,7 @@ from django.contrib.postgres.search import SearchHeadline, SearchRank
 from django.db.models import F, QuerySet
 from django.utils import timezone
 
-from catalog.models import AttributeValue, Collection, Product, ProductVariant
+from catalog.models import AttributeValue, Product, ProductVariant
 from catalog.selectors import get_default_variant, list_products
 from common.search import SEARCH_CONFIG, search_words, text_query
 from content.models import (
@@ -30,20 +30,31 @@ EXCERPT_MAX_WORDS = 34
 
 @dataclass(frozen=True, slots=True)
 class HomePage:
-    """What the home page shows besides the category tiles.
+    """What the home page shows besides the links and the picker.
 
     heroes are the slides of the hero, at most HERO_LIMIT. Every product is a
     list_products row with is_sold_out. When a piece is not listed, because it is
-    unpublished or adult, its hero and a room with a collection keep showing with
-    product_id None, spotlight is None, and selected and the other rooms skip its row.
-    spotlight_variant carries the height and weight of the spotlight's piece.
+    unpublished or adult, its hero keeps showing with product_id None, spotlight is
+    None and selected skips its row. spotlight_variant carries the height and weight of
+    the spotlight's piece.
     """
 
     heroes: list[Hero]
     spotlight: Spotlight | None
     spotlight_variant: ProductVariant | None
     selected: list[SelectedPiece]
-    rooms: list[Room]
+
+
+@dataclass(frozen=True, slots=True)
+class RoomPhoto:
+    """The photo of a room.
+
+    product is the pictured piece as a list_products row with is_sold_out, or None when
+    it is not listed.
+    """
+
+    room: Room
+    product: Product | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,28 +69,15 @@ class ProductEditorial:
 
 
 def get_home_page() -> HomePage:
-    """Collect the active heroes and spotlight, the selected pieces and the rooms."""
+    """Collect the active heroes and spotlight and the selected pieces."""
     heroes = list(Hero.objects.filter(is_active=True)[:HERO_LIMIT])
     spotlight = Spotlight.objects.filter(is_active=True).first()
     selected = list(SelectedPiece.objects.all()[:SELECTED_LIMIT])
-    rooms = list(
-        Room.objects.select_related(
-            "category", "collection__opens_category", "collection__opens_collection"
-        )
-    )
-    rows = [row for row in (*heroes, spotlight, *selected, *rooms) if row is not None]
-    products = {
-        product.pk: product
-        for product in annotate_sold_out(
-            products=list_products().filter(pk__in=[row.product_id for row in rows])
-        )
-    }
-    for row in rows:
-        if row.product_id in products:
-            row.product = products[row.product_id]
-    for row in (*heroes, *rooms):
-        if row.product_id not in products:
-            row.product = None
+    rows = [row for row in (*heroes, spotlight, *selected) if row is not None]
+    products = _load_products(rows)
+    for hero in heroes:
+        if hero.product_id not in products:
+            hero.product = None
     if spotlight is not None and spotlight.product_id not in products:
         spotlight = None
     variant = None
@@ -90,13 +88,37 @@ def get_home_page() -> HomePage:
         spotlight=spotlight,
         spotlight_variant=variant,
         selected=[piece for piece in selected if piece.product_id in products],
-        rooms=[room for room in rooms if room.product_id or _is_shown(room.collection)],
     )
 
 
-def _is_shown(collection: Collection | None) -> bool:
-    """Return whether the page of a room's collection can be opened."""
-    return collection is not None and collection.is_published
+def get_room_photos() -> dict[int, RoomPhoto]:
+    """Return the photo of each room that has one, by the id of its collection.
+
+    Of two photos of one room the first counts.
+    """
+    rooms = list(Room.objects.all())
+    products = _load_products(rooms)
+    return {
+        room.collection_id: RoomPhoto(room=room, product=products.get(room.product_id))
+        for room in reversed(rooms)
+        if room.collection_id is not None
+    }
+
+
+def _load_products(
+    rows: Sequence[Hero | Spotlight | SelectedPiece | Room],
+) -> dict[int, Product]:
+    """Give rows their listed products with is_sold_out, and return these by id."""
+    products = {
+        product.pk: product
+        for product in annotate_sold_out(
+            products=list_products().filter(pk__in=[row.product_id for row in rows])
+        )
+    }
+    for row in rows:
+        if row.product_id in products:
+            row.product = products[row.product_id]
+    return products
 
 
 def get_product_editorial(

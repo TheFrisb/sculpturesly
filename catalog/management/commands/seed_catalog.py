@@ -26,7 +26,7 @@ from catalog.services import (
 )
 from common.commands import attach_file
 from common.exceptions import BusinessError
-from content.models import Hero, Room
+from content.models import Hero
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
 STRUCTURE = SEED_DIR / "structure.json"
@@ -308,10 +308,9 @@ class Command(BaseCommand):
             for hero in Hero.objects.filter(is_active=True)
             if any(page in hero.button_url for page in pages)
         ]
-        for row in (*slides, *Room.objects.filter(category__slug__in=slugs)):
+        for hero in slides:
             self._warn(
-                f"On the home page, the {row._meta.verbose_name} {row} leads to a "
-                "category that is off."
+                f"On the home page, the hero {hero} leads to a category that is off."
             )
 
     def _retire_values(
