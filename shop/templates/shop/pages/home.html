@@ -119,7 +119,7 @@
                                  class="group relative isolate md:grid md:min-w-0 md:grow md:basis-0 md:overflow-hidden md:bg-inverse md:text-inverse-foreground md:[container-type:size] md:data-active:grow-[5] md:motion-safe:transition-[flex-grow] md:motion-safe:duration-700 md:motion-safe:ease-out">
                             <div class="aspect-square md:absolute md:inset-0 md:grid md:aspect-auto md:place-content-center">
                                 <div class="relative size-full md:size-[max(100cqw,100cqh)]">
-                                    {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 1024px) 55rem, (min-width: 768px) 40rem, 45vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
+                                    {% include "common/partials/picture.html" with picture=room.picture sizes="(min-width: 1024px) 55rem, (min-width: 768px) 40rem, 45vw" alt=room.alt class="size-full object-cover transition-[filter] duration-700 md:brightness-75 md:max-lg:brightness-60 md:group-hover:brightness-90 md:group-data-active:brightness-100" %}
                                     {% if piece_url %}
                                         <a href="{{ piece_url }}"
                                            tabindex="-1"
