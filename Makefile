@@ -58,13 +58,16 @@ pull:
 
 watch:
 	npm run vendor
-	$(MAKE) -j2 watch-css watch-js
+	$(MAKE) -j3 watch-css watch-js watch-journal
 
 watch-css:
 	npm run css:dev
 
 watch-js:
 	npm run js:dev
+
+watch-journal:
+	npm run journal:dev
 
 STRIPE_EVENTS = checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,charge.dispute.created,charge.dispute.closed,refund.failed,payment_intent.succeeded,payment_intent.processing,payment_intent.canceled,payment_intent.payment_failed
 

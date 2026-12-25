@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@source not "../../../../content/assets/content/editor";
+
 @font-face {
   font-family: "Cormorant Garamond";
   font-style: normal;
@@ -290,6 +292,24 @@
   --color-wall-garden: oklch(0.46 0.031 153);
   /* Painted wall of the Our story cabinet of curiosities */
   --color-wall-cabinet: oklch(0.443 0.088 26);
+
+  /* Topics of the Journal: the tile that a story stands on and the name of its topic, in
+     the colours of blog/css/topics.css */
+  --color-topic-green: oklch(0.54 0.12 160);
+  /* Blue topic of the Journal */
+  --color-topic-blue: oklch(0.555 0.13 250);
+  /* Red topic of the Journal */
+  --color-topic-red: oklch(0.58 0.2 33);
+  /* Pink topic of the Journal */
+  --color-topic-pink: oklch(0.57 0.17 350);
+  /* Violet topic of the Journal */
+  --color-topic-violet: oklch(0.52 0.16 300);
+  /* Yellow topic of the Journal: the tile, which takes the default text colour */
+  --color-topic-yellow: oklch(0.82 0.15 84);
+  /* Name of the yellow topic, dark enough to read on the page background */
+  --color-topic-yellow-text: oklch(0.5 0.1 70);
+  /* Text on the tile of a story */
+  --color-topic-foreground: oklch(1 0 0);
 
   /* Serif for headlines, the wordmark and product names */
   --font-display:
@@ -2219,6 +2239,225 @@
     );
 
     @apply absolute size-(--side);
+  }
+
+  .stories {
+    @apply grid gap-x-8 gap-y-6 md:grid-cols-2;
+  }
+
+  .story {
+    @apply relative grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-x-4 lg:gap-x-6;
+
+    > .story-tile {
+      @apply self-start;
+    }
+  }
+
+  :is(.story-green, .story-blue, .story-red, .story-pink, .story-violet) {
+    --topic-on: var(--color-topic-foreground);
+    --topic-text: var(--topic);
+  }
+
+  .story-green {
+    --topic: var(--color-topic-green);
+  }
+
+  .story-blue {
+    --topic: var(--color-topic-blue);
+  }
+
+  .story-red {
+    --topic: var(--color-topic-red);
+  }
+
+  .story-pink {
+    --topic: var(--color-topic-pink);
+  }
+
+  .story-violet {
+    --topic: var(--color-topic-violet);
+  }
+
+  .story-yellow {
+    --topic: var(--color-topic-yellow);
+    --topic-on: var(--color-foreground);
+    --topic-text: var(--color-topic-yellow-text);
+  }
+
+  .story-tile {
+    --cast: color-mix(in oklab, var(--topic) 76%, var(--color-foreground));
+
+    @apply relative aspect-4/5 overflow-hidden bg-(--topic);
+
+    container-type: size;
+  }
+
+  .story-tile-words {
+    @apply static flex flex-col justify-end overflow-visible p-3 text-(--topic-on) lg:p-5;
+
+    container-type: normal;
+  }
+
+  .story-piece {
+    --tall: min(84cqh, 82cqw * var(--high) / var(--wide));
+
+    @apply absolute bottom-0 isolate;
+
+    left: calc((100cqw - var(--tall) * var(--wide) / var(--high)) * 0.4);
+    height: var(--tall);
+    aspect-ratio: var(--wide) / var(--high);
+
+    &::before {
+      @apply absolute inset-0 -z-1 bg-(--cast);
+
+      content: "";
+      mask: var(--outline) 0 0 / 100% 100% no-repeat;
+      transform: skewX(-48deg) scaleY(0.6);
+      transform-origin: 0 100%;
+    }
+  }
+
+  .story-spot {
+    @apply flex shrink-0 items-center justify-center text-(--topic-on);
+  }
+
+  .story-initial {
+    @apply font-display leading-none;
+
+    font-size: 62cqw;
+  }
+
+  .story-print {
+    @apply flex size-full items-center justify-center;
+
+    img {
+      @apply max-h-[82cqh] max-w-[82cqw] border-4 border-card lg:border-6;
+
+      box-shadow: 0.375rem 0.25rem 1rem var(--cast);
+    }
+  }
+
+  .story-piece > img,
+  .story-print img {
+    @apply motion-safe:transition-[scale] motion-safe:duration-700 motion-safe:ease-settle;
+
+    .story:hover & {
+      @apply motion-safe:scale-104;
+    }
+  }
+
+  .story-piece > img {
+    @apply size-full origin-bottom;
+  }
+
+  .story-mark {
+    @apply absolute top-0 left-0 bg-primary px-2 py-1 text-xs font-medium text-primary-foreground;
+  }
+
+  .story-title {
+    @apply font-display text-xl leading-tight text-balance wrap-break-word lg:text-3xl;
+
+    a {
+      @apply underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ring;
+
+      .story:hover & {
+        @apply underline decoration-1;
+      }
+    }
+  }
+
+  .story-line {
+    @apply mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-base;
+  }
+
+  .story-topic {
+    @apply mt-1.5 text-sm font-medium text-(--topic-text);
+  }
+
+  .stories-short {
+    .story {
+      @apply grid-cols-[min(38%,8rem)_minmax(0,1fr)] gap-x-4;
+    }
+
+    .story-tile-words {
+      @apply p-3;
+    }
+
+    .story-title {
+      @apply lg:text-2xl;
+    }
+
+    .story-tile .story-title {
+      @apply text-lg leading-snug text-wrap;
+    }
+
+    .story-line {
+      @apply lg:text-sm lg:leading-relaxed;
+    }
+
+    &:has(> :nth-child(3)) {
+      @apply md:grid-cols-3;
+
+      .story {
+        @apply md:max-xl:block;
+      }
+
+      .story-tile {
+        @apply md:max-xl:aspect-4/3;
+      }
+
+      .story-tile .story-title {
+        @apply md:max-xl:text-xl;
+      }
+
+      .story-words {
+        @apply md:max-xl:mt-3;
+      }
+    }
+  }
+
+  .stories-one {
+    @apply md:grid-cols-1;
+
+    .story {
+      @apply md:grid-cols-3 md:gap-x-8;
+    }
+
+    .story-words {
+      @apply md:col-span-2;
+    }
+
+    .story-tile {
+      @apply md:aspect-4/3;
+    }
+
+    .story-title {
+      @apply md:text-3xl lg:text-4xl;
+    }
+  }
+
+  .stories-three {
+    @apply md:grid-cols-3;
+
+    .story {
+      @apply md:block;
+    }
+
+    .story-tile {
+      @apply md:aspect-4/3;
+    }
+
+    .story-words {
+      @apply md:mt-4;
+    }
+
+    .story-words .story-title {
+      @apply lg:text-2xl;
+    }
+
+    .story-line {
+      @apply lg:text-sm lg:leading-relaxed;
+    }
   }
 
   .btn-wrap {

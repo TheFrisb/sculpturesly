@@ -397,8 +397,9 @@
                     </p>
                 </div>
                 {% include "shop/partials/steps.html" with steps=casting_steps level=4 %}
-                <a href="{% url 'blog:index' %}"
-                   class="eyebrow link link-quiet link-inverse mt-6 inline-block py-3.5 text-inverse-muted-foreground md:py-1.5">More in the Journal →</a>
+                {% if casting_story %}
+                    {% include "shop/partials/story_link.html" with post=casting_story class="link-inverse mt-6 inline-block py-3 md:py-1.5" %}
+                {% endif %}
             </div>
             <div class="relative aspect-4/5 md:aspect-auto">
                 {% with slug="pour" alt="Molten bronze poured from a crucible into a ceramic shell mould in a dark foundry" height="1250" %}

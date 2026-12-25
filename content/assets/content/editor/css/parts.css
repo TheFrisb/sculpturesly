@@ -1,0 +1,446 @@
+.w-part {
+  position: relative;
+}
+
+.j-prose > .w-part {
+  container: part / inline-size;
+}
+
+.j-prose > .w-part {
+  padding: 0.25rem 0.75rem 0.75rem;
+  margin-inline: -0.75rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+@media (hover: hover) {
+  .j-prose > .w-part:hover {
+    border-color: var(--w-line);
+  }
+}
+
+.j-prose > .w-part.is-current {
+  border-color: var(--w-accent);
+}
+
+.j-page .j-prose > .w-part:focus-visible {
+  border-color: var(--w-accent);
+  outline: 2px solid var(--w-accent);
+  outline-offset: 0;
+}
+
+.w-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
+  align-items: center;
+  min-height: var(--w-target);
+  margin-bottom: 0.375rem;
+  color: var(--w-soft);
+}
+
+.w-head > :nth-last-child(1 of .w-moves) {
+  gap: 0;
+  margin-left: auto;
+}
+
+.w-opens {
+  display: none;
+  color: var(--w-accent-deep);
+  font: 600 0.8125rem/1.3 var(--w-font);
+}
+
+.w-part:focus-visible > .w-head .w-opens {
+  display: block;
+}
+
+.w-part .w-field {
+  margin-block: 0.375rem;
+}
+
+.w-part.is-current .w-field {
+  margin-block: 0.75rem;
+}
+
+.w-part:not(.is-current) :is(.w-field, .w-origin) > .w-label,
+.w-part:not(.is-current) .w-field > .w-help {
+  display: none;
+}
+
+.w-part:not(.is-current) .w-field.is-empty,
+.w-part:not(.is-current)
+  :is(.w-row-fields, .w-table-tools, .w-photo-tools, .w-alt),
+.j-picture:not(.is-current) :is(.w-alt, .w-photo-tools) {
+  display: none;
+}
+
+.w-part:not(.is-current)
+  :is(.w-caption, .w-row-heading, .w-row-line)
+  > :is(.w-grow, h3, p) {
+  margin-top: 0;
+  border-color: transparent;
+  background: none;
+}
+
+:is(.w-row-heading, .w-row-line) > :is(h3, p:not([class^="w-"])) {
+  display: block;
+}
+
+.w-part:not(.is-current) .w-row-heading textarea::placeholder {
+  color: inherit;
+}
+
+:is(.w-row-heading, .w-row-line) > :is(h3, p:not([class^="w-"])),
+.w-caption > .w-grow {
+  max-width: 40rem;
+  margin-top: 0;
+  border: 1px solid var(--w-edge);
+  border-radius: 6px;
+}
+
+:is(.w-row-heading, .w-row-line) > :is(h3, .j-row-line):focus-within {
+  outline: 2px solid var(--w-accent);
+  outline-offset: 1px;
+}
+
+.w-part:not(.is-current)
+  :is(.w-row-heading, .w-row-line, .w-caption)
+  .w-grow
+  > textarea,
+.w-part:not(.is-current)
+  :is(.w-row-heading, .w-row-line, .w-caption)
+  .w-grow::after {
+  padding-inline: 0;
+}
+
+.w-caption > .w-grow {
+  font: 700 1.125rem/1.3 var(--plain);
+}
+
+.w-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.j-table tbody:nth-of-type(even) tr:nth-child(odd) {
+  background: none;
+}
+
+.j-table :is(td, th) p {
+  min-height: 1.25em;
+}
+
+.is-current .j-table :is(td, th) {
+  box-shadow: inset 0 0 0 1px var(--w-line);
+}
+
+.is-current .j-table thead th {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 40%, transparent);
+}
+
+.j-table .selectedCell {
+  background: var(--w-accent-tint);
+  color: var(--w-ink);
+}
+
+.j-prose > .j-pictures {
+  gap: 0;
+}
+
+.w-rows {
+  display: grid;
+  gap: 1.875rem 1.25rem;
+}
+
+.j-shot {
+  cursor: pointer;
+}
+
+.w-shot {
+  position: relative;
+}
+
+.w-photo-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px dashed var(--w-stop);
+  border-radius: 6px;
+  background: var(--w-stop-tint);
+  color: var(--w-ink);
+  font: 0.9375rem/1.4 var(--w-font);
+}
+
+.w-photo-note p {
+  flex-basis: 100%;
+}
+
+.w-shot > .w-progress {
+  margin-top: 0.25rem;
+}
+
+.w-missing {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-start;
+  width: 100%;
+  min-height: var(--w-target);
+  margin-top: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 6px;
+  background: var(--w-stop-tint);
+  color: var(--w-stop);
+  font: 500 0.875rem/1.4 var(--w-font);
+  text-align: left;
+}
+
+.w-missing:focus-visible {
+  outline: 2px solid var(--w-accent);
+  outline-offset: 2px;
+}
+
+.j-picture figcaption {
+  min-height: 0;
+}
+
+.j-picture figcaption > * {
+  position: relative;
+}
+
+.w-part:not(.is-current) figcaption > .is-empty,
+.j-picture:not(.is-current) figcaption > .is-empty {
+  display: none;
+}
+
+.w-part:not(.is-current) figcaption:not(:has(> :not(.is-empty))) {
+  margin-top: 0;
+}
+
+.j-picture.is-current figcaption > * {
+  padding: 0.3125rem 0.5rem 0.375rem;
+  margin-top: 1.875rem;
+  border: 1px solid var(--w-edge);
+  border-radius: 6px;
+}
+
+.j-picture.is-current figcaption > *:focus {
+  outline: 2px solid var(--w-accent);
+}
+
+.j-picture.is-current figcaption > *::before {
+  content: attr(data-label);
+  display: block;
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  padding-bottom: 0.125rem;
+  color: var(--w-ink);
+  font: 600 0.8125rem/1.35 var(--w-font);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.j-picture-title.is-empty + .j-picture-line {
+  color: var(--soft);
+  font: 1.0625rem/1.38 var(--plain);
+}
+
+.j-picture > .j-credit {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--soft);
+  font: 1.0625rem/1.38 var(--plain);
+}
+
+.j-picture[data-named] > .j-credit {
+  display: none;
+}
+
+.w-photo-tools {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.w-photo-tools .w-moves {
+  gap: 0.125rem;
+}
+
+.w-origin {
+  display: grid;
+  gap: 0.3125rem;
+}
+
+.w-row-fields {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--w-ground);
+}
+
+.w-rule {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.w-rule > :first-child {
+  grid-column: 1 / -1;
+}
+
+.j-prose .w-tool .w-picks {
+  display: grid;
+  max-width: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.j-prose .w-tool .w-picks li {
+  margin: 0;
+  padding-left: 0;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  align-items: center;
+  padding-block: 0.375rem;
+  border-bottom: 1px solid var(--w-line);
+  font: 0.9375rem/1.35 var(--w-font);
+}
+
+.w-picks .w-moves {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.w-note {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--w-stop);
+  background: var(--w-panel);
+  font: 0.9375rem/1.4 var(--w-font);
+}
+
+.w-row-shown .j-pieces {
+  margin-top: 1rem;
+}
+
+.w-row-shown .j-piece-link {
+  cursor: pointer;
+}
+
+.is-loading .j-pieces {
+  opacity: 0.45;
+}
+
+.w-gap {
+  max-width: 31em;
+}
+
+.w-gap-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border: 2px dashed var(--w-edge);
+  border-radius: 6px;
+  background: var(--w-ground);
+  font: 0.9375rem/1.4 var(--w-font);
+}
+
+.w-gap-words {
+  font-weight: 600;
+}
+
+.w-card-picture {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 4px;
+  background: var(--w-panel);
+}
+
+.w-card-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.w-card-words {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.w-card-words strong {
+  font-weight: 600;
+}
+
+.w-card-words small {
+  color: var(--w-soft);
+  font-size: 0.8125rem;
+}
+
+@media (width >= 30rem) {
+  .w-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .w-rows > .is-alone {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width >= 43.75rem) {
+  .w-rows {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .w-rows > .j-picture {
+    flex: none;
+    width: calc((100% - var(--gaps, 0) * 1.25rem) * var(--share, 1) - 0.5px);
+  }
+
+  .w-rows > .j-picture.is-alone {
+    width: min(100%, var(--a, 1) * 40rem);
+  }
+
+  .j-prose > .j-pictures[data-layout="beside"] {
+    margin-right: 0;
+  }
+
+  [data-layout="beside"] > .w-rows > .j-picture {
+    width: 100%;
+  }
+}
+
+.w-head > * {
+  white-space: nowrap;
+}
+
+@container part (width < 30rem) {
+  .w-picks .w-card-words {
+    grid-column: 2 / -1;
+  }
+
+  .w-picks .w-moves {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@container part (width < 19rem) {
+  .w-head > .w-button {
+    order: 1;
+  }
+}

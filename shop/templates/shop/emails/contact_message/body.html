@@ -21,5 +21,9 @@
         {% url 'shop:product' piece.product.slug as piece_path %}
         {% include "mailer/partials/link.html" with url=site_url|add:piece_path label=piece.product.name %}
     {% endif %}
+    {% if story %}
+        {% url 'blog:post' story.slug as story_path %}
+        {% include "mailer/partials/link.html" with url=site_url|add:story_path label=story.title %}
+    {% endif %}
 {% endblock %}
 {% block reason %}Sent from the contact form at sculpturesly.{% endblock %}

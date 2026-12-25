@@ -74,8 +74,7 @@
                         </h2>
                         <p class="mt-5 wall-copy">{{ room.text }}</p>
                         {% if room.post %}
-                            <a href="{% url 'blog:post' room.post %}"
-                               class="mt-6 inline-block link link-inverse wall-caption">{{ room.more }}</a>
+                            {% include "shop/partials/story_link.html" with post=room.post class="link-inverse mt-3 inline-block py-3 wall-caption" %}
                         {% endif %}
                     </div>
                     {% if room.steps %}

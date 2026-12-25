@@ -1,0 +1,160 @@
+:root {
+  /* Ground behind the tools */
+  --w-ground: oklch(0.982 0.002 255);
+  /* Panels, fields and the bar */
+  --w-panel: oklch(1 0 0);
+  /* Words of the tools */
+  --w-ink: oklch(0.23 0.012 260);
+  /* Quieter words: help under a field, times, names of parts */
+  --w-soft: oklch(0.45 0.014 260);
+  /* Thin rules between things */
+  --w-line: oklch(0.905 0.004 260);
+  /* Edge of a field or a button, 3:1 on the panel */
+  --w-edge: oklch(0.63 0.012 260);
+  /* The one accent: the main button, what is chosen, the ring around the focus */
+  --w-accent: oklch(0.46 0.135 258);
+  /* The accent under the pointer */
+  --w-accent-deep: oklch(0.38 0.125 258);
+  /* Ground of what is chosen */
+  --w-accent-tint: oklch(0.955 0.018 258);
+  /* What stops a story */
+  --w-stop: oklch(0.49 0.175 27);
+  /* Ground of a message about it */
+  --w-stop-tint: oklch(0.968 0.014 27);
+  /* What is done */
+  --w-good: oklch(0.45 0.095 155);
+  /* Typeface of the tools: the one of the computer */
+  --w-font:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  /* Height of a sign or a small button with a mouse; 44 px on a touch screen */
+  --w-target: 2.125rem;
+  /* Height of a button with words; 44 px on a touch screen */
+  --w-tall: 2.375rem;
+  /* Height of a field; 44 px on a touch screen */
+  --w-field: 2.5rem;
+  /* Height of the bar at the top */
+  --w-bar: 3.5rem;
+  /* Height of what stands over the text while it scrolls */
+  --spacing-header: 6.75rem;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --w-target: 2.75rem;
+    --w-tall: 2.75rem;
+    --w-field: 2.75rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+
+html {
+  background: var(--w-ground);
+  color: var(--w-ink);
+  font-family: var(--w-font);
+  line-height: 1.45;
+  overflow-anchor: none;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+:where(h1, h2, h3, h4) {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+:where(ol, ul, menu) {
+  list-style: none;
+}
+
+:where(img, svg, iframe) {
+  display: block;
+  max-width: 100%;
+}
+
+:where(img) {
+  height: auto;
+}
+
+:where(button, input, select, textarea) {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+:where(button, select, summary, label) {
+  cursor: pointer;
+}
+
+:where(a) {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+:where(table) {
+  border-collapse: collapse;
+}
+
+:where(textarea) {
+  resize: none;
+}
+
+[hidden],
+[role="list"]:empty {
+  display: none !important;
+}
+
+::placeholder {
+  color: var(--w-soft);
+  opacity: 1;
+}
+
+.w-spoken {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.w-skip {
+  position: fixed;
+  z-index: 60;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 6px;
+  background: var(--w-accent);
+  color: var(--w-panel);
+  font-weight: 600;
+  translate: 0 -200%;
+}
+
+.w-skip:focus {
+  translate: none;
+}
+
+.w-loading {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  max-width: 30rem;
+  margin: 20vh auto 0;
+  padding: 1.5rem;
+  text-align: center;
+}

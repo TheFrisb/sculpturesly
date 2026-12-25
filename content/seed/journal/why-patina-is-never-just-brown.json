@@ -1,0 +1,41 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "What gives bronze its colour?",
+    "standfirst": "The colour is usually a patina: the metal itself, coloured with heat and chemicals. Some bronzes are painted too.",
+    "slug": "why-patina-is-never-just-brown",
+    "topic": "making",
+    "opening": "photo",
+    "photo": "folds",
+    "photo_alt": "The folds of a bronze dress in brown, black and gold",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "Ask for a brown bronze, and a foundry will ask which brown."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "How a patina is made"}]},
+        {"type": "orderedList", "content": [{"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "The metal is heated with a torch."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "A chemical wash is brushed on. It reacts with the copper, and the colour comes."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "A rag takes some of it off where the form should catch the light."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "A coat of wax seals it."}]}]}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Why it goes on changing"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Wax slows the change and never stops it. Air, rain and the oil of a hand all leave their mark. That is why an old bronze is bright exactly where people touch it."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Which green is a warning"}]},
+        {"type": "comparison", "attrs": {"caption": "What you see on a bronze statue outdoors"}, "content": [{"type": "table", "content": [{"type": "tableRow", "content": [{"type": "tableHeader", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "On the metal"}]}]}, {"type": "tableHeader", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "What it is"}]}]}, {"type": "tableHeader", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "What to do"}]}]}]}, {"type": "tableRow", "content": [{"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "An even brown or green"}]}]}, {"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Patina from air and rain"}]}]}, {"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Nothing. It protects the metal."}]}]}]}, {"type": "tableRow", "content": [{"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "White in the corners"}]}]}, {"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Old wax"}]}]}, {"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Brush it out and wax again."}]}]}]}, {"type": "tableRow", "content": [{"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Pale green powder in spots"}]}, {"type": "paragraph", "content": [{"type": "text", "text": "Often where salt has got to it"}]}]}, {"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Corrosion that goes on"}]}]}, {"type": "tableCell", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Ask a conservator."}]}]}]}]}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The wax is a story of its own: "}, {"type": "text", "text": "how to clean and wax a bronze statue", "marks": [{"type": "link", "attrs": {"address": "/blog/wax-twice-a-year/"}}]}, {"type": "text", "text": "."}]},
+        {"type": "pieceRow", "attrs": {"heading": "Look at the colour", "address": "/collection/bronze/", "count": 4}},
+        {"type": "paragraph", "content": [{"type": "text", "text": "More shades of brown stand under "}, {"type": "text", "text": "Bronze", "marks": [{"type": "link", "attrs": {"address": "/collection/bronze/"}}]}, {"type": "text", "text": "."}]}
+      ]
+    },
+    "sources": [
+      {"who": "Getty Museum", "title": "Bronze Patinas, Noble and Vile, 2015", "address": "https://www.getty.edu/news/bronze-patinas-noble-and-vile"},
+      {"who": "National Park Service", "title": "Caring for Outdoor Bronze Plaques, Part II: Cleaning and Waxing, 2005", "address": "https://www.nps.gov/subjects/museums/upload/10-05_508.pdf"}
+    ],
+    "pages": [
+      {"address": "/collection/bronze/"}
+    ],
+    "search_title": "Bronze patina: what gives bronze its colour",
+    "search_description": "The colour of a bronze statue is usually a patina, made with heat and chemicals. How it is done, why it changes, and which green is a warning.",
+    "short_name": "colour"
+  },
+  "photos": {
+    "folds": {"file": "bronze-patina.webp", "alt": "The folds of a bronze dress in brown, black and gold", "origin": "generated"}
+  }
+}

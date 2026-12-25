@@ -19,6 +19,7 @@ class ContactTopic(NamedTuple):
 
 
 OTHER_TOPIC = "other"
+STORY_TOPIC = "story"
 CONTACT_TOPICS = (
     ContactTopic(
         "order", "An order I placed", "Status, a change, an invoice", "receipt"
@@ -28,6 +29,12 @@ CONTACT_TOPICS = (
     ),
     ContactTopic(
         "delivery", "A delivery or a return", "Tracking, damage, sending back", "truck"
+    ),
+    ContactTopic(
+        STORY_TOPIC,
+        "A story in the Journal",
+        "A mistake, a source, a question",
+        "menu",
     ),
     ContactTopic(
         OTHER_TOPIC, "Something else", "Anything that fits none of these", "mail"
@@ -104,8 +111,9 @@ class ReviewForm(forms.Form):
 class ContactForm(forms.Form):
     """Message to the store from the contact page.
 
-    subject is the key of a topic. piece is the variant a product page asked about;
-    one that is unknown is ignored. other_subject is the customer's own subject line,
+    subject is the key of a topic. piece is the variant a product page asked about, and
+    story the Journal story that a reader wrote from; one that is unknown is ignored.
+    other_subject is the customer's own subject line,
     asked for only when the topic is "Something else" and empty for every other one.
     """
 
@@ -121,6 +129,7 @@ class ContactForm(forms.Form):
     other_subject = forms.CharField(max_length=120, required=False)
     order_number = forms.CharField(max_length=32, required=False)
     piece = forms.IntegerField(min_value=1, required=False)
+    story = forms.IntegerField(min_value=1, required=False)
     message = forms.CharField(max_length=5000)
 
     def clean(self) -> dict[str, Any]:

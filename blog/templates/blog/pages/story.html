@@ -1,0 +1,190 @@
+{% extends "shop/base.html" %}
+{% load blog icons pieces %}
+{% block title %}{{ post.search_title|default:post.title }} · sculpturesly{% endblock %}
+{% block description %}{{ post.search_description|default:post.standfirst }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ post.title }}{% endblock %}
+{% block main_class %}j-page{% endblock %}
+{% block indexing %}
+    {% if is_preview %}
+        <meta name="robots" content="noindex">
+    {% else %}
+        {{ block.super }}
+    {% endif %}
+{% endblock %}
+{% block og_images %}
+    {% for picture in shared_pictures %}
+        <meta property="og:image" content="{{ picture.url }}">
+        <meta property="og:image:width" content="{{ picture.width }}">
+        <meta property="og:image:height" content="{{ picture.height }}">
+    {% empty %}
+        {{ block.super }}
+    {% endfor %}
+    {% if not is_preview %}
+        <meta property="article:section" content="{{ topic.name }}">
+        <meta property="article:published_time"
+              content="{{ post.published_at|date:'c' }}">
+        {% if post.updated_at %}
+            <meta property="article:modified_time"
+                  content="{{ post.updated_at|date:'c' }}">
+        {% endif %}
+    {% endif %}
+{% endblock %}
+{% block fonts %}
+    {% include "blog/partials/fonts.html" %}
+{% endblock %}
+{% block head %}
+    {% include "blog/partials/head.html" with feed_topic=topic %}
+{% endblock %}
+{% block content %}
+    <article class="t-{{ topic.colour|default:'green' }}"
+             {% if properties %}data-story{% endif %}>
+        <header class="j-hall j-wall j-opening has-{{ opening.kind }} {% if opening.is_slender %}is-slender{% endif %} {% if title_length %}is-{{ title_length }}{% endif %} {% if first_words.0 %}has-verdict{% endif %}"
+                style="{{ opening.style }}">
+            <div class="j-top">
+                <div class="j-wrap">
+                    {% include "blog/partials/topics.html" with wall=topic.colour current="true" %}
+                    <p class="j-home">
+                        <a href="{% url 'blog:index' %}">The Journal</a>
+                    </p>
+                    {% if note %}<p class="j-note" role="status">{{ note }}</p>{% endif %}
+                </div>
+            </div>
+            <div class="j-open j-wrap">
+                <div class="j-say">
+                    <h1>{{ post.title }}</h1>
+                    <p class="j-answer">
+                        {% if first_words.0 %}<b class="j-verdict">{{ first_words.0 }}</b>{% endif %}
+                        {{ first_words.1 }}
+                    </p>
+                    <p class="j-by">
+                        By sculpturesly.
+                        {% if post.published_at and not is_preview %}Published {{ post.published_at|full_day }}.{% endif %}
+                        {% if post.updated_at %}Updated {{ post.updated_at|full_day }}{% if post.update_note %}: {{ post.update_note }}{% endif %}{% if post.update_note|last not in ".!?…" or not post.update_note %}.{% endif %}{% endif %}
+                        {% if has_pieces %}We sell the pieces shown here, and deliver within the EU.{% endif %}
+                        <a href="{% url 'blog:how' %}">How the Journal is written</a>
+                    </p>
+                </div>
+                {% if opening.kind == "piece" %}
+                    {% partial piece %}
+                {% elif opening.kind == "print" %}
+                    <div class="j-body is-photo">
+                        <span class="j-up">
+                            <span class="j-print">
+                                {% include "common/partials/picture.html" with picture=opening.card.piece_photo.picture sizes="(min-width: 43.75rem) 40vw, 90vw" eager=True alt=opening.alt %}
+                            </span>
+                        </span>
+                    </div>
+                {% elif opening.kind == "photo" %}
+                    <div class="j-photo">
+                        {% include "common/partials/picture.html" with picture=opening.photo.picture sizes="(min-width: 43.75rem) 50vw, 100vw" eager=True alt=post.photo_alt width=opening.photo.width height=opening.photo.height style=opening.focus %}
+                        {% if opening.credit.mark %}<span class="j-mark">{{ opening.credit.mark }}<span class="sr-only"> picture</span></span>{% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </header>
+        <div class="j-shown j-wrap {% if opening.kind == 'photo' %}is-under-photo{% endif %}"
+             {% if opening.kind == "photo" %}style="{{ opening.style }}"{% endif %}
+             data-placement="picture">
+            {% if opening.piece %}
+                {% with piece=opening.piece product=opening.piece.product %}
+                    <p class="is-piece-line">
+                        {% if piece.state == "gone" %}
+                            <b>{{ product.name }}</b> <span>No longer for sale</span>
+                        {% else %}
+                            <a href="{% url 'shop:product' product.slug %}"
+                               data-story-link="piece"><b>{{ product.name }}</b></a>
+                            <span>{{ product|specs:", " }}{% if piece.state == "in_stock" %}, {{ product|price }}{% endif %}</span>
+                            {% if piece.state == "sold_out" %}<b class="is-sold">Sold out</b>{% endif %}
+                        {% endif %}
+                    </p>
+                {% endwith %}
+            {% elif opening.photo %}
+                {% if post.photo_line or opening.credit_words %}
+                    <p class="is-piece-line is-caption">
+                        {% if post.photo_line %}{{ post.photo_line }}{% endif %}
+                        {% if opening.credit_words %}
+                            <span>{{ opening.credit|credit_line }}</span>
+                        {% endif %}
+                    </p>
+                {% endif %}
+            {% endif %}
+            {% if shop_page %}
+                <p>
+                    <a href="{{ shop_page.page.url }}"
+                       data-story-link="{{ shop_page.page.key.0 }}">{{ shop_page.page.name }}: {{ shop_page.page.stock_count }} in stock{% if shop_page.lowest %}, from {{ shop_page.lowest }}{% endif %}
+                    {% icon "arrow-right" class="size-5" %}</a>
+                </p>
+            {% endif %}
+        </div>
+        <div class="j-grid j-wrap">
+            {% if text.contents %}
+                <nav class="j-contents" aria-labelledby="contents" data-contents>
+                    <h2 id="contents">Contents</h2>
+                    <ol>
+                        {% for anchor, words in text.contents %}
+                            <li>
+                                <a href="#{{ anchor }}">{{ words }}</a>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </nav>
+            {% endif %}
+            <div class="j-prose" data-placement="text">{{ text.html }}</div>
+            <div class="j-sources" data-story-end>
+                {% if sources %}
+                    <h2 id="sources">Sources</h2>
+                    <ul>
+                        {% for source in sources %}
+                            <li>
+                                {% if source.address %}
+                                    <a href="{{ source.address }}"
+                                       {% if source.code %}lang="{{ source.code }}"{% endif %}>{{ source.name }}</a>{% elif source.code %}<span lang="{{ source.code }}">{{ source.name }}</span>{% else %}{{ source.name }}{% endif %}{% if source.language %}, in {{ source.language }}{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if not is_preview %}
+                    <p class="j-report">
+                        <a href="{% url 'shop:contact' %}?subject=story&amp;story={{ post.pk }}">Report a mistake in this story</a>
+                    </p>
+                {% endif %}
+            </div>
+            {% if not is_preview %}<p class="j-on-paper">{{ canonical }}</p>{% endif %}
+        </div>
+    </article>
+    {% if crowd %}
+        {% include "blog/partials/crowd.html" with heading="See more in the shop" is_story=True %}
+    {% endif %}
+    {% if next %}
+        <section class="j-ledges j-next" aria-labelledby="next">
+            <h2 id="next" class="j-wrap j-big">Read next</h2>
+            {% include "blog/partials/ledge.html" with stands=next level=3 %}
+        </section>
+    {% endif %}
+    {% if has_viewer %}
+        {% include "shop/partials/viewer.html" with name=post.title %}
+    {% endif %}
+    {% if properties %}{{ properties|json_script:"story" }}{% endif %}
+{% endblock %}
+{% partialdef piece %}
+    {% with piece=opening.piece product=opening.piece.product %}
+        {% if piece.state == "gone" %}
+            <div class="j-body is-piece">
+                <span class="j-up">
+                    {% include "blog/partials/cutout.html" with cutout=opening.card.cutout sizes=opening.sizes eager=True alt=opening.alt %}
+                </span>
+            </div>
+        {% else %}
+            <a href="{% url 'shop:product' product.slug %}"
+               tabindex="-1"
+               data-story-link="piece"
+               data-placement="picture"
+               class="j-body is-piece">
+                <span class="j-up">
+                    {% include "blog/partials/cutout.html" with cutout=opening.card.cutout sizes=opening.sizes eager=True alt=opening.alt %}
+                </span>
+            </a>
+        {% endif %}
+    {% endwith %}
+{% endpartialdef %}

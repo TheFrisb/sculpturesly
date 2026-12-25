@@ -21,7 +21,11 @@ PICTURE_CACHE_SIZE = 4096
 
 @dataclass(frozen=True, slots=True)
 class Picture:
-    """One image as srcset strings per format, plus the JPEG URL to fall back on."""
+    """One image as srcset strings per format, plus the JPEG URL to fall back on.
+
+    While the copies are still to be made the strings are empty and src is the file
+    itself.
+    """
 
     avif: str
     webp: str
@@ -32,7 +36,7 @@ class Picture:
     @property
     def thumbnail(self) -> str:
         """Return the URL of the smallest copy, for a photo beside a name."""
-        return self.webp.partition(" ")[0]
+        return self.webp.partition(" ")[0] or self.src
 
 
 class TrimBackground:
@@ -181,11 +185,19 @@ class Renditions:
 
     The URLs depend on the source file's name alone, and imagekit hashes a pickled spec
     for each one, so up to PICTURE_CACHE_SIZE pictures are kept per process by name.
+
+    Args:
+        ready: Name of a boolean field that is False while a task still makes the
+            copies. Pages show the source file until it is True. Empty for a model
+            whose copies are made as it is saved.
     """
 
-    def __init__(self, *, source: str, widths: tuple[int, ...]) -> None:
+    def __init__(
+        self, *, source: str, widths: tuple[int, ...], ready: str = ""
+    ) -> None:
         self.source = source
         self.widths = widths
+        self.ready = ready
         self.name = ""
         self.pictures: dict[str, Picture] = {}
 
@@ -208,6 +220,10 @@ class Renditions:
         source = getattr(instance, self.source)
         if not source:
             return None
+        if self.ready and not getattr(instance, self.ready):
+            return Picture(
+                avif="", webp="", jpeg="", src=source.url, smallest=source.name
+            )
         picture = self.pictures.get(source.name)
         if picture is None:
             picture = Picture(

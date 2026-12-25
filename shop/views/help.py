@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 
@@ -10,6 +12,7 @@ from shop.copy.help import (
     RETURN_SECTIONS,
     RETURN_STAGES,
 )
+from shop.journal import get_named_story
 
 
 def delivery(request: HttpRequest) -> HttpResponse:
@@ -70,7 +73,14 @@ def returns(request: HttpRequest) -> HttpResponse:
 
 
 def questions(request: HttpRequest) -> HttpResponse:
-    """Render the questions and answers page."""
+    """Render the questions and answers page.
+
+    An answer loses its link to a Journal story that is not public.
+    """
+    groups = [
+        {**group, "questions": [_find_post(item) for item in group["questions"]]}
+        for group in QUESTIONS
+    ]
     return render(
         request,
         "shop/pages/questions.html",
@@ -84,7 +94,7 @@ def questions(request: HttpRequest) -> HttpResponse:
                 "What people ask before they order and while they wait. If yours "
                 "is missing, write to us."
             ),
-            "groups": QUESTIONS,
+            "groups": groups,
             "help": {
                 "lead": "Didn’t find",
                 "tail": "yours?",
@@ -92,3 +102,10 @@ def questions(request: HttpRequest) -> HttpResponse:
             },
         },
     )
+
+
+def _find_post(item: dict[str, Any]) -> dict[str, Any]:
+    """Return an item of QUESTIONS with the public story that it names by address."""
+    if "post" not in item:
+        return item
+    return {**item, "post": get_named_story(slug=item["post"])}

@@ -1,0 +1,62 @@
+.j-page {
+  /* Text on white, the line under the pieces and the ring around the focus */
+  --ink: oklch(0.21 0.012 60);
+  /* Quieter text: dates, lines under pictures, second lines */
+  --soft: oklch(0.42 0.014 60);
+  /* Thin rules, and underlines that stay in the background */
+  --rule: oklch(0.87 0.008 75);
+  /* Ring around the focus: the ink, or on a wall the colour of its text */
+  --focus: var(--ink);
+  /* Colour of a topic: its tab, its wall, its cards and the shadows of its pieces */
+  --own: oklch(0.54 0.12 160);
+  /* Text on that colour */
+  --own-on: oklch(1 0 0);
+  /* The same colour dark enough for text on white */
+  --deep: var(--own);
+  /* Serif for titles and stories */
+  --serif:
+    "Alegreya", "Alegreya Times", "Alegreya Noto", ui-serif, Georgia, serif;
+  /* Sans-serif for labels, tables, prices and lines under pictures */
+  --plain:
+    "Alegreya Sans", "Alegreya Sans Arial", ui-sans-serif, system-ui, sans-serif;
+  /* Quick start and long settling: tabs, pictures under the pointer, shadows */
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.t-green {
+  --own: oklch(0.54 0.12 160);
+}
+
+.t-blue {
+  --own: oklch(0.555 0.13 250);
+}
+
+.t-red {
+  --own: oklch(0.58 0.2 33);
+}
+
+.t-pink {
+  --own: oklch(0.57 0.17 350);
+}
+
+.t-violet {
+  --own: oklch(0.52 0.16 300);
+}
+
+:is(.t-green, .t-blue, .t-red, .t-pink, .t-violet) {
+  --own-on: oklch(1 0 0);
+  --deep: var(--own);
+}
+
+.t-sky {
+  /* The wall of a page that belongs to no topic */
+  --own: oklch(0.83 0.085 225);
+  --own-on: var(--ink);
+  --deep: oklch(0.48 0.09 240);
+}
+
+.t-yellow {
+  --own: oklch(0.82 0.15 84);
+  --own-on: var(--ink);
+  --deep: oklch(0.5 0.1 70);
+}

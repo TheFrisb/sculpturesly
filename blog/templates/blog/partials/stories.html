@@ -1,0 +1,17 @@
+{% for stands in page.rows %}
+    {% if is_fragment and forloop.first %}
+        {% include "blog/partials/ledge.html" with is_first=False is_fresh=True %}
+    {% else %}
+        {% include "blog/partials/ledge.html" with is_first=False is_fresh=False %}
+    {% endif %}
+{% endfor %}
+{% if page.next_count %}
+    <p class="j-more">
+        <a href="{{ page.next_url }}"
+           rel="next"
+           hx-get="{{ page.next_url }}"
+           hx-target="closest .j-more"
+           hx-swap="outerHTML"
+           hx-indicator="closest .j-more">Show {{ page.next_count }} more stories</a>
+    </p>
+{% endif %}

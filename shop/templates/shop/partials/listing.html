@@ -30,6 +30,9 @@
      hx-indicator:inherited="#listing">
     {% partialdef listing inline %}
         {% include "shop/partials/page_heading.html" %}
+        {% if first_stories %}
+            {% include "shop/partials/stories.html" with stories=first_stories is_first=True %}
+        {% endif %}
         <div class="listing {% if facets %}listing-filtered{% endif %}">
             {% if not is_empty %}
                 {% include "shop/partials/filters.html" %}
@@ -213,6 +216,9 @@
                 {% endif %}
             </section>
         </div>
+        {% if stories %}
+            {% include "shop/partials/stories.html" %}
+        {% endif %}
         {% if next_sections %}
             <div id="next-pages"
                  class="space-y-12 px-gutter pb-16 md:space-y-16 md:pb-24">

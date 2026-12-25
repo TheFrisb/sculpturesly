@@ -1,0 +1,32 @@
+{% load blog %}
+<div class="j-pictures"
+     data-layout="{{ layout }}"
+     data-placement="picture">
+    {% for row in rows %}
+        <div class="j-picture-row {% if row|length == 1 %}is-alone{% endif %}"
+             style="--in-row: {{ row|length }}">
+            {% for picture in row %}
+                <figure class="j-picture" style="--a: {{ picture.photo|shape }}">
+                    <button type="button"
+                            data-viewer-open
+                            {% if picture.is_piece %}data-viewer-cutout{% endif %}
+                            aria-label="{% if picture.credit.mark %}{{ picture.credit.mark }}. {% endif %}Open in full: {{ picture.alt|default:'photo' }}"
+                            class="j-shot {% if picture.is_piece %}is-piece{% endif %}">
+                        {% include "common/partials/picture.html" with picture=picture.photo.picture sizes=picture.sizes alt=picture.alt width=picture.photo.width height=picture.photo.height %}
+                        {% if picture.credit.mark %}<span class="j-mark"
+                                                          data-viewer-mark>{{ picture.credit.mark }}</span>{% endif %}
+                    </button>
+                    {% if picture.title or picture.line or picture.credit_words %}
+                        <figcaption>
+                            {% if picture.title %}<strong class="j-picture-title">{{ picture.title }}</strong>{% endif %}
+                            {% if picture.line %}<span class="j-picture-line">{{ picture.line }}</span>{% endif %}
+                            {% if picture.credit_words %}
+                                <small class="j-credit">{{ picture.credit|credit_line }}</small>
+                            {% endif %}
+                        </figcaption>
+                    {% endif %}
+                </figure>
+            {% endfor %}
+        </div>
+    {% endfor %}
+</div>

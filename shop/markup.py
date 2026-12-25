@@ -11,7 +11,7 @@ from django.utils.safestring import SafeString
 from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import ProductDetail
 from catalog.templatetags.pieces import names
-from common.seo import SITE_NAME, absolute_url, structured_data
+from common.seo import SITE_NAME, absolute_url, breadcrumbs, structured_data
 from common.templatetags.formats import without_article
 from reviews.models import MAX_RATING
 from reviews.selectors import ProductReviews
@@ -145,28 +145,6 @@ def ratings(*, reviews: ProductReviews) -> dict[str, Any]:
                 **({"reviewBody": review.body} if review.body else {}),
             }
             for review in reviews.reviews
-        ],
-    }
-
-
-def breadcrumbs(*, crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:
-    """Return a page's trail from the home page as a schema.org BreadcrumbList.
-
-    Args:
-        crumbs: Label and path of each page below the home page, the current one last.
-    """
-    return {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": position,
-                "name": label,
-                "item": absolute_url(path),
-            }
-            for position, (label, path) in enumerate(
-                [("Home", reverse("shop:home")), *crumbs], start=1
-            )
         ],
     }
 

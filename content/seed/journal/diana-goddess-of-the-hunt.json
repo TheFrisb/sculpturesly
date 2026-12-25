@@ -1,0 +1,42 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "Diana, goddess of the hunt: how to recognise her",
+    "standfirst": "Diana has a bow, a quiver and often a crescent moon. She did not like to be watched.",
+    "slug": "diana-goddess-of-the-hunt",
+    "topic": "meaning",
+    "opening": "photo",
+    "photo": "diana",
+    "photo_alt": "A bronze Diana with her bow in a sunlit room",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "Diana is the Roman goddess of the hunt. The Greeks called her Artemis."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "What she carries"}]},
+        {"type": "bulletList", "content": [{"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "A bow, and a quiver for the arrows."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Dogs, or a stag."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Often a crescent moon."}]}]}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The "}, {"type": "text", "text": "National Gallery in London", "marks": [{"type": "link", "attrs": {"address": "https://www.nationalgallery.org.uk/paintings/glossary/diana"}}]}, {"type": "text", "text": " also lists a spear, a shield and a chariot. Few statues have room for a chariot."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Why there may be a stag"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The hunter Actaeon came upon her while she was bathing. She turned him into a stag, and his own hounds did the rest. Ovid tells it in the "}, {"type": "text", "text": "Metamorphoses", "marks": [{"type": "italic"}]}, {"type": "text", "text": "."}]},
+        {"type": "pieceRow", "attrs": {"heading": "Diana in bronze", "skus": ["TBB-23"]}},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Her family stands under "}, {"type": "text", "text": "Gods & heroes", "marks": [{"type": "link", "attrs": {"address": "/collection/gods-heroes/"}}]}, {"type": "text", "text": "."}]}
+      ]
+    },
+    "sources": [
+      {"who": "National Gallery, London", "title": "Diana, in the glossary", "address": "https://www.nationalgallery.org.uk/paintings/glossary/diana"},
+      {"who": "Ovid", "title": "Metamorphoses, book 3", "language": "la"}
+    ],
+    "pages": [
+      {"address": "/collection/gods-heroes/"},
+      {"address": "/category/mythology-religion/"}
+    ],
+    "search_title": "Diana statue: how to recognise the goddess",
+    "search_description": "Diana, whom the Greeks called Artemis, has a bow, a quiver and often a crescent moon. What else belongs to her, and why a stag may stand beside her.",
+    "short_name": "how to recognise her",
+    "fact": "about",
+    "question": "Who is she?"
+  },
+  "photos": {
+    "diana": {"file": "spotlight.webp", "alt": "A bronze Diana with her bow in a sunlit room", "origin": "generated"}
+  }
+}

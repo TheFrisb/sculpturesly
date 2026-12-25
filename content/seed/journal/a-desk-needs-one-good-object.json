@@ -1,0 +1,36 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "What to put on a desk",
+    "standfirst": "A desk needs one good object, not three small ones. Choose a piece that can stay when the papers go.",
+    "slug": "a-desk-needs-one-good-object",
+    "topic": "home-and-garden",
+    "opening": "piece",
+    "piece": "HL-228",
+    "photo": "study",
+    "photo_alt": "A brass telescope on a tripod beside a writing desk",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "A desk fills up by itself. What you choose for it should be the opposite of everything else on it: heavy, useless and good to look at while you think."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Large enough to be the only one"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Small pieces come in threes and end up in a drawer. One that is as tall as the screen holds its corner by itself. Put it on the side of the hand that does not write. Elbows are hard on sculpture."}]},
+        {"type": "pieceRow", "attrs": {"heading": "For a desk, up to 60 cm tall", "address": "/collection/study-desk/", "height": 60, "count": 4}},
+        {"type": "heading", "content": [{"type": "text", "text": "If there is no room left"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Then the piece goes on the floor. A telescope or a tall figure beside the desk does the same work, and nobody can put a cup on it."}]},
+        {"type": "pictures", "attrs": {"layout": "wide"}, "content": [{"type": "photo", "attrs": {"photo": "study", "alt": "A brass telescope on a tripod beside a writing desk"}, "content": [{"type": "photoTitle"}, {"type": "photoLine", "content": [{"type": "text", "text": "It takes up no desk at all."}]}]}]},
+        {"type": "pieceRow", "attrs": {"heading": "One for the floor", "skus": ["IM-10"]}}
+      ]
+    },
+    "pages": [
+      {"address": "/collection/study-desk/"}
+    ],
+    "search_title": "What to put on a desk: one good object",
+    "search_description": "One good object, not three small ones. How to choose a sculpture for a desk or a study, how tall it may be and where it stands.",
+    "short_name": "for the desk"
+  },
+  "photos": {
+    "study": {"file": "study.webp", "alt": "A brass telescope on a tripod beside a writing desk", "origin": "generated"}
+  }
+}

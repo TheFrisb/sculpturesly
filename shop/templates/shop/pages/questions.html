@@ -21,6 +21,11 @@
                                     {% if item.link %}
                                         {% include "shop/partials/help_link.html" with link=item.link %}
                                     {% endif %}
+                                    {% if item.post %}
+                                        <p>
+                                            {% include "shop/partials/story_link.html" with post=item.post class="inline-block" %}
+                                        </p>
+                                    {% endif %}
                                 </dd>
                             </div>
                         {% endfor %}

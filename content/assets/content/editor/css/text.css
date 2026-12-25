@@ -1,0 +1,263 @@
+.w-surface {
+  position: relative;
+  padding: 1.75rem 1.5rem 40vh 4.5rem;
+}
+
+.w-surface .j-prose {
+  position: relative;
+  min-height: 12rem;
+  white-space: break-spaces;
+}
+
+.j-page .j-prose:focus-visible {
+  outline: none;
+}
+
+.w-page :is(input, select, textarea, button),
+.j-prose > * {
+  scroll-margin-block: calc(
+      var(--spacing-header) + var(--w-notices, 0px) + 1rem
+    )
+    calc(var(--w-dock, 0rem) + var(--keyboard, 0px) + 1rem);
+}
+
+.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.ProseMirror-gapcursor {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+
+.ProseMirror-gapcursor::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 1.5rem;
+  border-top: 2px solid var(--w-ink);
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+  color: currentcolor;
+}
+
+.is-hinted::before {
+  content: attr(data-hint);
+  float: left;
+  height: 0;
+  color: var(--w-soft);
+  font-weight: 400;
+  pointer-events: none;
+}
+
+:is(h2, h3).is-hinted {
+  display: flow-root;
+}
+
+:is(h2, h3).is-hinted::before {
+  width: 100%;
+  height: auto;
+  margin-right: -100%;
+}
+
+p.is-hinted:not(:last-child)::before {
+  overflow: hidden;
+  width: 100%;
+  height: auto;
+  margin-right: -100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.j-prose a {
+  cursor: text;
+}
+
+.j-prose .is-dead {
+  background: var(--w-stop-tint);
+  outline: 2px solid var(--w-stop);
+  outline-offset: 1px;
+  text-decoration-color: var(--w-stop);
+}
+
+.w-drop {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--w-accent);
+  pointer-events: none;
+}
+
+.w-surface > .w-drop {
+  right: 1.5rem;
+  left: 4.5rem;
+}
+
+.w-surface.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.w-gutter {
+  display: flex;
+  position: absolute;
+  z-index: 5;
+  left: 0.25rem;
+  align-items: center;
+  translate: 0 -50%;
+}
+
+.w-gutter.is-part {
+  translate: 0 0;
+}
+
+.w-gutter .w-sign {
+  width: 2rem;
+  height: 2rem;
+  color: var(--w-soft);
+}
+
+@media (hover: hover) {
+  .w-gutter .w-sign:hover {
+    color: var(--w-ink);
+  }
+}
+
+.w-gutter .w-grip {
+  cursor: grab;
+}
+
+.w-gutter-moves {
+  display: grid;
+  position: relative;
+}
+
+.w-gutter-moves .w-sign:not(.w-grip) {
+  position: absolute;
+  bottom: 100%;
+  opacity: 0;
+}
+
+.w-gutter-moves .w-sign:last-child {
+  top: 100%;
+  bottom: auto;
+}
+
+@media (hover: hover) {
+  .w-gutter:hover .w-gutter-moves .w-sign {
+    background: var(--w-panel);
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) {
+  .w-gutter:hover .w-gutter-moves .w-sign[aria-disabled="true"] {
+    opacity: 0.4;
+  }
+}
+
+.w-bubble {
+  display: grid;
+  position: absolute;
+  z-index: 15;
+  gap: 0.375rem;
+  width: max-content;
+  max-width: min(25rem, 100% - 1rem);
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--w-edge);
+  border-radius: 8px;
+  background: var(--w-panel);
+  box-shadow: 0 6px 20px oklch(0.2 0.02 260 / 0.16);
+  color: var(--w-ink);
+  font: 0.9375rem/1.35 var(--w-font);
+}
+
+.w-bubble-words {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.w-bubble strong {
+  font-weight: 600;
+}
+
+.w-bubble small {
+  color: var(--w-soft);
+  font-size: 0.8125rem;
+}
+
+.w-bubble.is-stop {
+  border-color: var(--w-stop);
+}
+
+.w-bubble.is-stop strong {
+  color: var(--w-stop);
+}
+
+.w-removed {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: fit-content;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--w-line);
+  border-radius: 6px;
+  background: var(--w-ground);
+  font: 0.9375rem/1.4 var(--w-font);
+}
+
+@container story (width < 43.75rem) {
+  .w-surface {
+    padding-inline: 1.25rem;
+  }
+
+  .w-gutter {
+    display: none;
+  }
+
+  .w-surface > .w-drop {
+    right: 1.25rem;
+    left: 1.25rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .w-gutter {
+    display: none;
+  }
+}
+
+.is-shown {
+  animation: w-shown 1.6s ease-out;
+}
+
+@keyframes w-shown {
+  0%,
+  60% {
+    background-color: var(--w-accent-tint);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

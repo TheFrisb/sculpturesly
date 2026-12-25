@@ -1,10 +1,12 @@
 import json
+from collections.abc import Sequence
 from typing import Any
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
 from django.http import HttpRequest, HttpResponsePermanentRedirect
+from django.urls import reverse
 from django.utils.safestring import SafeString, mark_safe
 
 SITE_NAME = "sculpturesly"
@@ -24,6 +26,28 @@ def structured_data(data: dict[str, Any]) -> SafeString:
     """
     document = {"@context": "https://schema.org", **data}
     return mark_safe(json.dumps(document).translate(JSON_ESCAPES))
+
+
+def breadcrumbs(*, crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:
+    """Return a page's trail from the home page as a schema.org BreadcrumbList.
+
+    Args:
+        crumbs: Label and path of each page below the home page, the current one last.
+    """
+    return {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": position,
+                "name": label,
+                "item": absolute_url(path),
+            }
+            for position, (label, path) in enumerate(
+                [("Home", reverse("shop:home")), *crumbs], start=1
+            )
+        ],
+    }
 
 
 class SiteSitemap(Sitemap):

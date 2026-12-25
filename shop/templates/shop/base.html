@@ -14,20 +14,26 @@
                 <meta name="robots" content="noindex">
             {% else %}
                 <link rel="canonical" href="{{ canonical }}">
+                <meta name="robots" content="max-image-preview:large">
             {% endif %}
         {% endblock %}
         <meta property="og:site_name" content="sculpturesly">
         <meta property="og:type" content="{% block og_type %}website{% endblock %}">
-        <meta property="og:title" content="{{ page_title }}">
+        <meta property="og:title"
+              content="{% block og_title %}{{ page_title }}{% endblock %}">
         <meta property="og:description" content="{{ page_description }}">
         <meta property="og:url" content="{{ canonical }}">
-        <meta property="og:image"
-              content="{% block og_image %}{{ site_url }}{% static 'shop/images/feature/chosen-1000.jpg' %}{% endblock %}">
+        {% block og_images %}
+            <meta property="og:image"
+                  content="{% block og_image %}{{ site_url }}{% static 'shop/images/feature/chosen-1000.jpg' %}{% endblock %}">
+        {% endblock %}
         <meta name="twitter:card" content="summary_large_image">
         <link rel="icon"
               href="{% static 'shop/favicon.svg' %}"
               type="image/svg+xml">
-        {% include "shop/partials/fonts.html" %}
+        {% block fonts %}
+            {% include "shop/partials/fonts.html" %}
+        {% endblock %}
         <link rel="stylesheet" href="{% static 'shop/css/app.css' %}">
         <meta name="htmx-config"
               content='{"morphIgnore": ["data-htmx-powered", "open", "data-open", "data-revealed"], "noSwap": [204, 304, "4xx", "5xx"]}'>
@@ -40,7 +46,7 @@
             {% include "analytics/pixels.html" %}
         {% endif %}
         <script type="speculationrules" nonce="{{ csp_nonce }}">
-            {"prefetch": [{"where": {"and": [{"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}, {"href_matches": "/collection/*"}, {"href_matches": "/collections/*"}]}, {"not": {"selector_matches": "[rel~=nofollow], [hx-get]"}}]}, "eagerness": "moderate"}]}
+            {"prefetch": [{"where": {"and": [{"or": [{"href_matches": "/product/*"}, {"href_matches": "/category/*"}, {"href_matches": "/collection/*"}, {"href_matches": "/collections/*"}, {"href_matches": "/blog/*"}]}, {"not": {"selector_matches": "[rel~=nofollow], [hx-get]"}}]}, "eagerness": "moderate"}]}
         </script>
         {% if structured_data %}
             <script type="application/ld+json">{{ structured_data }}</script>
@@ -53,7 +59,8 @@
         {% block header %}
             {% include "shop/partials/header.html" %}
         {% endblock %}
-        <main id="content" class="scroll-mt-header">
+        <main id="content"
+              class="scroll-mt-header {% block main_class %}{% endblock %}">
             {% block content %}{% endblock %}
         </main>
         {% block footer %}

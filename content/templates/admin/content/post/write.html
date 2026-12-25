@@ -1,0 +1,23 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en-GB">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport"
+              content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+        <meta name="robots" content="noindex">
+        <title>{{ title }}, draft · Journal stories</title>
+        <link rel="icon" href="{% static 'shop/favicon.svg' %}">
+        <link rel="stylesheet" href="{% static 'content/editor/write.css' %}">
+        <script type="module" src="{% static 'content/editor/write.js' %}"></script>
+    </head>
+    <body>
+        <div data-write
+             data-state="{{ state_url }}"
+             data-sign-in="{{ sign_in_url }}"
+             {% if note %}data-note="{{ note }}"{% endif %}></div>
+        <noscript>
+            <p>A story is written with scripts, and this browser has them switched off. Switch them on, then load this page again.</p>
+        </noscript>
+    </body>
+</html>

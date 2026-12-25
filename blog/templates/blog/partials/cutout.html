@@ -1,0 +1,8 @@
+{% load blog %}
+<img src="{{ cutout.small.url }}"
+     srcset="{{ cutout|srcset }}"
+     sizes="{{ sizes }}"
+     width="{{ cutout.width }}"
+     height="{{ cutout.height }}"
+     alt="{{ alt }}"
+     {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>

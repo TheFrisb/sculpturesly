@@ -104,7 +104,8 @@ def text_query(
         words: The words of search_words; at least one.
         is_typing: False when the search is finished, so that every word matches as a
             whole: "bull" finds "bulls", not "bulldog".
-        weights: Match only the parts of the vector with one of these weights.
+        weights: Match only the parts of the vector with one of these weights. A word
+            that is still being typed matches in every part.
     """
     if not is_typing:
         return _whole(words=words, weights=weights)

@@ -13,12 +13,13 @@ from catalog.selectors import list_products, prefetch_materials
 from common.htmx import render_page
 from common.requests import read_id
 from common.turnstile import human_required
-from content.selectors import list_posts
+from content.services import report_mistake
 from discovery.selectors import get_page_url
 from mailer.services import send_email
 from notifications.services import notify_contact_message
 from shop.copy import story
-from shop.forms import CONTACT_SUBJECTS, CONTACT_TOPICS, ContactForm
+from shop.forms import CONTACT_SUBJECTS, CONTACT_TOPICS, STORY_TOPIC, ContactForm
+from shop.journal import get_asked_story, get_named_story
 from suppliers.selectors import annotate_sold_out
 
 PHOTO_REQUEST = (
@@ -49,14 +50,7 @@ def our_story(request: HttpRequest) -> HttpResponse:
         for piece in annotate_sold_out(products=list_products()).filter(slug__in=slugs)
     }
     urls = _get_page_urls()
-    posts = set(
-        list_posts()
-        .filter(slug__in=[room["post"] for room in story.ROOMS if "post" in room])
-        .values_list("slug", flat=True)
-    )
-    entrance, *rooms = (
-        _hang(hall=hall, pieces=pieces, urls=urls, posts=posts) for hall in halls
-    )
+    entrance, *rooms = (_hang(hall=hall, pieces=pieces, urls=urls) for hall in halls)
     context = {
         "entrance": entrance,
         "rooms": rooms,
@@ -88,7 +82,6 @@ def _hang(
     hall: dict[str, Any],
     pieces: dict[str, Product],
     urls: dict[tuple[str, str], str],
-    posts: set[str],
 ) -> dict[str, Any]:
     """Return hall with the pieces behind its labels and only the links that open."""
     kind = "category" if "category" in hall else "collection"
@@ -101,7 +94,7 @@ def _hang(
         ],
         "also": [pieces[slug] for slug in hall.get("also", []) if slug in pieces],
         "url": urls.get((kind, hall.get(kind, "")), ""),
-        "post": hall.get("post") if hall.get("post") in posts else "",
+        "post": get_named_story(slug=hall["post"]) if "post" in hall else None,
     }
 
 
@@ -126,22 +119,26 @@ def contact(request: HttpRequest) -> HttpResponse:
     """Render the contact page, or email the posted message to the store's inbox.
 
     ?subject= preselects the topic, and ?piece= names the variant the question is
-    about, which the page shows and the email carries. ?ask=photos beside it starts the
-    message with a request for more photos. The email is about the topic's
-    label, or about the subject the customer typed for "Something else". A sent message
-    also notifies Discord, by the topic's label, the piece and the order number only,
-    and the analytics event carries the topic's key; neither gets the typed subject.
-    htmx receives the "form" fragment.
+    about, which the page shows and the email carries, and so does ?story= for a public
+    story. ?ask=photos beside a piece starts the message with a request for more photos.
+    The email is about the topic's label, or about the subject the customer typed for
+    "Something else". A sent message also notifies Discord, by the topic's label, the
+    piece and the order number only, and the analytics event carries the topic's key;
+    neither gets the typed subject. One about a story also asks for a look at it in the
+    admin. htmx receives the "form" fragment.
     """
     piece = _asked_piece(pk=read_id(request, "piece"))
+    asked_story = get_asked_story(pk=read_id(request, "story"))
     is_sent = False
     subject_key = sender = ""
     if request.method == "POST":
         form = ContactForm(request.POST)
         is_valid = form.is_valid()
         piece = _asked_piece(pk=form.cleaned_data.get("piece"))
+        asked_story = get_asked_story(pk=form.cleaned_data.get("story"))
         if is_valid:
-            details = {**form.cleaned_data, "piece": piece}
+            post = asked_story.card.post if asked_story is not None else None
+            details = {**form.cleaned_data, "piece": piece, "story": post}
             subject_key = details["subject"]
             sender = details["email"]
             label = dict(CONTACT_SUBJECTS)[subject_key]
@@ -154,8 +151,10 @@ def contact(request: HttpRequest) -> HttpResponse:
             notify_contact_message(
                 subject=label, order_number=details["order_number"], variant=piece
             )
+            if subject_key == STORY_TOPIC and post is not None:
+                report_mistake(post=post)
             form = ContactForm()
-            piece = None
+            piece = asked_story = None
             is_sent = True
     else:
         asks_photos = piece is not None and request.GET.get("ask") == "photos"
@@ -169,6 +168,7 @@ def contact(request: HttpRequest) -> HttpResponse:
         "form": form,
         "topics": CONTACT_TOPICS,
         "piece": piece,
+        "story": asked_story,
         "is_sent": is_sent,
     }
     response = render_page(request, "shop/pages/contact.html", context, partial="form")

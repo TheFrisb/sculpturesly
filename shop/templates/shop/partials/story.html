@@ -1,0 +1,30 @@
+{% with card=story.card post=story.card.post %}
+    <article class="story story-{{ post.topic.colour }}">
+        {% if card.kind == "words" %}
+            <div class="story-tile story-tile-words">{% partial title %}</div>
+        {% else %}
+            <div class="story-tile">
+                {% if card.cutout %}
+                    {% include "shop/partials/story_piece.html" with cutout=card.cutout %}
+                {% else %}
+                    <div class="story-print">
+                        {% include "common/partials/picture.html" with picture=story.picture sizes="20rem" alt="" class="" %}
+                    </div>
+                    {% if story.mark %}<p class="story-mark">{{ story.mark }}</p>{% endif %}
+                {% endif %}
+            </div>
+        {% endif %}
+        <div class="story-words min-w-0">
+            {% if card.kind != "words" %}
+                {% partial title %}
+            {% endif %}
+            <p class="story-line">{{ card.line }}</p>
+            <p class="story-topic">{{ post.topic.name }}</p>
+        </div>
+    </article>
+{% endwith %}
+{% partialdef title %}
+    <h3 class="story-title">
+        <a href="{% url 'blog:post' post.slug %}">{{ post.title }}</a>
+    </h3>
+{% endpartialdef %}

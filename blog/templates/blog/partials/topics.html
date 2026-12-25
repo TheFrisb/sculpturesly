@@ -1,0 +1,11 @@
+<nav class="j-topics" aria-label="Topics of the Journal">
+    <ul>
+        {% for item in topics %}
+            <li>
+                <a href="{% url 'blog:topic' item.slug %}"
+                   {% if item == topic %}aria-current="{{ current|default:'page' }}"{% endif %}
+                   class="j-tab t-{{ item.colour }} {% if item.colour == wall %}is-wall{% endif %}">{{ item.name }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>

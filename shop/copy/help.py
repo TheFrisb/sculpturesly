@@ -1,3 +1,5 @@
+from typing import Any
+
 DELIVERY_STAGES = [
     {
         "label": "Paid",
@@ -218,7 +220,7 @@ RETURN_ANSWERS = [
     },
 ]
 
-QUESTIONS = [
+QUESTIONS: list[dict[str, Any]] = [
     {
         "title": "Ordering and paying",
         "questions": [
@@ -403,6 +405,7 @@ QUESTIONS = [
                     ),
                     "No metal polish and no abrasives: they strip the colour.",
                 ],
+                "post": "wax-twice-a-year",
             },
             {
                 "question": "Can bronze live outdoors?",

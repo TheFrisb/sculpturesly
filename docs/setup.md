@@ -30,7 +30,7 @@ uv run python manage.py seed_collections  # the collections with their rules, an
 uv run python manage.py seed_search_words  # the words that visitors use, and what each opens
 uv run python manage.py seed_home       # the home page content
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
-uv run python manage.py seed_journal    # the journal's sample topics and stories
+uv run python manage.py seed_journal    # the topics of the Journal and nine sample stories
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
 uv run python manage.py update_search_vectors  # the search index of every product; run it last
 ```
@@ -132,10 +132,13 @@ The consumer also runs the schedule:
 | `quotes.tasks.delete_ended_quotes_task` | every night at 04:45 UTC |
 | `newsletter.tasks.delete_unconfirmed_subscribers_task` | every night at 04:15 UTC, with stale stock alerts |
 | `accounts.tasks.delete_unconfirmed_users_task` | every night at 04:20 UTC |
+| `content.tasks.clear_stories_task` | every night at 04:20 UTC |
 | `cart.tasks.delete_stale_guest_carts_task` | every night at 04:30 UTC |
 | `payments.tasks.strip_old_webhook_payloads_task` | every night at 04:45 UTC |
 | `mailer.tasks.erase_old_email_bodies_task` | every night at 05:00 UTC |
 | `discovery.tasks.count_pages_task` | every night at 05:15 UTC |
+| `discovery.tasks.keep_journal_task` | every night at 05:30 UTC |
+| `content.tasks.keep_stories_ready_task` | every 10 minutes |
 | `mailer.tasks.redeliver_due_emails_task` | every 10 minutes |
 | `analytics.tasks.report_due_purchases_task` | every hour at :40 |
 | `notifications.tasks.send_daily_summary_task` | every morning at 06:00 UTC |
@@ -145,7 +148,7 @@ The consumer also runs the schedule:
 - **Retention**: a guest cart untouched for `GUEST_CART_RETENTION_DAYS` (30) is deleted with the addresses typed into it; it has outlived the session that could reach it. A payment webhook's payload, which holds the customer's name, email and address, is blanked `WEBHOOK_PAYLOAD_RETENTION_DAYS` (30) after it arrived, once it has been processed; one that failed keeps its payload until "Process again" applies it.
 - **Retries**: an email that failed for a passing reason (Postmark down, a timeout, a rate limit) is sent again after 1, 2, 4… minutes, up to 8 attempts in about two hours; one Postmark refused is not. `redeliver_due_emails_task` also sends an email still queued after 10 minutes, as when Redis was down as it was queued, unless it was made more than a day ago: such an email is marked failed instead, as is one that failed in a way the provider did not expect, and a person sends them again with the admin's "Send again" action. A task that could not be queued is logged by name, never with its arguments. `requeue_lost_webhooks_task` queues again a Stripe webhook stored in the last three days whose task never ran, and one whose processing failed, for its first hour, which gets it past a failure that passes, such as a database restart; after that hour it waits for a person (Admin, Webhook events, filter "error: not empty", action "Process again"). The PostHog order placed, purchase and refund events and each ad platform's Purchase event are retried the same way, each on its own, so a platform that is down holds up no other.
 
-Photo downloads for accepted supplier items and the renditions of pushed photos have a low priority, so accepting a page of items or receiving a push never holds up emails or payments.
+Photo downloads for accepted supplier items, the renditions of pushed photos and the pictures of the Journal have a low priority, so accepting a page of items or receiving a push never holds up emails or payments.
 
 In production, run one `python manage.py run_huey` next to the web server. Start any extra consumer with `--no-periodic`, or the schedule runs twice. Stop it with SIGINT (compose `stop_signal: SIGINT`, systemd `KillSignal=SIGINT`), because SIGTERM interrupts running tasks. Turn on Redis's AOF (`appendonly yes`) so queued tasks survive a Redis crash.
 

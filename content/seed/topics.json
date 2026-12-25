@@ -1,0 +1,61 @@
+[
+  {
+    "name": "Buying",
+    "slug": "buying",
+    "former_slugs": [],
+    "colour": "green",
+    "text": "What the name, the material and the price tell you.",
+    "heading": "Buying a sculpture",
+    "introduction": "A name such as [Tiffany style](/collection/tiffany-style/), a material and a price each say something about a piece, and each leaves something out. These stories help you read them, here or in any other shop.",
+    "search_title": "How to buy a sculpture: what to look at",
+    "search_description": "What the name, the material and the price of a sculpture tell you before you buy, and what they leave out. Sources at the end."
+  },
+  {
+    "name": "Home & garden",
+    "slug": "home-and-garden",
+    "former_slugs": [
+      "rooms"
+    ],
+    "colour": "blue",
+    "text": "Where to put a sculpture: the hall, the desk, the garden.",
+    "heading": "Where to put a sculpture",
+    "introduction": "Find the spot first and the piece second. These stories go through [halls](/collection/hallway-entrance/), [desks](/collection/study-desk/) and [gardens](/collection/garden-terrace/), and say what stands well in each.",
+    "search_title": "Sculpture at home and in the garden",
+    "search_description": "Where to put a sculpture: on a console table, on a desk or at the edge of a pond. What fits, and what to leave out."
+  },
+  {
+    "name": "Care",
+    "slug": "care",
+    "former_slugs": [],
+    "colour": "yellow",
+    "text": "Rain, frost, wax and dust.",
+    "heading": "Looking after a sculpture",
+    "introduction": "Most pieces ask for little. [Bronze](/collection/bronze/) wants a soft dry cloth, and outdoors a thin coat of wax once a year, twice by the sea. These stories say how, and what to leave alone.",
+    "search_title": "How to clean and care for a bronze statue",
+    "search_description": "Wash a bronze statue, dry it and wax it once a year, twice by the sea. How it is done step by step, and what to leave alone."
+  },
+  {
+    "name": "Meaning",
+    "slug": "meaning",
+    "former_slugs": [
+      "stories"
+    ],
+    "colour": "red",
+    "text": "Who the figures are, and what they carry.",
+    "heading": "What statues mean",
+    "introduction": "Nobody puts a stag beside a goddess by accident. These stories say who the [gods and heroes](/collection/gods-heroes/) are, what they carry, and where each idea comes from.",
+    "search_title": "What statues mean: gods, heroes, symbols",
+    "search_description": "Who the figures are, what they carry and why, such as Diana and her bow. With sources, as far as there are any."
+  },
+  {
+    "name": "Craft",
+    "slug": "making",
+    "former_slugs": [],
+    "colour": "pink",
+    "text": "How bronze is cast and coloured, and how glass gets its layers.",
+    "heading": "How sculpture is made",
+    "introduction": "Wax, fire, acid and patience. These stories follow [bronze](/collection/bronze/) from the first model to its colour, and say how one colour of [glass](/collection/glass/) ends up inside another.",
+    "search_title": "How bronze and glass sculpture is made",
+    "search_description": "How a bronze statue goes from wax to metal, where its colour comes from, and how one colour of glass gets inside another."
+  }
+]

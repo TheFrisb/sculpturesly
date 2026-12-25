@@ -29,7 +29,8 @@ from catalog.models import (
 from catalog.selectors import DEFAULT_SORT, FEATURED, SORTS, list_products
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.requests import MIN_QUERY_LENGTH, read_page, read_query
-from common.seo import moved_permanently, structured_data
+from common.seo import breadcrumbs, moved_permanently, structured_data
+from content.selectors import list_posts
 from discovery.selectors import (
     CATEGORY_KEY,
     COLOUR_KEY,
@@ -60,7 +61,7 @@ from discovery.selectors import (
     read_typed,
     suggest,
 )
-from shop import markup
+from shop.journal import FoundStories, find_stories, list_foot_stories
 from shop.picture_row import get_picture_row
 from suppliers.selectors import annotate_sold_out, count_in_stock
 
@@ -171,11 +172,12 @@ def collection_group(request: HttpRequest, slug: str) -> HttpResponse:
 
 
 def search(request: HttpRequest) -> HttpResponse:
-    """Open the page that answers ?q=, or render the pieces that hold its words.
+    """Open the page that answers ?q=, or render the pieces and stories with its words.
 
     A price or a size among the words becomes a filter, and the filters go along to the
     page. They stay among the words where the search finds other pieces without them.
-    ?all= lists the pieces without opening a page or correcting the spelling.
+    ?all= lists the pieces without opening a page or correcting the spelling, and so
+    does a search whose words the title or the answer of a story has.
     Other query parameters and the htmx fragments are those of category. A query shorter
     than MIN_QUERY_LENGTH redirects to all pieces.
     """
@@ -184,13 +186,20 @@ def search(request: HttpRequest) -> HttpResponse:
         return redirect_page(request, "shop:catalog")
     is_literal = "all" in request.GET
     answer = read_search(query=query, is_literal=is_literal)
+    found = FoundStories(stories=[], words=query)
+    is_shown = is_literal or answer.target is None or answer.misspelt
+    if is_shown and not _wants_more(request):
+        found = find_stories(query=query, read_as=answer.read_as)
+    if answer.misspelt and found.is_about and found.words == query:
+        answer = read_search(query=query, is_literal=True)
     selected, typed = _read_filters(request)
     if answer.target is not None and not is_literal:
         filters = answer.target.selected | selected
         url = replace(answer.target, selected=filters).url
         glue = "&" if "?" in url else "?"
         return redirect_page(request, f"{url}{glue}{urlencode({'q': query})}")
-    if answer.step == SearchStep.NOTHING and answer.help is not None:
+    is_answered = answer.step != SearchStep.NOTHING or found.is_about
+    if answer.help is not None and not is_answered:
         return redirect_page(request, answer.help.url)
     if answer.measures and answer.text and answer.is_separable:
         filters = {"q": answer.text, **answer.measures}
@@ -214,15 +223,20 @@ def search(request: HttpRequest) -> HttpResponse:
         kept={"q": query} | ({"all": "1"} if is_literal else {}),
         is_search=True,
     )
+    is_led = found.is_about or context["is_empty"]
     context |= {
         "title": f"Results for “{answer.read_as or query}”",
         "query": query,
         "answer": answer,
+        "first_stories": found.stories if is_led else [],
+        "stories": found.stories if context["is_plain"] and not is_led else [],
     }
     if not wants_fragment(request):
-        context |= _search_reports(request, answer=answer, total=context["total"])
+        context |= _search_reports(request, answer=answer, context=context)
         if context["is_empty"]:
-            context["title"] = f"Nothing matches “{query}”"
+            if not found.stories:
+                context["title"] = f"Nothing matches “{query}”"
+                context["has_journal"] = list_posts().exists()
             context["menu"] = get_menu()
             context["entries"] = get_home_links(menu=context["menu"]).entries
             context["nearest_pages"] = [target.link for target in answer.nearest]
@@ -239,12 +253,17 @@ def search_suggestions(request: HttpRequest) -> HttpResponse:
     query = read_query(request)
     if not wants_fragment(request):
         return redirect(f"{reverse('shop:search')}?{urlencode({'q': query})}")
-    found = suggest(query=query) if len(query) >= MIN_QUERY_LENGTH else None
-    return render(
-        request,
-        "shop/partials/search_panel.html#results",
-        {"query": query, "found": found},
-    )
+    context: dict[str, Any] = {"query": query, "found": None}
+    if len(query) >= MIN_QUERY_LENGTH:
+        found = suggest(query=query)
+        journal = find_stories(query=query, read_as=found.read_as, is_typing=True)
+        is_spelt_right = bool(found.misspelt) and journal.words == query
+        context |= {
+            "found": found,
+            "journal": journal,
+            "is_led": bool(journal.stories) and (found.is_nearest or is_spelt_right),
+        }
+    return render(request, "shop/partials/search_panel.html#results", context)
 
 
 def _moved_category(request: HttpRequest, *, slug: str) -> HttpResponse:
@@ -289,6 +308,7 @@ def _page_context(
     if context["is_more"]:
         return context
     context |= _heading(page=page)
+    context["stories"] = list_foot_stories(page=page) if context["is_plain"] else []
     if searched is not None:
         context["searched"] = {
             "query": searched.query,
@@ -298,7 +318,7 @@ def _page_context(
             "also": searched.also,
         }
         if not wants_fragment(request):
-            context |= _search_reports(request, answer=searched, total=context["total"])
+            context |= _search_reports(request, answer=searched, context=context)
     return context
 
 
@@ -324,7 +344,7 @@ def _heading(*, page: Page | None) -> dict[str, Any]:
         "current": own[0],
         "section_url": trail[0][1] if trail else own[1],
         "page_photo": photo,
-        "structured_data": structured_data(markup.breadcrumbs(crumbs=[*trail, own])),
+        "structured_data": structured_data(breadcrumbs(crumbs=[*trail, own])),
     }
 
 
@@ -340,13 +360,21 @@ def _read_searched(request: HttpRequest, *, page: Page | None) -> SearchAnswer |
 
 
 def _search_reports(
-    request: HttpRequest, *, answer: SearchAnswer, total: int
+    request: HttpRequest, *, answer: SearchAnswer, context: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Return the context that reports an answered search, without its words."""
+    """Return the context that reports an answered search, without its words.
+
+    Args:
+        context: That of the page: its total of pieces and the stories it shows.
+    """
+    stories = [*context.get("first_stories", []), *context["stories"]]
     return {
         "conversion": page_conversion(request, Conversion.SEARCH),
         "analytics_events": page_events(
-            Event.SEARCH_ANSWERED, step=answer.step, pieces=total
+            Event.SEARCH_ANSWERED,
+            step=answer.step,
+            pieces=context["total"],
+            stories=len(stories),
         ),
     }
 
@@ -437,6 +465,7 @@ def _listing(
         "is_filtered": bool(listing.selected),
         "is_empty": not everything and not listing.selected,
         "is_more": is_more,
+        "is_plain": number == 1 and sort == default_sort and not listing.selected,
         "url": url(selected=listing.selected, page=number),
         "filter_keys": listing.labels.keys(),
     }

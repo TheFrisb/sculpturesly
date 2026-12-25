@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="w-icon-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6" /></symbol>
+    <symbol id="w-icon-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6" /></symbol>
+    <symbol id="w-icon-down" viewBox="0 0 24 24"><path d="M12 5v14m6-6-6 6-6-6" /></symbol>
+    <symbol id="w-icon-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6" /></symbol>
+    <symbol id="w-icon-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+    <symbol id="w-icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+    <symbol id="w-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="w-icon-grip" viewBox="0 0 24 24"><path stroke-width="2.5" d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" /></symbol>
+    <symbol id="w-icon-undo" viewBox="0 0 24 24"><path d="M4 9h10.5a5 5 0 0 1 0 10H9M8 5 4 9l4 4" /></symbol>
+    <symbol id="w-icon-redo" viewBox="0 0 24 24"><path d="M20 9H9.5a5 5 0 0 0 0 10H15m1-14 4 4-4 4" /></symbol>
+    <symbol id="w-icon-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zm0 7h7a3.5 3.5 0 0 1 0 7H7z" /></symbol>
+    <symbol id="w-icon-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14.5 5l-5 14" /></symbol>
+    <symbol id="w-icon-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" /></symbol>
+    <symbol id="w-icon-dots" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></symbol>
+    <symbol id="w-icon-numbers" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 4.5 5.5 4v4.5M4 15.5h2.5L4 19.5h2.5" /></symbol>
+    <symbol id="w-icon-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z" /></symbol>
+    <symbol id="w-icon-more" viewBox="0 0 24 24"><path stroke-width="3" d="M5.5 12h.01M12 12h.01M18.5 12h.01" /></symbol>
+    <symbol id="w-icon-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+    <symbol id="w-icon-stop" viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" /></symbol>
+    <symbol id="w-icon-turn" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" /></symbol>
+    <symbol id="w-icon-search" viewBox="0 0 24 24"><path d="m20 20-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z" /></symbol>
+    <symbol id="w-icon-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6" /></symbol>
+    <symbol id="w-icon-info" viewBox="0 0 24 24"><path d="M12 11v5m0-8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" /></symbol>
+    <symbol id="w-icon-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></symbol>
+  </defs>
+</svg>

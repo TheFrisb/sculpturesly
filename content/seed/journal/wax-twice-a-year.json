@@ -1,0 +1,43 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "How to clean and wax a bronze statue",
+    "standfirst": "Wash a bronze statue with water and a little mild detergent, dry it, and give it a thin coat of clear wax. Outdoors once a year, twice by the sea or where it rains a lot.",
+    "slug": "wax-twice-a-year",
+    "topic": "care",
+    "opening": "photo",
+    "photo": "drapery",
+    "photo_alt": "The dress and the bow hand of a bronze figure",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "Indoors a soft, dry cloth is enough. Outdoors the wax keeps the rain off the metal, and the rain slowly takes the wax off again."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "How often"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Once a year is the rule. By the sea, or where it rains a lot, do it twice. In a dry climate every two or three years will do. These are the numbers that the "}, {"type": "text", "text": "National Park Service", "marks": [{"type": "link", "attrs": {"address": "https://www.nps.gov/subjects/museums/upload/10-05_508.pdf"}}]}, {"type": "text", "text": " gives for its bronze plaques."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Six steps"}]},
+        {"type": "orderedList", "content": [{"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Brush off the dust with a soft, dry brush."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Wash the bronze with water and a little mild detergent."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Rinse it well."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Let it dry, also in the folds."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Brush on a thin coat of clear wax."}]}, {"type": "bulletList", "content": [{"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "The less, the better."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Wax that stays in the corners turns white and flakes off."}]}]}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "When the wax has dried, buff it with a cotton cloth."}]}]}]},
+        {"type": "heading", "content": [{"type": "text", "text": "What to leave alone"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Metal polish takes the colour off, and the colour took longer than the polishing. Wax with a torch is work for a conservator."}]},
+        {"type": "smallPrint", "content": [{"type": "text", "text": "If the page of a piece says something else, follow the page."}]},
+        {"type": "pieceRow", "attrs": {"heading": "Bronze for the garden", "line": "These are the ones that will need the wax.", "address": "/collection/garden-statues/", "material": "bronze", "count": 4}},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Bronze for indoors stands under "}, {"type": "text", "text": "Bronze", "marks": [{"type": "link", "attrs": {"address": "/collection/bronze/"}}]}, {"type": "text", "text": ", and what holds water under "}, {"type": "text", "text": "Fountains", "marks": [{"type": "link", "attrs": {"address": "/category/fountains/"}}]}, {"type": "text", "text": "."}]}
+      ]
+    },
+    "sources": [
+      {"who": "National Park Service", "title": "Caring for Outdoor Bronze Plaques, Part II: Cleaning and Waxing, 2005", "address": "https://www.nps.gov/subjects/museums/upload/10-05_508.pdf"}
+    ],
+    "pages": [
+      {"address": "/collection/bronze/", "is_on_pieces": true},
+      {"address": "/collection/garden-statues/", "is_on_pieces": true},
+      {"address": "/category/fountains/"}
+    ],
+    "search_description": "Wash a bronze statue, dry it and give it a thin coat of clear wax: once a year outdoors, twice by the sea. Six steps, and what to leave alone.",
+    "short_name": "cleaning and waxing",
+    "fact": "care",
+    "question": "How do I look after it?"
+  },
+  "photos": {
+    "drapery": {"file": "diana-drapery.webp", "alt": "The dress and the bow hand of a bronze figure", "origin": "generated"}
+  }
+}

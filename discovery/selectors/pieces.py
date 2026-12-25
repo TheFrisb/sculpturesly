@@ -26,11 +26,12 @@ from discovery.selectors.pages import (
     ROOMS_GROUP,
     SUBJECT_KEY,
     PageLink,
+    PieceTraits,
     get_all_label,
-    get_collection_condition,
     get_more_label,
     get_page_url,
-    list_line_products,
+    get_piece_traits,
+    holds_piece,
     list_open_collections,
 )
 from suppliers.selectors import (
@@ -102,6 +103,7 @@ def get_piece_links(
     path: Sequence[Category],
     is_available: bool,
     shown: Sequence[Product] = (),
+    traits: PieceTraits | None = None,
 ) -> PieceLinks:
     """Return the facts of a piece with their pages, and the pieces to go on to.
 
@@ -110,12 +112,13 @@ def get_piece_links(
         is_available: Whether the shown variant can be bought.
         shown: Pieces that stand elsewhere on the page and are left out of close and
             similar.
+        traits: The answer of get_piece_traits, when the caller has it already.
     """
     values = [value for row in detail.attributes for value in row.values]
     pages = get_value_collections(values=values)
     close = [] if is_available else _list_close(detail=detail, shown=shown)
     return PieceLinks(
-        facts=_list_facts(detail=detail, pages=pages),
+        facts=_list_facts(detail=detail, pages=pages, traits=traits),
         close=close,
         similar=_get_similar(
             detail=detail, path=path, pages=pages, shown=[*close, *shown]
@@ -153,8 +156,14 @@ def list_namesakes(*, detail: ProductDetail) -> list[Namesake]:
     ]
 
 
-def list_rooms(*, product: Product) -> list[Collection]:
-    """Return the first ROOM_LIMIT rooms that a listed piece belongs to."""
+def list_rooms(
+    *, product: Product, traits: PieceTraits | None = None
+) -> list[Collection]:
+    """Return the first ROOM_LIMIT rooms that a listed piece belongs to.
+
+    Args:
+        traits: The answer of get_piece_traits, when the caller has it already.
+    """
     rooms = (
         list_open_collections()
         .filter(group__slug=ROOMS_GROUP)
@@ -162,25 +171,20 @@ def list_rooms(*, product: Product) -> list[Collection]:
         .select_related("opens_category", "opens_collection")
         .prefetch_related("lines__categories", "lines__values")
     )
-    conditions = {
-        f"is_in_{room.pk}": get_collection_condition(collection=room) for room in rooms
-    }
-    if not conditions:
+    if rooms and traits is None:
+        traits = get_piece_traits(product=product)
+    if traits is None:
         return []
-    row = (
-        list_line_products()
-        .filter(pk=product.pk)
-        .order_by()
-        .annotate(**conditions)
-        .values(*conditions)
-        .first()
-    )
-    if row is None:
-        return []
-    return [room for room in rooms if row[f"is_in_{room.pk}"]][:ROOM_LIMIT]
+    held = [room for room in rooms if holds_piece(collection=room, traits=traits)]
+    return held[:ROOM_LIMIT]
 
 
-def _list_facts(*, detail: ProductDetail, pages: dict[int, Collection]) -> list[Fact]:
+def _list_facts(
+    *,
+    detail: ProductDetail,
+    pages: dict[int, Collection],
+    traits: PieceTraits | None,
+) -> list[Fact]:
     """Return the filter values of a piece, but its kind, and the rooms it suits."""
     facts = []
     for row in detail.attributes:
@@ -197,7 +201,7 @@ def _list_facts(*, detail: ProductDetail, pages: dict[int, Collection]) -> list[
                 ],
             )
         )
-    rooms = list_rooms(product=detail.product)
+    rooms = list_rooms(product=detail.product, traits=traits)
     if rooms:
         values = [
             FactValue(name=room.name, url=get_page_url(page=room)) for room in rooms

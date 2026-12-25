@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.db import models
 from imagekit.models import ImageSpecField, ProcessedImageField
-from imagekit.processors import ResizeToFill, ResizeToFit
+from imagekit.processors import ResizeToFill, ResizeToFit, Transpose
 
 from common.images import Renditions
 
@@ -35,6 +35,8 @@ def image_field(
 ) -> ProcessedImageField:
     """Return an image field that shrinks uploads to fit a square of size pixels.
 
+    A photo that a phone stored lying on its side is turned upright.
+
     Args:
         size: Maximum width and height in pixels; smaller images are not enlarged.
         db_default: Database default, needed when adding the field to a table that
@@ -43,7 +45,7 @@ def image_field(
     extra = {} if db_default is None else {"db_default": db_default}
     return ProcessedImageField(
         upload_to=image_upload_to,
-        processors=[ResizeToFit(size, size, upscale=False)],
+        processors=[Transpose(), ResizeToFit(size, size, upscale=False)],
         options={"quality": 90},
         blank=blank,
         **extra,

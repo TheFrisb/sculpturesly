@@ -1,12 +1,14 @@
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import reduce
-from operator import and_, or_
+from operator import and_, eq, ge, lt, or_
+from typing import Any
 from urllib.parse import urlencode
 
-from django.db.models import OuterRef, Q, QuerySet, Subquery
+from django.contrib.postgres.expressions import ArraySubquery
+from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery
 from django.urls import reverse
 from django.utils import timezone
 
@@ -20,7 +22,11 @@ from catalog.models import (
     ProductAttributeValue,
     ProductImage,
 )
-from catalog.selectors import get_category_branch_ids, list_products
+from catalog.selectors import (
+    get_category_branch_ids,
+    get_category_path,
+    list_products,
+)
 from common.images import Picture
 from discovery.selectors.ranges import PRICE_KEY, Span
 from discovery.selectors.season import get_season
@@ -30,6 +36,12 @@ from suppliers.selectors import annotate_sold_out
 SUBJECT_KEY = "subject"
 SUBJECTS_GROUP = "subject"
 ROOMS_GROUP = "rooms"
+TESTS: dict[str, Callable[[Any, Any], bool]] = {
+    "exact": eq,
+    "gte": ge,
+    "lt": lt,
+    "any": lambda held, wanted: not held.isdisjoint(wanted),
+}
 
 type Page = Category | Collection | CollectionGroup
 
@@ -66,6 +78,38 @@ class LinkSection:
     name: str
     links: list[PageLink]
     whole: PageLink | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Demand:
+    """One thing that a line of a collection asks of a piece.
+
+    trait is a field of PieceTraits, test a key of TESTS and wanted what the trait is
+    compared with.
+    """
+
+    trait: str
+    test: str
+    wanted: Any
+
+
+@dataclass(frozen=True, slots=True)
+class PieceTraits:
+    """What decides which pages hold a listed piece.
+
+    category_ids are the categories whose branch holds it, value_ids the values of its
+    filters and pinned_ids the collections that it is pinned to. The lowest price and
+    the size are None while they are not on file.
+    """
+
+    category_ids: frozenset[int]
+    value_ids: frozenset[int]
+    pinned_ids: frozenset[int]
+    min_price: Decimal | None
+    size_mm: int | None
+    is_sold_out: bool
+    is_parcel: bool
+    is_out_of_collections: bool
 
 
 def list_page_products(*, page: Page | None) -> QuerySet[Product]:
@@ -148,6 +192,83 @@ def list_line_products() -> QuerySet[Product]:
     )
 
 
+def get_piece_traits(*, product: Product) -> PieceTraits | None:
+    """Return what decides which pages hold a piece, or None for one not listed."""
+    chosen = ProductAttributeValue.objects.filter(product=OuterRef("pk"))
+    pinned = CollectionProduct.objects.filter(product=OuterRef("pk"))
+    parcels = list_parcel_variants().filter(product=OuterRef("pk"))
+    row = (
+        annotate_sold_out(products=list_products().filter(pk=product.pk))
+        .annotate(
+            value_ids=ArraySubquery(chosen.values("value")),
+            pinned_ids=ArraySubquery(pinned.values("collection")),
+            is_parcel=Exists(parcels),
+        )
+        .values(
+            "value_ids",
+            "pinned_ids",
+            "min_price",
+            "size_mm",
+            "is_sold_out",
+            "is_parcel",
+            "is_out_of_collections",
+        )
+        .first()
+    )
+    if row is None:
+        return None
+    return PieceTraits(
+        category_ids=frozenset(_list_ids_over(category=product.category)),
+        value_ids=frozenset(row.pop("value_ids")),
+        pinned_ids=frozenset(row.pop("pinned_ids")),
+        **row,
+    )
+
+
+def holds_piece(*, collection: Collection, traits: PieceTraits) -> bool:
+    """Return whether a collection holds a piece.
+
+    The answer is that of get_collection_condition, but one piece can be held against
+    many collections without a query for each.
+
+    Args:
+        collection: A row with the categories and the values of its lines loaded.
+    """
+    if traits.is_out_of_collections:
+        return False
+    return collection.pk in traits.pinned_ids or any(
+        _fits_line(line=line, traits=traits) for line in collection.lines.all()
+    )
+
+
+def list_demands(*, line: CollectionLine) -> list[Demand]:
+    """Return what a line asks of a piece, which fits when all of it holds.
+
+    This is the one place that reads what a line names, for the pieces that a query
+    finds with get_line_condition and for the single one of holds_piece.
+    """
+    chosen = defaultdict(list)
+    for value in line.values.all():
+        chosen[value.attribute_id].append(value.pk)
+    demands = [Demand("value_ids", "any", ids) for ids in chosen.values()]
+    categories = [category.pk for category in line.categories.all()]
+    if categories:
+        demands.append(Demand("category_ids", "any", categories))
+    for trait, low, high, scale in (
+        ("min_price", line.price_from, line.price_below, 1),
+        ("size_mm", line.size_from_cm, line.size_below_cm, 10),
+    ):
+        if low is not None:
+            demands.append(Demand(trait, "gte", low * scale))
+        if high is not None:
+            demands.append(Demand(trait, "lt", high * scale))
+    if line.is_in_stock:
+        demands.append(Demand("is_sold_out", "exact", wanted=False))
+    if line.is_parcel:
+        demands.append(Demand("is_parcel", "exact", wanted=True))
+    return demands
+
+
 def get_line_condition(
     *,
     line: CollectionLine,
@@ -160,23 +281,10 @@ def get_line_condition(
     Args:
         children: What read_category_children returned, or None to read it here.
     """
-    conditions = _value_conditions(line=line)
-    categories = [category.pk for category in line.categories.all()]
-    if categories:
-        ids = get_category_branch_ids(category_ids=categories, children=children)
-        conditions.append(Q(category_id__in=ids))
-    for field, low, high, scale in (
-        ("min_price", line.price_from, line.price_below, 1),
-        ("size_mm", line.size_from_cm, line.size_below_cm, 10),
-    ):
-        if low is not None:
-            conditions.append(Q(**{f"{field}__gte": low * scale}))
-        if high is not None:
-            conditions.append(Q(**{f"{field}__lt": high * scale}))
-    if line.is_in_stock:
-        conditions.append(Q(is_sold_out=False))
-    if line.is_parcel:
-        conditions.append(Q(pk__in=list_parcel_variants().values("product")))
+    conditions = [
+        _get_condition(demand=demand, children=children)
+        for demand in list_demands(line=line)
+    ]
     return reduce(and_, conditions) if conditions else Q(pk__in=[])
 
 
@@ -407,19 +515,45 @@ def get_product_photos(*, product_ids: Iterable[int]) -> dict[int, ProductImage]
     return {image.product_id: image for image in images}
 
 
-def _value_conditions(*, line: CollectionLine) -> list[Q]:
-    """Return a condition for each filter of which a line names values."""
-    chosen = defaultdict(list)
-    for value in line.values.all():
-        chosen[value.attribute_id].append(value.pk)
-    return [
-        Q(
-            pk__in=ProductAttributeValue.objects.filter(value_id__in=ids).values(
-                "product"
+def _fits_line(*, line: CollectionLine, traits: PieceTraits) -> bool:
+    """Return whether everything a line names holds for a piece."""
+    demands = list_demands(line=line)
+    return bool(demands) and all(
+        _is_met(demand=demand, trait=getattr(traits, demand.trait))
+        for demand in demands
+    )
+
+
+def _is_met(*, demand: Demand, trait: Any) -> bool:
+    """Return whether a demand holds; none does on a trait that is not on file."""
+    return trait is not None and TESTS[demand.test](trait, demand.wanted)
+
+
+def _list_ids_over(*, category: Category | None) -> Iterator[int]:
+    """Yield the ids of the categories whose active branch holds a category."""
+    for row in reversed(get_category_path(category=category) if category else []):
+        yield row.pk
+        if not row.is_active:
+            return
+
+
+def _get_condition(
+    *, demand: Demand, children: Mapping[int | None, Sequence[int]] | None
+) -> Q:
+    """Return the condition on list_line_products that a demand holds."""
+    match demand.trait:
+        case "value_ids":
+            chosen = ProductAttributeValue.objects.filter(value_id__in=demand.wanted)
+            return Q(pk__in=chosen.values("product"))
+        case "category_ids":
+            branch = get_category_branch_ids(
+                category_ids=demand.wanted, children=children
             )
-        )
-        for ids in chosen.values()
-    ]
+            return Q(category_id__in=branch)
+        case "is_parcel":
+            return Q(pk__in=list_parcel_variants().values("product"))
+        case trait:
+            return Q(**{f"{trait}__{demand.test}": demand.wanted})
 
 
 def _in_sentence(name: str) -> str:

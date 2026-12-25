@@ -177,6 +177,11 @@
                                 {{ product.long_description|linebreaks }}
                             </div>
                         {% endif %}
+                        {% if questions.about %}
+                            <div class="mt-4">
+                                {% include "shop/partials/piece_questions.html" with rows=questions.about %}
+                            </div>
+                        {% endif %}
                         <p class="mt-8 max-w-prose text-sm leading-relaxed text-muted-foreground">
                             You buy from Affluent-AA, the company in Petrich, Bulgaria, that runs sculpturesly.
                             <a href="{% url 'shop:contact' %}?subject=piece&amp;piece={{ variant.pk }}"
@@ -219,6 +224,7 @@
                                 {% endwith %}
                                 <div class="max-w-xl space-y-3 pb-6 text-sm leading-relaxed text-muted-foreground">
                                     {{ craft.care_text|linebreaks }}
+                                    {% include "shop/partials/piece_questions.html" with rows=questions.care %}
                                 </div>
                             </details>
                         {% endif %}
@@ -287,28 +293,6 @@
                 </div>
             </section>
         {% endif %}
-        {% if posts %}
-            <section class="border-t px-6 py-16 md:px-12 md:py-24 lg:px-20">
-                {% url 'blog:index' as journal_url %}
-                {% include "shop/partials/section_heading.html" with lead="In the" tail="Journal." size="text-3xl xl:text-4xl" label="All stories" href=journal_url %}
-                <ul class="mt-10 grid gap-10 md:mt-14 md:grid-cols-3 md:gap-8">
-                    {% for post in posts %}
-                        <li>
-                            <a href="{% url 'blog:post' post.slug %}" class="group block">
-                                <div class="aspect-4/3 overflow-hidden bg-muted">
-                                    {% include "common/partials/picture.html" with picture=post.picture sizes="(min-width: 768px) 30vw, 100vw" alt=post.alt class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
-                                </div>
-                                <p class="eyebrow mt-5 text-accent">{{ post.topic.name }} · {{ post.reading_minutes }} min</p>
-                                <h3 class="mt-2.5 font-display text-2xl leading-none transition-colors group-hover:text-accent xl:text-3xl [&_em]:text-accent">
-                                    {{ post.title|accent }}
-                                </h3>
-                                <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{{ post.standfirst }}</p>
-                            </a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </section>
-        {% endif %}
         {% if links.similar %}
             <section class="bg-muted px-6 py-16 md:px-12 md:py-24 lg:px-20">
                 {% include "shop/partials/section_heading.html" with lead=links.similar.name size="text-3xl xl:text-4xl" label=links.similar.whole.name href=links.similar.whole.url %}
@@ -344,57 +328,7 @@
                 {% endif %}
             </div>
         {% endif %}
-        <dialog data-viewer
-                aria-label="Photographs of {{ name }}"
-                class="group/viewer fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-inverse p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out open:flex open:opacity-100 starting:open:opacity-0">
-            <div class="flex h-header shrink-0 items-stretch border-b border-inverse-line xl:h-16">
-                <p class="flex min-w-0 flex-1 items-center px-6 font-display text-xl leading-none sm:text-2xl md:px-12 lg:px-20 lg:text-3xl">
-                    <span class="truncate">{{ name }}</span>
-                </p>
-                <p data-viewer-count
-                   aria-live="polite"
-                   class="flex items-center border-l [&[hidden]]:hidden border-inverse-line px-[min(1.25rem,5vw)] font-display text-xl whitespace-nowrap text-inverse-accent tabular-nums lining-nums xl:px-7">
-                </p>
-                <button type="button"
-                        data-viewer-zoom
-                        aria-pressed="false"
-                        class="bar-cell border-r-0 border-l pointer-coarse:hidden">Zoom</button>
-                <button type="button"
-                        data-viewer-close
-                        class="bar-cell border-r-0 border-l pr-6 md:pr-12 lg:pr-20">Close</button>
-            </div>
-            <div data-viewer-track
-                 role="group"
-                 aria-label="Photograph"
-                 tabindex="-1"
-                 class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent [scrollbar-width:none] group-data-zoomed/viewer:overflow-hidden">
-            </div>
-            <div class="flex min-h-14 shrink-0 items-stretch border-t border-inverse-line">
-                <button type="button"
-                        data-viewer-step="-1"
-                        aria-label="Previous photograph"
-                        class="bar-cell gap-2.5 aria-disabled:opacity-40 [&[hidden]]:hidden pl-6 md:pl-12 lg:pl-20 xl:pl-20">
-                    <span aria-hidden="true">←</span>
-                    <span class="max-sm:hidden">Previous</span>
-                </button>
-                <p data-viewer-caption
-                   class="flex min-w-0 flex-1 items-center justify-center px-4 py-2 text-center text-xs leading-snug text-inverse-muted-foreground sm:text-sm">
-                </p>
-                <button type="button"
-                        data-viewer-step="1"
-                        aria-label="Next photograph"
-                        class="bar-cell gap-2.5 aria-disabled:opacity-40 [&[hidden]]:hidden border-r-0 border-l pr-6 md:pr-12 lg:pr-20 xl:pr-20">
-                    <span class="max-sm:hidden">Next</span>
-                    <span aria-hidden="true">→</span>
-                </button>
-            </div>
-            <template data-viewer-slide
-                      data-crop-class="viewer-crop absolute inset-0 origin-top-left transition-transform duration-200 ease-out select-none group-data-moving/viewer:transition-none"
-                      data-image-class="absolute inset-0 size-full origin-top-left object-contain p-4 transition-transform duration-200 ease-out select-none group-data-cutout/slide:mix-blend-multiply group-data-moving/viewer:transition-none md:p-8">
-                <div class="group/slide relative h-full w-full shrink-0 cursor-zoom-in snap-center overflow-hidden data-cutout:bg-muted group-data-zoomed/viewer:cursor-zoom-out">
-                </div>
-            </template>
-        </dialog>
+        {% include "shop/partials/viewer.html" %}
     {% endwith %}
 {% endblock %}
 {% block footer %}
@@ -494,6 +428,7 @@
                 <dt class="text-sm text-muted-foreground">Size, longest side first</dt>
                 <dd class="mt-0.5">
                     {{ variant|longest_first }}
+                    {% include "shop/partials/piece_questions.html" with rows=questions.size %}
                 </dd>
             {% else %}
                 {% with letters=variant|size_letters %}
@@ -507,6 +442,7 @@
                     {% if drawing %}
                         <a href="#size" class="link block w-fit py-1 text-sm">See it to scale</a>
                     {% endif %}
+                    {% include "shop/partials/piece_questions.html" with rows=questions.size %}
                 </dd>
             {% endif %}
         </div>
@@ -518,6 +454,7 @@
                 {% else %}
                     Not on file yet
                 {% endif %}
+                {% include "shop/partials/piece_questions.html" with rows=questions.weight %}
             </dd>
         </div>
         {% for fact in links.facts %}
@@ -533,6 +470,11 @@
                             {% endif %}
                             {% if not forloop.last %}·{% endif %}
                         {% endfor %}
+                        {% if fact.name == "Material" %}
+                            {% include "shop/partials/piece_questions.html" with rows=questions.material %}
+                        {% else %}
+                            {% include "shop/partials/piece_questions.html" with rows=questions.outdoors %}
+                        {% endif %}
                     </dd>
                 </div>
             {% endif %}

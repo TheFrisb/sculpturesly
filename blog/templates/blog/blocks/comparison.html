@@ -1,0 +1,38 @@
+<figure class="j-compare">
+    <div class="j-table-box"
+         role="region"
+         tabindex="0"
+         aria-label="{{ caption|default:'Comparison' }}">
+        <table class="j-table">
+            {% if caption %}<caption>{{ caption }}</caption>{% endif %}
+            {% if head %}
+                <thead>
+                    <tr>
+                        {% for cell in head %}
+                            <th scope="col">
+                                {% for line in cell.lines %}<p>{{ line }}</p>{% endfor %}
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+            {% endif %}
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        {% for cell in row %}
+                            {% if cell.is_heading %}
+                                <th scope="row">
+                                    {% for line in cell.lines %}<p>{{ line }}</p>{% endfor %}
+                                </th>
+                            {% else %}
+                                <td>
+                                    {% for line in cell.lines %}<p>{{ line }}</p>{% endfor %}
+                                </td>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</figure>

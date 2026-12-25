@@ -1,0 +1,43 @@
+{% load blog icons pieces %}
+<section class="j-row"
+         {% if heading %}aria-label="{{ heading }}"{% endif %}
+         data-placement="row">
+    {% if heading %}<h3 class="j-row-name">{{ heading }}</h3>{% endif %}
+    {% if line %}<p class="j-row-line">{{ line }}</p>{% endif %}
+    <ul class="j-pieces"
+        data-in-row="{{ in_row }}"
+        style="--in-row: {{ in_row }}">
+        {% for item in pieces %}
+            {% with product=item.piece.product cutout=item.cutout image=item.piece.product.images.all.0 %}
+                <li class="j-piece {% if cutout %}is-piece{% endif %}"
+                    style="{{ cutout|standing }}">
+                    <a href="{% url 'shop:product' product.slug %}"
+                       data-story-link="piece"
+                       class="j-piece-link">
+                        <span class="j-body">
+                            {% if cutout %}
+                                <span class="j-up">
+                                    {% include "blog/partials/cutout.html" with cutout=cutout sizes=cutout|shown_width %}
+                                </span>
+                            {% elif image %}
+                                <span class="j-piece-photo">
+                                    {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 43.75rem) 14rem, 45vw" %}
+                                </span>
+                            {% endif %}
+                        </span>
+                        <span class="j-piece-words">
+                            <span class="j-piece-name">{{ product.name }}</span>
+                            <span class="j-piece-facts">{{ product|specs:", " }}</span>
+                            <span class="j-piece-price">{% if item.piece.state == "sold_out" %}Sold out{% else %}{{ product|price }}{% endif %}</span>
+                        </span>
+                    </a>
+                </li>
+            {% endwith %}
+        {% endfor %}
+    </ul>
+    {% if row.page and row.page.stock_count %}
+        <a href="{{ row.page.url }}"
+           data-story-link="{{ row.page.key.0 }}"
+           class="j-go">{{ row.page.name }}: all {{ row.page.stock_count }} in stock {% icon "arrow-right" class="size-5" %}</a>
+    {% endif %}
+</section>

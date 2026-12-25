@@ -1,10 +1,13 @@
 <picture {% if picture_class %}class="{{ picture_class }}"{% endif %}>
-    <source type="image/avif" srcset="{{ picture.avif }}" sizes="{{ sizes }}">
-    <source type="image/webp" srcset="{{ picture.webp }}" sizes="{{ sizes }}">
+    {% if picture.webp %}
+        <source type="image/avif" srcset="{{ picture.avif }}" sizes="{{ sizes }}">
+        <source type="image/webp" srcset="{{ picture.webp }}" sizes="{{ sizes }}">
+    {% endif %}
     <img src="{{ picture.src }}"
-         srcset="{{ picture.jpeg }}"
-         sizes="{{ sizes }}"
+         {% if picture.jpeg %}srcset="{{ picture.jpeg }}" sizes="{{ sizes }}"{% endif %}
+         {% if width and height %}width="{{ width }}" height="{{ height }}"{% endif %}
          alt="{{ alt }}"
          {% if eager %}fetchpriority="high"{% elif not upfront %}loading="lazy"{% endif %}
-         class="{{ class }}">
+         class="{{ class }}"
+         {% if style %}style="{{ style }}"{% endif %}>
 </picture>

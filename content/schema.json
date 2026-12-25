@@ -1,0 +1,193 @@
+{
+  "nodes": {
+    "doc": { "content": "block+" },
+    "text": { "group": "inline" },
+    "paragraph": {
+      "group": "block",
+      "content": "inline*",
+      "marks": ["link", "bold", "italic"]
+    },
+    "heading": {
+      "group": "block",
+      "content": "inline*",
+      "attrs": {
+        "level": { "type": "choice", "of": [2, 3], "default": 2 },
+        "anchor": { "type": "slug", "max": 60, "default": "" }
+      }
+    },
+    "bulletList": { "group": "block", "content": "listItem+" },
+    "orderedList": { "group": "block", "content": "listItem+" },
+    "listItem": { "content": "paragraph (bulletList | orderedList)*" },
+    "smallPrint": {
+      "group": "block",
+      "content": "inline*",
+      "marks": ["link", "italic"]
+    },
+    "comparison": {
+      "group": "block",
+      "content": "table",
+      "attrs": {
+        "caption": { "type": "text", "max": 200, "default": "" }
+      }
+    },
+    "table": { "content": "tableRow+" },
+    "tableRow": { "content": "(tableHeader | tableCell)+" },
+    "tableHeader": {
+      "content": "paragraph{1,2}",
+      "attrs": {
+        "colspan": { "type": "choice", "of": [1], "default": 1 },
+        "rowspan": { "type": "choice", "of": [1], "default": 1 },
+        "colwidth": { "type": "choice", "of": [null], "default": null }
+      }
+    },
+    "tableCell": {
+      "content": "paragraph{1,2}",
+      "attrs": {
+        "colspan": { "type": "choice", "of": [1], "default": 1 },
+        "rowspan": { "type": "choice", "of": [1], "default": 1 },
+        "colwidth": { "type": "choice", "of": [null], "default": null }
+      }
+    },
+    "pictures": {
+      "group": "block",
+      "content": "photo{1,6}",
+      "attrs": {
+        "layout": {
+          "type": "choice",
+          "of": ["wide", "beside"],
+          "default": "wide"
+        }
+      }
+    },
+    "photo": {
+      "content": "photoTitle photoLine",
+      "attrs": {
+        "photo": { "type": "id", "default": null },
+        "alt": { "type": "text", "max": 300, "default": "" }
+      }
+    },
+    "photoTitle": { "content": "inline*" },
+    "photoLine": { "content": "inline*", "marks": ["link", "italic"] },
+    "pieceRow": {
+      "group": "block",
+      "attrs": {
+        "heading": { "type": "text", "max": 120, "default": "" },
+        "line": { "type": "text", "max": 300, "default": "" },
+        "ids": { "type": "ids", "max": 8, "default": [] },
+        "page": {
+          "type": "choice",
+          "of": ["", "category", "collection"],
+          "default": ""
+        },
+        "page_id": { "type": "id", "default": null },
+        "material": { "type": "id", "default": null },
+        "height": { "type": "number", "max": 1000, "default": null },
+        "price": { "type": "number", "max": 1000000, "default": null },
+        "count": { "type": "choice", "of": [3, 4, 6, 8], "default": 4 }
+      }
+    },
+    "gap": {
+      "group": "block",
+      "attrs": {
+        "kind": {
+          "type": "choice",
+          "of": ["photo", "piece", "page", "picture"],
+          "default": "photo"
+        },
+        "text": { "type": "text", "max": 300, "default": "" }
+      }
+    }
+  },
+  "marks": {
+    "link": {
+      "attrs": {
+        "kind": {
+          "type": "choice",
+          "of": ["piece", "category", "collection", "story", "address"],
+          "default": "address"
+        },
+        "id": { "type": "id", "default": null },
+        "address": { "type": "address", "max": 500, "default": "" }
+      }
+    },
+    "bold": {},
+    "italic": {}
+  },
+  "abbreviations": {
+    "before_name": ["Dr", "Mr", "Mrs", "Ms", "Prof", "St", "e.g", "i.e", "vs"],
+    "before_number": ["approx", "c", "ca", "No"]
+  },
+  "story": {
+    "title": { "type": "text", "max": 120, "default": "" },
+    "standfirst": { "type": "text", "max": 300, "default": "" },
+    "slug": { "type": "slug", "max": 80, "default": "" },
+    "topic": { "type": "id", "default": null },
+    "opening": {
+      "type": "choice",
+      "of": ["piece", "photo", "words"],
+      "default": "words"
+    },
+    "piece": { "type": "id", "default": null },
+    "cut": {
+      "type": "choice",
+      "of": ["usual", "open", "pale", "photo"],
+      "default": "usual"
+    },
+    "photo": { "type": "id", "default": null },
+    "photo_alt": { "type": "text", "max": 300, "default": "" },
+    "photo_line": { "type": "text", "max": 300, "default": "" },
+    "sources": {
+      "type": "rows",
+      "max": 40,
+      "of": {
+        "who": { "type": "text", "max": 200, "default": "" },
+        "title": { "type": "text", "max": 300, "default": "" },
+        "address": { "type": "address", "max": 500, "default": "" },
+        "language": {
+          "type": "choice",
+          "of": ["", "bg", "cs", "de", "el", "es", "fr", "it", "la", "nl", "pl", "pt"],
+          "default": ""
+        }
+      },
+      "default": []
+    },
+    "facts": {
+      "type": "rows",
+      "max": 200,
+      "of": {
+        "text": { "type": "text", "max": 600, "default": "" },
+        "source": { "type": "text", "max": 500, "default": "" },
+        "checked_on": { "type": "date", "default": "" }
+      },
+      "default": []
+    },
+    "pages": {
+      "type": "rows",
+      "max": 60,
+      "of": {
+        "kind": {
+          "type": "choice",
+          "of": ["category", "collection"],
+          "default": "collection"
+        },
+        "id": { "type": "id", "default": null },
+        "is_about": { "type": "choice", "of": [true, false], "default": true },
+        "is_on_pieces": {
+          "type": "choice",
+          "of": [true, false],
+          "default": false
+        }
+      },
+      "default": []
+    },
+    "search_title": { "type": "text", "max": 70, "default": "" },
+    "search_description": { "type": "text", "max": 200, "default": "" },
+    "short_name": { "type": "text", "max": 60, "default": "" },
+    "fact": {
+      "type": "choice",
+      "of": ["", "material", "outdoors", "care", "size", "weight", "about"],
+      "default": ""
+    },
+    "question": { "type": "text", "max": 120, "default": "" }
+  }
+}

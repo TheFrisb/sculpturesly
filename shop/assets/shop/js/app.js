@@ -29,6 +29,7 @@ import {
 } from "./components/saved.js";
 import { search } from "./components/search.js";
 import { slider } from "./components/slider.js";
+import { story } from "./components/story.js";
 import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
 import { reportEvents } from "./core/analytics.js";
@@ -55,6 +56,7 @@ register("[data-password-toggle]", passwordToggle);
 register("[data-contents]", contents);
 register("[data-enfilade]", enfilade);
 register("[data-print]", print);
+register("[data-story]", story);
 register("[data-cart]", cart);
 register("[data-country]", country);
 register("[data-validate]", validate);

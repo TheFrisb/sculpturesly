@@ -32,6 +32,7 @@ from catalog.models import (
     Category,
     Collection,
     CollectionGroup,
+    CollectionLine,
     CollectionProduct,
     Product,
     ProductAttributeValue,
@@ -54,19 +55,36 @@ from catalog.testing import (
     make_filter,
     make_piece,
     make_pieces,
+    make_product,
     sell_out,
 )
 from common.search import search_key, text_query
 from common.testing import page_settings, png
-from content.models import Room
+from content.documents import Mentions, empty_story, get_mentions
+from content.models import Post, PostIssue, Room
+from content.selectors import get_working_copy, list_posts
+from content.services import confirm_story, publish_story, report_mistake, save_draft
+from content.testing import (
+    heading,
+    link,
+    make_cutout,
+    make_photo,
+    make_story,
+    make_topic,
+    paragraph,
+    put_offline,
+)
 from discovery.management.commands.seed_collections import COLLECTIONS
 from discovery.management.commands.seed_search_words import ENTRIES, OTHER_KEYS
 from discovery.selectors import (
     SEARCH_DEFAULT_SORT,
     SEARCH_SORTS,
+    PieceState,
     ProductList,
     SearchStep,
+    count_reach,
     filter_products,
+    find_targets,
     get_collection_product_ids,
     get_first_categories,
     get_home_links,
@@ -76,17 +94,29 @@ from discovery.selectors import (
     get_page_url,
     get_picker,
     get_piece_links,
+    get_piece_row,
     get_product_list,
     get_quick_links,
+    get_story_pages,
+    get_story_parts,
     get_whole_subject,
     list_collection_products,
+    list_crowd,
     list_group_sections,
     list_nearest_products,
+    list_next_stories,
+    list_page_keys,
+    list_page_products,
+    list_page_stories,
     list_parent_pages,
+    list_piece_stories,
+    list_story_cards,
+    list_subjects,
     read_search,
     suggest,
 )
 from discovery.selectors.measures import read_measures
+from discovery.selectors.pages import get_piece_traits, holds_piece
 from discovery.selectors.ranges import (
     Span,
     list_price_spans,
@@ -94,7 +124,12 @@ from discovery.selectors.ranges import (
     read_typed,
 )
 from discovery.selectors.season import SEASONS, get_season
-from discovery.services import count_pages
+from discovery.services import (
+    check_stories,
+    count_pages,
+    prepare_crowds,
+    prepare_rows,
+)
 from shipping.models import ShippingMethod, ShippingRate
 from suppliers.models import Supplier
 
@@ -136,6 +171,8 @@ SMALL_COLLECTIONS: dict[str, Any] = {
     ],
     "left_out": ["hidden"],
 }
+
+
 SMALL_ENTRIES = {
     "entries": [
         {
@@ -164,6 +201,13 @@ def allow_parcels() -> None:
         price=5,
         min_delivery_days=2,
         max_delivery_days=4,
+    )
+
+
+def make_cover(*, product: Product) -> ProductImage:
+    """Return a stored cut-out of product."""
+    return ProductImage.objects.create(
+        product=product, image=ContentFile(png(), name="cover.png")
     )
 
 
@@ -892,13 +936,6 @@ class PagesTestCase(TestCase):
         )
 
 
-def make_cover(*, product: Product) -> ProductImage:
-    """Return a stored cut-out of product."""
-    return ProductImage.objects.create(
-        product=product, image=ContentFile(png(), name="cover.png")
-    )
-
-
 @page_settings
 class MenuTests(PagesTestCase):
     def test_a_theme_lists_what_stands_under_it(self) -> None:
@@ -1185,6 +1222,7 @@ class PickerTests(PagesTestCase):
             get_picker(room="garden-terrace")
 
 
+@page_settings
 class PageLinksTests(PagesTestCase):
     def quick(self, page: Any, **selected: list[str]) -> Any:
         listing = get_page_list(page=page, selected=selected)
@@ -1274,9 +1312,9 @@ class PageLinksTests(PagesTestCase):
                 ("Garden statues", 16, False),
             ],
         )
-        for link in row.links:
-            with self.subTest(link=link.name):
-                self.assertTrue(link.url.endswith("?price=0-200"))
+        for tile in row.links:
+            with self.subTest(link=tile.name):
+                self.assertTrue(tile.url.endswith("?price=0-200"))
 
     def test_a_page_that_mixes_themes_leads_with_one_of_each(self) -> None:
         self.fill()
@@ -2344,3 +2382,455 @@ class DiscoveryAdminTests(TestCase):
         )
         self.assertContains(page, "Study &amp; desk")
         self.assertContains(page, "/collections/rooms/")
+
+
+class StoriesInTheShopTests(TestCase):
+    """What the stories and the shop know of each other."""
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        keep_in_stock()
+        cls.bronze = make_filter("Material", "Bronze")["bronze"]
+        cls.small = make_piece("Small Heron", cls.bronze, size_cm=30, price=90)
+        cls.tall = make_piece("Tall Heron", cls.bronze, size_cm=80, price=900)
+        cls.vase = make_piece("Glass Vase", size_cm=20)
+        cls.page = make_collection("Bronze", [cls.bronze], stock_count=2)
+
+    def row(self, **attrs: Any) -> dict[str, Any]:
+        values = {"page": "collection", "page_id": self.page.pk}
+        return {"type": "pieceRow", "attrs": values | attrs}
+
+    def pieces(self, node: dict[str, Any]) -> list[Product]:
+        body = {"type": "doc", "content": [node]}
+        mentions = get_mentions(document=body)
+        whole: dict[str, Any] = {"heading": "", "line": "", "ids": [], "page": ""}
+        whole |= {"page_id": None}
+        whole |= {"material": None, "height": None, "price": None, "count": 4}
+        row = get_piece_row(
+            attrs=whole | node["attrs"], parts=get_story_parts(mentions=mentions)
+        )
+        return [piece.product for piece in row.pieces]
+
+    def test_a_row_shows_what_fits_its_rule_and_is_in_stock(self) -> None:
+        self.assertCountEqual(self.pieces(self.row()), [self.small, self.tall])
+        self.assertEqual(self.pieces(self.row(height=30)), [self.small])
+        self.assertEqual(self.pieces(self.row(price=100)), [self.small])
+        self.assertEqual(self.pieces(self.row(height=20)), [])
+        sell_out(self.small)
+        self.assertEqual(self.pieces(self.row()), [self.tall])
+
+    def test_a_row_of_chosen_pieces_keeps_its_order_and_the_sold_ones(self) -> None:
+        sell_out(self.tall)
+        ids = [self.tall.pk, self.vase.pk]
+        row = {"type": "pieceRow", "attrs": {"ids": ids}}
+        self.assertEqual(self.pieces(row), [self.tall, self.vase])
+
+    def test_a_chosen_piece_that_the_shop_gave_up_leaves_its_row(self) -> None:
+        Product.objects.filter(pk=self.vase.pk).update(is_published=False)
+        row = {"type": "pieceRow", "attrs": {"ids": [self.vase.pk, self.tall.pk]}}
+        self.assertEqual(self.pieces(row), [self.tall])
+
+    def test_a_row_keeps_to_the_rule_of_the_page_that_it_names(self) -> None:
+        cheap = make_collection("Bronze under 200", opens_collection=self.page)
+        add_line(cheap, self.bronze, price_below=200)
+        for stock, shown in ((1, [self.small]), (0, [])):
+            with self.subTest(stock=stock):
+                Collection.objects.filter(pk=cheap.pk).update(stock_count=stock)
+                self.assertEqual(self.pieces(self.row(page_id=cheap.pk)), shown)
+                key = ("collection", cheap.pk)
+                page = get_story_pages(keys=[key])[key]
+                self.assertEqual((page.page, page.stock_count), (cheap, stock))
+                self.assertEqual(page.url, "/collection/bronze/?price=0-200")
+            sell_out(self.small)
+
+    def test_a_piece_no_longer_sold_keeps_its_name(self) -> None:
+        body = {
+            "type": "doc",
+            "content": [paragraph(link("a vase", "piece", self.vase.pk))],
+        }
+        Product.objects.filter(pk=self.vase.pk).update(is_published=False)
+        parts = get_story_parts(mentions=get_mentions(document=body))
+        self.assertEqual(parts.pieces[self.vase.pk].state, PieceState.GONE)
+        self.assertEqual(parts.pieces[self.vase.pk].product.name, "Glass Vase")
+
+    def test_a_page_lists_the_stories_that_link_to_it(self) -> None:
+        about = make_story("Wax", paragraph(link("Bronze", "collection", self.page.pk)))
+        make_story("Glass", paragraph("Nothing here."))
+        self.assertEqual(list_page_stories(page=self.page), [about])
+        entry = make_collection("Bronzes", opens_collection=self.page)
+        other = make_story("Two", paragraph(link("Bronzes", "collection", entry.pk)))
+        self.assertEqual(list_page_stories(page=self.page), [other, about])
+
+    def test_a_piece_shows_one_story_beside_each_fact(self) -> None:
+        words = paragraph(link("Bronze", "collection", self.page.pk))
+        care: dict[str, Any] = {"fact": "care", "question": "How do I clean it?"}
+        page = {"kind": "collection", "id": self.page.pk, "is_about": True}
+        make_story("Wax", words, pages=[{**page, "is_on_pieces": True}], **care)
+        make_story("Of the page alone", words, **care)
+        make_story("Hidden", words)
+        named = make_story(
+            "Heron", paragraph(link("this one", "piece", self.tall.pk)), **care
+        )
+        found = list_piece_stories(product=self.small)
+        self.assertEqual([row.post.title for row in found], ["Wax"])
+        self.assertEqual(found[0].question, "How do I clean it?")
+        found = list_piece_stories(product=self.tall)
+        self.assertEqual([row.post for row in found], [named])
+        self.assertEqual(list_piece_stories(product=self.vase), [])
+
+    def test_the_index_holds_each_page_once_with_its_newest_stories(self) -> None:
+        words = paragraph(link("Bronze", "collection", self.page.pk))
+        posts = [make_story(f"Story {number}", words) for number in range(6)]
+        (subject,) = list_subjects()
+        self.assertEqual(subject.page.name, "Bronze")
+        self.assertEqual(subject.stories, posts[:0:-1])
+
+    def test_the_closing_wall_shows_no_piece_twice(self) -> None:
+        other = make_collection("Herons", [self.bronze], stock_count=2)
+        for piece in (self.small, self.tall):
+            make_cutout(piece)
+        words = paragraph(
+            link("Bronze", "collection", self.page.pk),
+            " and ",
+            link("herons", "collection", other.pk),
+        )
+        keys = list_page_keys(posts=[make_story("Wax", words)])
+        crowd = list_crowd(keys=keys)
+        self.assertEqual([row.page.name for row in crowd], ["Bronze", "Herons"])
+        shown = {row.cutout.product_id for row in crowd if row.cutout}
+        self.assertEqual(shown, {self.small.pk, self.tall.pk})
+
+    def test_other_stories_fill_the_wall_that_a_young_topic_leaves_empty(self) -> None:
+        make_cutout(self.small)
+        own = make_story("Wax", paragraph(link("Bronze", "collection", self.page.pk)))
+        glass = make_collection("Glass", stock_count=1)
+        make_story("Glass", paragraph(link("glass", "collection", glass.pk)))
+        empty = make_collection("Marble")
+        make_story("Marble", paragraph(link("marble", "collection", empty.pk)))
+        keys = list_page_keys(posts=[own])
+        crowd = list_crowd(keys=keys, more=list_posts())
+        self.assertEqual([row.page.name for row in crowd], ["Bronze", "Glass"])
+        self.assertIsNone(crowd[1].cutout)
+        self.assertEqual(len(list_crowd(keys=keys, more=list_posts(), limit=1)), 1)
+
+    def test_pieces_for_the_wall_are_cut_out_once(self) -> None:
+        make_story("Wax", paragraph(link("Bronze", "collection", self.page.pk)))
+        make_cutout(self.tall)
+        with mock.patch("discovery.services.stories.cut_piece") as cut_piece:
+            self.assertEqual(prepare_crowds(), 1)
+        cut_piece.assert_called_once_with(product=self.small, cut="usual")
+
+    def test_pieces_in_the_rows_of_a_story_are_cut_out_once(self) -> None:
+        low = make_piece("Low Heron", self.bronze, size_cm=10, price=50)
+        chosen = {"type": "pieceRow", "attrs": {"ids": [self.vase.pk, self.tall.pk]}}
+        words = paragraph("Words.")
+        story: dict[str, Any] = {"opening": "piece", "piece": self.small.pk}
+        make_story("Herons", words, chosen, self.row(count=3, price=100), **story)
+        put_offline(make_story("Offline", words, self.row(price=100)))
+        make_cutout(self.tall)
+        make_cutout(self.vase, is_rough=True)
+        with mock.patch("discovery.services.stories.cut_piece") as cut_piece:
+            self.assertEqual(prepare_rows(), 1)
+            cut_piece.assert_called_once_with(product=low, cut="usual")
+            make_cutout(low)
+            self.assertEqual(prepare_rows(), 0)
+
+    def test_the_closest_stories_are_read_next(self) -> None:
+        words = paragraph(link("Bronze", "collection", self.page.pk))
+        care = make_topic("Care")
+        make_story("Oldest", topic=care)
+        make_story("Same page", words)
+        make_story("Same topic", topic=care)
+        make_story("Newest")
+        post = make_story("Wax", words, topic=care)
+        keys = list_page_keys(posts=[post])
+        following = list_next_stories(post=post, keys=keys, limit=4)
+        found = [row.title for row in following]
+        self.assertEqual(found, ["Same page", "Same topic", "Oldest", "Newest"])
+
+    def test_a_list_shows_the_piece_the_photo_or_the_title(self) -> None:
+        cut = make_story("One", opening="piece", piece=self.small.pk)
+        uncut = make_story("Two", opening="piece", piece=self.vase.pk)
+        words = make_story("Three")
+        make_cutout(self.small)
+        cards = list_story_cards(posts=[cut, uncut, words])
+        self.assertEqual([card.kind for card in cards], ["piece", "words", "words"])
+        self.assertEqual(cards[0].line, "One in one line.")
+
+    def test_a_link_is_found_by_part_of_a_name_or_a_sku(self) -> None:
+        make_story("How herons are cast")
+        kinds = {"page", "piece", "story"}
+        found = find_targets(query="heron tall", kinds=kinds)
+        self.assertEqual([row.product for row in found.pieces], [self.tall])
+        found = find_targets(query="small-h", kinds=kinds)
+        self.assertEqual([row.product for row in found.pieces], [self.small])
+        found = find_targets(query="heron", kinds=kinds)
+        self.assertEqual((found.piece_count, found.story_count), (2, 1))
+        found = find_targets(query="bron", kinds=kinds)
+        self.assertEqual([page.name for page in found.pages], ["Bronze"])
+        bowl, owl = make_piece("Porcelain Bowl"), make_piece("Owl (10%)")
+        for query, pieces in (("owl", [owl]), ("bowl", [bowl]), ("(10%) owl", [owl])):
+            with self.subTest(query=query):
+                found = find_targets(query=query, kinds=kinds)
+                self.assertEqual([row.product for row in found.pieces], pieces)
+        Product.objects.filter(pk=self.vase.pk).update(is_adult=True)
+        self.assertEqual(find_targets(query="vase", kinds=kinds).hidden, "Glass Vase")
+
+    def test_readers_see_no_photo_of_an_adult_piece(self) -> None:
+        photos = [make_photo(product=piece) for piece in (self.small, self.vase)]
+        posts = [
+            make_story("Small", opening="photo", photo=photos[0].pk, photo_alt="One"),
+            make_story("Vase", opening="photo", photo=photos[1].pk, photo_alt="Two"),
+        ]
+        for is_adult, kinds in (
+            (False, ["photo", "photo"]),
+            (True, ["photo", "words"]),
+        ):
+            with self.subTest(is_adult=is_adult):
+                Product.objects.filter(pk=self.vase.pk).update(is_adult=is_adult)
+                cards = list_story_cards(posts=list_posts().order_by("pk"))
+                self.assertEqual([card.post for card in cards], posts)
+                self.assertEqual([card.kind for card in cards], kinds)
+                mentions = Mentions(photos={photo.pk for photo in photos})
+                parts = get_story_parts(mentions=mentions)
+                self.assertEqual(len(parts.photos), 1 if is_adult else 2)
+
+    def test_the_reach_counts_each_piece_once(self) -> None:
+        other = make_collection("Herons", [self.bronze], stock_count=2)
+        keys = [("collection", self.page.pk), ("collection", other.pk)]
+        self.assertEqual(count_reach(keys=keys), 2)
+
+    def test_the_nightly_check_names_what_went_wrong_and_forgets_it(self) -> None:
+        post = make_story(
+            "Herons",
+            paragraph(link("a vase", "piece", self.vase.pk)),
+            heading("Which one?"),
+            self.row(height=30),
+        )
+        self.assertEqual(check_stories(), 0)
+        sell_out(self.small, self.vase)
+        self.assertEqual(check_stories(), 2)
+        issues = {row.kind: row for row in PostIssue.objects.all()}
+        self.assertEqual(issues["sold_out"].text, "“Glass Vase” is sold out.")
+        self.assertEqual(issues["row"].block, 2)
+        confirm_story(post=post, version=post.version)
+        self.assertEqual(check_stories(), 0)
+        self.assertEqual(PostIssue.objects.count(), 2)
+        keep_in_stock()
+        Product.objects.update(product_type=self.tall.product_type)
+        self.assertEqual(check_stories(), 0)
+        self.assertFalse(PostIssue.objects.exists())
+
+    def issues(self, post: Post) -> list[str]:
+        check_stories(post=post)
+        return [row.text for row in post.issues.order_by("block", "pk")]
+
+    def test_the_check_tells_a_deleted_piece_from_an_adult_one(self) -> None:
+        vase = {"type": "pieceRow", "attrs": {"ids": [self.vase.pk]}}
+        photo = make_photo(product=self.tall)
+        shown = {
+            "type": "pictures",
+            "content": [
+                {
+                    "type": "photo",
+                    "attrs": {"photo": photo.pk, "alt": "A tall bird"},
+                    "content": [{"type": "photoTitle"}, {"type": "photoLine"}],
+                }
+            ],
+        }
+        post = make_story(
+            "Pieces",
+            vase,
+            shown,
+            paragraph("Words."),
+            opening="piece",
+            piece=self.small.pk,
+        )
+        self.assertEqual(self.issues(post), [])
+        Product.objects.update(is_adult=True)
+        self.assertCountEqual(
+            self.issues(post),
+            [
+                "“Small Heron” is marked as adult, so readers do not see it.",
+                "“Glass Vase” is marked as adult, so readers do not see it.",
+                "A photo of “Tall Heron” does not show: the piece is marked as adult.",
+            ],
+        )
+        Product.objects.update(is_adult=False)
+        self.assertEqual(self.issues(post), [])
+        for piece in (self.small, self.vase):
+            Product.objects.get(pk=piece.pk).delete()
+        self.assertCountEqual(
+            self.issues(post),
+            ["The piece beside the title was deleted.", "A piece was deleted."],
+        )
+
+    def test_a_piece_no_longer_beside_the_title_is_not_looked_at(self) -> None:
+        sell_out(self.vase)
+        for opening, texts in (
+            ("piece", ["“Glass Vase” is sold out."]),
+            ("words", []),
+        ):
+            with self.subTest(opening=opening):
+                post = make_story("Vases", opening=opening, piece=self.vase.pk)
+                self.assertEqual(self.issues(post), texts)
+
+    def test_a_settled_row_speaks_for_no_other_row(self) -> None:
+        post = make_story("Rows", paragraph("Words."), self.row(price=20))
+        self.assertEqual(len(self.issues(post)), 1)
+        confirm_story(post=post, version=post.version)
+        for blocks, count in (
+            ([paragraph("Words."), paragraph("More."), self.row(price=20)], 0),
+            ([paragraph("Words."), self.row(price=30)], 1),
+        ):
+            with self.subTest(count=count):
+                post.refresh_from_db()
+                body = {"type": "doc", "content": blocks}
+                data = {**get_working_copy(post=post), "body": body}
+                save_draft(post=post, data=data, version=post.version, window="x")
+                post.refresh_from_db()
+                post = publish_story(post=post, version=post.version)
+                self.assertEqual(check_stories(post=post), count)
+
+    def test_a_long_link_stops_the_check_on_no_night(self) -> None:
+        words = "a very long link " * 20
+        post = make_story("Long", paragraph(link(words, "collection", self.page.pk)))
+        Collection.objects.update(is_published=False)
+        for night in range(3):
+            with self.subTest(night=night):
+                self.assertEqual(check_stories(), 1)
+        self.assertEqual(len(post.issues.get().text), 300)
+
+    def test_a_reported_mistake_stays_until_somebody_looked(self) -> None:
+        post = make_story("Herons")
+        report_mistake(post=post)
+        self.assertEqual(check_stories(), 1)
+        confirm_story(post=post, version=post.version)
+        self.assertEqual(check_stories(), 0)
+        report_mistake(post=post)
+        self.assertEqual(check_stories(), 1)
+
+    def test_facts_are_due_again_after_a_year(self) -> None:
+        fact = {"text": "It depends.", "source": "", "checked_on": "2020-01-01"}
+        post = make_story("Herons", facts=[fact])
+        self.assertEqual(check_stories(), 1)
+        confirm_story(post=post, version=post.version)
+        self.assertEqual(check_stories(), 0)
+        post.refresh_from_db()
+        self.assertNotIn(post.checked_on, {None, date(2020, 1, 1)})
+
+    def test_a_story_that_is_no_story_yet_names_nothing(self) -> None:
+        mentions = get_mentions(document=empty_story()["body"])
+        parts = get_story_parts(mentions=mentions)
+        self.assertFalse(parts.pages or parts.pieces or parts.photos or parts.stories)
+        self.assertEqual(list_story_cards(posts=Post.objects.none()), [])
+        self.assertFalse(make_topic().is_listed)
+
+
+class PagesOfAPieceTests(TestCase):
+    """A piece asks which pages hold it, and a page which pieces it holds."""
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        supplier = Supplier.objects.create(name="Foundry", slug="foundry")
+        ShippingRate.objects.create(
+            method=ShippingMethod.objects.create(supplier=supplier, name="Parcel"),
+            country="NL",
+            max_weight_grams=1000,
+            cost_price=4,
+            price=5,
+            min_delivery_days=2,
+            max_delivery_days=4,
+        )
+        keep_in_stock()
+        bronze, glass = make_filter("Material", "Bronze", "Glass").values()
+        outdoors = make_filter("Outdoors", "All year")["all-year"]
+        garden = make_category("Garden")
+        fountains = make_category("Fountains", parent=garden)
+        closed = make_category("Closed", parent=garden, is_active=False)
+        below = make_category("Below", parent=closed)
+        cls.pieces = {
+            "whole": make_piece(
+                "Whole", bronze, outdoors, price=50, size_cm=30, category=fountains
+            ),
+            "dear": make_piece("Dear", glass, price=90, size_cm=60, category=garden),
+            "bare": make_piece("Bare", price=20),
+            "sold out": make_piece("Sold", bronze, size_cm=30, category=garden),
+            "heavy": make_piece("Heavy", bronze, category=garden),
+            "in a closed category": make_piece("Shut", bronze, category=closed),
+            "below a closed category": make_piece("Under", bronze, category=below),
+            "without a price": make_product("Priceless", category=garden),
+            "adult": make_piece("Adult", bronze, category=garden, is_adult=True),
+            "not published": make_piece("Draft", bronze, is_published=False),
+            "out of collections": make_piece(
+                "Apart", bronze, category=garden, is_out_of_collections=True
+            ),
+        }
+        sell_out(cls.pieces["sold out"])
+        ProductVariant.objects.filter(product=cls.pieces["heavy"]).update(
+            weight_grams=90_000
+        )
+        cls.lines: dict[str, tuple[list[Any], dict[str, Any]]] = {
+            "nothing": ([], {}),
+            "a value": ([bronze], {}),
+            "two values of a filter": ([bronze, glass], {}),
+            "two filters": ([bronze, outdoors], {}),
+            "a theme": ([garden], {}),
+            "a subcategory or another": ([fountains, closed], {}),
+            "a theme and a value": ([garden, glass], {}),
+            "price from": ([], {"price_from": 50}),
+            "price below": ([], {"price_below": 50}),
+            "size from": ([], {"size_from_cm": 30}),
+            "size below": ([], {"size_below_cm": 60}),
+            "in stock": ([bronze], {"is_in_stock": True}),
+            "a parcel": ([garden], {"is_parcel": True}),
+            "everything": (
+                [bronze, garden],
+                {"price_from": 50, "price_below": 51, "size_from_cm": 30}
+                | {"size_below_cm": 31, "is_in_stock": True, "is_parcel": True},
+            ),
+        }
+        cls.pages = {}
+        for name, (named, limits) in cls.lines.items():
+            page = cls.pages[name] = make_collection(name)
+            add_line(page, *named, **limits)
+        either = cls.pages["one of two lines"] = make_collection("Two", [glass])
+        add_line(either, outdoors)
+        pinned = cls.pages["pinned"] = make_collection("Pinned")
+        for piece in cls.pieces.values():
+            CollectionProduct.objects.create(collection=pinned, product=piece)
+
+    def test_both_get_the_same_answer_for_lines_of_every_kind(self) -> None:
+        for name, page in self.pages.items():
+            held = set(get_collection_product_ids(collection=page))
+            self.assertEqual(bool(held), name != "nothing", name)
+            self.assertLess(len(held), len(self.pieces))
+            for kind, piece in self.pieces.items():
+                with self.subTest(line=name, piece=kind):
+                    traits = get_piece_traits(product=piece)
+                    self.assertEqual(
+                        traits is not None
+                        and holds_piece(collection=page, traits=traits),
+                        piece.pk in held,
+                    )
+
+    def test_both_get_the_same_answer_for_every_category(self) -> None:
+        for page in Category.objects.all():
+            held = {piece.pk for piece in list_page_products(page=page)}
+            for kind, piece in self.pieces.items():
+                with self.subTest(page=page.name, piece=kind):
+                    traits = get_piece_traits(product=piece)
+                    self.assertEqual(
+                        traits is not None and page.pk in traits.category_ids,
+                        piece.pk in held,
+                    )
+
+    def test_every_thing_that_a_line_can_name_is_compared_here(self) -> None:
+        kept = {"id", "collection", "sortable_order", "categories", "values"}
+        own = {
+            field.name
+            for field in CollectionLine._meta.get_fields()
+            if not field.auto_created and field.name not in kept
+        }
+        compared = {limit for _, limits in self.lines.values() for limit in limits}
+        self.assertEqual(own, compared)

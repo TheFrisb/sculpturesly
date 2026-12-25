@@ -1,0 +1,78 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block title %}{% if error %}Error: {% endif %}{{ block.super }}{% endblock %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'content/stories.css' %}">
+{% endblock %}
+{% block bodyclass %}{{ block.super }} app-content model-post{% endblock %}
+{% block breadcrumbs %}
+    <ol class="breadcrumbs">
+        <li>
+            <a href="{% url 'admin:index' %}">Home</a>
+        </li>
+        <li>
+            <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+        </li>
+        <li>
+            <a href="{% url 'admin:content_post_changelist' %}">Journal stories</a>
+        </li>
+        <li aria-current="page">{{ title }}</li>
+    </ol>
+{% endblock %}
+{% block content %}
+    <div class="stories">
+        <form method="post"
+              enctype="multipart/form-data"
+              class="story-file"
+              data-file>
+            {% csrf_token %}
+            <p id="file-line">
+                Choose the file of a finished draft. It opens as a story, and readers see nothing until you publish it.
+            </p>
+            {% if error %}
+                <p id="file-error" class="story-error">
+                    {{ error }}
+                    {% if not is_other_text %}Correct the file, or choose another.{% endif %}
+                </p>
+            {% endif %}
+            <div class="story-file-buttons">
+                <input type="file"
+                       id="file"
+                       name="file"
+                       accept=".json,application/json"
+                       required
+                       aria-describedby="{% if error %}file-error{% else %}file-line{% endif %}"
+                       {% if error %}aria-invalid="true" autofocus{% endif %}>
+                <label for="file" class="story-button is-main">Choose a file</label>
+                <button type="submit" class="story-button is-main" data-send>Open the draft</button>
+                {% if is_other_text %}
+                    <button type="submit" class="story-button" form="new-story">New story</button>
+                {% endif %}
+                <a class="story-button" href="{% url 'admin:content_post_changelist' %}">Cancel</a>
+                <span role="status" data-chosen></span>
+            </div>
+        </form>
+        {% if is_other_text %}
+            <form method="post"
+                  action="{% url 'admin:content_post_add' %}"
+                  id="new-story">
+                {% csrf_token %}
+            </form>
+        {% endif %}
+    </div>
+    <script nonce="{{ csp_nonce }}">
+        const form = document.querySelector("[data-file]");
+        const field = form.elements.file;
+        form.querySelector("[data-send]").hidden = true;
+        field.addEventListener("change", () => {
+            if (!field.files.length) return;
+            form.querySelector("[data-chosen]").textContent = `Opening ${field.files[0].name}`;
+            form.requestSubmit();
+        });
+        addEventListener("pageshow", () => {
+            field.value = "";
+            form.querySelector("[data-chosen]").textContent = "";
+        });
+    </script>
+{% endblock %}

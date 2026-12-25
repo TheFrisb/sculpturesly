@@ -1,0 +1,39 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "Where to put a heron statue by the pond",
+    "standfirst": "A heron statue stands best at the edge of the water, half in the planting. It does not keep herons away. For that, buy a net for the fish.",
+    "slug": "a-heron-for-the-pond",
+    "topic": "home-and-garden",
+    "opening": "photo",
+    "photo": "garden",
+    "photo_alt": "A green bronze heron beside a garden pond",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "In the middle of a lawn it looks lost. At the edge of the water it looks as if it had come by itself."}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "It is there to be looked at, not to guard the fish. A net above the water keeps a real heron off, says the "}, {"type": "text", "text": "University of Georgia", "marks": [{"type": "link", "attrs": {"address": "https://fieldreport.caes.uga.edu/news/ploys-to-keep-koi-safe-from-herons"}}]}, {"type": "text", "text": ", and a plastic one may even attract it."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Give it a footing"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Soil moves in a wet winter, and a tall, narrow figure tips sooner than a low one. Set a paving slab level under the gravel and stand the heron on that."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "In the water or beside it?"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "To be safe, beside it. Too much copper in the water "}, {"type": "text", "text": "can kill fish", "marks": [{"type": "link", "attrs": {"address": "https://ask.ifas.ufl.edu/publication/FA008"}}]}, {"type": "text", "text": ", and we found no test of a bronze statue in a fish pond."}]},
+        {"type": "pieceRow", "attrs": {"heading": "Herons for the edge of a pond", "skus": ["TBD-52", "TBB-89"]}},
+        {"type": "paragraph", "content": [{"type": "text", "text": "More birds with long legs stand under "}, {"type": "text", "text": "Herons, cranes & pelicans", "marks": [{"type": "link", "attrs": {"address": "/collection/herons-cranes-pelicans/"}}]}, {"type": "text", "text": ". How to keep the metal well is a story of its own: "}, {"type": "text", "text": "how to clean and wax a bronze statue", "marks": [{"type": "link", "attrs": {"address": "/blog/wax-twice-a-year/"}}]}, {"type": "text", "text": "."}]}
+      ]
+    },
+    "sources": [
+      {"who": "University of Georgia", "title": "Ploys to keep koi safe from herons, 2004", "address": "https://fieldreport.caes.uga.edu/news/ploys-to-keep-koi-safe-from-herons"},
+      {"who": "University of Florida", "title": "Use of Copper in Freshwater Aquaculture and Farm Ponds", "address": "https://ask.ifas.ufl.edu/publication/FA008"}
+    ],
+    "pages": [
+      {"address": "/collection/herons-cranes-pelicans/"},
+      {"address": "/collection/garden-terrace/"}
+    ],
+    "search_description": "At the edge of the water, half in the planting, on a slab that does not move. Where a heron statue stands well, and what it does not do.",
+    "short_name": "herons by the water"
+  },
+  "photos": {
+    "garden": {"file": "garden.webp", "alt": "A green bronze heron beside a garden pond", "origin": "generated"}
+  }
+}

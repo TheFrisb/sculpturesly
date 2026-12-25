@@ -1,21 +1,24 @@
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from html import unescape
 from io import BytesIO
-from typing import Any
+from typing import Any, ClassVar
 from unittest.mock import patch
 
 from django.core.files.base import ContentFile
+from django.db import connection
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
 from PIL import Image
 
-from accounts.models import Address
+from accounts.models import Address, User
 from cart.models import Cart, CartLine
 from catalog.models import (
     AttributeValue,
@@ -24,6 +27,7 @@ from catalog.models import (
     CollectionGroup,
     CollectionProduct,
     Product,
+    ProductAttributeValue,
     ProductImage,
     ProductType,
     ProductVariant,
@@ -44,11 +48,33 @@ from catalog.testing import (
 from common.images import Picture
 from common.seo import absolute_url
 from common.testing import FRAGMENT, page_settings, png
-from content.models import Hero, Post, Room, SelectedPiece, Spotlight, Topic
+from content.documents import Node
+from content.models import (
+    Craft,
+    Hero,
+    JournalRedirect,
+    Post,
+    PostIssue,
+    PostPhoto,
+    Room,
+    SelectedPiece,
+    Spotlight,
+    Topic,
+)
+from content.services import report_mistake
+from content.testing import (
+    link,
+    make_cutout,
+    make_photo,
+    make_story,
+    make_topic,
+    paragraph,
+)
 from discovery.selectors import Photo, QuickLink, QuickLinks, list_namesakes
 from discovery.selectors.season import Season
 from discovery.services import count_pages
 from mailer.models import OutboundEmail
+from notifications.services import notify_daily_summary
 from orders.models import Order, OrderLine
 from orders.testing import make_order
 from reviews.models import Review, ReviewInvite
@@ -56,6 +82,7 @@ from reviews.selectors import ProductReviews
 from shipping.models import ShippingMethod, ShippingRate
 from shipping.selectors import DeliveryDestination
 from shipping.session import get_visitor_country
+from shop.copy.story import CASTING_STORY
 from shop.markup import product_data
 from shop.picture_row import IN_VIEW, PictureRow, get_picture_row
 from shop.scale import (
@@ -67,6 +94,7 @@ from shop.scale import (
     shows_height,
 )
 from shop.templatetags.shop import headline, unbroken
+from shop.views.listing import GRID_TARGET
 from suppliers.models import Supplier, SupplierStock
 
 CONTACT_DETAILS = {"name": "Ada", "email": "ada@example.com", "message": "Hello."}
@@ -74,6 +102,46 @@ CONTACT_DETAILS = {"name": "Ada", "email": "ada@example.com", "message": "Hello.
 
 def photo(folder: str, name: str) -> str:
     return f"{folder}/{name * 32}.webp"
+
+
+statistics_only = override_settings(
+    POSTHOG_ENABLED=True,
+    POSTHOG_PROJECT_TOKEN="phc_test",
+    META_PIXEL_ENABLED=False,
+    TIKTOK_PIXEL_ENABLED=False,
+    PINTEREST_TAG_ENABLED=False,
+)
+
+
+def about(*pages: Any) -> Node:
+    """Return a paragraph with a link to each of the collections."""
+    return paragraph(*(link(page.name, "collection", page.pk) for page in pages))
+
+
+def set_state(post: Post, **state: Any) -> None:
+    """Give a public story other dates; without any it is public again."""
+    shown = {"published_at": post.published_at, "offline_at": None, "deleted_at": None}
+    Post.objects.filter(pk=post.pk).update(**{**shown, **state})
+
+
+def hide(post: Post) -> Iterator[str]:
+    """Hide a story in every way there is, one after the other, and name each."""
+    now = timezone.now()
+    for name, state in {
+        "draft": {"published_at": None},
+        "scheduled": {"published_at": now + timedelta(days=1)},
+        "offline": {"offline_at": now},
+        "deleted": {"deleted_at": now},
+    }.items():
+        set_state(post, **state)
+        yield name
+    set_state(post)
+
+
+def titles(html: str) -> list[str]:
+    """Return the titles of the stories in the order in which they stand."""
+    found = re.findall(r'class="story-title">\s*<a [^>]*>(.*?)</a>', html, re.DOTALL)
+    return [unescape(title) for title in found]
 
 
 class ProductDataTests(SimpleTestCase):
@@ -279,6 +347,13 @@ class ListPagesTestCase(TestCase):
         tags = re.findall(r"<a\s[^>]*>", html)
         found = ((re.search(r'href="([^"]*)"', tag), tag) for tag in tags)
         return {unescape(href[1]): tag for href, tag in found if href}
+
+    def count_queries(self, path: str, **headers: str) -> int:
+        """Return how many queries a page needs when it is opened a second time."""
+        self.open(path, **headers)
+        with CaptureQueriesContext(connection) as queries:
+            self.open(path, **headers)
+        return len(queries)
 
 
 class FilterPageTests(ListPagesTestCase):
@@ -681,7 +756,7 @@ class SearchPageTests(ListPagesTestCase):
                     [
                         {
                             "name": "search_answered",
-                            "properties": {"step": step, "pieces": 10},
+                            "properties": {"step": step, "pieces": 10, "stories": 0},
                         }
                     ],
                 )
@@ -1594,15 +1669,6 @@ class LegalPagesTests(TestCase):
         self.assertIn("Kept as our sales records", page)
 
 
-statistics_only = override_settings(
-    POSTHOG_ENABLED=True,
-    POSTHOG_PROJECT_TOKEN="phc_test",
-    META_PIXEL_ENABLED=False,
-    TIKTOK_PIXEL_ENABLED=False,
-    PINTEREST_TAG_ENABLED=False,
-)
-
-
 @page_settings
 @statistics_only
 class ConsentBannerTests(TestCase):
@@ -1818,7 +1884,7 @@ class CartDrawerTests(TestCase):
 class ContactPageTests(TestCase):
     def checked(self, page: str) -> list[str]:
         radios = re.findall(r'<input type="radio"[^>]*name="subject"[^>]*>', page)
-        self.assertEqual(len(radios), 4)
+        self.assertEqual(len(radios), 5)
         return [
             value
             for radio in radios
@@ -1987,3 +2053,728 @@ class ReviewPageTests(TestCase):
         response = self.client.post(self.url, self.fields, headers=FRAGMENT)
         self.assertEqual(response["HX-Redirect"], self.url)
         self.assertFalse(Review.objects.exists())
+
+
+class PieceQuestionTests(ListPagesTestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        super().setUpTestData()
+        bronze = cls.values["bronze"]
+        cls.piece = make_piece(
+            "Resting Hound",
+            bronze,
+            make_filter("Outdoors", "All year")["all-year"],
+            size_cm=30,
+            description="A hound at rest.",
+        )
+        cls.craft = Craft.objects.create(
+            material=bronze, title="Cast in bronze", care_text="Dust it."
+        )
+        cls.path = reverse("shop:product", args=[cls.piece.slug])
+
+    def ask(self, fact: str, **values: Any) -> Post:
+        fields: dict[str, Any] = {
+            "fact": fact,
+            "question": f"What about the {fact}?",
+            "pages": [self.page_row(self.bronze)],
+        }
+        return make_story(f"On {fact}", about(self.bronze), **fields | values)
+
+    def place(self, post: Post) -> str:
+        """Return the name of the fact or the heading over the question of a story."""
+        html = self.main(self.path)
+        address = reverse("blog:post", args=[post.slug])
+        before, _ = html.split(f'<a href="{address}"')
+        names = re.findall(r"<(dt|h2|summary)\b[^>]*>(.*?)</\1>", before, re.DOTALL)
+        return " ".join(strip_tags(names[-1][1]).split())
+
+    def test_a_question_stands_beside_the_fact_that_it_explains(self) -> None:
+        post = self.ask("size")
+        for fact, place in {
+            "size": "Size",
+            "weight": "Weight",
+            "material": "Material",
+            "outdoors": "Outdoors",
+            "care": "Care",
+            "about": "About the piece",
+        }.items():
+            with self.subTest(fact=fact):
+                Post.objects.filter(pk=post.pk).update(fact=fact)
+                self.assertRegex(self.place(post), f"^{place}")
+
+    def test_a_question_without_its_fact_stands_under_the_description(self) -> None:
+        ProductAttributeValue.objects.filter(product=self.piece).delete()
+        self.craft.delete()
+        named = paragraph(link("this one", "piece", self.piece.pk))
+        post = make_story("On care", named, fact="care", question="How do I clean it?")
+        for fact in ("care", "material", "outdoors"):
+            with self.subTest(fact=fact):
+                Post.objects.filter(pk=post.pk).update(fact=fact)
+                self.assertEqual(self.place(post), "About the piece")
+
+    def test_a_link_is_the_question_and_no_card_of_a_story(self) -> None:
+        post = self.ask("material")
+        html = self.main(self.path)
+        tag = self.links(html)[reverse("blog:post", args=[post.slug])]
+        self.assertIn(f"{tag}What about the material?</a>", html)
+        self.assertNotIn("On material", html)
+        self.assertNotIn("the Journal", html)
+
+    def test_a_story_that_readers_cannot_see_leaves_nothing(self) -> None:
+        post = self.ask("about")
+        for state in hide(post):
+            with self.subTest(state=state):
+                html = self.main(self.path)
+                self.assertNotIn("What about the about?", html)
+                self.assertNotIn("/blog/", html)
+        self.assertIn("What about the about?", self.main(self.path))
+
+    @statistics_only
+    def test_the_view_of_a_piece_names_the_stories_linked_on_it(self) -> None:
+        def stories() -> list[int]:
+            (event,) = self.open(self.path).context["analytics_events"]
+            self.assertEqual(event["name"], "product_viewed")
+            return event["properties"]["stories"]
+
+        self.assertEqual(stories(), [])
+        posts = [self.ask(fact) for fact in ("size", "weight", "care", "about")]
+        self.assertCountEqual(stories(), [post.pk for post in posts[1:]])
+        Post.objects.update(offline_at=timezone.now())
+        self.assertEqual(stories(), [])
+
+    def test_the_page_asks_no_more_the_more_stories_there_are(self) -> None:
+        without = self.count_queries(self.path)
+        self.ask("size")
+        few = self.count_queries(self.path)
+        self.assertLessEqual(few - without, 6)
+        for number, fact in enumerate(("weight", "care", "about", "material")):
+            extra = make_collection(f"Bronze {number}", [self.values["bronze"]])
+            self.ask(fact, pages=[self.page_row(extra), self.page_row(self.horses)])
+        self.assertEqual(self.count_queries(self.path), few)
+
+    def page_row(self, page: Any) -> dict[str, Any]:
+        flags = {"is_about": True, "is_on_pieces": True}
+        return {"kind": "collection", "id": page.pk, **flags}
+
+
+class ListStoryTests(ListPagesTestCase):
+    path = "/collection/horses/"
+
+    def section(self, path: str, **headers: str) -> str:
+        """Return the part of a page with the stories, or nothing."""
+        _, _, after = self.html(path, **headers).partition('<section id="stories"')
+        return after.split("</section>")[0]
+
+    def test_a_page_ends_with_its_three_newest_stories(self) -> None:
+        for number in range(4):
+            make_story(f"Horse {number}", about(self.horses))
+        make_story("Owls only", about(self.owls))
+        html = self.main(self.path)
+        self.assertEqual(titles(html), ["Horse 3", "Horse 2", "Horse 1"])
+        parts = [
+            html.index(part)
+            for part in ('id="results"', 'id="stories"', 'id="next-pages"')
+        ]
+        self.assertEqual(parts, sorted(parts))
+        section = self.section(self.path)
+        self.assertIn("From the Journal", section)
+        self.assertIn("Horse 3 in one line.", section)
+        self.assertRegex(section, r'class="story-topic">Meaning<')
+
+    def test_a_changed_list_shows_none(self) -> None:
+        make_story("Horse", about(self.horses))
+        with patch("shop.views.listing.PAGE_SIZE", 4):
+            for query, count in {
+                "": 1,
+                "?sort=featured": 1,
+                "?sort=price": 0,
+                "?price=200-400": 0,
+                "?page=2": 0,
+            }.items():
+                with self.subTest(query=query):
+                    page = self.open(self.path + query)
+                    self.assertEqual(len(page.context["stories"]), count)
+                    self.assertEqual(len(titles(page.content.decode())), count)
+
+    def test_htmx_brings_them_back_with_the_whole_list(self) -> None:
+        make_story("Horse", about(self.horses))
+        whole = {**FRAGMENT, "HX-Target": "div#listing"}
+        self.assertEqual(titles(self.html(f"{self.path}?sort=price", **whole)), [])
+        self.assertEqual(titles(self.html(self.path, **whole)), ["Horse"])
+        with patch("shop.views.listing.PAGE_SIZE", 4):
+            more = self.html(
+                f"{self.path}?page=2", **{**FRAGMENT, "HX-Target": GRID_TARGET}
+            )
+        self.assertIn("/product/", more)
+        self.assertEqual(titles(more), [])
+
+    def test_a_story_that_readers_cannot_see_leaves_nothing(self) -> None:
+        post = make_story("Horse", about(self.horses))
+        for state in hide(post):
+            with self.subTest(state=state):
+                html = self.main(self.path)
+                self.assertNotIn("From the Journal", html)
+                self.assertNotIn("/blog/", html)
+        self.assertEqual(titles(self.main(self.path)), ["Horse"])
+
+    def test_a_page_without_its_own_shows_those_of_the_wider_one(self) -> None:
+        words = link("sculptures", "category", self.sculptures.pk)
+        make_story("Any sculpture", paragraph(words))
+        for path in ("/category/sculptures/", "/category/animals/"):
+            with self.subTest(path=path):
+                self.assertEqual(titles(self.main(path)), ["Any sculpture"])
+        words = link("animals", "category", self.animals.pk)
+        make_story("Any animal", paragraph(words))
+        self.assertEqual(titles(self.main("/category/animals/")), ["Any animal"])
+        self.assertEqual(titles(self.main("/category/birds/")), ["Any sculpture"])
+
+    def test_an_index_page_shows_those_of_the_collection_it_lists(self) -> None:
+        gifts = make_collection("Small gifts", [self.values["horses"]])
+        CollectionGroup.objects.create(
+            name="Gifts", slug="gifts", listed_collection=gifts
+        )
+        make_story("A gift", about(gifts))
+        self.assertEqual(titles(self.main("/collections/gifts/")), ["A gift"])
+        self.assertEqual(titles(self.main("/collections/subject/")), [])
+
+    def test_each_story_stands_on_the_colour_of_its_topic(self) -> None:
+        piece = Product.objects.filter(category=self.animals)[0]
+        make_cutout(piece)
+        care = make_topic("Care", colour="yellow")
+        photo = make_photo(origin=PostPhoto.Origin.SCENE, product=piece)
+        shown: dict[str, Any] = {"opening": "photo", "photo": photo.pk}
+        shown |= {"photo_alt": "A horse"}
+        make_story("Only words", about(self.horses))
+        make_story("A photo", about(self.horses), **shown)
+        make_story(
+            "A piece", about(self.horses), opening="piece", piece=piece.pk, topic=care
+        )
+        first, second, third = self.section(self.path).split("<article")[1:]
+        self.assertIn('class="story story-yellow"', first)
+        self.assertIn('class="story-piece"', first)
+        self.assertIn("small.webp", first)
+        self.assertNotIn("story-mark", first)
+        self.assertIn('class="story-print"', second)
+        self.assertIn('class="story-mark">AI modified<', second)
+        self.assertIn("story-tile-words", third)
+        for part in (first, second, third):
+            with self.subTest(part=titles(part)):
+                self.assertEqual(part.count("<h3"), 1)
+                self.assertEqual(part.count("<a "), 1)
+
+    def test_a_list_asks_little_more_and_nothing_when_it_was_changed(self) -> None:
+        changed = f"{self.path}?sort=price"
+        before = self.count_queries(self.path)
+        before_changed = self.count_queries(changed)
+        for number in range(4):
+            make_story(f"Horse {number}", about(self.horses))
+        self.assertLessEqual(self.count_queries(self.path) - before, 3)
+        self.assertEqual(self.count_queries(changed), before_changed)
+
+
+class SearchStoryTests(ListPagesTestCase):
+    """The words of a search in stories, on the page of results."""
+
+    def results(self, query: str) -> Any:
+        return self.open(f"/search/?q={query}")
+
+    def test_stories_about_the_words_stand_over_the_pieces(self) -> None:
+        make_story("Why horses gallop", paragraph("Four feet leave the ground."))
+        page = self.results("galloping")
+        main = page.content.decode().split("<main")[1].split("</main>")[0]
+        self.assertEqual(titles(main), ["Why horses gallop"])
+        self.assertLess(main.index('id="stories"'), main.index('id="results"'))
+        self.assertIn("Results for “<em>galloping</em>”", main)
+        self.assertEqual(page.context["total"], 10)
+        filtered = self.open("/search/?q=galloping&price=200-400")
+        self.assertTrue(filtered.context["is_filtered"])
+        self.assertEqual(titles(filtered.content.decode()), ["Why horses gallop"])
+        self.assertEqual(titles(self.html("/search/?q=galloping&page=2")), titles(main))
+
+    def test_stories_keep_their_size_while_a_filter_leaves_no_piece(self) -> None:
+        make_story("Why zebras gallop", paragraph("Four feet leave the ground."))
+        for query, is_short in {
+            "galloping": True,
+            "galloping&price=1-2": True,
+            "zebras": False,
+        }.items():
+            with self.subTest(query=query):
+                main = self.main(f"/search/?q={query}")
+                self.assertEqual(titles(main), ["Why zebras gallop"])
+                self.assertEqual("stories-short" in main, is_short)
+
+    def test_a_story_that_only_mentions_them_stands_after_the_pieces(self) -> None:
+        make_story("Wax", paragraph("Even a galloping horse is cast in wax."))
+        with patch("shop.views.listing.PAGE_SIZE", 4):
+            for query, found in {
+                "galloping": ["Wax"],
+                "galloping&price=200-400": [],
+                "galloping&sort=price": [],
+                "galloping&page=2": [],
+            }.items():
+                with self.subTest(query=query):
+                    main = self.main(f"/search/?q={query}")
+                    self.assertEqual(titles(main), found)
+                    if found:
+                        parts = ('id="results"', 'id="stories"')
+                        first, second = (main.index(part) for part in parts)
+                        self.assertLess(first, second)
+
+    def test_the_best_three_are_shown_and_a_title_beats_the_text(self) -> None:
+        make_story("Galloping", paragraph("On four feet."))
+        for number in range(3):
+            make_story(f"Wax {number}", paragraph("A galloping horse in wax."))
+        found = titles(self.main("/search/?q=galloping"))
+        self.assertEqual(found, ["Galloping", "Wax 2", "Wax 1"])
+
+    def test_a_wrong_correction_is_not_followed(self) -> None:
+        address = "/collection/horses/?q=hordes"
+        mention = make_story("Wax", paragraph("Hordes of riders."))
+        self.assertRedirects(self.client.get("/search/?q=hordes"), address)
+        self.assertEqual(titles(self.main("/search/?q=hordes&all=1")), [mention.title])
+        about_them = make_story("Hordes on horseback", paragraph("They rode."))
+        main = self.main("/search/?q=hordes")
+        self.assertEqual(titles(main), [about_them.title, mention.title])
+        self.assertIn("Results for “<em>hordes</em>”", main)
+        self.assertIn("No piece matches “hordes”.", main)
+        self.assertNotIn("These are the results for", main)
+        set_state(about_them, offline_at=timezone.now())
+        self.assertRedirects(self.client.get("/search/?q=hordes"), address)
+
+    def test_a_right_correction_finds_the_stories_too(self) -> None:
+        make_story("Why horses gallop", paragraph("Four feet leave the ground."))
+        main = self.main("/search/?q=galopping")
+        self.assertEqual(titles(main), ["Why horses gallop"])
+        self.assertIn("These are the results for “galloping”", main)
+
+    def test_a_story_about_the_words_comes_before_the_help_page(self) -> None:
+        help_url = reverse("shop:questions")
+        make_story("Patina", paragraph("Clean it with a brush."))
+        self.assertRedirects(self.client.get("/search/?q=clean"), help_url)
+        make_story("How to clean a bronze", paragraph("With a brush."))
+        main = self.main("/search/?q=clean")
+        self.assertEqual(titles(main), ["How to clean a bronze", "Patina"])
+        self.assertIn("Need help instead?", main)
+        self.assertIn(help_url, self.links(main))
+
+    def test_stories_without_a_piece_say_so(self) -> None:
+        make_story("What a zebra means", paragraph("Stripes."))
+        page = self.results("zebra")
+        main = page.content.decode().split("<main")[1].split("</main>")[0]
+        self.assertEqual(page.context["title"], "Results for “zebra”")
+        self.assertIn("No piece matches “zebra”.", main)
+        self.assertEqual(titles(main), ["What a zebra means"])
+        self.assertLess(main.index('id="stories"'), main.index(">Themes</h2>"))
+        self.assertIn("Still looking?", main)
+        for words in ("Nothing matches", "Looking for advice?"):
+            with self.subTest(words=words):
+                self.assertNotIn(words, main)
+
+    def test_nothing_found_leads_to_the_journal_while_it_has_a_story(self) -> None:
+        post = make_story("Wax", paragraph("Twice a year."))
+        main = self.main("/search/?q=zebra")
+        self.assertIn("Nothing matches “<em>zebra</em>”.", main)
+        self.assertIn("Looking for advice?", main)
+        links = self.links(main)
+        for address in (reverse("blog:index"), reverse("shop:contact")):
+            with self.subTest(address=address):
+                self.assertIn(address, links)
+        for state in hide(post):
+            with self.subTest(state=state):
+                main = self.main("/search/?q=zebra")
+                self.assertIn("Still looking?", main)
+                self.assertNotIn("Looking for advice?", main)
+                self.assertNotIn("/blog/", main)
+
+    def test_a_story_that_readers_cannot_see_is_not_found(self) -> None:
+        post = make_story("What a zebra means", paragraph("Stripes."))
+        for state in hide(post):
+            for path in ("/search/?q=zebra", "/search/suggestions/?q=zebra"):
+                with self.subTest(state=state, path=path):
+                    headers = FRAGMENT if "suggestions" in path else {}
+                    self.assertNotIn("What a zebra means", self.html(path, **headers))
+        self.assertIn("What a zebra means", self.html("/search/?q=zebra"))
+
+    @statistics_only
+    def test_the_answer_counts_the_stories_that_it_shows(self) -> None:
+        def reported(path: str) -> dict[str, Any]:
+            (event,) = self.open(path).context["analytics_events"]
+            self.assertEqual(event["name"], "search_answered")
+            return event["properties"]
+
+        make_story("What a zebra means", paragraph("Stripes."))
+        for number in range(4):
+            make_story(f"Horse {number}", about(self.horses), paragraph("Galloping."))
+        for path, step, pieces, stories in (
+            ("/search/?q=zebra", "nothing", 0, 1),
+            ("/search/?q=galloping", "pieces", 10, 3),
+            ("/search/?q=galloping&sort=price", "pieces", 10, 0),
+            ("/collection/horses/?q=horses", "page", 10, 3),
+            ("/search/?q=giraffe", "nothing", 0, 0),
+        ):
+            with self.subTest(path=path):
+                expected = {"step": step, "pieces": pieces, "stories": stories}
+                self.assertEqual(reported(path), expected)
+
+    def test_a_search_asks_no_more_the_more_stories_it_finds(self) -> None:
+        panel = "/search/suggestions/?q=galloping"
+        places = (
+            ("/search/?q=galloping", {}),
+            ("/search/?q=galloping&sort=price", {}),
+            (panel, FRAGMENT),
+        )
+        before = [self.count_queries(path, **headers) for path, headers in places]
+        make_story("Galloping 0", paragraph("On four feet."))
+        one = [self.count_queries(path, **headers) for path, headers in places]
+        for (path, _), few, without in zip(places, one, before, strict=True):
+            with self.subTest(path=path):
+                self.assertLessEqual(few - without, 2)
+        for number in range(1, 5):
+            make_story(f"Galloping {number}", paragraph("On four feet."))
+        more = [self.count_queries(path, **headers) for path, headers in places]
+        self.assertEqual(more, one)
+
+
+class PanelStoryTests(ListPagesTestCase):
+    """The words of a search in stories, while they are typed."""
+
+    def panel(self, query: str) -> tuple[str, str]:
+        """Return what the panel says to a screen reader, and what it shows."""
+        html = self.html(f"/search/suggestions/?q={query}", **FRAGMENT)
+        said, _, shown = html.partition("</hx-partial>")
+        return unescape(" ".join(strip_tags(said).split())), unescape(shown)
+
+    def test_stories_stand_beside_the_pieces(self) -> None:
+        post = make_story("Why horses gallop", paragraph("Four feet."))
+        said, shown = self.panel("gallop")
+        self.assertEqual(said, "10 pieces and 1 story for “gallop”.")
+        self.assertIn("data-search-found", shown)
+        self.assertIn(reverse("blog:post", args=[post.slug]), self.links(shown))
+        wide, _, narrow = shown.partition(">Pieces</h2>")
+        for part, name in ((wide, "max-md:hidden"), (narrow, "md:hidden")):
+            with self.subTest(name=name):
+                section = part.split(f'<section class="{name}">')[1]
+                self.assertIn("From the Journal", section.split("</section>")[0])
+        self.assertNotIn("matches", shown)
+        make_story("Gallop twice", paragraph("Four feet."))
+        said, _ = self.panel("gallop")
+        self.assertEqual(said, "10 pieces and 2 stories for “gallop”.")
+
+    def test_the_last_word_may_be_the_beginning_of_one(self) -> None:
+        make_story("What a zebra means", paragraph("Stripes."))
+        for query in ("ze", "a zeb", "zebra me"):
+            with self.subTest(query=query):
+                self.assertIn("What a zebra means", self.panel(query)[1])
+        self.assertNotIn("What a zebra means", self.panel("zebra x")[1])
+
+    def test_stories_lead_when_no_piece_matches(self) -> None:
+        make_story("What a zebra means", paragraph("Stripes."))
+        said, shown = self.panel("zebra")
+        self.assertEqual(said, "No pieces and 1 story for “zebra”.")
+        first, second = shown.index("From the Journal"), shown.index("No piece matches")
+        self.assertLess(first, second)
+        self.assertEqual(shown.count("From the Journal"), 1)
+
+    def test_stories_with_the_typed_words_lead_over_a_correction(self) -> None:
+        make_story("Hordes on horseback", paragraph("They rode."))
+        said, shown = self.panel("hordes")
+        self.assertEqual(
+            said, "No pieces and 1 story for “hordes”. 10 results for “horses”."
+        )
+        self.assertIn("No piece matches “hordes”.", shown)
+        self.assertIn("These are for “horses”.", shown)
+        self.assertLess(shown.index("Hordes on"), shown.index("No piece matches"))
+
+    def test_the_help_page_is_named_beside_the_stories(self) -> None:
+        make_story("How to clean a bronze", paragraph("With a brush."))
+        said, shown = self.panel("clean")
+        self.assertEqual(
+            said, "No pieces and 1 story for “clean”. Questions & answers."
+        )
+        self.assertIn(reverse("shop:questions"), self.links(shown))
+        self.assertIn("How to clean a bronze", shown)
+
+    def test_without_a_story_the_panel_says_what_it_said_before(self) -> None:
+        make_story("Wax", paragraph("Twice a year."))
+        for query, words in {
+            "gallop": "10 results for “gallop”.",
+            "hordes": "10 results for “horses”.",
+            "clean": "Questions & answers.",
+        }.items():
+            with self.subTest(query=query):
+                said, shown = self.panel(query)
+                self.assertEqual(said, words)
+                self.assertNotIn("From the Journal", shown)
+                self.assertNotIn("/blog/", shown)
+        said, shown = self.panel("zebra")
+        self.assertTrue(said.startswith("Nothing matches “zebra”."), said)
+        self.assertIn("Nothing matches “zebra”.", shown)
+
+    def test_a_story_shows_its_mark_and_no_name_of_its_picture(self) -> None:
+        piece = Product.objects.filter(category=self.animals)[0]
+        photo = make_photo(origin=PostPhoto.Origin.GENERATED, product=piece)
+        shown: dict[str, Any] = {"opening": "photo", "photo": photo.pk}
+        shown |= {"photo_alt": "A zebra"}
+        make_story("What a zebra means", paragraph("Stripes."), **shown)
+        _, panel = self.panel("zebra")
+        story = panel.split("From the Journal")[1].split("</ul>")[0]
+        self.assertIn("AI generated", story)
+        self.assertIn('alt=""', story)
+        self.assertNotIn("A zebra", story)
+
+
+class NamedStoryTests(ListPagesTestCase):
+    """The places in the shop that link to one story each."""
+
+    places: ClassVar[dict[str, str]] = {
+        "/": CASTING_STORY,
+        "/our-story/": CASTING_STORY,
+        "/questions/": "wax-twice-a-year",
+    }
+
+    def test_a_place_links_to_its_story_while_that_is_public(self) -> None:
+        for path, slug in self.places.items():
+            post = make_story(f"Told on {path}", slug=slug)
+            address = f'href="{reverse("blog:post", args=[slug])}"'
+            words = f"Told on {path}, in the Journal"
+            for state in hide(post):
+                with self.subTest(path=path, state=state):
+                    main = self.main(path)
+                    self.assertNotIn(address, main)
+                    self.assertNotIn("in the Journal", main)
+            with self.subTest(path=path):
+                main = self.main(path)
+                self.assertEqual(main.count(address), 1)
+                self.assertIn(words, " ".join(strip_tags(main).split()))
+            Post.objects.filter(pk=post.pk).delete()
+
+    def test_without_its_story_a_place_links_to_none(self) -> None:
+        make_story("Patina")
+        for path in self.places:
+            with self.subTest(path=path):
+                main = self.main(path)
+                self.assertNotRegex(main, r'href="/blog/[^"]')
+                self.assertNotIn("in the Journal", main)
+
+    def test_a_place_follows_a_story_to_its_new_address(self) -> None:
+        post = make_story("How a bronze statue is made", slug="how-it-is-made")
+        for slug in (CASTING_STORY, "wax-twice-a-year"):
+            JournalRedirect.objects.create(old_slug=slug, post=post)
+        for path in self.places:
+            with self.subTest(path=path):
+                self.assertIn("/blog/how-it-is-made/", self.links(self.main(path)))
+
+    def test_a_question_as_a_title_keeps_its_mark(self) -> None:
+        make_story("How is a bronze made?", slug=CASTING_STORY)
+        words = " ".join(strip_tags(self.main("/our-story/")).split())
+        self.assertIn("How is a bronze made? In the Journal", words)
+
+
+@page_settings
+class ContactStoryTests(TestCase):
+    """A message to the store about a story."""
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        cls.post = make_story("How to wax", paragraph("Twice a year."))
+
+    def page(self, **query: Any) -> str:
+        response = self.client.get(reverse("shop:contact"), query)
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode().split("<main")[1].split("</main>")[0]
+
+    def send(self, **fields: Any) -> Any:
+        with patch("shop.views.pages.notify_contact_message") as notify:
+            response = self.client.post(
+                reverse("shop:contact"), {**CONTACT_DETAILS, **fields}, headers=FRAGMENT
+            )
+        self.assertContains(response, "Message sent")
+        self.notified = notify.call_args.kwargs
+        return response
+
+    def test_the_form_names_the_story_that_it_was_opened_from(self) -> None:
+        page = self.page(subject="story", story=self.post.pk)
+        self.assertIn("Your message is about", page)
+        self.assertIn(f'name="story" value="{self.post.pk}"', page)
+        address = reverse("blog:post", args=[self.post.slug])
+        self.assertRegex(page, rf'<a href="{address}"[^>]*>How to wax</a>')
+        chosen = re.search(r'<input type="radio"[^>]*value="story"[^>]*>', page)
+        self.assertRegex(chosen.group() if chosen else "", r"\schecked\s")
+        self.assertIn("A story in the Journal", page)
+        self.assertIn("A mistake, a source, a question", page)
+        self.assertNotIn("AI ", page)
+
+    def test_a_picture_made_with_ai_says_so(self) -> None:
+        piece = make_piece("Standing Heron")
+        photo = make_photo(origin=PostPhoto.Origin.SCENE, product=piece)
+        shown: dict[str, Any] = {"opening": "photo", "photo": photo.pk}
+        post = make_story("A room", paragraph("Seen."), photo_alt="A hall", **shown)
+        self.assertIn(">AI modified<", self.page(subject="story", story=post.pk))
+
+    def test_a_story_that_readers_cannot_see_is_not_named(self) -> None:
+        for state in hide(self.post):
+            with self.subTest(state=state):
+                page = self.page(subject="story", story=self.post.pk)
+                self.assertNotIn("Your message is about", page)
+                self.assertNotIn("How to wax", page)
+        for story in ("999999", "x", "", "-1", "0", "9" * 40):
+            with self.subTest(story=story):
+                page = self.page(subject="story", story=story)
+                self.assertNotIn("Your message is about", page)
+
+    def test_a_message_names_the_story_and_asks_for_a_look_at_it(self) -> None:
+        response = self.send(subject="story", story=self.post.pk)
+        self.assertNotContains(response, "Your message is about")
+        email = OutboundEmail.objects.get()
+        self.assertEqual(email.subject, "A story in the Journal: message from Ada")
+        address = absolute_url(reverse("blog:post", args=[self.post.slug]))
+        self.assertIn(f"Story: How to wax, {address}\n", email.body_text)
+        self.assertIn(address, email.body_html)
+        issue = PostIssue.objects.get()
+        self.assertEqual((issue.post, issue.kind), (self.post, PostIssue.Kind.REPORT))
+        self.assertIsNone(issue.settled_at)
+        self.assertNotIn("Hello.", issue.text)
+        self.assertEqual(self.notified["subject"], "A story in the Journal")
+        self.assertNotIn("How to wax", str(self.notified))
+
+    def test_a_refused_message_keeps_the_story(self) -> None:
+        response = self.client.post(
+            reverse("shop:contact"),
+            {**CONTACT_DETAILS, "message": "", "subject": "story"}
+            | {"story": self.post.pk},
+            headers=FRAGMENT,
+        )
+        self.assertContains(response, "Your message is about")
+        self.assertContains(response, f'name="story" value="{self.post.pk}"')
+        self.assertFalse(PostIssue.objects.exists())
+
+    def test_a_message_about_a_hidden_or_wrong_story_arrives_without_it(self) -> None:
+        set_state(self.post, offline_at=timezone.now())
+        for story in (str(self.post.pk), "999999", ""):
+            with self.subTest(story=story):
+                self.send(subject="story", story=story)
+                email = OutboundEmail.objects.latest("pk")
+                self.assertNotIn("Story:", email.body_text)
+                self.assertNotIn("How to wax", email.body_text + email.body_html)
+        self.assertEqual(OutboundEmail.objects.count(), 3)
+        self.assertFalse(PostIssue.objects.exists())
+
+    def test_another_subject_carries_the_story_and_asks_for_no_look(self) -> None:
+        self.send(subject="delivery", story=self.post.pk)
+        self.assertIn("Story: How to wax", OutboundEmail.objects.get().body_text)
+        self.assertFalse(PostIssue.objects.exists())
+
+    @statistics_only
+    def test_the_statistics_get_the_subject_only(self) -> None:
+        response = self.send(subject="story", story=self.post.pk)
+        sent = json.loads(response["HX-Trigger"])["analytics:capture"]["events"]
+        self.assertEqual(
+            sent, [{"name": "contact_message_sent", "properties": {"subject": "story"}}]
+        )
+
+
+@page_settings
+@statistics_only
+class NewsletterPlacementTests(TestCase):
+    """Where the form stood that a visitor signed up with."""
+
+    def placement(self, address: str, form: str = "newsletter-footer") -> str:
+        with patch("shop.views.newsletter.subscribe"):
+            response = self.client.post(
+                reverse("shop:newsletter"),
+                {"email": "ada@example.com"},
+                headers={
+                    **FRAGMENT,
+                    "HX-Target": f"form#{form}",
+                    "HX-Current-URL": address,
+                },
+            )
+        (event,) = json.loads(response["HX-Trigger"])["analytics:capture"]["events"]
+        self.assertEqual(event["name"], "newsletter_subscribed")
+        self.assertEqual(list(event["properties"]), ["placement"])
+        return event["properties"]["placement"]
+
+    def test_a_page_of_the_journal_counts_for_the_journal(self) -> None:
+        for path, placement in {
+            "/blog/": "journal",
+            "/blog/topic/care/": "journal",
+            "/blog/how-we-write/": "journal",
+            "/blog/how-to-wax/": "story",
+            "/blog/how-to-wax/?utm_source=x#sources": "story",
+            "/our-story/": "footer",
+            "/no-such-page/": "footer",
+        }.items():
+            with self.subTest(path=path):
+                self.assertEqual(self.placement(f"https://shop.test{path}"), placement)
+
+    def test_another_page_and_a_missing_address_count_as_the_form(self) -> None:
+        for address in ("", "//[", "https://shop.test"):
+            with self.subTest(address=address):
+                self.assertEqual(self.placement(address), "footer")
+        home = self.placement("https://shop.test/", form="newsletter-home")
+        self.assertEqual(home, "home")
+
+
+@page_settings
+class JournalPageTests(TestCase):
+    """What the shop says of the Journal in its own texts and in the sitemap."""
+
+    def test_the_sitemap_lists_how_the_journal_is_written(self) -> None:
+        page = self.client.get("/sitemap.xml").content.decode()
+        self.assertEqual(page.count(absolute_url(reverse("blog:how"))), 1)
+
+    @statistics_only
+    def test_each_text_on_statistics_names_the_stories_that_are_read(self) -> None:
+        for name, words in {
+            "shop:privacy": "what you click and whether you read a story to its end",
+            "shop:cookies": "what you click and whether you read a story to its end",
+            "shop:contact": "we still count pages, clicks and stories read to the end",
+        }.items():
+            with self.subTest(name=name):
+                page = self.client.get(reverse(name)).content.decode()
+                self.assertIn(words, " ".join(strip_tags(page).split()))
+
+
+@page_settings
+class MorningMessageTests(TestCase):
+    """The line about the Journal in the message of every morning."""
+
+    def message(self) -> str:
+        with (
+            override_settings(DISCORD_WEBHOOK_URL="https://example.com"),
+            patch("notifications.services.summary.send_embed") as send_embed,
+        ):
+            notify_daily_summary(day=timezone.localdate())
+        return send_embed.call_args.kwargs["description"]
+
+    def test_it_counts_the_public_stories_that_need_a_look(self) -> None:
+        wax, patina = (make_story(title) for title in ("Wax", "Patina"))
+        self.assertEqual(self.message(), "Nothing waits for you.")
+        report_mistake(post=wax)
+        PostIssue.objects.create(post=wax, kind=PostIssue.Kind.FACTS, text="Old.")
+        self.assertIn("[1 public story needs a look](", self.message())
+        report_mistake(post=patina)
+        message = self.message()
+        self.assertIn("[2 public stories need a look](", message)
+        address = f"{reverse('admin:content_post_changelist')}?state=look"
+        self.assertIn(absolute_url(address), message)
+
+    def test_a_hidden_story_and_a_settled_issue_wait_for_nobody(self) -> None:
+        post = make_story("Wax")
+        report_mistake(post=post)
+        for state in hide(post):
+            with self.subTest(state=state):
+                self.assertEqual(self.message(), "Nothing waits for you.")
+        self.assertIn("1 public story needs a look", self.message())
+        PostIssue.objects.update(settled_at=timezone.now())
+        self.assertEqual(self.message(), "Nothing waits for you.")
+
+    def test_its_link_opens_the_list_of_those_stories(self) -> None:
+        wax, _ = (make_story(title) for title in ("Wax", "Patina"))
+        report_mistake(post=wax)
+        staff = User.objects.create_superuser("staff", "staff@example.com", "x")
+        self.client.force_login(staff)
+        address = reverse("admin:content_post_changelist")
+        page = self.client.get(address, {"state": "look"})
+        self.assertContains(page, "Wax")
+        self.assertNotContains(page, "Patina")

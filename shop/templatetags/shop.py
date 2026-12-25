@@ -7,13 +7,7 @@ from django.contrib.humanize.templatetags.humanize import apnumber
 from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
 
-from catalog.models import (
-    Category,
-    Collection,
-    CollectionGroup,
-    Product,
-    ProductImage,
-)
+from catalog.models import Category, Collection, CollectionGroup, ProductImage
 from catalog.templatetags.pieces import (
     centimetres,
     compared,
@@ -21,12 +15,13 @@ from catalog.templatetags.pieces import (
     kilograms,
     longest_first,
     names,
+    price,
     size_letters,
     sizes,
     specs,
     variant_specs,
 )
-from common.money import format_money, quantize
+from common.money import quantize
 from common.templatetags.formats import money, name_list, without_article
 from content.prose import accent
 from discovery.selectors import get_page_url
@@ -54,6 +49,7 @@ for shared in (
     longest_first,
     size_letters,
     names,
+    price,
     accent,
 ):
     register.filter(shared)
@@ -95,17 +91,6 @@ def half(items: Sized) -> int:
 def crumbs(path: Sequence[Category]) -> list[tuple[str, str]]:
     """Return the name and the address of each category, for the breadcrumb."""
     return category_crumbs(path=path)
-
-
-@register.filter
-def price(product: Product) -> str:
-    """Format a list_products row's price; "From 120.00 EUR" when variants differ."""
-    lowest = getattr(product, "min_price", None)
-    if lowest is None:
-        return ""
-    highest = getattr(product, "max_price", None)
-    amount = format_money(lowest)
-    return f"From {amount}" if highest not in (None, lowest) else amount
 
 
 @register.filter

@@ -18,6 +18,7 @@ PAGES = [
     "shop:home",
     "shop:catalog",
     "blog:index",
+    "blog:how",
     "shop:our-story",
     "shop:delivery",
     "shop:returns",

@@ -1,0 +1,33 @@
+{% load blog %}
+<section class="j-crowd j-wall" aria-labelledby="crowd">
+    <div class="j-top">
+        <h2 id="crowd" class="j-wrap j-big">{{ heading }}</h2>
+    </div>
+    <ul class="j-ledge"
+        data-count="{{ crowd|length }}"
+        {% if is_story %}data-placement="end"{% endif %}>
+        {% for row in crowd %}
+            <li class="j-stand {% if row.cutout %}is-piece{% else %}is-photo{% endif %}"
+                style="{{ row.cutout|standing:row.photo }}">
+                <div class="j-body">
+                    <div class="j-up">
+                        {% if row.cutout %}
+                            {% include "blog/partials/cutout.html" with cutout=row.cutout sizes=row.cutout|shown_width %}
+                        {% elif row.photo %}
+                            <div class="j-print">
+                                {% include "common/partials/picture.html" with picture=row.photo.picture sizes="(min-width: 62.5rem) 20vw, 45vw" %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="j-label">
+                    <h3 class="j-name">
+                        <a href="{{ row.page.url }}"
+                           {% if is_story %}data-story-link="{{ row.page.key.0 }}"{% endif %}>{{ row.page.name }}</a>
+                    </h3>
+                    <p class="j-count">{{ row.page.stock_count }} in stock</p>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

@@ -60,7 +60,7 @@ SUMMARY = {
     "suppliers_stockmovement": "Stock changes",
     "shipping_shippingrate": "Shipping rates",
     "content_story": "Product stories",
-    "content_post": "Journal posts",
+    "content_post": "Journal stories",
     "discounts_voucher": "Vouchers",
     "reviews_review": "Reviews",
 }

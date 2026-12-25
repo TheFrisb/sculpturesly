@@ -1,0 +1,37 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "How one colour of glass gets inside another",
+    "standfirst": "While it is worked, the piece is dipped into melted glass again and again. Each dip lays a new skin over the last, so a colour ends up inside.",
+    "slug": "the-colour-inside-murano-glass",
+    "topic": "making",
+    "opening": "photo",
+    "photo": "bull",
+    "photo_alt": "A bull of orange glass with black horns, on a sideboard",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "Glassmakers call this "}, {"type": "text", "text": "sommerso", "marks": [{"type": "link", "attrs": {"address": "https://olnickspanu.com/glossary/sommerso/"}}]}, {"type": "text", "text": ". Not every coloured animal on a shelf is made that way. What we sell is glass in the Murano style: that names the way it looks, not the place it comes from."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "How to see it"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Turn the piece in the light and look at its edge. The colour stops before the surface does."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "What to look for"}]},
+        {"type": "bulletList", "content": [{"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "The colour has a clean edge."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "The clear glass around it has no haze."}]}]}, {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "The piece stands without rocking."}]}]}]},
+        {"type": "pieceRow", "attrs": {"heading": "Glass in the Murano style", "skus": ["MG-75"]}},
+        {"type": "paragraph", "content": [{"type": "text", "text": "All of our glass stands under "}, {"type": "text", "text": "Glass", "marks": [{"type": "link", "attrs": {"address": "/collection/glass/"}}]}, {"type": "text", "text": "."}]}
+      ]
+    },
+    "sources": [
+      {"who": "Olnick Spanu", "title": "Sommerso, in the glossary", "address": "https://olnickspanu.com/glossary/sommerso/"}
+    ],
+    "pages": [
+      {"address": "/collection/glass/"}
+    ],
+    "search_title": "How one colour of glass gets inside another",
+    "search_description": "Sommerso glass is dipped into melted glass again and again. How to see it on a piece, and what to look for before you buy.",
+    "short_name": "one colour in another"
+  },
+  "photos": {
+    "bull": {"file": "bull.webp", "alt": "A bull of orange glass with black horns, on a sideboard", "origin": "generated"}
+  }
+}

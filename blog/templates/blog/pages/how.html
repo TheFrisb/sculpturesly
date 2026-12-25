@@ -1,0 +1,65 @@
+{% extends "shop/base.html" %}
+{% load icons %}
+{% block title %}How the Journal is written and checked · sculpturesly{% endblock %}
+{% block description %}Who writes the Journal and who checks it. Where its facts and pictures come from, what the AI tool does, and how to report a mistake.{% endblock %}
+{% block main_class %}j-page{% endblock %}
+{% block fonts %}
+    {% include "blog/partials/fonts.html" %}
+{% endblock %}
+{% block head %}
+    {% include "blog/partials/head.html" %}
+{% endblock %}
+{% block content %}
+    <section class="j-hall j-wall j-plain t-sky">
+        <div class="j-top">
+            <div class="j-wrap">
+                {% include "blog/partials/topics.html" %}
+                <p class="j-home">
+                    <a href="{% url 'blog:index' %}">The Journal</a>
+                </p>
+                <h1>How the Journal is written</h1>
+                <p class="j-text">
+                    The Journal is written by sculpturesly, the shop you are in. The shop is run by Affluent-AA, a company in Petrich, Bulgaria, and it sells the pieces shown in the stories.
+                </p>
+            </div>
+        </div>
+    </section>
+    <div class="j-wrap j-how t-sky">
+        <div class="j-prose">
+            <h2>Where the facts come from</h2>
+            <p>
+                Sizes and weights of our pieces come from the supplier and may differ slightly. When we count our pieces, we give the day of the count.
+            </p>
+            <p>
+                Other facts come from museums, libraries, courts, conservators and the makers of the things we mention. A story links to its sources and lists them at the end.{% if has_unsourced %} Some older ones do not name theirs yet.{% endif %} When we looked for something and did not find it, the story says so.
+            </p>
+            <h2>Who writes and checks</h2>
+            <p>
+                Stories are drafted with an AI tool, which also lists where the facts come from. A person at the shop checks the draft, corrects it and publishes it. The tool publishes nothing by itself.
+            </p>
+            <h2>Pictures</h2>
+            <p>
+                Photos of pieces come from the supplier, and most are enlarged with software. A photo we took ourselves says so in the line under it. Old pictures carry the name of the museum or library that keeps them.
+            </p>
+            <p>
+                A picture made with AI carries the words “AI generated”. A real photo of a piece in a room made with AI carries “AI modified”. Neither stands in for the photo of a piece you can buy.
+            </p>
+            <h2>Dates</h2>
+            <p>
+                “Published” is the day a story went public. “Updated” appears when something a reader should know has changed, with a few words on what it was. A corrected comma moves no date.
+            </p>
+            <h2>Found a mistake?</h2>
+            <p>
+                Tell us which story it is and what is wrong. We look into it, correct the story if it is wrong, and reply by email.
+            </p>
+            <a href="{% url 'shop:contact' %}?subject=story"
+               class="j-go">Write to us {% icon "arrow-right" class="size-5" %}</a>
+        </div>
+    </div>
+    {% if newest %}
+        <section class="j-ledges" aria-labelledby="newest">
+            <h2 id="newest" class="j-wrap j-big">Newest in the Journal</h2>
+            {% include "blog/partials/ledge.html" with stands=newest level=3 %}
+        </section>
+    {% endif %}
+{% endblock %}

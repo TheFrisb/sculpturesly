@@ -1,12 +1,13 @@
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import Resolver404, resolve
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.selectors import owns_email
 from analytics.conversions import Conversion
 from analytics.events import Event, track
-from analytics.pixels import track_conversion
+from analytics.pixels import split_url, track_conversion
 from common.htmx import fragment_target, wants_fragment
 from common.turnstile import human_required
 from discounts.services import issue_welcome_voucher
@@ -30,6 +31,12 @@ FORM_PARTIALS = {
     "form#newsletter-home": "home",
     "form#newsletter-footer": "footer",
 }
+JOURNAL_PLACEMENTS = {
+    "blog:post": "story",
+    "blog:index": "journal",
+    "blog:topic": "journal",
+    "blog:how": "journal",
+}
 
 
 @require_POST
@@ -52,11 +59,28 @@ def newsletter(request: HttpRequest) -> HttpResponse:
         return render(request, PAGE_TEMPLATE, context)
     response = render(request, f"shop/partials/newsletter.html#{partial}", context)
     if is_sent:
-        track(response, Event.NEWSLETTER_SUBSCRIBED, placement=partial)
+        track(
+            response,
+            Event.NEWSLETTER_SUBSCRIBED,
+            placement=_read_placement(request, partial=partial),
+        )
         track_conversion(
             request, response, Conversion.LEAD, email=form.cleaned_data["email"]
         )
     return response
+
+
+def _read_placement(request: HttpRequest, *, partial: str) -> str:
+    """Return where the form that posted stands, for the statistics.
+
+    The form at the foot of a page of the Journal counts for the Journal.
+    """
+    path = split_url(request.headers.get("HX-Current-URL", "")).path
+    try:
+        page = resolve(path).view_name
+    except Resolver404:
+        return partial
+    return JOURNAL_PLACEMENTS.get(page, partial)
 
 
 @require_http_methods(["GET", "POST"])

@@ -63,22 +63,6 @@ export function search(dialog, { signal }) {
 
   delegate(document, "click", "[data-search-open]", open, { signal });
 
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      const typing = event.target.closest?.(
-        "input, textarea, select, [contenteditable]",
-      );
-      const blocked = document.querySelector("[data-cart][data-open]");
-
-      if (event.key === "/" && !typing && !blocked) {
-        event.preventDefault();
-        open();
-      }
-    },
-    { signal },
-  );
-
   dialog.addEventListener(
     "click",
     (event) => {

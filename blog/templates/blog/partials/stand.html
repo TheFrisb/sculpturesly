@@ -1,0 +1,48 @@
+{% load blog %}
+{% with card=stand.card post=stand.card.post %}
+    <li class="{{ stand.classes }}" style="{{ stand.style }}">
+        <div class="j-body">
+            <div class="j-up">
+                {% if card.cutout %}
+                    {% include "blog/partials/cutout.html" with cutout=card.cutout sizes=stand.sizes eager=stand.is_lead %}
+                {% elif card.photo %}
+                    <div class="j-print">
+                        {% include "common/partials/picture.html" with picture=card.photo.picture sizes=stand.sizes width=card.photo.width height=card.photo.height eager=stand.is_lead %}
+                        {% with mark=card.photo|mark %}
+                            {% if mark %}<span class="j-mark">{{ mark }}<span class="sr-only"> picture</span></span>{% endif %}
+                        {% endwith %}
+                    </div>
+                {% elif card.piece_photo %}
+                    <div class="j-print">
+                        {% include "common/partials/picture.html" with picture=card.piece_photo.picture sizes=stand.sizes eager=stand.is_lead %}
+                    </div>
+                {% else %}
+                    <div class="j-card">{% partial name %}</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="j-label">
+            {% if card.kind != "words" %}
+                {% partial name %}
+            {% endif %}
+            <p class="j-answer">{% if stand.is_lead %}{{ post.standfirst }}{% else %}{{ card.line }}{% endif %}</p>
+            <p class="j-meta">
+                {% if not is_own_topic and post.topic %}
+                    <a href="{% url 'blog:topic' post.topic.slug %}" class="j-tag">{{ post.topic.name }}</a>
+                {% endif %}
+                {{ post.published_at|day }}
+            </p>
+        </div>
+    </li>
+{% endwith %}
+{% partialdef name %}
+    {% if level == 3 %}
+        <h3 class="j-name">{% partial link %}</h3>
+    {% else %}
+        <h2 class="j-name">{% partial link %}</h2>
+    {% endif %}
+{% endpartialdef %}
+{% partialdef link %}
+    <a href="{% url 'blog:post' post.slug %}"
+       {% if is_fresh %}autofocus{% endif %}>{{ post.title }}</a>
+{% endpartialdef %}

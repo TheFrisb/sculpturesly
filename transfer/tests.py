@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import call, patch
 from uuid import uuid4
 
+from django.apps import apps
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -91,6 +92,12 @@ class ContentModelsTests(SimpleTestCase):
                 if field.remote_field:
                     with self.subTest(model=model.__name__, field=field.name):
                         self.assertIn(field.remote_field.model, listed)
+
+    def test_all_that_the_journal_and_the_home_page_hold_comes_with_a_pull(
+        self,
+    ) -> None:
+        held = apps.get_app_config("content").get_models()
+        self.assertLessEqual(set(held), set(get_content_models()))
 
     def test_tables_with_customer_or_account_data_are_not_listed(self) -> None:
         for prefix in (

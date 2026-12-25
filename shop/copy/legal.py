@@ -1,8 +1,8 @@
 from datetime import date
 
 TERMS_UPDATED = date(2026, 12, 23)
-PRIVACY_UPDATED = date(2026, 12, 23)
-COOKIES_UPDATED = date(2026, 12, 18)
+PRIVACY_UPDATED = date(2026, 12, 25)
+COOKIES_UPDATED = date(2026, 12, 25)
 
 
 def _link(label: str, href: str) -> str:
@@ -433,9 +433,9 @@ PRIVACY = [
             ),
             (
                 "If you say no, there is no cookie and no replay. We still count "
-                "the pages you open and what you click, under an anonymous code "
-                "that changes every day, so it cannot recognise you from one day "
-                "to the next."
+                "the pages you open, what you click and whether you read a story "
+                "to its end, under an anonymous code that changes every day, so it "
+                "cannot recognise you from one day to the next."
             ),
             (
                 "Every order is counted in the statistics, whatever you answered: "
@@ -729,9 +729,9 @@ COOKIES = [
             (
                 "If you say no, PostHog sets no cookie and keeps nothing in your "
                 "browser but your answer. It still counts your visit, the pages you "
-                "open and what you click, without a replay, under an anonymous code "
-                "that changes every day, so it cannot recognise you from one day to "
-                "the next."
+                "open, what you click and whether you read a story to its end, "
+                "without a replay, under an anonymous code that changes every day, "
+                "so it cannot recognise you from one day to the next."
             ),
             (
                 "Either way PostHog sees your IP address, as any site you open "

@@ -1,0 +1,39 @@
+.j-body {
+  display: block;
+  position: relative;
+  height: calc(var(--h) + var(--air, 0px));
+}
+
+.j-up {
+  /* Width of a piece as high as its ledge, or less where the ledge is narrow */
+  --wide: min(100% + var(--spill, 0px), var(--h) * var(--grow, 1) * var(--a));
+  display: block;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.j-up img {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--spill, 0px) / -2);
+  width: var(--wide);
+  max-width: none;
+  height: auto;
+  transform-origin: 50% 100%;
+  transition: scale 0.4s var(--settle);
+}
+
+.is-piece .j-up::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: calc(var(--spill, 0px) / -2);
+  width: var(--wide);
+  aspect-ratio: var(--a);
+  background: var(--cast);
+  mask: var(--img) 0 0 / 100% 100% no-repeat;
+  transform: skewX(-48deg) scaleY(0.6);
+  transform-origin: 0 100%;
+}

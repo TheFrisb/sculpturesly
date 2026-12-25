@@ -1,0 +1,20 @@
+<section class="j-index j-wrap" aria-labelledby="look-it-up">
+    <h2 id="look-it-up" class="j-big">Look it up</h2>
+    <ul class="j-subjects">
+        {% for subject in subjects %}
+            <li>
+                <h3>{{ subject.page.name }}</h3>
+                <ul>
+                    {% for post in subject.stories %}
+                        <li>
+                            <a href="{% url 'blog:post' post.slug %}">{{ post.short_name|default:post.title }}<span class="sr-only">, {{ subject.page.name }}</span></a>
+                        </li>
+                    {% endfor %}
+                    <li class="j-to-shop">
+                        <a href="{{ subject.page.url }}">{{ subject.page.name }} in the shop</a>
+                    </li>
+                </ul>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

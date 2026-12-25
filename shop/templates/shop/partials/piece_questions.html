@@ -1,0 +1,4 @@
+{% for row in rows %}
+    <a href="{% url 'blog:post' row.post.slug %}"
+       class="link mt-0.5 block w-fit py-1 text-sm text-pretty wrap-anywhere">{{ row.question }}</a>
+{% endfor %}

@@ -110,7 +110,9 @@ export function viewer(dialog, { signal }) {
   const render = () => {
     count.hidden = slides.length < 2;
     count.textContent = `${current + 1} / ${slides.length}`;
-    caption.textContent = slides[current].querySelector("img").alt;
+    const mark = openers[current].querySelector("[data-viewer-mark]");
+    const { alt } = slides[current].querySelector("img");
+    caption.textContent = mark ? `${mark.textContent}. ${alt}` : alt;
     for (const step of steps) {
       const next = current + Number(step.dataset.viewerStep);
       step.hidden = slides.length < 2;

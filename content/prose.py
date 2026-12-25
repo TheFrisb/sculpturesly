@@ -1,7 +1,10 @@
 import re
+from collections.abc import Iterator
 
 from django.utils.html import escape
 from django.utils.safestring import SafeString, mark_safe
+
+from content.documents import SCHEMA
 
 BLOCK_BREAK = re.compile(r"\n\s*\n")
 MARK = re.compile(
@@ -10,8 +13,16 @@ MARK = re.compile(
     r"|\*(?=\S)(?P<italic>.+?)(?<=\S)\*"
 )
 STARRED = re.compile(r"\*(.+?)\*")
+HIDDEN_LETTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 ADDRESS_STARTS = ("/", "#", "https://", "http://", "mailto:")
 ITEM = "- "
+SENTENCE_BREAK = re.compile(r"(?<=[.!?…])[”’\"']?\s+(?=[\"“‘'(]?[A-Z0-9])")
+SHORT_WORD = r"(?:^|[\s(“‘\"'])(?:{})\.$"
+SHORT_NAME, SHORT_COUNT = (
+    re.compile(SHORT_WORD.format("|".join(re.escape(word) for word in words)))
+    for words in SCHEMA["abbreviations"].values()
+)
+INITIAL = re.compile(SHORT_WORD.format("[A-Z]"))
 WORDS_PER_MINUTE = 220
 
 
@@ -51,6 +62,47 @@ def accent(text: str) -> SafeString:
 def reading_minutes(text: str) -> int:
     """Estimate the whole minutes it takes to read text, at least one."""
     return max(1, round(len(text.split()) / WORDS_PER_MINUTE))
+
+
+def drop_hidden_letters(text: str) -> str:
+    """Return text without the letters that show nothing and break a feed.
+
+    They come along with words copied from a PDF, for example.
+    """
+    return HIDDEN_LETTERS.sub("", text)
+
+
+def first_sentence(text: str) -> str:
+    """Return the first sentence of plain text."""
+    return first_sentences(text, limit=0)
+
+
+def first_sentences(text: str, *, limit: int) -> str:
+    """Return as many whole sentences of plain text as fit, and at least the first.
+
+    Args:
+        limit: How many letters may be shown.
+    """
+    text = " ".join(text.split())
+    end = 0
+    for stop in (*_find_ends(text), len(text)):
+        if end and stop > limit:
+            break
+        end = stop
+    return text[:end].strip()
+
+
+def _find_ends(text: str) -> Iterator[int]:
+    """Yield where each sentence but the last one ends.
+
+    The stop after an initial or a short word, as in "J. Smith", "St. George" or "c.
+    1900", ends none.
+    """
+    for match in SENTENCE_BREAK.finditer(text):
+        before = text[: match.start()]
+        is_count = text[match.end()].isdigit() and SHORT_COUNT.search(before)
+        if not (is_count or INITIAL.search(before) or SHORT_NAME.search(before)):
+            yield match.end()
 
 
 def _inline(text: str) -> str:

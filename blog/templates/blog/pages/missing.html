@@ -1,0 +1,32 @@
+{% extends "shop/base.html" %}
+{% block title %}Page not found · sculpturesly{% endblock %}
+{% block main_class %}j-page{% endblock %}
+{% block indexing %}<meta name="robots" content="noindex">{% endblock %}
+{% block fonts %}
+    {% include "blog/partials/fonts.html" %}
+{% endblock %}
+{% block head %}
+    {% include "blog/partials/head.html" %}
+{% endblock %}
+{% block content %}
+    <section class="j-hall j-wall j-plain t-sky">
+        <div class="j-top">
+            <div class="j-wrap">
+                {% include "blog/partials/topics.html" with current="true" %}
+                <h1>{% block heading %}Wrong room.{% endblock %}</h1>
+                <p class="j-text">
+                    {% block words %}
+                        The page you were looking for has moved, or was never here. Try <a href="{% url 'blog:index' %}">the Journal</a>, or <a href="{% url 'shop:search' %}">search the shop</a>.
+                    {% endblock %}
+                </p>
+            </div>
+        </div>
+    </section>
+    {% if newest %}
+        <section class="j-ledges" aria-labelledby="newest">
+            <h2 id="newest"
+                class="j-wrap j-big">Newest in {% if topic %}{{ topic.name }}{% else %}the Journal{% endif %}</h2>
+            {% include "blog/partials/ledge.html" with stands=newest level=3 %}
+        </section>
+    {% endif %}
+{% endblock %}

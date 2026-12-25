@@ -4,7 +4,7 @@
     <div class="px-gutter pt-1 pb-2 md:py-3.5 xl:grid xl:grid-cols-[auto_minmax(0,1fr)] xl:items-baseline xl:gap-x-7 xl:pt-2.5 xl:pb-3">
         {% include "shop/partials/breadcrumb.html" with link_class="py-2" class="xl:col-span-full" %}
         <h1 class="list-name {% if answer %}ph-no-capture{% endif %}">
-            {% if answer and is_empty %}
+            {% if answer and is_empty and not first_stories %}
                 Nothing matches “<em>{{ query }}</em>”.
             {% elif answer %}
                 Results for “<em>{{ answer.read_as|default:query }}</em>”
@@ -14,7 +14,7 @@
                 All <em>pieces.</em>
             {% endif %}
         </h1>
-        {% if answer and is_empty %}
+        {% if answer and is_empty and not first_stories %}
             <p class="list-line">
                 {% if nearest_pages or nearest_products %}
                     These come closest.
@@ -22,8 +22,9 @@
                     Check the spelling, or start from a theme.
                 {% endif %}
             </p>
-        {% elif answer.help or answer.misspelt or answer.also %}
+        {% elif answer.help or answer.misspelt or answer.also or answer and is_empty %}
             <div class="list-line ph-no-capture">
+                {% if is_empty %}<p>No piece matches “{{ query }}”.</p>{% endif %}
                 {% if answer.help %}
                     <p>
                         Need help instead?

@@ -1,0 +1,211 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'content/stories.css' %}">
+{% endblock %}
+{% block bodyclass %}{{ block.super }} app-content model-post{% endblock %}
+{% block breadcrumbs %}
+    <ol class="breadcrumbs">
+        <li>
+            <a href="{% url 'admin:index' %}">Home</a>
+        </li>
+        <li>
+            <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+        </li>
+        <li aria-current="page">{{ title }}</li>
+    </ol>
+{% endblock %}
+{% block object-tools %}
+    {% if may_add %}
+        <div class="story-tools">
+            <div>
+                <a class="story-button" href="{% url 'admin:content_post_bring_in' %}">Bring in a draft</a>
+                {% if is_first_day %}<p>Open a draft that was written elsewhere, with its sources.</p>{% endif %}
+            </div>
+            <form method="post" action="{% url 'admin:content_post_add' %}">
+                {% csrf_token %}
+                <button type="submit" class="story-button is-main">New story</button>
+                {% if is_first_day %}<p>Start with an empty page.</p>{% endif %}
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}
+{% block content %}
+    <div class="stories">
+        {% if is_copy %}
+            <p class="story-copy">
+                This is a copy of the shop. What is written here never becomes public. Write in the live shop, or bring in a file there.
+            </p>
+        {% endif %}
+        <p class="story-finished">
+            <strong>{{ finished }} finished in the last four weeks</strong>
+            <span>Finished: public, facts checked, two links into the shop, a row of pieces and its sources.</span>
+        </p>
+        <div class="story-search">
+            <form method="get" role="search">
+                <label class="visually-hidden" for="story-words">Search stories</label>
+                <input type="search"
+                       id="story-words"
+                       name="q"
+                       value="{{ query }}"
+                       maxlength="100"
+                       placeholder="Search stories"
+                       {% if query %}data-held{% endif %}>
+                {% if chosen.name %}<input type="hidden" name="state" value="{{ chosen.name }}">{% endif %}
+                <button type="submit" class="story-button">Search</button>
+            </form>
+            <nav aria-label="Which stories">
+                <ul>
+                    {% for filter in filters %}
+                        <li>
+                            <a href="{% querystring state=filter.name|default:None p=None %}"
+                               {% if filter.name == chosen.name %}aria-current="page"{% endif %}>{{ filter.label }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+            <p class="story-count"
+               role="status"
+               data-count>{{ page.paginator.count }} stor{{ page.paginator.count|pluralize:"y,ies" }}</p>
+        </div>
+        {% if page.object_list %}
+            <table class="story-list" role="table">
+                <caption class="visually-hidden">{{ title }}</caption>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Story</th>
+                        <th scope="col" role="columnheader">Topic</th>
+                        <th scope="col" role="columnheader">State</th>
+                        <th scope="col" role="columnheader">Needs a look</th>
+                        <th scope="col" role="columnheader">Facts checked</th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    {% for row, picture in rows %}
+                        <tr role="row">
+                            <th scope="row" role="rowheader">
+                                <div class="story-name">
+                                    <span class="story-tile"
+                                          data-colour="{{ row.topic.colour }}"
+                                          {% if picture.is_cut_out %}data-cut-out{% endif %}>
+                                        {% if picture %}
+                                            <img src="{{ picture.src }}"
+                                                 alt=""
+                                                 width="56"
+                                                 height="56"
+                                                 loading="lazy"
+                                                 style="object-position: {{ picture.focus_x }}% {{ picture.focus_y }}%">
+                                        {% endif %}
+                                    </span>
+                                    <a href="{% url 'admin:content_post_change' row.pk %}">{{ row.title }}</a>
+                                </div>
+                            </th>
+                            <td role="cell" class="story-topic">{{ row.topic.name }}</td>
+                            <td role="cell" class="story-state">
+                                {% if row.state == "scheduled" %}
+                                    Scheduled for {% include "admin/content/post/moment.html" with at=row.shown_at only_day=False %}
+                                {% elif row.state == "offline" %}
+                                    Draft, offline since {% include "admin/content/post/moment.html" with at=row.hidden_at only_day=True %}
+                                {% elif row.state == "draft" %}
+                                    Draft, changed {% include "admin/content/post/moment.html" with at=row.changed_at only_day=False %}
+                                {% elif row.has_changes %}
+                                    Public, with changes waiting
+                                {% else %}
+                                    Public
+                                {% endif %}
+                            </td>
+                            <td role="cell" class="story-look">
+                                {% if row.reason %}
+                                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d="M8 1.6 15.2 14.4H.8Z" />
+                                        <path d="M8 6v4M8 12v.6" />
+                                    </svg>
+                                    <span>{{ row.reason }}
+                                        {% if row.since %}
+                                            <small>Since {% include "admin/content/post/moment.html" with at=row.since only_day=True %}</small>
+                                        {% endif %}
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td role="cell" class="story-checked" data-label="Facts checked">
+                                {% if row.checked_on %}
+                                    {{ row.checked_on|date:"j F" }}
+                                    {% if row.checked_on.year != this_year %}{{ row.checked_on|date:"Y" }}{% endif %}
+                                {% else %}
+                                    Not yet
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if page.has_other_pages %}
+                <nav class="story-pages" aria-label="Pages">
+                    {% if page.has_previous %}
+                        <a class="story-button"
+                           href="{% querystring p=page.previous_page_number %}">Previous page</a>
+                    {% endif %}
+                    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                    {% if page.has_next %}
+                        <a class="story-button" href="{% querystring p=page.next_page_number %}">Next page</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+            <p class="story-quiet">Drafts first, then the next to go public, then public stories that need a look.</p>
+        {% else %}
+            <div class="story-none">
+                <p>
+                    {% if query %}
+                        No story matches “{{ query }}”.
+                    {% else %}
+                        {{ chosen.empty }}
+                    {% endif %}
+                </p>
+                {% if query or chosen.name %}
+                    <a class="story-button" href="{% url 'admin:content_post_changelist' %}">Show all stories</a>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if deleted %}
+            <section class="story-deleted" aria-labelledby="deleted">
+                <h2 id="deleted">Deleted</h2>
+                <ul>
+                    {% for post, gone_at in deleted %}
+                        <li>
+                            <a href="{% url 'admin:content_post_change' post.pk %}"
+                               id="deleted-{{ post.pk }}">{{ post.title|default:untitled }}</a>
+                            <small>Gone for good on {% include "admin/content/post/moment.html" with at=gone_at only_day=True %}</small>
+                            {% if may_delete %}
+                                <form method="post" action="{% url 'admin:content_post_restore' post.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="story-button"
+                                            id="restore-{{ post.pk }}"
+                                            aria-labelledby="restore-{{ post.pk }} deleted-{{ post.pk }}">Restore</button>
+                                </form>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </div>
+    <script nonce="{{ csp_nonce }}">
+        for (const node of document.querySelectorAll("time[data-moment]")) {
+            const at = new Date(node.dateTime);
+            const year = at.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+            const day = at.toLocaleDateString("en-GB", { day: "numeric", month: "long", year });
+            const time = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+            node.textContent = node.dataset.moment === "day" ? day : `${day}, ${time}`;
+        }
+        const from = document.referrer.split("?")[0];
+        if (location.search && from === location.href.split("?")[0]) {
+            const status = document.querySelector("[data-count]");
+            const words = status.textContent;
+            status.textContent = "";
+            (document.querySelector("[data-held]") ?? document.querySelector(".story-search [aria-current]"))?.focus({ preventScroll: true });
+            setTimeout(() => (status.textContent = words), 300);
+        }
+    </script>
+{% endblock %}

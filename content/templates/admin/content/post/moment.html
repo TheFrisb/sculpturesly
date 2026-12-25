@@ -1,0 +1,2 @@
+<time datetime="{{ at|date:'c' }}"
+      data-moment="{% if only_day %}day{% else %}time{% endif %}">{{ at|date:"j F" }}{% if at.year != this_year %} {{ at|date:"Y" }}{% endif %}{% if not only_day %}, {{ at|date:"H:i" }} UTC{% endif %}</time>

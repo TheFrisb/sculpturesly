@@ -8,6 +8,7 @@ from accounts.models import User
 from catalog.models import ProductVariant
 from common.money import ZERO, format_money
 from common.seo import absolute_url
+from content.models import PostIssue
 from mailer.models import OutboundEmail
 from newsletter.models import Subscriber
 from notifications.discord import BLUE, GREEN, GREY, ORANGE, link
@@ -152,6 +153,13 @@ def _waiting() -> list[str]:
         f"status__in={','.join(WAITING_STATUSES)}"
         f"&payment_status__in={','.join(WAITING_PAYMENT_STATUSES)}"
     )
+    issues = PostIssue.objects.filter(
+        settled_at=None,
+        post__published_at__lte=now,
+        post__offline_at=None,
+        post__deleted_at=None,
+    )
+    stories = issues.values("post").distinct().count()
     counts = [
         (
             orders.count(),
@@ -197,6 +205,14 @@ def _waiting() -> list[str]:
             "review{s} to moderate",
             "admin:reviews_review_changelist",
             f"status__exact={Review.Status.PENDING}",
+        ),
+        (
+            stories,
+            "public story needs a look"
+            if stories == 1
+            else "public stories need a look",
+            "admin:content_post_changelist",
+            "state=look",
         ),
     ]
     return [

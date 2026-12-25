@@ -1,0 +1,52 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "How a bronze statue is made",
+    "standfirst": "A bronze statue is first made in wax. A shell is baked around it, the wax runs out, and bronze is poured in its place.",
+    "slug": "how-a-bronze-is-cast",
+    "topic": "making",
+    "opening": "photo",
+    "photo": "pour",
+    "photo_alt": "Glowing bronze poured from a crucible into a mould",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "The method is called lost wax, and it is at least five thousand years old. The shell is younger: it came from industry, and art foundries took it up in the 1970s."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Wax"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "A rubber mould is taken from the sculptor's model. Hot wax goes into it, and a hollow copy comes out, a few millimetres thick."}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The wax is then worked over. Seams go, details are sharpened, and wax rods are added: they will be the channels for the metal. Whatever is in the wax ends up in the bronze, fingerprints included."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Shell"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The wax is dipped in liquid ceramic and dusted with sand, again and again, until it wears a hard coat. In the kiln the wax melts and runs out. That gives the method its name."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "The pour"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Bronze with a tenth of tin melts at about 1,000 °C. The shell is heated too, so that the metal does not chill on its way in. The pour is short, and it is the part that everybody photographs."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Chasing"}]},
+        {"type": "pictures", "attrs": {"layout": "beside"}, "content": [{"type": "photo", "attrs": {"photo": "face", "alt": "Head, shoulder and quiver of a bronze Diana"}, "content": [{"type": "photoTitle"}, {"type": "photoLine", "content": [{"type": "text", "text": "Curls, arrows and a strap, seen from close up."}]}]}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Once the metal has cooled, the shell is knocked away. The channels are still attached, and the surface is rough."}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The channels are cut off, and the marks they leave are chased: cut and punched until they vanish into the surface around them. This often takes longer than anything else."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Colour"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Bare bronze is the colour of a new coin. The browns, greens and blacks come last, with heat and chemicals: "}, {"type": "text", "text": "what gives bronze its colour", "marks": [{"type": "link", "attrs": {"address": "/blog/why-patina-is-never-just-brown/"}}]}, {"type": "text", "text": "."}]},
+        {"type": "pictures", "attrs": {"layout": "wide"}, "content": [{"type": "photo", "attrs": {"photo": "folds", "alt": "The folds of a bronze dress in brown, black and gold"}, "content": [{"type": "photoTitle"}, {"type": "photoLine", "content": [{"type": "text", "text": "Light on the folds, dark between them."}]}]}]},
+        {"type": "pieceRow", "attrs": {"heading": "Bronzes to look at from close up", "line": "Look at the hair, the antlers and the fingers.", "skus": ["TBB-23", "YY-1", "TBE-52", "TBB-156"]}},
+        {"type": "paragraph", "content": [{"type": "text", "text": "More bronzes stand under "}, {"type": "text", "text": "Bronze", "marks": [{"type": "link", "attrs": {"address": "/collection/bronze/"}}]}, {"type": "text", "text": "."}]},
+        {"type": "smallPrint", "content": [{"type": "text", "text": "How a piece in this shop was cast stands on its page, if the supplier has told us."}]}
+      ]
+    },
+    "sources": [
+      {"who": "Getty", "title": "Guidelines for the Technical Examination of Bronze Sculpture, 2025", "address": "https://www.getty.edu/publications/bronze-guidelines/intro/"}
+    ],
+    "pages": [
+      {"address": "/collection/bronze/", "is_on_pieces": true}
+    ],
+    "search_title": "How a bronze statue is made, step by step",
+    "search_description": "A bronze statue is first made in wax. The shell, the pour, the chasing and the colour, step by step, and what each leaves to see on the metal.",
+    "short_name": "how it is made",
+    "fact": "material",
+    "question": "How is a bronze statue made?"
+  },
+  "photos": {
+    "pour": {"file": "pour.webp", "alt": "Glowing bronze poured from a crucible into a mould", "origin": "generated"},
+    "face": {"file": "diana-face.webp", "alt": "Head, shoulder and quiver of a bronze Diana", "origin": "generated"},
+    "folds": {"file": "bronze-patina.webp", "alt": "The folds of a bronze dress in brown, black and gold", "origin": "generated"}
+  }
+}

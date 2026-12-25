@@ -1,0 +1,39 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "Tiffany style lamp: what the name means",
+    "standfirst": "A Tiffany style lamp has a shade of coloured glass, soldered together piece by piece. The name stands for the style: none of ours comes from Tiffany's own workshop.",
+    "slug": "how-to-read-a-tiffany-lamp",
+    "topic": "buying",
+    "opening": "photo",
+    "photo": "lamp",
+    "photo_alt": "A blue and amber glass lamp, lit, on a round table beside an armchair",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "A Tiffany lamp is one from "}, {"type": "text", "text": "Tiffany Studios in New York", "marks": [{"type": "link", "attrs": {"address": "https://treasuresontrial.winterthur.org/evidence/tiffany/"}}]}, {"type": "text", "text": ". Every other lamp with such a shade is made in that style, ours included."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "How the shade is made"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "A shade in the Tiffany style is a leaded window bent into a dome. Each piece of glass is cut to its shape and soldered to its neighbours."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Look at it switched off"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Coloured glass has its colour in daylight too. Lit from inside, the shade turns warmer and the solder draws the pattern in black. A good one is worth looking at both ways. It is switched off most of the day."}]},
+        {"type": "pieceRow", "attrs": {"heading": "Lamps in the Tiffany style", "address": "/collection/tiffany-style/", "count": 3}},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Lamps of every other kind stand under "}, {"type": "text", "text": "Lamps", "marks": [{"type": "link", "attrs": {"address": "/category/lamps/"}}]}, {"type": "text", "text": "."}]}
+      ]
+    },
+    "sources": [
+      {"who": "Winterthur Museum", "title": "Treasures on Trial: Tiffany", "address": "https://treasuresontrial.winterthur.org/evidence/tiffany/"}
+    ],
+    "pages": [
+      {"address": "/collection/tiffany-style/", "is_on_pieces": true},
+      {"address": "/category/lamps/"}
+    ],
+    "search_description": "A Tiffany lamp came out of one studio in New York. Every other lamp with such a shade is Tiffany style. How the shade is made, and what to look at.",
+    "short_name": "what the name means",
+    "fact": "about",
+    "question": "Is it a real Tiffany lamp?"
+  },
+  "photos": {
+    "lamp": {"file": "lamp.webp", "alt": "A blue and amber glass lamp, lit, on a round table beside an armchair", "origin": "generated"}
+  }
+}

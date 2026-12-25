@@ -14,6 +14,7 @@ ENTRANCE: dict[str, Any] = {
     "exhibits": [{"slug": "stag-on-rock", "left": 60.4, "top": 65, "width": 6.5}],
 }
 
+CASTING_STORY = "how-a-bronze-is-cast"
 CASTING_STEPS: list[dict[str, Any]] = [
     {
         "title": "Wax",
@@ -95,8 +96,7 @@ ROOMS: list[dict[str, Any]] = [
         "alt": "An empty burnt orange gallery wall beside a doorway into a blue room",
         "place": {"left": 16.5, "top": 23, "width": 18},
         "steps": CASTING_STEPS,
-        "post": "how-a-bronze-is-cast",
-        "more": "How a bronze is cast, in the Journal",
+        "post": CASTING_STORY,
     },
     {
         "id": "glass-room",

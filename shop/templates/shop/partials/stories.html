@@ -1,0 +1,11 @@
+<section id="stories"
+         class="px-gutter {% if is_first %}pt-6 pb-8 md:pt-8 md:pb-10{% else %}pb-16 md:pb-24{% endif %}">
+    <h2 class="font-display leading-none {% if is_first and not is_empty %}text-2xl md:text-3xl{% else %}text-3xl md:text-4xl lg:text-5xl{% endif %}">
+        From the Journal
+    </h2>
+    <ul class="stories {% if is_first and not is_empty %}stories-short{% elif stories|length == 1 %}stories-one{% elif stories|length == 3 %}stories-three{% endif %} mt-5 md:mt-6">
+        {% for story in stories %}
+            <li>{% include "shop/partials/story.html" %}</li>
+        {% endfor %}
+    </ul>
+</section>

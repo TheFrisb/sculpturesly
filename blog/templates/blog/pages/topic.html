@@ -1,0 +1,112 @@
+{% extends "shop/base.html" %}
+{% load blog %}
+{% block title %}{{ head_title }} · sculpturesly{% endblock %}
+{% block description %}{{ head_description }}{% endblock %}
+{% block og_title %}{{ head_title }}{% endblock %}
+{% block main_class %}j-page{% endblock %}
+{% block indexing %}
+    {% if is_indexed %}
+        {{ block.super }}
+    {% else %}
+        <link rel="canonical" href="{{ canonical }}">
+        <meta name="robots" content="noindex">
+    {% endif %}
+{% endblock %}
+{% block fonts %}
+    {% include "blog/partials/fonts.html" %}
+{% endblock %}
+{% block head %}
+    {% include "blog/partials/head.html" %}
+{% endblock %}
+{% block content %}
+    {% if page.number > 1 %}
+        <section class="j-hall j-wall j-plain t-{{ topic.colour }}">
+            <div class="j-top">
+                <div class="j-wrap">
+                    {% include "blog/partials/topics.html" with wall=topic.colour current="true" %}
+                    {% partial home %}
+                    <h1>{{ title.text }}, page {{ page.number }}</h1>
+                    <p class="j-text">
+                        <a href="{{ path }}">To the newest stories</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+    {% else %}
+        <section class="j-hall j-wall j-topic t-{{ topic.colour }} has-{{ page.wall.0.card.kind|default:'nothing' }}"
+                 style="--longest: {{ title.longest }};
+                        --whole: {{ title.whole }}"
+                 aria-labelledby="topic">
+            <div class="j-top">
+                <div class="j-wrap">
+                    {% include "blog/partials/topics.html" with wall=topic.colour %}
+                    {% partial home %}
+                    <div class="j-title">
+                        <h1 id="topic">
+                            <span>{{ title.first }}</span>
+                            {% if title.second %}<span>{{ title.second }}</span>{% endif %}
+                        </h1>
+                        <div class="j-text">
+                            {% if not page.wall %}
+                                <p>No story in this topic yet.</p>
+                            {% elif topic.introduction %}
+                                {{ topic.introduction|prose }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% if page.wall %}
+                {% include "blog/partials/ledge.html" with stands=page.wall is_first=True is_own_topic=True %}
+            {% endif %}
+        </section>
+    {% endif %}
+    {% if page.rows %}
+        <section class="j-ledges" aria-label="More stories">
+            {% partialdef stories inline %}
+                {% include "blog/partials/stories.html" with is_own_topic=True %}
+            {% endpartialdef %}
+        </section>
+    {% endif %}
+    {% if others %}
+        <section class="j-ledges" aria-labelledby="others">
+            <h2 id="others" class="j-wrap j-big">From the other topics</h2>
+            {% for stands in others %}
+                {% include "blog/partials/ledge.html" with level=3 %}
+            {% endfor %}
+        </section>
+    {% endif %}
+    {% if crowd %}
+        {% include "blog/partials/crowd.html" with heading="The pieces these stories are about" %}
+    {% endif %}
+    {% if doors %}
+        <nav class="j-doors" aria-labelledby="doors">
+            <h2 id="doors" class="j-wrap j-big">Other topics</h2>
+            <ul>
+                {% for door in doors %}
+                    <li class="j-door j-wall t-{{ door.topic.colour }}"
+                        style="{{ door.cutout|standing }}">
+                        <div class="j-label">
+                            <h3 class="j-name">
+                                <a href="{% url 'blog:topic' door.topic.slug %}">{{ door.topic.name }}</a>
+                            </h3>
+                            {% if door.topic.text %}<p>{{ door.topic.text }}</p>{% endif %}
+                        </div>
+                        {% if door.cutout %}
+                            <div class="j-body is-piece">
+                                <div class="j-up">
+                                    {% include "blog/partials/cutout.html" with cutout=door.cutout sizes=door.cutout|shown_width %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endblock %}
+{% partialdef home %}
+    <p class="j-home">
+        <a href="{% url 'blog:index' %}">The Journal</a>
+    </p>
+{% endpartialdef %}

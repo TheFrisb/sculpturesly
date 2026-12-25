@@ -1,0 +1,14 @@
+<span class="story-tile story-spot story-{{ story.card.post.topic.colour }} {{ class }}">
+    {% if story.card.cutout %}
+        {% include "shop/partials/story_piece.html" with cutout=story.card.cutout %}
+    {% elif story.picture %}
+        <img src="{{ story.picture.thumbnail }}"
+             alt=""
+             loading="lazy"
+             decoding="async"
+             style="object-position: {{ story.focus }}"
+             class="size-full object-cover">
+    {% else %}
+        <span aria-hidden="true" class="story-initial">{{ story.card.post.title|first }}</span>
+    {% endif %}
+</span>

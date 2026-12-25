@@ -1,0 +1,39 @@
+{
+  "format": "sculpturesly-story",
+  "version": 1,
+  "story": {
+    "title": "What to put on a console table",
+    "standfirst": "A console table needs one good piece, and room left for the keys.",
+    "slug": "the-hallway-table-solved",
+    "topic": "home-and-garden",
+    "opening": "photo",
+    "photo": "hallway",
+    "photo_alt": "A bronze stag on a wooden console table under a round mirror",
+    "body": {
+      "type": "doc",
+      "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": "A hallway table collects keys, post and whatever came home last. A sculpture gives it a second job."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Measure the depth first"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "A console table is narrow. Leave a few centimetres free in front of the base, or the first coat that comes past takes the piece along."}]},
+        {"type": "heading", "content": [{"type": "text", "text": "Choose it from the door"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The piece is seen in passing and from the side. A strong outline can be read from the door. Fine detail cannot."}]},
+        {"type": "pieceRow", "attrs": {"heading": "For a narrow table, up to 40 cm tall", "address": "/category/sculptures/", "height": 40, "count": 4}},
+        {"type": "heading", "content": [{"type": "text", "text": "Try it with a bottle"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Cut the foot of the piece out of paper and stand a wine bottle on it. A bottle is about 30 cm tall. Look again the next day, before you open it."}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Coat hooks and mirrors for the wall above it stand under "}, {"type": "text", "text": "Hallway & entrance", "marks": [{"type": "link", "attrs": {"address": "/collection/hallway-entrance/"}}]}, {"type": "text", "text": ". For the study, read "}, {"type": "text", "text": "what to put on a desk", "marks": [{"type": "link", "attrs": {"address": "/blog/a-desk-needs-one-good-object/"}}]}, {"type": "text", "text": "."}]}
+      ]
+    },
+    "pages": [
+      {"address": "/category/sculptures/"},
+      {"address": "/collection/hallway-entrance/", "is_on_pieces": true}
+    ],
+    "search_title": "Sculpture for a console table: what fits",
+    "search_description": "One good piece, and room left for the keys. What to measure on a console table, what can be read from the door, and how to try a piece before you buy it.",
+    "short_name": "what fits",
+    "fact": "size",
+    "question": "Will it fit on my table?"
+  },
+  "photos": {
+    "hallway": {"file": "hallway.webp", "alt": "A bronze stag on a wooden console table under a round mirror", "origin": "generated"}
+  }
+}

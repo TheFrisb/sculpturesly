@@ -2,15 +2,21 @@ import { readConsent } from "./consent.js";
 import { readJson } from "./json.js";
 
 const PURPOSE = "statistics";
+const REPEATED_EVENTS = ["product_viewed", "story_viewed"];
+
+const waiting = [];
 
 export function capture(name, properties) {
-  window.posthog?.capture?.(name, properties);
+  const posthog = window.posthog;
+  if (posthog?.capture) posthog.capture(name, properties);
+  else if (posthog) waiting.push({ name, properties });
 }
 
 export function reportEvents() {
-  for (const { name, properties } of readJson("analytics-events") ?? []) {
-    capture(name, properties);
-  }
+  const events = readJson("analytics-events") ?? [];
+  const views = events.filter(({ name }) => REPEATED_EVENTS.includes(name));
+
+  for (const { name, properties } of events) capture(name, properties);
   document.addEventListener("analytics:capture", (event) => {
     for (const { name, properties } of event.detail.events ?? []) {
       capture(name, properties);
@@ -18,23 +24,37 @@ export function reportEvents() {
   });
   document.addEventListener("htmx:config:request", (event) => {
     const posthog = window.posthog;
-    if (posthog?.get_explicit_consent_status?.() !== "granted") return;
+    if (!isAllowed(posthog)) return;
     const headers = event.detail.ctx.request.headers;
     headers["X-PostHog-Distinct-Id"] = posthog.get_distinct_id();
     headers["X-PostHog-Session-Id"] = posthog.get_session_id();
   });
   document.addEventListener("analytics:ready", (event) => {
-    applyConsent(event.detail.posthog);
-    syncUser(event.detail.posthog);
+    const { posthog } = event.detail;
+    applyConsent(posthog);
+    syncUser(posthog);
+    for (const { name, properties } of waiting.splice(0)) {
+      posthog.capture(name, properties);
+    }
+    if (isAllowed(posthog)) views.length = 0;
   });
   document.addEventListener("consent:change", () => {
-    applyConsent(window.posthog);
-    syncUser(window.posthog);
+    const posthog = window.posthog;
+    applyConsent(posthog);
+    syncUser(posthog);
+    if (!isAllowed(posthog)) return;
+    for (const { name, properties } of views.splice(0)) {
+      capture(name, { ...properties, is_after_consent: true });
+    }
   });
 }
 
+function isAllowed(posthog) {
+  return posthog?.get_explicit_consent_status?.() === "granted";
+}
+
 function syncUser(posthog) {
-  if (posthog?.get_explicit_consent_status?.() !== "granted") return;
+  if (!isAllowed(posthog)) return;
   const user = readJson("posthog-config")?.user ?? "";
   const current = posthog.get_distinct_id();
   if (
@@ -49,8 +69,8 @@ function syncUser(posthog) {
 
 function applyConsent(posthog) {
   const answer = readConsent()[PURPOSE];
-  if (answer === undefined || !posthog) return;
-  const status = posthog.get_explicit_consent_status?.();
+  const status = posthog?.get_explicit_consent_status?.();
+  if (answer === undefined || !status) return;
   if (answer && status !== "granted") posthog.opt_in_capturing();
   if (!answer && status !== "denied") posthog.opt_out_capturing();
 }

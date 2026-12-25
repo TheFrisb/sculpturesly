@@ -1,0 +1,11 @@
+<ul class="j-ledge {% if is_first %}is-first{% endif %}"
+    data-count="{{ stands|length }}"
+    style="--rooms:{% for stand in stands %} minmax(0, {{ stand.room }}fr){% endfor %}">
+    {% for stand in stands %}
+        {% if is_fresh and forloop.first %}
+            {% include "blog/partials/stand.html" with is_fresh=True %}
+        {% else %}
+            {% include "blog/partials/stand.html" with is_fresh=False %}
+        {% endif %}
+    {% endfor %}
+</ul>

@@ -32,13 +32,20 @@ from common.images import get_aspect
 from common.requests import read_id
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
 from common.templatetags.formats import without_article
-from content.selectors import get_home_page, get_product_editorial, list_posts
+from content.models import Post
+from content.selectors import (
+    ProductEditorial,
+    get_home_page,
+    get_product_editorial,
+)
 from discovery.selectors import (
+    PieceLinks,
     get_home_links,
     get_menu,
     get_page_url,
     get_picker,
     get_piece_links,
+    get_piece_traits,
     list_namesakes,
 )
 from quotes.selectors import get_due_day, list_open_quotes
@@ -54,6 +61,7 @@ from shipping.session import get_visitor_country, remember_visitor_country
 from shop import markup
 from shop.copy import story
 from shop.forms import DeliveryCountryForm
+from shop.journal import get_named_story, get_piece_questions
 from shop.scale import (
     get_close_view,
     get_ruler,
@@ -69,7 +77,6 @@ from suppliers.selectors import (
 )
 
 LOW_STOCK_UNITS = 3
-JOURNAL_LIMIT = 3
 
 
 def home(request: HttpRequest) -> HttpResponse:
@@ -108,6 +115,7 @@ def home(request: HttpRequest) -> HttpResponse:
         "picker": picker,
         "links": get_home_links(menu=menu),
         "casting_steps": story.CASTING_STEPS,
+        "casting_story": get_named_story(slug=story.CASTING_STORY),
         "structured_data": structured_data({"@graph": [site, store]}),
     }
     return render_page(request, "shop/pages/home.html", context, partial="picker")
@@ -159,6 +167,22 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
     description = product.description or _summary(
         name=name, material=material, variant=variant
     )
+    traits = get_piece_traits(product=product)
+    links = get_piece_links(
+        detail=detail,
+        path=path,
+        is_available=is_available,
+        shown=[namesake.variant.product for namesake in namesakes],
+        traits=traits,
+    )
+    editorial = get_product_editorial(product=product, materials=detail.materials)
+    questions = {}
+    if variant is not None:
+        questions = get_piece_questions(
+            product=product,
+            facts=_list_facts(links=links, editorial=editorial),
+            traits=traits,
+        )
     context = {
         "product": product,
         "description": description,
@@ -177,12 +201,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         },
         "path": path,
         "section_url": get_page_url(page=path[0]) if path else "",
-        "links": get_piece_links(
-            detail=detail,
-            path=path,
-            is_available=is_available,
-            shown=[namesake.variant.product for namesake in namesakes],
-        ),
+        "links": links,
         "photos": [
             (photo, get_aspect(name=photo.picture.smallest) or 1) for photo in photos
         ],
@@ -211,15 +230,19 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             if variant is not None
             else None
         ),
-        "editorial": get_product_editorial(product=product, materials=detail.materials),
-        "posts": list_posts().filter(products=product)[:JOURNAL_LIMIT],
+        "editorial": editorial,
+        "questions": questions,
         "conversion": (
             page_conversion(request, Conversion.VIEW_CONTENT, items=[piece(variant)])
             if variant is not None
             else None
         ),
         "analytics_events": (
-            page_events(Event.PRODUCT_VIEWED, **piece_properties(variant))
+            page_events(
+                Event.PRODUCT_VIEWED,
+                **piece_properties(variant),
+                stories=[row.post.pk for rows in questions.values() for row in rows],
+            )
             if variant is not None
             else []
         ),
@@ -315,6 +338,22 @@ def _moved_product(
         if path:
             return redirect("shop:category", slug=path[-1].slug)
     raise Http404
+
+
+def _list_facts(*, links: PieceLinks, editorial: ProductEditorial) -> set[str]:
+    """Return the values of Post.Fact that have a place of their own on a piece's page.
+
+    Size and weight always have one, the filter values and the care of the material
+    when they are known.
+    """
+    facts = {Post.Fact.SIZE.value, Post.Fact.WEIGHT.value}
+    names = {fact.name for fact in links.facts}
+    for fact in (Post.Fact.MATERIAL, Post.Fact.OUTDOORS):
+        if fact.label in names:
+            facts.add(fact.value)
+    if editorial.craft is not None and editorial.craft.care_text:
+        facts.add(Post.Fact.CARE.value)
+    return facts
 
 
 def _summary(*, name: str, material: str, variant: ProductVariant | None) -> str:

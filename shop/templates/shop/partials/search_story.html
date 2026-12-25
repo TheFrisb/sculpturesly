@@ -1,0 +1,13 @@
+{% with card=story.card %}
+    <li class="border-b border-inverse-line {{ class }}">
+        <a href="{% url 'blog:post' card.post.slug %}"
+           class="search-row isolate {% if is_led %}md:items-start{% endif %}">
+            {% include "shop/partials/story_spot.html" with class="search-row-photo -z-1 aspect-4/5" %}
+            <span class="min-w-0 flex-1">
+                <span class="block font-display text-lg leading-tight wrap-anywhere">{{ card.post.title }}</span>
+                <span class="mt-0.5 line-clamp-2 text-xs text-inverse-muted-foreground">{{ card.line }}</span>
+                {% if story.mark %}<span class="mt-0.5 block text-xs font-medium">{{ story.mark }}</span>{% endif %}
+            </span>
+        </a>
+    </li>
+{% endwith %}

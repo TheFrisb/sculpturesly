@@ -2,6 +2,7 @@ from django import template
 
 from catalog.models import AttributeValue, Product, ProductVariant
 from catalog.selectors import get_exact_names
+from common.money import format_money
 
 register = template.Library()
 
@@ -36,6 +37,17 @@ def compared(variant: ProductVariant, other: ProductVariant) -> str:
 def kilograms(grams: int | None) -> str:
     """Format grams as kilograms without trailing zeros; None gives an empty string."""
     return "" if grams is None else f"{grams / 1000:g}"
+
+
+@register.filter
+def price(product: Product) -> str:
+    """Format a list_products row's price; "From 120.00 EUR" when variants differ."""
+    lowest = getattr(product, "min_price", None)
+    if lowest is None:
+        return ""
+    highest = getattr(product, "max_price", None)
+    amount = format_money(lowest)
+    return f"From {amount}" if highest not in (None, lowest) else amount
 
 
 @register.filter
