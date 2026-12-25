@@ -29,6 +29,15 @@ class ListingPage(models.Model):
         help_text="What it holds, under its name in the menus, such as "
         '"Lamps, candle holders, lanterns".',
     )
+    short_line = models.CharField(
+        "line on a phone",
+        max_length=100,
+        blank=True,
+        db_default="",
+        help_text="For a page that leaves pieces out on purpose, in a few words, such "
+        'as "Everything here is 80 cm or more." A phone shows it under the headline, '
+        "where the description gives way to the pieces.",
+    )
     all_label = models.CharField(
         "label for all of it",
         max_length=100,
@@ -44,8 +53,8 @@ class ListingPage(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
-        help_text="The filter that the picture links over the pieces set, such as "
-        "Style on Dancers. Empty leaves the choice to the shop.",
+        help_text="The filter that the pictures over the pieces set, such as Style on "
+        "Dancers. Empty leaves the choice to the shop.",
     )
     stock_count = models.PositiveIntegerField(
         "pieces in stock",
@@ -507,8 +516,8 @@ class CollectionGroup(TimestampedModel, SortableModel):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
-        help_text="The collection whose pieces stand under the links of the index "
-        "page. Its own address then leads to the index page.",
+        help_text="The collection whose pieces stand on the index page, under pictures "
+        "of the others. Its own address then leads to the index page.",
     )
 
     class Meta:
@@ -592,8 +601,8 @@ class Collection(ListingPage, TimestampedModel):
         on_delete=models.CASCADE,
         related_name="+",
         help_text="The page it leads to in place of one of its own, as the subject "
-        "Dancers leads to the category Dancers. The highest price and the switch In "
-        "stock of its first line are set there as filters.",
+        "Dancers leads to the category Dancers. The highest price of its first line is "
+        "set there as a filter.",
     )
     opens_collection = models.ForeignKey(
         "self",

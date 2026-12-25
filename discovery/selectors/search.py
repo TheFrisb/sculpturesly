@@ -30,16 +30,12 @@ from common.search import search_key, search_keys, search_words, text_query
 from discovery.selectors.filters import (
     CATEGORY_KEY,
     KIND_KEY,
-    SIZE_KEY,
+    MATERIAL_KEY,
     STYLE_KEY,
     filter_products,
 )
 from discovery.selectors.help_pages import suggest_help
-from discovery.selectors.measures import (
-    list_sizes,
-    name_measures,
-    read_measures,
-)
+from discovery.selectors.measures import name_measures, read_measures
 from discovery.selectors.pages import (
     ROOMS_GROUP,
     SUBJECT_KEY,
@@ -52,8 +48,8 @@ from discovery.selectors.pages import (
     get_page_url,
     list_page_products,
 )
+from discovery.selectors.ranges import SIZE_KEY, get_option
 from discovery.selectors.vocabulary import (
-    MATERIAL_KEY,
     Meaning,
     Option,
     Place,
@@ -61,7 +57,7 @@ from discovery.selectors.vocabulary import (
     load_page,
     read_vocabulary,
 )
-from suppliers.selectors import annotate_sold_out
+from suppliers.selectors import annotate_sold_out, count_in_stock
 
 SEARCH_DEFAULT_SORT = "relevance"
 SEARCH_SORTS = {SEARCH_DEFAULT_SORT: (F("rank").desc(), *FEATURED), **SORTS}
@@ -123,7 +119,8 @@ class SearchAnswer:
     fit. A corrected search has the words it was read as in read_as, and the ones that
     match nothing in misspelt. also are other pages the words can mean, and nearest the
     pages to offer when nothing matches. telling holds the words that belong to a few
-    pieces only, such as greyhound on Dogs.
+    pieces only, such as greyhound on Dogs. is_separable is False when text with
+    measures set as filters would open other pieces than the products.
     """
 
     step: SearchStep
@@ -138,6 +135,7 @@ class SearchAnswer:
     help: PageLink | None
     read_as: str = ""
     misspelt: str = ""
+    is_separable: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +218,8 @@ def read_search(*, query: str, is_literal: bool = False) -> SearchAnswer:
         help=suggest_help(query=query),
         read_as=finding.read_as,
         misspelt=finding.misspelt,
+        is_separable=(finding.target is not None and not is_literal)
+        or _is_separable(finding=finding, is_literal=is_literal, vocabulary=vocabulary),
     )
 
 
@@ -267,7 +267,8 @@ def look_up(*, query: str, vocabulary: Vocabulary) -> Finding:
 
     A name goes before the numbers in it: "Gifts €50 to €100" is a page. The words that
     mean nothing in the shop are looked for among the pieces of the page that the
-    others stand for, and all of them together in every piece.
+    others stand for, and all of them together in every piece. A page without a piece in
+    stock within the numbers does not answer the search.
     """
     measures, text = read_measures(query=query)
     if text != query and vocabulary.get_meaning(search_keys(query)):
@@ -282,7 +283,9 @@ def look_up(*, query: str, vocabulary: Vocabulary) -> Finding:
     if target is not None and len(known) == 1:
         target = _add_limits(target=target, meaning=known[0], vocabulary=vocabulary)
     within = list_target_products(target=target) if target else None
-    if within is not None and not within.exists():
+    if within is not None and not (
+        count_in_stock(products=within) if measures else within.exists()
+    ):
         target = within = None
     absent = _list_absent(text=text, phrases=phrases, vocabulary=vocabulary)
     products = _find_products(text=text, within=within, left=left, absent=absent)
@@ -302,6 +305,26 @@ def look_up(*, query: str, vocabulary: Vocabulary) -> Finding:
         products=products,
         step=step,
     )
+
+
+def _is_separable(
+    *, finding: Finding, is_literal: bool, vocabulary: Vocabulary
+) -> bool:
+    """Return whether the price and the size can be filters beside the other words.
+
+    They cannot when the other words alone open a list without the pieces that the
+    search finds. Bowl under €50 finds the baskets and bird baths with a bowl, and the
+    page that bowl opens holds dearer ones only.
+    """
+    if not finding.measures or not finding.text:
+        return True
+    alone = look_up(query=finding.text, vocabulary=vocabulary)
+    if alone.target is None or is_literal:
+        opened = filter_products(products=alone.products, selected=finding.measures)
+    else:
+        selected = {**alone.target.selected, **finding.measures}
+        opened = list_target_products(target=replace(alone.target, selected=selected))
+    return count_in_stock(products=opened) == count_in_stock(products=finding.products)
 
 
 def correct(*, query: str, finding: Finding, vocabulary: Vocabulary) -> Finding:
@@ -498,8 +521,8 @@ def _add_limits(
 ) -> SearchTarget:
     """Return a target with the filters that a collection sets on the page it opens.
 
-    "Gifts with horses" opens Horses up to €200 and in stock, as its link does. What the
-    search itself sets goes before that.
+    "Gifts with horses" opens Horses up to €200, as its link does. What the search
+    itself sets goes before that.
     """
     place = meaning.place
     if place is None or not vocabulary.leads_elsewhere(place):
@@ -544,9 +567,8 @@ def _read_chosen(
         chosen.setdefault(option.key, []).append(option.slug)
     for meaning in meanings:
         if meaning.size_from_cm or meaning.size_below_cm:
-            chosen[SIZE_KEY] = list_sizes(
-                from_cm=meaning.size_from_cm, below_cm=meaning.size_below_cm
-            )
+            option = get_option(low=meaning.size_from_cm, high=meaning.size_below_cm)
+            chosen[SIZE_KEY] = [option]
     return chosen
 
 

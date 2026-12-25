@@ -1,0 +1,64 @@
+{% load humanize icons shop %}
+<div id="pictures"
+     data-pictures="{{ picture_row.key }}"
+     role="{{ picture_row.is_filter|yesno:'group,navigation' }}"
+     aria-label="{{ picture_row.label }}"
+     {% if picture_row.is_filter %}hx-boost:inherited="true"{% endif %}
+     style="{{ picture_row.style }}"
+     class="picture-row {% if picture_row.is_sliding %}picture-row-sliding{% endif %} {% if picture_row.is_alone %}picture-row-alone{% endif %}">
+    <ul>
+        {% for picture in picture_row.pictures %}
+            <li id="picture-{{ picture.slug }}"
+                {% if picture.width %}data-width="{{ picture.width }}"{% endif %}>
+                <a href="{{ picture.url }}"
+                   {% if picture_row.is_filter %}role="button" aria-pressed="{{ picture.is_current|yesno:'true,false' }}"{% elif picture.is_current %}aria-current="page"{% endif %}
+                   {% if "?" in picture.url %}rel="nofollow"{% endif %}
+                   data-place="picture"
+                   {% if picture.is_whole %}data-pictures-all{% endif %}
+                   class="picture-tile">
+                    <span class="picture-tile-photo">
+                        {% if picture.is_whole %}
+                            <span aria-hidden="true"
+                                  class="font-display text-[1.75rem] leading-none lining-nums">{{ picture.total|intcomma }}</span>
+                        {% else %}
+                            {% include "common/partials/thumbnail.html" with photo=picture.photo %}
+                        {% endif %}
+                        {% if picture.is_current %}
+                            {% icon "check" class="absolute bottom-0 left-0 size-5 bg-inverse p-1 text-inverse-foreground [stroke-width:2.5]" %}
+                        {% endif %}
+                    </span>
+                    <span class="picture-tile-name">
+                        {{ picture.name|unbroken }}
+                        {% if picture.is_whole %}
+                            <span class="sr-only">{{ picture.total|intcomma }} piece{{ picture.total|pluralize }}</span>
+                        {% else %}
+                            <span class="font-normal text-muted-foreground tabular-nums">{{ picture.total|intcomma }}<span class="sr-only"> piece{{ picture.total|pluralize }}</span></span>
+                        {% endif %}
+                    </span>
+                </a>
+            </li>
+        {% endfor %}
+        {% if picture_row.more %}
+            <li id="picture-more" class="noscript:hidden">
+                <button type="button"
+                        data-filters-open="facet-{{ picture_row.key }}"
+                        class="picture-tile">
+                    <span class="picture-tile-photo">{% icon "plus" class="size-4.5" %}</span>
+                    <span class="picture-tile-name">{{ picture_row.more }} more</span>
+                </button>
+            </li>
+        {% endif %}
+    </ul>
+    <button type="button"
+            data-pictures-step="-1"
+            tabindex="-1"
+            aria-hidden="true"
+            hidden
+            class="picture-step left-0">{% icon "arrow-right" class="size-4.5 rotate-180" %}</button>
+    <button type="button"
+            data-pictures-step="1"
+            tabindex="-1"
+            aria-hidden="true"
+            hidden
+            class="picture-step right-0">{% icon "arrow-right" class="size-4.5" %}</button>
+</div>

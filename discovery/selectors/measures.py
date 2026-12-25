@@ -1,21 +1,17 @@
 import re
 from collections.abc import Mapping, Sequence
-from math import inf
 
-from discovery.selectors.filters import (
-    PRICE_CAPS,
+from discovery.selectors.ranges import (
     PRICE_KEY,
-    PRICE_STEPS,
     SIZE_KEY,
-    SIZE_STEPS,
-    get_price_label,
-    get_size_label,
+    Span,
+    get_option,
+    get_span_label,
+    list_sizes_around,
+    read_span,
+    read_typed,
 )
 
-SIZES = {
-    f"{low}-{high or ''}": (low, inf if high is None else high)
-    for low, high in SIZE_STEPS
-}
 BELOW = (
     r"under|below|until|up to|at most|max(?:imum|\.)?|<"
     r"|(?:no more|less|smaller|shorter|cheaper) than"
@@ -54,8 +50,7 @@ def read_measures(*, query: str) -> tuple[dict[str, list[str]], str]:
     """Return the filters that the numbers of a search set, and the words left.
 
     A number counts with € or cm beside it, or with one at the other end of a range:
-    "€50-100". Without a price in € an upper limit is one: "horse under 200". One that
-    no choice fits, such as over €200, sets none and is left out.
+    "€50-100". Without a price in € an upper limit is one: "horse under 200".
     """
     measures = {}
     price = _find(pattern=PRICE, unit=EURO, query=query)
@@ -72,36 +67,22 @@ def read_measures(*, query: str) -> tuple[dict[str, list[str]], str]:
     return measures, " ".join(query.split())
 
 
-def list_sizes(*, from_cm: float | None, below_cm: float | None) -> list[str]:
-    """Return the choices of the filter Size that lie between two lengths in cm.
-
-    One that only partly does counts when its middle does: over 1 m also takes 80 to
-    150 cm, and below 1 m does not.
-    """
-    return [
-        option
-        for option, (low, high) in SIZES.items()
-        if (from_cm or 0) <= (low + high) / 2
-        and (below_cm is None or (low + high) / 2 <= below_cm)
-    ]
-
-
 def name_measures(*, measures: Mapping[str, Sequence[str]]) -> list[str]:
     """Return the words for the price and the size that measures set as filters.
 
     Sizes that follow one another are one: "30 to 80 cm".
     """
     names = []
-    for key, get_label in ((PRICE_KEY, get_price_label), (SIZE_KEY, get_size_label)):
-        ranges = [option.split("-") for option in measures.get(key, ())]
+    for key in (PRICE_KEY, SIZE_KEY):
+        spans = [read_span(option=option) for option in measures.get(key, ())]
+        ranges = [span for span in spans if span is not None]
         if ranges:
-            ends = [int(high) for _, high in ranges if high]
-            names.append(
-                get_label(
-                    low=min(int(low) for low, _ in ranges),
-                    high=max(ends) if len(ends) == len(ranges) else None,
-                )
+            highs = [span.high for span in ranges if span.high is not None]
+            whole = Span(
+                low=min(span.low for span in ranges),
+                high=max(highs) if len(highs) == len(ranges) else None,
             )
+            names.append(get_span_label(key=key, span=whole))
     return names
 
 
@@ -139,33 +120,21 @@ def _leave_out(*, match: re.Match[str], query: str) -> str:
 
 
 def _price_option(*, match: re.Match[str]) -> str:
-    """Return the price to choose for a match of PRICE, or "" when none fits.
+    """Return the prices for a match of PRICE, or "" for one that limits nothing.
 
-    A lower limit and a range take the step that holds them. An upper limit, an amount
-    alone and any other range take the smallest choice that holds every piece up to it.
+    An amount alone is the most that somebody wants to spend: a €100 horse costs up to
+    €100.
     """
-    amounts = [
-        int(re.sub(r"\D", "", re.sub(r"[.,]\d{1,2}$", "", amount)))
-        for amount in re.findall(AMOUNT, match["ends"])
-    ]
-    low, high = min(amounts), max(amounts)
-    is_above = len(amounts) == 1 and _is_above(match=match)
-    steps = [
-        f"{start}-{end or ''}"
-        for start, end in PRICE_STEPS
-        if start <= low and (end is None or high <= end)
-    ]
-    if steps and (is_above or low < high):
-        return steps[-1]
-    cap = next((cap for cap in PRICE_CAPS if high <= cap), None)
-    return f"0-{cap}" if cap and not is_above else ""
+    if _is_above(match=match):
+        return read_typed(low=match["ends"], high="")
+    return read_typed(low="", high=match["ends"])
 
 
 def _size_options(*, match: re.Match[str]) -> list[str]:
-    """Return the sizes to choose for a match of SIZE.
+    """Return the sizes for a match of SIZE, none for one that limits nothing.
 
-    A range takes every size that shares a part with it, and a length on the edge of
-    two sizes both of them. Of 100 x 70 cm the longest side counts, as in the filter.
+    A length alone stands for those around it, as few pieces are that long to the
+    centimetre. Of 100 x 70 cm the longest side counts, as in the filter.
     """
     ends = re.findall(rf"({LENGTH})(?: ?({UNIT}))?", match["ends"], re.IGNORECASE)
     usual = next(unit for _, unit in reversed(ends) if unit)
@@ -176,14 +145,14 @@ def _size_options(*, match: re.Match[str]) -> list[str]:
     ]
     low, high = min(lengths), max(lengths)
     if low < high and not re.search(r"x|×|by", match["ends"], re.IGNORECASE):
-        return [
-            name for name, (start, end) in SIZES.items() if start < high and low < end
-        ]
-    if _is_above(match=match):
-        return list_sizes(from_cm=high, below_cm=None)
-    if match["below"] or match["less"]:
-        return list_sizes(from_cm=None, below_cm=high)
-    return [name for name, (start, end) in SIZES.items() if start <= high <= end]
+        option = get_option(low=low, high=high)
+    elif _is_above(match=match):
+        option = get_option(low=high, high=None)
+    elif match["below"] or match["less"]:
+        option = get_option(low=None, high=high)
+    else:
+        return [span.option for span in list_sizes_around(size_cm=high)]
+    return [option] if option else []
 
 
 def _is_above(*, match: re.Match[str]) -> bool:

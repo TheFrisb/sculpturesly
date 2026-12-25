@@ -161,6 +161,11 @@ def get_sold_out_variant(*, variant_id: int | None) -> ProductVariant | None:
     return variant
 
 
+def count_in_stock(*, products: QuerySet[Product]) -> int:
+    """Return how many of the products can be bought."""
+    return annotate_sold_out(products=products).filter(is_sold_out=False).count()
+
+
 def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:
     """Annotate products with is_sold_out: no variant can be sold.
 

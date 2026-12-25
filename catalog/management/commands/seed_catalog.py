@@ -38,6 +38,7 @@ UPDATED_FIELDS = (
     "noun",
     "description",
     "rule",
+    "short_line",
     "menu_line",
     "all_label",
     "link_attribute",

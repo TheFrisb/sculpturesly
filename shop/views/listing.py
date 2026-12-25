@@ -1,4 +1,6 @@
-from collections.abc import Container, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Container, Mapping, Sequence
+from dataclasses import replace
 from functools import partial
 from typing import Any
 from urllib.parse import parse_qs
@@ -29,10 +31,15 @@ from common.htmx import fragment_target, redirect_page, render_page, wants_fragm
 from common.requests import MIN_QUERY_LENGTH, read_page, read_query
 from common.seo import moved_permanently, structured_data
 from discovery.selectors import (
+    CATEGORY_KEY,
+    COLOUR_KEY,
+    RANGE_FIELDS,
     SEARCH_DEFAULT_SORT,
     SEARCH_SORTS,
+    SUBJECT_KEY,
     Page,
     ProductList,
+    QuickLink,
     SearchAnswer,
     SearchStep,
     get_final_page,
@@ -50,23 +57,24 @@ from discovery.selectors import (
     list_nearest_products,
     list_parent_pages,
     read_search,
+    read_typed,
     suggest,
 )
 from shop import markup
-from suppliers.selectors import (
-    annotate_sold_out,
-)
+from shop.picture_row import get_picture_row
+from suppliers.selectors import annotate_sold_out, count_in_stock
 
 PAGE_SIZE = 24
 MAX_RESTORED_PAGES = 10
-BAR_FILTERS = 5
 GRID_TARGET = "ul#grid"
 LISTING_TEMPLATE = "shop/partials/listing.html"
-CONTROL_KEYS = ("q", "all", "sort", "page")
+CONTROL_KEYS = frozenset({"q", "all", "sort", "page"}).union(*RANGE_FIELDS.values())
+PLACE_HEADER = "X-List-Place"
+PLACES = frozenset({"picture", "column", "box", "sheet", "chip", "list"})
 OTHER_SORT_LABELS = {
     "newest": "Newest",
-    "price": "Price, low to high",
-    "-price": "Price, high to low",
+    "price": "Lowest price",
+    "-price": "Highest price",
 }
 SORT_LABELS = {DEFAULT_SORT: "Featured", **OTHER_SORT_LABELS}
 COLLECTION_SORTS = {**SORTS, DEFAULT_SORT: ("position", *FEATURED)}
@@ -143,9 +151,9 @@ def collection(request: HttpRequest, slug: str) -> HttpResponse:
 def collection_group(request: HttpRequest, slug: str) -> HttpResponse:
     """Render the index page of a group of collections, such as By subject.
 
-    The pieces of the collection that the group lists follow the links; for these,
-    query parameters and htmx fragments are those of category. A group that lists none
-    has no fragments, and htmx opens its page.
+    A group that lists a collection shows its pieces under pictures of the others; for
+    these, query parameters and htmx fragments are those of category. A group that lists
+    none shows links only. It has no fragments, and htmx opens its page.
 
     Raises:
         Http404: when no group has the slug.
@@ -153,56 +161,58 @@ def collection_group(request: HttpRequest, slug: str) -> HttpResponse:
     group = get_object_or_404(
         CollectionGroup.objects.select_related("listed_collection"), slug=slug
     )
-    if group.listed_collection is None and wants_fragment(request):
-        return redirect_page(request, get_page_url(page=group))
-    context: dict[str, Any] = {"is_more": False}
     if group.listed_collection is not None:
         context = _page_context(request, page=group, sorts=COLLECTION_SORTS)
-    context |= _heading(page=group)
-    if not wants_fragment(request):
-        context["sections"] = list_group_sections(group=group)
-    return _render_listing(request, "shop/pages/collection_group.html", context)
+        return _render_listing(request, "shop/pages/listing.html", context)
+    if wants_fragment(request):
+        return redirect_page(request, get_page_url(page=group))
+    context = _heading(page=group) | {"sections": list_group_sections(group=group)}
+    return render(request, "shop/pages/collection_group.html", context)
 
 
 def search(request: HttpRequest) -> HttpResponse:
     """Open the page that answers ?q=, or render the pieces that hold its words.
 
-    A price or a size among the words becomes a filter. ?all= lists the pieces without
-    opening a page or correcting the spelling. Other query parameters and the htmx
-    fragments are those of category. A query shorter than MIN_QUERY_LENGTH redirects to
-    all pieces.
+    A price or a size among the words becomes a filter, and the filters go along to the
+    page. They stay among the words where the search finds other pieces without them.
+    ?all= lists the pieces without opening a page or correcting the spelling.
+    Other query parameters and the htmx fragments are those of category. A query shorter
+    than MIN_QUERY_LENGTH redirects to all pieces.
     """
     query = read_query(request)
     if len(query) < MIN_QUERY_LENGTH:
         return redirect_page(request, "shop:catalog")
     is_literal = "all" in request.GET
     answer = read_search(query=query, is_literal=is_literal)
+    selected, typed = _read_filters(request)
     if answer.target is not None and not is_literal:
-        url = answer.target.url
+        filters = answer.target.selected | selected
+        url = replace(answer.target, selected=filters).url
         glue = "&" if "?" in url else "?"
         return redirect_page(request, f"{url}{glue}{urlencode({'q': query})}")
     if answer.step == SearchStep.NOTHING and answer.help is not None:
         return redirect_page(request, answer.help.url)
-    if answer.measures and answer.text:
+    if answer.measures and answer.text and answer.is_separable:
         filters = {"q": answer.text, **answer.measures}
         if is_literal:
             filters["all"] = ["1"]
         return redirect_page(
             request, f"{request.path}?{urlencode(filters, doseq=True)}"
         )
-    products = answer.products
     context = _listing(
         request,
         listing=get_product_list(
-            products=products,
-            selected=_read_filters(request),
+            products=answer.products,
+            selected=selected,
             categories=get_first_categories(),
+            typed=typed,
             is_counted=not _wants_more(request),
         ),
         page=None,
         sorts=SEARCH_SORTS,
         labels=SEARCH_SORT_LABELS,
         kept={"q": query} | ({"all": "1"} if is_literal else {}),
+        is_search=True,
     )
     context |= {
         "title": f"Results for “{answer.read_as or query}”",
@@ -211,7 +221,7 @@ def search(request: HttpRequest) -> HttpResponse:
     }
     if not wants_fragment(request):
         context |= _search_reports(request, answer=answer, total=context["total"])
-        if not context["total"] and not context["is_filtered"]:
+        if context["is_empty"]:
             context["title"] = f"Nothing matches “{query}”"
             context["menu"] = get_menu()
             context["entries"] = get_home_links(menu=context["menu"]).entries
@@ -259,9 +269,11 @@ def _page_context(
     request: HttpRequest, *, page: Page | None, sorts: Mapping[str, Sequence[Any]]
 ) -> dict[str, Any]:
     """Return the context of a page of pieces: its heading, its links and its list."""
+    selected, typed = _read_filters(request)
     listing = get_page_list(
         page=page,
-        selected=_read_filters(request),
+        selected=selected,
+        typed=typed,
         is_counted=not _wants_more(request),
     )
     searched = _read_searched(request, page=page)
@@ -282,7 +294,7 @@ def _page_context(
             "query": searched.query,
             "read_as": searched.read_as,
             "misspelt": searched.misspelt,
-            "total": searched.products.count(),
+            "total": count_in_stock(products=searched.products),
             "also": searched.also,
         }
         if not wants_fragment(request):
@@ -293,7 +305,8 @@ def _page_context(
 def _heading(*, page: Page | None) -> dict[str, Any]:
     """Return a page's title, breadcrumb and its own photo, if it has one.
 
-    trail holds the name and the address of every page over it, below the home page.
+    trail holds the name and the address of every page over it, below the home page, and
+    current the name of the page itself.
     """
     parents = list_parent_pages(page=page) if page is not None else []
     trail = [(row.name, get_page_url(page=row)) for row in parents]
@@ -303,13 +316,14 @@ def _heading(*, page: Page | None) -> dict[str, Any]:
     else:
         title = page.seo_title or page.name
         own = (page.name, get_page_url(page=page))
-    has_photo = isinstance(page, Category | Collection) and page.image
+    photo = page.picture if isinstance(page, Category | Collection) else None
     return {
         "page": page,
         "title": title,
         "trail": trail,
+        "current": own[0],
         "section_url": trail[0][1] if trail else own[1],
-        "banner": page if has_photo else None,
+        "page_photo": photo,
         "structured_data": structured_data(markup.breadcrumbs(crumbs=[*trail, own])),
     }
 
@@ -342,11 +356,24 @@ def _wants_more(request: HttpRequest) -> bool:
     return fragment_target(request) == GRID_TARGET
 
 
-def _read_filters(request: HttpRequest) -> dict[str, list[str]]:
-    """Return the filters of the query string: the values given for each key."""
-    return {
+def _read_filters(request: HttpRequest) -> tuple[dict[str, list[str]], set[str]]:
+    """Return the filters of the query string, and the keys whose ends were typed.
+
+    The filters are the values given for each key. What somebody typed in the fields
+    From and To counts before the ranges of the same filter.
+    """
+    selected = {
         key: request.GET.getlist(key) for key in request.GET if key not in CONTROL_KEYS
     }
+    typed = set()
+    for key, (low, high) in RANGE_FIELDS.items():
+        option = read_typed(
+            low=request.GET.get(low, ""), high=request.GET.get(high, "")
+        )
+        if option:
+            selected[key] = [option]
+            typed.add(key)
+    return selected, typed
 
 
 def _listing(
@@ -358,28 +385,33 @@ def _listing(
     labels: Mapping[str, str],
     kept: Mapping[str, str],
     first_words: Sequence[str] = (),
+    is_search: bool = False,
 ) -> dict[str, Any]:
     """Sort and page a list from the query string into the context of its grid.
 
-    A request that targets the grid gets only page n; any other gets pages 1 to n, up
-    to MAX_RESTORED_PAGES. On a wide screen the first BAR_FILTERS filters stand in a
-    bar and the others open together.
+    The pieces in stock come first in every order, and the sold-out ones that fit follow
+    them. A request that targets the grid gets only page n; any other gets pages 1 to n,
+    up to MAX_RESTORED_PAGES. sold_out_from is the place of the first sold-out piece
+    among the cards of the answer, or None when it holds none.
 
     Args:
         labels: The orders to choose from, the default one first.
         kept: Parameters to carry in every grid URL, such as q.
         first_words: Pieces with all of these in their name or description come first
             in the default order.
+        is_search: Whether the list holds the results of a search.
     """
     default_sort = next(iter(labels))
     sort = request.GET.get("sort", "")
     if sort not in labels:
         sort = default_sort
     is_more = _wants_more(request)
-    number = read_page(request, last=max(-(-listing.total // PAGE_SIZE), 1))
+    everything = listing.total + listing.sold_out
+    number = read_page(request, last=max(-(-everything // PAGE_SIZE), 1))
     first = number if is_more else 1
     number = number if is_more else min(number, MAX_RESTORED_PAGES)
-    shown = min(number * PAGE_SIZE, listing.total)
+    start = (first - 1) * PAGE_SIZE
+    shown = min(number * PAGE_SIZE, everything)
     ordering = list(sorts[sort])
     if first_words and sort == default_sort:
         holding = holds_words(words=first_words)
@@ -389,45 +421,50 @@ def _listing(
         _listing_url, request.path, sort=sort, default_sort=default_sort, kept=kept
     )
     context = {
-        "products": products.order_by("is_sold_out", *ordering)[
-            (first - 1) * PAGE_SIZE : shown
-        ],
+        "products": products.order_by("is_sold_out", *ordering)[start:shown],
         "total": listing.total,
+        "sold_out": listing.sold_out,
         "shown": shown,
-        "has_pager": listing.total > PAGE_SIZE,
+        "sold_out_shown": max(shown - listing.total, 0),
+        "sold_out_from": (
+            listing.total - start if start <= listing.total < shown else None
+        ),
         "next_url": (
             url(selected=listing.selected, page=number + 1)
-            if shown < listing.total
+            if shown < everything
             else ""
         ),
         "is_filtered": bool(listing.selected),
+        "is_empty": not everything and not listing.selected,
         "is_more": is_more,
         "url": url(selected=listing.selected, page=number),
         "filter_keys": listing.labels.keys(),
     }
     if is_more:
         return context
-    links = get_quick_links(page=page, listing=listing)
+    links = get_quick_links(page=page, listing=listing, is_search=is_search)
+    whole_subject = get_whole_subject(page=page, listing=listing)
+    is_subject_chosen = SUBJECT_KEY in listing.selected
     return context | {
         "kept": kept,
-        "unfiltered_total": len(listing.pieces),
         "sort": sort,
         "sorts": labels,
-        "bar_facets": listing.facets[:BAR_FILTERS],
-        "more_facets": listing.facets[BAR_FILTERS:],
-        "stock": listing.stock,
+        "sort_label": labels[sort],
+        "is_sorted": sort != default_sort,
+        "facets": listing.facets,
         "chips": _chips(listing=listing, url=url),
         "clear_url": url(selected={}),
         "removed": listing.removed,
-        "quick_links": {
-            "first": [_quick_link(link, url=url) for link in links.first],
-            "others": [_quick_link(link, url=url) for link in links.others],
-            "more_label": links.more_label,
-        },
-        "whole_subject": get_whole_subject(page=page, listing=listing),
+        "picture_row": get_picture_row(
+            links=links,
+            get_url=partial(_get_picture_url, url=url, sort=sort, default=default_sort),
+        ),
+        "own_subject": None if is_subject_chosen else whole_subject,
+        "whole_subject": whole_subject if is_subject_chosen else None,
         "wider_lists": [
             {
-                "label": ", ".join(row.labels),
+                "key": row.key,
+                "removed": [f"“{name}”" for name in row.removed],
                 "total": row.total,
                 "url": url(selected=row.selected),
             }
@@ -437,48 +474,58 @@ def _listing(
     }
 
 
-def _quick_link(link: Any, *, url: Any) -> dict[str, Any]:
-    """Return a picture link with its address, which keeps the order of the list.
+def _get_picture_url(
+    link: QuickLink, *, url: Callable[..., str], sort: str, default: str
+) -> str:
+    """Return the address of a picture over the pieces, which keeps their order."""
+    if not link.url:
+        return url(selected=link.selected)
+    if sort == default:
+        return link.url
+    return f"{link.url}{'&' if '?' in link.url else '?'}{urlencode({'sort': sort})}"
 
-    is_filter tells one that sets a filter on the page from one that opens another.
+
+def _chips(*, listing: ProductList, url: Callable[..., str]) -> list[dict[str, str]]:
+    """Return the choices in effect, each with the address of the list without it.
+
+    A choice goes by its own name. Two that read alike, as Women the category and Women
+    the subject, carry the name of their filter as well.
     """
-    return {
-        "name": link.name,
-        "photo": link.photo,
-        "url": link.url or url(selected=link.selected),
-        "is_filter": not link.url,
-    }
-
-
-def _chips(*, listing: ProductList, url: Any) -> list[dict[str, str]]:
-    """Return the choices in effect, each with the address of the list without it."""
-    return [
-        {
-            "label": (
-                option.label
-                if facet is listing.stock
-                else f"{facet.label}: {option.label}"
-            ),
-            "url": url(
-                selected={
-                    **listing.selected,
-                    facet.key: [
-                        value
-                        for value in listing.selected[facet.key]
-                        if value != option.value
-                    ],
-                }
-            ),
-        }
+    chosen = [
+        (facet, option)
         for facet in listing.selected_facets
         for option in facet.selected_options
     ]
+    names = Counter(option.name for _, option in chosen)
+    subjects = listing.labels.get(SUBJECT_KEY, {})
+    chips = []
+    for facet, option in chosen:
+        name = option.name
+        full = name if name.startswith(facet.label) else f"{facet.label}: {name}"
+        is_alike = names[name] > 1 or (
+            facet.key == CATEGORY_KEY and subjects.get(option.value) == name
+        )
+        left = [row for row in listing.selected[facet.key] if row != option.value]
+        chips.append(
+            {
+                "slug": f"{facet.key}-{option.value}",
+                "name": full if is_alike else name,
+                "full_name": full,
+                "colour": option.value if facet.key == COLOUR_KEY else "",
+                "url": url(selected={**listing.selected, facet.key: left}),
+            }
+        )
+    return chips
 
 
 def _render_listing(
     request: HttpRequest, template_name: str, context: dict[str, Any]
 ) -> HttpResponse:
-    """Render a grid page, or for htmx its listing or next cards with a URL header."""
+    """Render a grid page, or for htmx its listing or next cards with a URL header.
+
+    A changed filter is reported with the place on the page where it was changed, which
+    the browser names in PLACE_HEADER.
+    """
     partial_name = "more" if context["is_more"] else "fragment"
     if not wants_fragment(request):
         return render_page(request, template_name, context, partial=partial_name)
@@ -486,8 +533,15 @@ def _render_listing(
     header = "HX-Replace-Url" if context["is_more"] else "HX-Push-Url"
     response[header] = context["url"]
     keys = context["filter_keys"]
+    place = request.headers.get(PLACE_HEADER, "")
     for key in _changed_filters(request, url=context["url"], keys=keys):
-        track(response, Event.LIST_FILTERED, filter=key, pieces=context["total"])
+        track(
+            response,
+            Event.LIST_FILTERED,
+            filter=key,
+            pieces=context["total"],
+            place=place if place in PLACES else "",
+        )
     return response
 
 

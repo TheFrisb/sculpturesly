@@ -1,10 +1,19 @@
-from collections.abc import Sequence
+import re
+from collections.abc import Sequence, Sized
 from decimal import Decimal
 
 from django import template
 from django.contrib.humanize.templatetags.humanize import apnumber
+from django.utils.html import escape
+from django.utils.safestring import SafeString, mark_safe
 
-from catalog.models import Category, Collection, Product, ProductImage
+from catalog.models import (
+    Category,
+    Collection,
+    CollectionGroup,
+    Product,
+    ProductImage,
+)
 from catalog.templatetags.pieces import (
     centimetres,
     compared,
@@ -26,6 +35,9 @@ from shipping.selectors import DeliveryEstimate, ParcelUse
 from shop.cart_layout import CartLayout, RemovedLine, get_cart_layout
 from shop.markup import category_crumbs
 from shop.scale import Stance, get_stance
+
+LAST_PART = re.compile(r"(?<=[&,] )[^&,]+$")
+HYPHENATED = re.compile(r"\w+(?:-\w+)+")
 
 register = template.Library()
 for shared in (
@@ -51,6 +63,32 @@ for shared in (
 def page_url(page: Category | Collection) -> str:
     """Return the address of a page of pieces."""
     return get_page_url(page=page)
+
+
+@register.filter
+def headline(page: Category | Collection | CollectionGroup) -> SafeString:
+    """Return the headline of a page: its own, or its name with an accent.
+
+    Of a name in parts, such as "Mirrors & wall decor", the last one has the accent.
+    """
+    if page.heading:
+        return accent(page.heading)
+    start = match.start() if (match := LAST_PART.search(page.name)) else 0
+    return accent(f"{page.name[:start]}*{page.name[start:]}.*")
+
+
+@register.filter
+def unbroken(name: str) -> SafeString:
+    """Escape a name and keep its hyphenated words on one line."""
+    return mark_safe(
+        HYPHENATED.sub(r'<span class="whitespace-nowrap">\g<0></span>', escape(name))
+    )
+
+
+@register.filter
+def half(items: Sized) -> int:
+    """Return how many rows items take in two columns."""
+    return -(-len(items) // 2)
 
 
 @register.filter

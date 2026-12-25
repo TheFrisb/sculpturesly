@@ -2,14 +2,15 @@
 {% block title %}{{ title }} · sculpturesly{% endblock %}
 {% block description %}{% if page.description %}{{ page.description }}{% elif page %}{{ page.name }}: sculpture and decorative objects, chosen one by one and delivered insured across the European Union.{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block indexing %}
-    {% if total or is_filtered %}
-        {{ block.super }}
-    {% else %}
+    {% if is_empty %}
         <meta name="robots" content="noindex">
+    {% else %}
+        {{ block.super }}
     {% endif %}
 {% endblock %}
-{% block og_image %}{% if banner %}{{ site_url }}{{ banner.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image %}{% if page_photo %}{{ site_url }}{{ page_photo.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block skip_target %}#results{% endblock %}
+{% block skip_label %}Skip to the pieces{% endblock %}
 {% block content %}
-    {% include "shop/partials/page_heading.html" %}
     {% include "shop/partials/listing.html" %}
 {% endblock %}

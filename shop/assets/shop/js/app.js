@@ -17,6 +17,7 @@ import { menu } from "./components/menu.js";
 import { passwordToggle } from "./components/password.js";
 import { payment, paymentResume } from "./components/payment.js";
 import { picker } from "./components/picker.js";
+import { pictures } from "./components/pictures.js";
 import { print } from "./components/print.js";
 import { reveal } from "./components/reveal.js";
 import {
@@ -33,7 +34,7 @@ import { viewer } from "./components/viewer.js";
 import { reportEvents } from "./core/analytics.js";
 import { mount, register } from "./core/mount.js";
 import { reportConversions } from "./core/pixels.js";
-import { keepScroll } from "./core/scroll.js";
+import { keepPlace } from "./core/place.js";
 
 register("[data-header]", header);
 register("[data-header]", menu);
@@ -41,6 +42,7 @@ register("[data-reveal]", reveal);
 register("[data-hero]", hero);
 register("[data-picker]", picker);
 register("[data-filters]", filters);
+register("[data-pictures]", pictures);
 register("[data-slider]", slider);
 register("[data-viewer]", viewer);
 register("[data-save]", saveButton);
@@ -69,6 +71,6 @@ register("[data-request-failure]", failure);
 
 reportEvents();
 reportConversions();
-keepScroll();
+keepPlace();
 mount();
 window.htmx.onLoad(mount);

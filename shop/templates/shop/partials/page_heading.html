@@ -1,97 +1,98 @@
 {% load humanize shop %}
 {% url "shop:search" as search_url %}
-<section id="page-heading" class="bg-inverse text-inverse-foreground">
-    <div {% if banner %}class="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"{% endif %}>
-        <div class="min-w-0 px-6 pt-2 pb-6 md:px-12 md:pt-6 md:pb-10 lg:px-20 lg:pb-12">
-            {% include "shop/partials/breadcrumb.html" with dark=True current=None %}
-            <h1 class="mt-1 font-display text-4xl leading-none text-balance wrap-break-word md:mt-5 md:text-5xl lg:text-6xl 2xl:text-7xl [&_em]:text-inverse-accent {% if answer %}ph-no-capture{% endif %}">
-                {% if answer and not total and not is_filtered %}
-                    Nothing matches “<em>{{ query }}</em>”.
-                {% elif answer %}
-                    Results for “<em>{{ answer.read_as|default:query }}</em>”
-                {% elif page.heading %}
-                    {{ page.heading|accent }}
-                {% elif page %}
-                    <em>{{ page.name }}.</em>
+<section id="list-top" class="list-top">
+    <div class="px-gutter pt-1 pb-2 md:py-3.5 xl:grid xl:grid-cols-[auto_minmax(0,1fr)] xl:items-baseline xl:gap-x-7 xl:pt-2.5 xl:pb-3">
+        {% include "shop/partials/breadcrumb.html" with link_class="py-2" class="xl:col-span-full" %}
+        <h1 class="list-name {% if answer %}ph-no-capture{% endif %}">
+            {% if answer and is_empty %}
+                Nothing matches “<em>{{ query }}</em>”.
+            {% elif answer %}
+                Results for “<em>{{ answer.read_as|default:query }}</em>”
+            {% elif page %}
+                {{ page|headline }}
+            {% else %}
+                All <em>pieces.</em>
+            {% endif %}
+        </h1>
+        {% if answer and is_empty %}
+            <p class="list-line">
+                {% if nearest_pages or nearest_products %}
+                    These come closest.
                 {% else %}
-                    All <em>pieces.</em>
+                    Check the spelling, or start from a theme.
                 {% endif %}
-            </h1>
-            <div class="mt-3 max-w-xl text-sm leading-relaxed text-pretty text-inverse-muted-foreground md:mt-4 md:text-base">
-                {% if answer and not total and not is_filtered %}
+            </p>
+        {% elif answer.help or answer.misspelt or answer.also %}
+            <div class="list-line ph-no-capture">
+                {% if answer.help %}
                     <p>
-                        {% if nearest_pages or nearest_products %}
-                            These come closest.
-                        {% else %}
-                            Check the spelling, or start from a theme.
-                        {% endif %}
+                        Need help instead?
+                        <a href="{{ answer.help.url }}" class="link">{{ answer.help.name }}</a>
                     </p>
-                {% elif answer %}
-                    {% if answer.help %}
-                        <p>
-                            Need help instead?
-                            <a href="{{ answer.help.url }}" class="link link-inverse">{{ answer.help.name }}</a>
-                        </p>
-                    {% endif %}
-                    {% if answer.misspelt %}
-                        <p class="ph-no-capture">
-                            Nothing matches
-                            <a href="{{ search_url }}?q={{ query|urlencode }}&amp;all=1"
-                               class="link link-inverse">“{{ answer.misspelt }}”</a>. These are the results for “{{ answer.read_as }}”.
-                        </p>
-                    {% endif %}
-                    {% if answer.also %}
-                        <p class="ph-no-capture">
-                            “{{ query }}” can also mean
-                            {% for link in answer.also %}
-                                <a href="{{ link.url }}"
-                                   {% if "?" in link.url %}rel="nofollow"{% endif %}
-                                   class="link link-inverse">{{ link.name }}</a>{% if forloop.last %}.{% else %},{% endif %}
-                            {% endfor %}
-                        </p>
-                    {% endif %}
-                    <p>{{ unfiltered_total|intcomma }} piece{{ unfiltered_total|pluralize }}</p>
-                {% elif searched %}
-                    <p class="ph-no-capture">
-                        {% if searched.misspelt %}
-                            Nothing matches
-                            <a href="{{ search_url }}?q={{ searched.query|urlencode }}&amp;all=1"
-                               class="link link-inverse">“{{ searched.misspelt }}”</a>. This is “{{ searched.read_as }}”.
-                        {% else %}
-                            You searched for “{{ searched.query }}”.
-                        {% endif %}
-                        {% if searched.also %}
-                            It can also mean
-                            {% for link in searched.also %}
-                                <a href="{{ link.url }}"
-                                   {% if "?" in link.url %}rel="nofollow"{% endif %}
-                                   class="link link-inverse">{{ link.name }}</a>{% if forloop.last %}.{% else %},{% endif %}
-                            {% endfor %}
-                        {% endif %}
-                        {% if searched.total > total %}
-                            <a href="{{ search_url }}?q={{ searched.read_as|default:searched.query|urlencode }}&amp;all=1"
-                               class="link link-inverse">See all {{ searched.total|intcomma }} results</a>
-                        {% endif %}
+                {% endif %}
+                {% if answer.misspelt %}
+                    <p>
+                        Nothing matches
+                        <a href="{{ search_url }}?q={{ query|urlencode }}&amp;all=1"
+                           class="link">“{{ answer.misspelt }}”</a>. These are the results for “{{ answer.read_as }}”.
                     </p>
-                {% elif page %}
-                    <p>{{ page.description|default:page.menu_line }}</p>
-                {% else %}
-                    <p>The whole range. Filter it by price, size, subject and material.</p>
+                {% endif %}
+                {% if answer.also %}
+                    <p>
+                        “{{ query }}” can also mean
+                        {% for link in answer.also %}
+                            <a href="{{ link.url }}"
+                               {% if "?" in link.url %}rel="nofollow"{% endif %}
+                               class="link">{{ link.name }}</a>{% if forloop.last %}.{% else %},{% endif %}
+                        {% endfor %}
+                    </p>
                 {% endif %}
             </div>
-        </div>
-        {% if banner %}
-            <div class="relative hidden min-h-64 border-l border-inverse-line md:block 2xl:min-h-80">
-                {% with picture=banner.banner_picture|default:banner.picture %}
-                    <picture>
-                        {% include "common/partials/sources.html" with media="(min-width: 768px)" sizes="(min-width: 1536px) max(42vw, 68rem), max(42vw, 56rem)" %}
-                        <img src="data:,"
-                             alt="{{ banner.banner_alt|default:banner.alt }}"
-                             fetchpriority="high"
-                             class="absolute inset-0 size-full object-cover {% if banner.banner_picture %}object-center{% else %}object-top{% endif %}">
-                    </picture>
-                {% endwith %}
-            </div>
+        {% elif searched %}
+            <p class="list-line ph-no-capture">
+                {% if searched.misspelt %}
+                    Nothing matches
+                    <a href="{{ search_url }}?q={{ searched.query|urlencode }}&amp;all=1"
+                       class="link">“{{ searched.misspelt }}”</a>. This is “{{ searched.read_as }}”.
+                {% else %}
+                    You searched for “{{ searched.query }}”.
+                {% endif %}
+                {% if searched.also %}
+                    It can also mean
+                    {% for link in searched.also %}
+                        <a href="{{ link.url }}"
+                           {% if "?" in link.url %}rel="nofollow"{% endif %}
+                           class="link">{{ link.name }}</a>{% if forloop.last %}.{% else %},{% endif %}
+                    {% endfor %}
+                {% endif %}
+                {% if searched.total > total %}
+                    <a href="{{ search_url }}?q={{ searched.read_as|default:searched.query|urlencode }}&amp;all=1"
+                       class="link">See {% if searched.total > 1 %}all {{ searched.total|intcomma }} results{% else %}1 result{% endif %}</a>
+                {% endif %}
+            </p>
+        {% elif not answer %}
+            {% firstof page.description page.menu_line as line %}
+            {% firstof page.short_line page.listed_collection.short_line as short_line %}
+            {% if not page or line or own_subject %}
+                <p class="list-line {% if picture_row and not short_line and not own_subject %}max-md:hidden{% endif %}">
+                    {% if picture_row and short_line %}<span class="md:hidden">{{ short_line }}</span>{% endif %}
+                    <span {% if picture_row %}class="max-md:hidden"{% endif %}>
+                        {% if page %}
+                            {{ line }} {{ page.listed_collection.short_line }}
+                        {% else %}
+                            The whole range. Filter it by price, size, subject and material.
+                        {% endif %}
+                    </span>
+                    {% if own_subject %}
+                        <a href="{{ own_subject.url }}"
+                           {% if "?" in own_subject.url %}rel="nofollow"{% endif %}
+                           class="link">{{ own_subject.name }}</a>
+                    {% endif %}
+                </p>
+            {% endif %}
         {% endif %}
     </div>
+    {% if picture_row %}
+        {% include "shop/partials/picture_row.html" %}
+    {% endif %}
 </section>

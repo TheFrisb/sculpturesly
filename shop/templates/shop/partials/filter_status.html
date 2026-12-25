@@ -1,0 +1,7 @@
+{% load humanize %}
+{% if total %}
+    {{ total|intcomma }} piece{{ total|pluralize }}.
+{% elif is_filtered %}
+    No piece in stock fits.
+{% endif %}
+{% if chips %}{{ chips|length }} filter{{ chips|pluralize }} on.{% endif %}

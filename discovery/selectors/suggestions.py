@@ -29,7 +29,7 @@ from discovery.selectors.vocabulary import (
     Vocabulary,
     read_vocabulary,
 )
-from suppliers.selectors import annotate_sold_out
+from suppliers.selectors import annotate_sold_out, count_in_stock
 
 SUGGESTED_PAGES = 3
 SUGGESTED_PRODUCTS = 5
@@ -40,8 +40,9 @@ MIN_OPTION_PRODUCTS = 3
 class Suggestions:
     """What the search panel offers for a search in progress.
 
-    products are the first of the total pieces that the search finds. When nothing
-    matches, is_nearest is True, and the pages and products are what comes closest.
+    products are the first pieces that the search finds, and total counts those in
+    stock. When nothing matches, is_nearest is True, and the pages and products are what
+    comes closest, if anything does.
     read_as and misspelt are those of a SearchAnswer.
     """
 
@@ -83,14 +84,19 @@ def suggest(*, query: str) -> Suggestions:
             query=finding.read_as, finding=finding, vocabulary=vocabulary
         )
     products = annotate_sold_out(products=finding.products)
+    first = list(
+        products.order_by("is_sold_out", *SEARCH_SORTS[SEARCH_DEFAULT_SORT])[
+            :SUGGESTED_PRODUCTS
+        ]
+    )
+    if not targets and not first:
+        return Suggestions(
+            pages=[], products=[], total=0, help=help_page, is_nearest=True
+        )
     return Suggestions(
         pages=[target.link for target in targets],
-        products=list(
-            products.order_by("is_sold_out", *SEARCH_SORTS[SEARCH_DEFAULT_SORT])[
-                :SUGGESTED_PRODUCTS
-            ]
-        ),
-        total=finding.products.count(),
+        products=first,
+        total=count_in_stock(products=finding.products),
         help=help_page,
         read_as=finding.read_as,
         misspelt=finding.misspelt,

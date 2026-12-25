@@ -128,6 +128,7 @@ class CategoryAdmin(admin.ModelAdmin):
                 "fields": [
                     "heading",
                     "description",
+                    "short_line",
                     "image",
                     "alt",
                     "link_attribute",
@@ -144,11 +145,8 @@ class CategoryAdmin(admin.ModelAdmin):
         (
             "Banner",
             {
-                "description": "The panoramic photo (14:5) beside the page header "
-                "on screens from 768 px; a phone goes straight to the pieces. Show the "
-                "whole piece in the middle with plain wall on both sides: its box "
-                "changes width with the screen and crops the sides. Empty uses the "
-                "page photo above.",
+                "description": "A panoramic photo (14:5). No page shows it at present: "
+                "a list goes straight to its pieces.",
                 "fields": ["banner_image", "banner_alt"],
             },
         ),

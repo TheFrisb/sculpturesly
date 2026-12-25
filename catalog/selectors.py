@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from django.db.models import (
@@ -319,13 +319,11 @@ def get_active_category_path(*, category: Category) -> list[Category]:
     return [row for row in get_category_path(category=category) if row.is_active]
 
 
-def get_category_branch_ids(
-    *, category_ids: Iterable[int], only_active: bool = True
-) -> list[int]:
-    """Return the ids of categories and their descendants.
+def read_category_children(*, only_active: bool = True) -> dict[int | None, list[int]]:
+    """Return the ids of the categories right under each one, by its id.
 
     Args:
-        only_active: Leave out inactive descendants and everything below them.
+        only_active: Leave out the inactive ones.
     """
     rows = Category.objects.values_list("pk", "parent_id")
     if only_active:
@@ -333,12 +331,32 @@ def get_category_branch_ids(
     children = defaultdict(list)
     for pk, parent_id in rows:
         children[parent_id].append(pk)
-    ids, pending = [], list(category_ids)
+    return dict(children)
+
+
+def get_category_branch_ids(
+    *,
+    category_ids: Iterable[int],
+    only_active: bool = True,
+    children: Mapping[int | None, Sequence[int]] | None = None,
+) -> list[int]:
+    """Return the ids of categories and their descendants.
+
+    Args:
+        only_active: Leave out inactive descendants and everything below them.
+        children: What read_category_children returned, to read it once for many
+            branches.
+    """
+    if children is None:
+        children = read_category_children(only_active=only_active)
+    found = set()
+    pending = list(category_ids)
     while pending:
         pk = pending.pop()
-        ids.append(pk)
-        pending.extend(children.pop(pk, []))
-    return ids
+        if pk not in found:
+            found.add(pk)
+            pending.extend(children.get(pk, ()))
+    return sorted(found)
 
 
 def get_default_variant(*, product: Product) -> ProductVariant | None:

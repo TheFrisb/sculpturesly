@@ -3,12 +3,14 @@
 {% block indexing %}
     <meta name="robots" content="noindex">
 {% endblock %}
+{% block skip_target %}{% if is_empty %}{{ block.super }}{% else %}#results{% endif %}{% endblock %}
+{% block skip_label %}{% if is_empty %}{{ block.super }}{% else %}Skip to the pieces{% endif %}{% endblock %}
 {% block content %}
-    {% include "shop/partials/page_heading.html" %}
-    {% if total or is_filtered %}
+    {% if not is_empty %}
         {% include "shop/partials/listing.html" %}
     {% else %}
-        <div class="@container space-y-12 px-6 pt-6 pb-16 md:space-y-16 md:px-12 md:pt-8 md:pb-24 lg:px-20">
+        {% include "shop/partials/page_heading.html" %}
+        <div class="@container space-y-12 px-gutter pt-2 pb-16 md:space-y-16 md:pt-4 md:pb-24">
             {% if nearest_pages or nearest_products %}
                 <section class="space-y-8 md:space-y-10">
                     <h2 class="sr-only">Closest to your search</h2>

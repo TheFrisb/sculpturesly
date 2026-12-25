@@ -3,6 +3,7 @@ from collections import defaultdict
 from copy import deepcopy
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from io import StringIO
 from itertools import groupby
 from pathlib import Path
@@ -35,6 +36,7 @@ from catalog.models import (
     Product,
     ProductAttributeValue,
     ProductImage,
+    ProductVariant,
     SearchEntry,
 )
 from catalog.selectors import (
@@ -62,11 +64,11 @@ from discovery.management.commands.seed_search_words import ENTRIES, OTHER_KEYS
 from discovery.selectors import (
     SEARCH_DEFAULT_SORT,
     SEARCH_SORTS,
-    Facet,
     ProductList,
     SearchStep,
     filter_products,
     get_collection_product_ids,
+    get_first_categories,
     get_home_links,
     get_menu,
     get_next_pages,
@@ -85,6 +87,12 @@ from discovery.selectors import (
     suggest,
 )
 from discovery.selectors.measures import read_measures
+from discovery.selectors.ranges import (
+    Span,
+    list_price_spans,
+    list_size_spans,
+    read_typed,
+)
 from discovery.selectors.season import SEASONS, get_season
 from discovery.services import count_pages
 from shipping.models import ShippingMethod, ShippingRate
@@ -217,18 +225,18 @@ class ProductListTests(TestCase):
                             set(self.listing(**chosen).products), set(found)
                         )
 
-    def test_an_option_that_would_show_nothing_is_left_out(self) -> None:
+    def test_an_option_that_would_show_nothing_stays_with_a_zero(self) -> None:
         counts = self.counts(placement=["terrace"])
-        self.assertEqual(counts["material"], {"bronze": 9})
+        self.assertEqual(counts["material"], {"bronze": 9, "glass": 0})
         self.assertEqual(counts["placement"], {"terrace": 9, "indoors": 7})
 
     def test_a_filter_that_a_choice_empties_keeps_its_place(self) -> None:
         self.add_style(deco=self.herons[:3], classical=self.herons[3:6])
-        offered = ["price", "size", "material", "placement", "style"]
+        offered = ["price", "size", "material", "style", "placement"]
         self.assertEqual(list(self.counts()), offered)
         counts = self.counts(material=["glass"])
         self.assertEqual(list(counts), offered)
-        self.assertEqual(counts["style"], {})
+        self.assertEqual(counts["style"], {"deco": 0, "classical": 0})
 
     def test_a_selected_option_stays_while_it_shows_nothing(self) -> None:
         counts = self.counts(material=["glass"], placement=["terrace"])
@@ -238,14 +246,21 @@ class ProductListTests(TestCase):
         self.assertEqual(
             {key: list(options.items()) for key, options in self.counts().items()},
             {
-                "price": [("", 15), ("0-50", 6), ("0-100", 6)],
-                "size": [("30-50", 6), ("80-150", 9)],
+                "price": [("", 15), ("0-50", 6), ("50-", 9)],
+                "size": [("0-50", 6), ("80-", 9)],
                 "material": [("bronze", 9), ("glass", 6)],
                 "placement": [("terrace", 9), ("indoors", 7)],
             },
         )
-        labels = [option.label for option in self.listing().facets[0].options]
-        self.assertEqual(labels, ["Any price", "Up to €50", "Up to €100"])
+        prices, sizes, *_ = self.listing().facets
+        self.assertEqual(
+            [option.label for option in prices.options],
+            ["Any price", "Up to €50", "Over €50"],
+        )
+        self.assertEqual(
+            [option.name for option in sizes.options],
+            ["Size up to 50 cm", "Size 80 cm or more"],
+        )
 
     def test_a_price_is_one_choice_and_a_cap_includes_itself(self) -> None:
         listing = self.listing(price=["0-50", "0-100"])
@@ -260,8 +275,36 @@ class ProductListTests(TestCase):
         fewer = list_products().exclude(pk=self.herons[1].pk)
         self.assertEqual(self.counts(fewer), {})
 
-    def test_a_filter_needs_a_value_on_three_pieces_in_ten(self) -> None:
-        self.add_style(deco=self.herons[:3], classical=self.herons[1:4])
+    def test_a_range_that_is_no_option_stands_in_the_fields(self) -> None:
+        price = self.facet("price", price=["100-160"])
+        own: Any = price.own
+        fields: Any = price.fields
+        self.assertEqual((own.label, own.count), ("€100 to €160", 9))
+        self.assertEqual((fields.low, fields.high), ("100", "160"))
+        self.assertEqual((fields.lowest, fields.highest), (40, 150))
+        self.assertFalse(any(option.is_selected for option in price.options))
+        chosen = self.facet("price", price=["0-50"])
+        self.assertIsNone(chosen.own)
+        self.assertEqual((chosen.summary, chosen.fields.low), ("Up to €50", ""))
+
+    def test_the_highest_price_takes_in_its_cents(self) -> None:
+        dearest = make_piece("Dearest")
+        ProductVariant.objects.filter(product=dearest).update(price=Decimal("160.50"))
+        fields: Any = self.facet("price").fields
+        self.assertEqual((fields.lowest, fields.highest), (40, 161))
+
+    def test_a_typed_range_stays_while_every_piece_has_it(self) -> None:
+        for typed, selected in (((), {}), (("price",), {"price": ["0-900"]})):
+            with self.subTest(typed=typed):
+                listing = get_product_list(
+                    products=list_products(),
+                    selected={"price": ["0-900"]},
+                    typed=typed,
+                )
+                self.assertEqual((listing.total, listing.selected), (15, selected))
+
+    def test_a_filter_needs_a_value_on_a_quarter_of_the_pieces(self) -> None:
+        self.add_style(deco=self.herons[:3], classical=self.herons[:3])
         self.assertNotIn("style", self.counts())
         give(AttributeValue.objects.get(slug="deco"), self.herons[4])
         self.assertEqual(self.counts()["style"], {"deco": 4, "classical": 3})
@@ -274,7 +317,7 @@ class ProductListTests(TestCase):
 
     def test_an_attribute_called_size_has_no_say_in_the_size_filter(self) -> None:
         give(make_filter("Size", "Small")["small"], self.vases[0])
-        self.assertEqual(self.counts()["size"], {"30-50": 6, "80-150": 9})
+        self.assertEqual(self.counts()["size"], {"0-50": 6, "80-": 9})
 
     def test_a_value_that_nearly_every_piece_has_is_left_out(self) -> None:
         self.add_style(
@@ -308,7 +351,7 @@ class ProductListTests(TestCase):
         for selected in (
             {},
             {"material": ["bronze"], "price": ["0-50", "0-100"]},
-            {"size": ["30-50", "80-150"], "stock": ["in"]},
+            {"size": ["30-50", "50-80"], "placement": ["indoors"]},
             {"price": ["abc"], "size": ["x-y"], "colour": ["no-such"]},
         ):
             with self.subTest(selected=selected):
@@ -319,57 +362,134 @@ class ProductListTests(TestCase):
                     for answer in (True, False)
                 )
                 self.assertEqual(
-                    (set(quick.products), quick.total, quick.selected, quick.labels),
+                    (set(quick.products), quick.total, quick.sold_out, quick.selected),
                     (
                         set(counted.products),
                         counted.total,
+                        counted.sold_out,
                         counted.selected,
-                        counted.labels,
                     ),
                 )
                 self.assertEqual((quick.facets, quick.pieces), ([], []))
 
-    def test_the_stock_switch_stands_only_where_a_piece_is_sold_out(self) -> None:
-        self.assertIsNone(self.listing().stock)
+    def test_sold_out_pieces_are_counted_apart(self) -> None:
         sell_out(*self.herons[:2])
-        stock: Any = self.listing(material=["bronze"]).stock
-        self.assertEqual([row.count for row in stock.options], [7])
-        self.assertEqual(self.listing(material=["bronze"], stock=["in"]).total, 7)
-        self.assertNotIn("stock", self.counts())
+        listing = self.listing(material=["bronze"])
+        self.assertEqual((listing.total, listing.sold_out), (7, 2))
+        self.assertEqual(set(listing.products), {*self.herons})
+        self.assertEqual(self.counts()["material"], {"bronze": 7, "glass": 6})
+        self.assertEqual(self.listing(stock=["in"]).selected, {})
 
     def test_few_pieces_come_with_the_lists_that_one_filter_less_opens(self) -> None:
         self.assertEqual(self.listing(material=["bronze"]).wider, [])
-        listing = self.listing(
-            material=["bronze"], placement=["indoors"], size=["80-150"]
-        )
+        self.assertEqual(self.listing(material=["glass"]).total, 6)
+        self.assertEqual(self.listing(material=["glass"]).wider, [])
+        listing = self.listing(material=["bronze"], placement=["indoors"], size=["80-"])
         self.assertEqual(listing.total, 1)
         self.assertEqual(
-            [(row.labels, row.total, row.selected) for row in listing.wider],
-            [
-                (
-                    ["80 to 150 cm", "Bronze"],
-                    9,
-                    {"size": ["80-150"], "material": ["bronze"]},
-                )
-            ],
+            [(row.removed, row.total, row.selected) for row in listing.wider],
+            [(["Indoors"], 9, {"size": ["80-"], "material": ["bronze"]})],
         )
 
-    def test_long_filters_show_ten_options_and_name_the_others(self) -> None:
-        values = make_filter("Subject", *(f"Animal {n}" for n in range(12)))
+    def test_a_list_of_nothing_names_every_way_out(self) -> None:
+        for selected, ways in (
+            (
+                {"price": ["0-50"], "material": ["bronze"]},
+                [(["Bronze"], 6), (["Up to €50"], 9)],
+            ),
+            ({"price": ["60-70"]}, [(["€60 to €70"], 15)]),
+        ):
+            with self.subTest(selected=selected):
+                listing = self.listing(**selected)
+                self.assertEqual(listing.total, 0)
+                self.assertEqual(
+                    [(row.removed, row.total) for row in listing.wider], ways
+                )
+
+    def test_long_filters_show_eight_options_at_first(self) -> None:
+        names = [f"Animal {n}" for n in range(10)]
+        values = make_filter("Subject", *names, "Other animals")
         for value in values.values():
             give(value, *self.herons[:5])
+        give(values["other-animals"], *self.vases)
         facet = self.facet("subject")
-        self.assertEqual(len(facet.first_options), 10)
-        self.assertEqual(len(facet.other_options), 2)
-        self.assertEqual(facet.more_label, "2 more subjects")
+        first = [option.label for option in facet.options if option.is_first]
+        self.assertEqual(first, names[:8])
+        self.assertEqual(facet.all_label, "Show all 11 subjects")
+        self.assertEqual(facet.options[-1].label, "Other animals")
+        facet = self.facet("subject", material=["glass"], subject=["animal-9"])
+        first = [option.label for option in facet.options if option.is_first]
+        self.assertEqual(first, ["Animal 9", "Other animals"])
         ProductAttributeValue.objects.filter(value=values["animal-0"]).delete()
         facet = self.facet("subject")
-        self.assertEqual(len(facet.first_options), 11)
-        self.assertEqual((facet.other_options, facet.more_label), ([], ""))
+        self.assertTrue(all(option.is_first for option in facet.options))
+        self.assertEqual(facet.all_label, "")
 
-    def facet(self, key: str, **selected: list[str]) -> Facet:
+    def test_a_piece_counts_with_the_centimetres_on_its_card(self) -> None:
+        variants = ProductVariant.objects.filter(product=self.vases[0])
+        for size_mm, is_found in ((195, True), (204, True), (205, True), (206, False)):
+            with self.subTest(size_mm=size_mm):
+                variants.update(height_mm=size_mm)
+                for listing in (
+                    self.listing(size=["15-20"]),
+                    get_product_list(
+                        products=list_products(),
+                        selected={"size": ["15-20"]},
+                        is_counted=False,
+                    ),
+                ):
+                    self.assertEqual(listing.total, int(is_found))
+
+    def facet(self, key: str, **selected: list[str]) -> Any:
         facets = self.listing(**selected).facets
         return next(facet for facet in facets if facet.key == key)
+
+
+class RangeTests(SimpleTestCase):
+    def test_amounts_are_read_as_people_write_them(self) -> None:
+        for low, high, option in (
+            ("", "", ""),
+            ("abc", "0", ""),
+            ("200", "", "200-"),
+            ("", "300", "0-300"),
+            ("300", "200", "200-300"),
+            ("1,500", "2.000", "1500-2000"),
+            ("€ 1 500", "", "1500-"),
+            ("99.50", "120,90", "99-121"),
+            ("100-200", "", "100-200"),
+            ("", "100 to 200", "100-200"),
+            ("9" * 60, "", "999999-"),
+        ):
+            with self.subTest(low=low, high=high):
+                self.assertEqual(read_typed(low=low, high=high), option)
+
+    def test_prices_part_a_list_where_its_pieces_lie(self) -> None:
+        for prices, steps in (
+            ([40] * 2, []),
+            ([40] * 6 + [150] * 9, [50, None]),
+            (
+                [20, 40, 80, 150, 400, 900, 1500, 3000] * 5,
+                [50, 100, 200, 500, 1000, 2000, None],
+            ),
+            ([110] * 10 + [190] * 10 + [450] * 3, [150, 200, None]),
+        ):
+            with self.subTest(prices=len(prices)):
+                spans = list_price_spans(prices=[Decimal(price) for price in prices])
+                self.assertEqual([span.high for span in spans], steps)
+                self.assertFalse(any(span.low for span in spans[:-1]))
+
+    def test_sizes_follow_one_another_without_a_gap(self) -> None:
+        for sizes, spans in (
+            ([400] * 9, []),
+            (
+                [100] * 3 + [250] * 3 + [900] * 3,
+                [(0, 20), (20, 30), (30, 50), (50, 80), (80, None)],
+            ),
+            ([310] * 5 + [450] * 5, [(0, 40), (40, None)]),
+        ):
+            with self.subTest(sizes=len(sizes)):
+                found = list_size_spans(sizes=sizes)
+                self.assertEqual(found, [Span(low=a, high=b) for a, b in spans])
 
 
 class CategoryFilterTests(TestCase):
@@ -402,64 +522,43 @@ class CategoryFilterTests(TestCase):
         facet = next(row for row in listing.facets if row.key == "category")
         return [
             (
-                option.value,
-                option.count,
-                option.is_selected,
-                option.is_partial,
-                [(row.value, row.count, row.is_selected) for row in option.options],
+                group.name,
+                [(row.value, row.count, row.is_selected) for row in group.options],
             )
-            for option in facet.options
+            for group in facet.groups
         ]
 
-    def test_all_pieces_are_filtered_by_the_themes_and_their_subcategories(
+    def test_all_pieces_are_filtered_by_the_subcategories_under_their_themes(
         self,
     ) -> None:
         self.assertEqual(
             self.category_facet(),
             [
-                (
-                    "sculptures",
-                    12,
-                    False,
-                    False,
-                    [("animals", 7, False), ("birds", 5, False)],
-                ),
-                ("garden", 8, False, False, [("fountains", 8, False)]),
+                ("Garden", [("fountains", 8, False)]),
+                ("Sculptures", [("animals", 7, False), ("birds", 5, False)]),
             ],
         )
 
-    def test_a_theme_stands_for_its_subcategories_and_is_partial_with_some(
-        self,
-    ) -> None:
-        whole = (
-            "sculptures",
-            12,
-            True,
-            False,
-            [("animals", 7, True), ("birds", 5, True)],
-        )
-        self.assertEqual(self.category_facet(category=["sculptures"])[0], whole)
-        self.assertEqual(self.category_facet(category=["animals", "birds"])[0], whole)
-        self.assertEqual(
-            self.category_facet(category=["animals"])[0],
-            (
-                "sculptures",
-                12,
-                False,
-                True,
-                [("animals", 7, True), ("birds", 5, False)],
-            ),
-        )
+    def test_a_theme_in_an_address_stands_among_the_choices(self) -> None:
         listing = get_page_list(page=None, selected={"category": ["sculptures"]})
         self.assertEqual(listing.total, 12)
-        for chosen, is_partial in (("fountains", True), ("garden", False)):
-            with self.subTest(chosen=chosen):
-                listing = get_page_list(page=None, selected={"category": [chosen]})
-                self.assertEqual(listing.selected, {"category": [chosen]})
-                self.assertEqual(
-                    self.category_facet(category=[chosen])[1],
-                    ("garden", 8, not is_partial, is_partial, [("fountains", 8, True)]),
-                )
+        self.assertEqual(listing.selected, {"category": ["sculptures"]})
+        self.assertIn(
+            ("", [("sculptures", 12, True)]),
+            self.category_facet(category=["sculptures"]),
+        )
+
+    def test_the_filter_of_another_page_shows_only_while_it_is_set(self) -> None:
+        for page, selected, key, total in (
+            (self.garden, {"category": ["fountains"], "kind": ["fountain"]}, "kind", 4),
+            (self.horses, {"category": ["animals"]}, "category", 7),
+        ):
+            with self.subTest(page=page.name):
+                listing = get_page_list(page=page, selected=selected)
+                self.assertEqual(listing.total, total)
+                self.assertIn(key, [facet.key for facet in listing.facets])
+                plain = get_page_list(page=page, selected={})
+                self.assertNotIn(key, [facet.key for facet in plain.facets])
 
     def test_a_page_is_filtered_by_what_divides_it(self) -> None:
         make_pieces(3, "Pond", self.fountain, category=self.garden)
@@ -830,7 +929,7 @@ class MenuTests(PagesTestCase):
         )
         self.assertEqual(
             groups["gifts"].sections[1].links[0].url,
-            f"{get_page_url(page=self.horses)}?price=0-200&stock=in",
+            f"{get_page_url(page=self.horses)}?price=0-200",
         )
 
     def test_a_page_with_too_few_pieces_is_left_out(self) -> None:
@@ -1028,7 +1127,7 @@ class PickerTests(PagesTestCase):
             (
                 "Up to €100",
                 "/?room=garden-terrace&price=0-100",
-                "/collection/garden-terrace/?price=0-100&stock=in",
+                "/collection/garden-terrace/?price=0-100",
             ),
         )
         self.assertEqual({piece.name[:3] for piece in pick.pieces}, {"Jet", "Bas"})
@@ -1074,9 +1173,7 @@ class PickerTests(PagesTestCase):
         Collection.objects.filter(pk=self.owls.pk).update(opens_category=self.birds)
         picker = self.picker(subject="owls", price="0-100")
         self.assertEqual((picker.key, picker.pick.limit.total), ("subject", 5))
-        self.assertEqual(
-            picker.pick.limit.page_url, "/category/birds/?price=0-100&stock=in"
-        )
+        self.assertEqual(picker.pick.limit.page_url, "/category/birds/?price=0-100")
         self.assertIsNone(picker.pick.photo)
 
     def test_it_takes_as_many_queries_with_more_rooms(self) -> None:
@@ -1093,77 +1190,182 @@ class PageLinksTests(PagesTestCase):
         listing = get_page_list(page=page, selected=selected)
         return get_quick_links(page=page, listing=listing)
 
+    def pictures(self, page: Any, **selected: list[str]) -> list[Any]:
+        row = self.quick(page, **selected)
+        return [(link.name, link.total, link.is_current) for link in row.links]
+
     def names(self, links: list[Any]) -> list[str]:
         return [link.name for link in links]
 
     def addresses(self, section: Any) -> list[str]:
         return [link.url for link in (*section.links, section.whole)]
 
-    def fill(self) -> None:
+    def fill(self, *, foxes: int = 1) -> None:
         horses, owls, _ = self.subjects.values()
-        make_pieces(6, "Horse", self.kinds["statue"], horses, category=self.animals)
-        make_pieces(4, "End", self.kinds["bookend"], horses, category=self.animals)
-        make_pieces(3, "Owl", self.kinds["statue"], owls, category=self.birds)
-        make_pieces(4, "Eagle", self.kinds["statue"], category=self.birds)
+        statue, bookend = self.kinds["statue"], self.kinds["bookend"]
+        make_pieces(6, "Horse", statue, horses, category=self.animals)
+        make_pieces(5, "End", bookend, horses, category=self.animals)
+        make_pieces(foxes, "Fox", statue, category=self.animals, price=500)
+        make_pieces(5, "Owl", statue, owls, category=self.birds)
+        make_pieces(6, "Eagle", statue, category=self.birds, price=300)
         make_pieces(5, "Jet", self.kinds["fountain"], horses, category=self.fountains)
 
-    def test_a_theme_opens_its_subcategories(self) -> None:
-        links = self.quick(self.garden)
-        self.assertEqual(self.names(links.first), ["Garden statues", "Fountains"])
-        self.assertEqual(links.first[1].url, get_page_url(page=self.fountains))
-
-    def test_a_subcategory_sets_its_kinds_or_else_its_subjects(self) -> None:
+    def test_a_theme_has_a_picture_of_each_of_its_pages(self) -> None:
         self.fill()
         self.assertEqual(
-            [(link.name, link.selected) for link in self.quick(self.animals).first],
-            [("Statue", {"kind": ["statue"]}), ("Bookend", {"kind": ["bookend"]})],
+            self.pictures(self.garden),
+            [
+                ("All except garden statues", 5, True),
+                ("Garden statues", 23, False),
+                ("Fountains", 5, False),
+            ],
         )
-        self.assertEqual(self.quick(self.birds).first, [])
-        give(self.subjects["dogs"], *Product.objects.filter(name__startswith="Eagle"))
-        self.assertEqual(self.names(self.quick(self.birds).first), ["Dogs", "Owls"])
 
-    def test_a_page_that_mixes_themes_sets_the_subcategory(self) -> None:
+    def test_the_filters_go_along_and_an_empty_page_leaves(self) -> None:
+        self.fill()
+        self.assertEqual(
+            self.pictures(self.sculptures, subject=["owls"]),
+            [("All", 5, True), ("Birds", 5, False), ("Garden statues", 5, False)],
+        )
+        _, birds, _ = self.quick(self.sculptures, subject=["owls"]).links
+        self.assertEqual(birds.url, f"{get_page_url(page=self.birds)}?subject=owls")
+
+    def test_a_subcategory_sets_its_kinds_or_else_its_subjects(self) -> None:
+        self.fill(foxes=5)
+        row = self.quick(self.animals)
+        self.assertEqual((row.key, row.label, row.more), ("kind", "Animals: types", 0))
+        self.assertEqual(
+            [(link.slug, link.selected) for link in row.links],
+            [
+                ("all", {}),
+                ("kind-statue", {"kind": ["statue"]}),
+                ("kind-bookend", {"kind": ["bookend"]}),
+            ],
+        )
+        give(self.subjects["dogs"], *Product.objects.filter(name__startswith="Eagle"))
+        make_pieces(4, "Wren", self.kinds["statue"], category=self.birds)
+        self.assertEqual(
+            self.pictures(self.birds),
+            [("All", 15, True), ("Dogs", 6, False), ("Owls", 5, False)],
+        )
+
+    def test_a_list_too_short_for_filters_has_no_picture_that_sets_one(self) -> None:
+        self.fill()
+        row = self.quick(self.animals)
+        self.assertEqual((row.key, row.label), ("", "More sculptures"))
+        found = get_product_list(
+            products=list_products().filter(name__regex="^(Owl|Jet)"),
+            selected={},
+            categories=get_first_categories(),
+        )
+        self.assertEqual(found.total, 10)
+        self.assertIsNone(get_quick_links(page=None, listing=found, is_search=True))
+
+    def test_a_page_that_nothing_divides_shows_the_pages_beside_it(self) -> None:
+        self.fill()
+        row = self.quick(self.birds, price=["0-200"])
+        self.assertEqual((row.key, row.label), ("", "More sculptures"))
+        self.assertEqual(
+            self.pictures(self.birds, price=["0-200"]),
+            [
+                ("All sculptures", 16, False),
+                ("Birds", 5, True),
+                ("Animals", 11, False),
+                ("Garden statues", 16, False),
+            ],
+        )
+        for link in row.links:
+            with self.subTest(link=link.name):
+                self.assertTrue(link.url.endswith("?price=0-200"))
+
+    def test_a_page_that_mixes_themes_leads_with_one_of_each(self) -> None:
         self.fill()
         give(self.materials["bronze"], *Product.objects.all())
-        links = self.quick(self.bronze).first
-        self.assertEqual(self.names(links), ["Animals", "Birds", "Fountains"])
-        self.assertEqual(links[0].selected, {"category": ["animals"]})
+        links = self.quick(self.bronze).links
+        self.assertEqual(self.names(links), ["All", "Animals", "Fountains", "Birds"])
+        self.assertEqual(links[1].selected, {"category": ["animals"]})
 
-    def test_the_links_go_once_a_filter_is_set_and_off_an_index_page(self) -> None:
+    def test_a_picture_changes_its_own_filter_and_keeps_the_others(self) -> None:
+        self.fill(foxes=5)
+        chosen = {"kind": ["statue"], "price": ["0-200"]}
+        self.assertEqual(
+            self.pictures(self.animals, **chosen),
+            [("All", 11, False), ("Statue", 6, True), ("Bookend", 5, False)],
+        )
+        kept = {"price": ["0-200"]}
+        self.assertEqual(
+            [link.selected for link in self.quick(self.animals, **chosen).links],
+            [kept, kept, {"kind": ["bookend"], **kept}],
+        )
+
+    def test_an_index_page_has_a_picture_of_each_collection(self) -> None:
         self.fill()
-        self.assertEqual(self.quick(self.animals, kind=["statue"]).first, [])
+        for name, price in (("Pin", 20), ("Tie Pin", 20), ("Brooch", 40)):
+            make_piece(name, self.subjects["horses"], category=self.birds, price=price)
+        add_line(self.couple, self.birds)
         self.gifts.listed_collection = self.cheap
-        self.assertEqual(self.quick(self.gifts).first, [])
+        self.gifts.save()
+        self.assertEqual(
+            self.pictures(self.gifts),
+            [
+                ("Gifts under €50", 3, True),
+                ("Gifts for a couple", 14, False),
+                ("Horses", 19, False),
+            ],
+        )
+        horses = self.quick(self.gifts, price=["0-30"]).links[-1]
+        self.assertEqual(horses.url, f"{get_page_url(page=self.horses)}?price=0-30")
 
-    def test_a_piece_left_out_of_collections_stands_for_no_link(self) -> None:
+    def test_the_pictures_take_as_many_queries_with_more_collections(self) -> None:
         self.fill()
-        self.assertEqual(len(self.quick(self.animals).first), 2)
-        ends = Product.objects.filter(name__in=("End 0", "End 1"))
-        ends.update(is_out_of_collections=True)
-        self.assertEqual(self.quick(self.animals).first, [])
+        self.gifts.listed_collection = self.cheap
+        self.gifts.save()
+        listing = get_page_list(page=self.gifts, selected={})
+        with CaptureQueriesContext(connection) as before:
+            get_quick_links(page=self.gifts, listing=listing)
+        for name, value in self.subjects.items():
+            make_collection(f"Gifts of {name}", [value], group=self.gifts)
+        with self.assertNumQueries(len(before)):
+            get_quick_links(page=self.gifts, listing=listing)
 
-    def test_the_eighth_link_stands_with_the_first_and_the_ninth_waits(self) -> None:
-        values = make_filter("Style", *(f"Style {n}" for n in range(9)))
+    def test_a_piece_left_out_of_collections_is_on_no_picture(self) -> None:
+        self.fill(foxes=5)
+        ends = Product.objects.filter(name__startswith="End")
+        for end in ends:
+            make_cover(product=end)
+        self.assertIsNotNone(self.quick(self.animals).links[-1].photo)
+        ends.update(is_out_of_collections=True)
+        self.assertIsNone(self.quick(self.animals).links[-1].photo)
+
+    def test_a_row_holds_eleven_pictures_and_the_chosen_one_among_them(self) -> None:
+        values = make_filter("Style", *(f"Style {n}" for n in range(11)))
         self.birds.link_attribute = values["style-0"].attribute
         self.birds.save()
         for n, value in enumerate(values.values()):
-            make_pieces(3, f"Bird {n}", value, category=self.birds)
-            if n == 7:
-                eight = self.quick(self.birds)
-        self.assertEqual((len(eight.first), eight.others), (8, []))
-        self.assertEqual(eight.more_label, "")
-        nine = self.quick(self.birds)
-        self.assertEqual((len(nine.first), len(nine.others)), (7, 2))
-        self.assertEqual(nine.more_label, "2 more styles")
+            make_pieces(5, f"Bird {n}", value, category=self.birds)
+            if n == 9:
+                full = self.quick(self.birds)
+        self.assertEqual((len(full.links), full.more), (11, 0))
+        for selected, last in (({}, "Style 8"), ({"style": ["style-10"]}, "Style 10")):
+            with self.subTest(selected=selected):
+                row = self.quick(self.birds, **selected)
+                self.assertEqual((len(row.links), row.more), (10, 2))
+                self.assertEqual(row.links[-1].name, last)
 
     def test_a_subject_chosen_on_a_category_leads_to_all_of_it(self) -> None:
         self.fill()
-        for page, selected, name in (
-            (self.animals, {"subject": ["horses"]}, "All 15 horses in the shop"),
-            (self.animals, {"subject": ["horses"], "kind": ["bookend"]}, "All 15"),
-            (self.birds, {"subject": ["owls"]}, None),
-            (self.animals, {}, None),
-            (self.horses, {}, None),
+        for page, selected, name, query in (
+            (self.animals, {"subject": ["horses"]}, "All 16 horses in the shop", ""),
+            (
+                self.animals,
+                {"subject": ["horses"], "price": ["0-200"]},
+                "16 horses in the shop",
+                "?price=0-200",
+            ),
+            (self.animals, {"subject": ["horses"], "kind": ["bookend"]}, None, ""),
+            (self.birds, {"subject": ["owls"]}, None, ""),
+            (self.animals, {}, None, ""),
+            (self.horses, {}, None, ""),
         ):
             with self.subTest(page=page.name, selected=selected):
                 listing = get_page_list(page=page, selected=selected)
@@ -1171,8 +1373,41 @@ class PageLinksTests(PagesTestCase):
                 if name is None:
                     self.assertIsNone(link)
                 else:
-                    self.assertTrue(link.name.startswith(name))
-                    self.assertEqual(link.url, get_page_url(page=self.horses))
+                    self.assertEqual(link.name, name)
+                    self.assertEqual(
+                        link.url, f"{get_page_url(page=self.horses)}{query}"
+                    )
+
+    def test_a_single_piece_elsewhere_gets_no_link(self) -> None:
+        horses = self.subjects["horses"]
+        make_pieces(2, "Horse", horses, category=self.animals)
+        make_piece("Fox", category=self.animals, price=2000)
+        make_piece("Steed", horses, category=self.fountains, price=900)
+        for price, totals in (("0-1000", (2, 3)), ("800-1000", (0, None))):
+            with self.subTest(price=price):
+                selected = {"subject": ["horses"], "price": [price]}
+                listing = get_page_list(page=self.animals, selected=selected)
+                self.assertEqual(listing.selected, selected)
+                link = get_whole_subject(page=self.animals, listing=listing)
+                here, everywhere = totals
+                self.assertEqual(listing.total, here)
+                self.assertEqual(
+                    link and link.name,
+                    everywhere and f"{everywhere} horses in the shop",
+                )
+
+    def test_a_category_that_shows_a_part_of_its_subject_says_so(self) -> None:
+        value = AttributeValue.objects.create(
+            attribute=self.by_subject.attribute, name="Women", slug="women"
+        )
+        make_collection("Women", [value], group=self.by_subject)
+        women = make_category("Women", parent=self.sculptures)
+        make_pieces(3, "Nymph", value, category=women)
+        listing = get_page_list(page=women, selected={})
+        self.assertIsNone(get_whole_subject(page=women, listing=listing))
+        make_pieces(4, "Bather", value, category=self.fountains)
+        link: Any = get_whole_subject(page=women, listing=listing)
+        self.assertEqual(link.name, "All 7 women in the shop")
 
     def test_a_category_ends_with_other_forms_and_its_neighbours(self) -> None:
         self.fill()
@@ -1203,7 +1438,6 @@ class PageLinksTests(PagesTestCase):
             "kind": ["statue"],
             "material": ["bronze"],
             "price": ["0-200"],
-            "stock": ["in"],
         }
         for page in (self.animals, self.statues, self.horses):
             with self.subTest(page=page.name):
@@ -1211,11 +1445,7 @@ class PageLinksTests(PagesTestCase):
                 plain = get_next_pages(page=page, listing=everything)[-1]
                 listing = replace(everything, selected=chosen)
                 (kept,) = get_next_pages(page=page, listing=listing)
-                query = (
-                    ""
-                    if page is self.horses
-                    else "?material=bronze&price=0-200&stock=in"
-                )
+                query = "" if page is self.horses else "?material=bronze&price=0-200"
                 self.assertEqual(
                     self.addresses(kept),
                     [f"{url}{query}" for url in self.addresses(plain)],
@@ -1432,8 +1662,8 @@ class SearchTests(TestCase):
             ("water feature", "/category/fountains/", 10),
             ("greyhound", "/collection/dogs/", 1),
             ("gifts", "/collections/gifts/", 4),
-            ("gifts with horses", "/collection/horses/?price=0-200&stock=in", 16),
-            ("horse lover gift", "/collection/horses/?price=0-200&stock=in", 16),
+            ("gifts with horses", "/collection/horses/?price=0-200", 16),
+            ("horse lover gift", "/collection/horses/?price=0-200", 16),
             ("horse™", "/collection/horses/", 16),
         ):
             with self.subTest(query=query):
@@ -1467,7 +1697,7 @@ class SearchTests(TestCase):
     def test_gifts_gives_way_to_another_page(self) -> None:
         for query, url, count in (
             ("garden gift", "/collection/garden-terrace/", 10),
-            ("horse gift for my wife", "/collection/horses/?price=0-200&stock=in", 16),
+            ("horse gift for my wife", "/collection/horses/?price=0-200", 16),
             ("gift for a teacher", "/collections/gifts/", 4),
         ):
             with self.subTest(query=query):
@@ -1492,12 +1722,8 @@ class SearchTests(TestCase):
         for query, url, count in (
             ("horse under €100", "/collection/horses/?price=0-100", 16),
             ("horses below 50 euro", "", 0),
-            ("fountain over 1 m", "/category/fountains/?size=80-150&size=150-", 10),
-            (
-                "horse up to 50 cm",
-                "/collection/horses/?size=0-20&size=20-30&size=30-50",
-                16,
-            ),
+            ("fountain over 1 m", "/category/fountains/?size=100-", 10),
+            ("horse up to 50 cm", "/collection/horses/?size=0-50", 16),
             (
                 "bookends 20 cm",
                 "/category/bookends/?kind=bookends&size=0-20&size=20-30",
@@ -1505,7 +1731,7 @@ class SearchTests(TestCase):
             ),
             ("lamp under €500", "/category/lamps/?price=0-500", 12),
             ("horse max. €99.99", "/collection/horses/?price=0-100", 16),
-            ("horse €50-€100", "/collection/horses/?price=0-100", 16),
+            ("horse €50-€100", "/collection/horses/?price=50-100", 16),
             ("bronze over €1,000", "", 0),
             (
                 "fountain from €500 to €1,000",
@@ -1516,7 +1742,7 @@ class SearchTests(TestCase):
             ("horse 30 x 40 cm", "/collection/horses/?size=30-50", 12),
             (
                 "gifts with horses up to €100",
-                "/collection/horses/?price=0-100&stock=in",
+                "/collection/horses/?price=0-100",
                 16,
             ),
         ):
@@ -1525,14 +1751,14 @@ class SearchTests(TestCase):
                 self.assertEqual((opened, found), (url, count))
 
     def test_an_upper_limit_without_a_unit_is_a_price(self) -> None:
-        small = {"size": ["0-20", "20-30", "30-50"]}
+        small = {"size": ["0-50"]}
         for query, measures, text in (
             ("horse under 100", {"price": ["0-100"]}, "horse"),
-            ("lamp max. 250", {"price": ["0-500"]}, "lamp"),
+            ("lamp max. 250", {"price": ["0-250"]}, "lamp"),
             ("vase 100 or less", {"price": ["0-100"]}, "vase"),
             ("horse under 50 cm", small, "horse"),
             ("horse under 50 cm below 200", small | {"price": ["0-200"]}, "horse"),
-            ("horse under 5000", {}, "horse"),
+            ("horse under 5000", {"price": ["0-5000"]}, "horse"),
             ("horse under 100 for €50", {"price": ["0-50"]}, "horse under 100 for"),
             ("horse over 1000", {}, "horse over 1000"),
             ("statue under 12 inches", {}, "statue under 12 inches"),
@@ -1699,6 +1925,33 @@ class SearchTests(TestCase):
                 self.assertEqual(len(names), len(set(names)))
                 self.assertEqual((found.total, found.is_nearest), (total, False))
                 self.assertLessEqual(len(found.products), 5)
+
+    def test_suggestions_count_the_pieces_in_stock(self) -> None:
+        horses = Product.objects.filter(name__startswith="Galloping")
+        sell_out(horses[0])
+        self.assertEqual(suggest(query="gallo").total, 11)
+        sell_out(*horses[1:])
+        found = suggest(query="gallo")
+        self.assertEqual((found.total, found.is_nearest), (0, False))
+        self.assertTrue(found.products)
+
+    def test_a_limit_stays_in_words_that_open_other_pieces_without_it(self) -> None:
+        for query, is_literal, is_separable in (
+            ("living room horse 20 cm", True, False),
+            ("living room horse 20 cm", False, True),
+            ("horse 20 cm", True, True),
+            ("galloping under €50", False, True),
+        ):
+            with self.subTest(query=query, is_literal=is_literal):
+                answer = read_search(query=query, is_literal=is_literal)
+                self.assertEqual(answer.is_separable, is_separable)
+
+    def test_suggestions_say_when_nothing_fits_a_limit(self) -> None:
+        for query in ("galloping under €1", "gallopping under €1"):
+            with self.subTest(query=query):
+                found = suggest(query=query)
+                self.assertTrue(found.is_nearest)
+                self.assertEqual((found.products, found.misspelt), ([], ""))
 
     def test_suggestions_are_never_empty_handed_for_a_known_word(self) -> None:
         nearest = suggest(query="chandelier")

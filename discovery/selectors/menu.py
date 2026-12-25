@@ -19,7 +19,7 @@ from discovery.selectors.pages import (
     get_page_photo,
     get_page_url,
     list_open_collections,
-    read_theme_links,
+    read_theme_pages,
 )
 
 MENU_COLLECTIONS = 10
@@ -116,11 +116,14 @@ def get_menu() -> Menu:
                 description=theme.description,
                 all_label=get_all_label(page=theme),
                 more_label=get_more_label(page=theme),
-                subcategories=read_theme_links(
-                    theme=theme,
-                    subcategories=categories,
-                    collections=among_subcategories,
-                ),
+                subcategories=[
+                    get_page_link(page=page)
+                    for page in read_theme_pages(
+                        theme=theme,
+                        subcategories=categories,
+                        collections=among_subcategories,
+                    )
+                ],
                 collections=[
                     entry.link for entry in entries if entry.pk in named_by[theme.pk]
                 ][:MENU_COLLECTIONS],
@@ -189,10 +192,7 @@ def _read_entries() -> list[_Entry]:
     rows = (
         Collection.objects.filter(is_published=True, is_open=True)
         .exclude(pk__in=listed.values("listed_collection"))
-        .annotate(
-            price_below=Subquery(line.values("price_below")[:1]),
-            is_in_stock=Subquery(line.values("is_in_stock")[:1]),
-        )
+        .annotate(price_below=Subquery(line.values("price_below")[:1]))
         .values_list(
             "pk",
             "name",
@@ -207,7 +207,6 @@ def _read_entries() -> list[_Entry]:
             "opens_collection__slug",
             "opens_collection__is_published",
             "price_below",
-            "is_in_stock",
             named=True,
         )
     )
@@ -237,5 +236,5 @@ def _get_url(row: Any) -> str:
         url = reverse("shop:collection", args=[row.opens_collection__slug])
     else:
         return reverse("shop:collection", args=[row.slug])
-    filters = get_line_filters(price_below=row.price_below, is_in_stock=row.is_in_stock)
+    filters = get_line_filters(price_below=row.price_below)
     return add_filters(url=url, filters=filters)

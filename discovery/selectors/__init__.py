@@ -1,11 +1,11 @@
 from discovery.selectors.filters import (
     CATEGORY_KEY,
+    COLOUR_KEY,
     KIND_KEY,
-    PRICE_KEY,
-    SIZE_KEY,
-    STOCK_KEY,
+    RANGE_FIELDS,
     Facet,
     FacetOption,
+    OptionGroup,
     Piece,
     ProductList,
     WiderList,
@@ -25,6 +25,7 @@ from discovery.selectors.links import (
 )
 from discovery.selectors.menu import Menu, MenuGroup, MenuTheme, get_menu
 from discovery.selectors.pages import (
+    SUBJECT_KEY,
     LinkSection,
     Page,
     PageLink,
@@ -61,6 +62,7 @@ from discovery.selectors.pieces import (
     get_piece_links,
     list_namesakes,
 )
+from discovery.selectors.ranges import PRICE_KEY, SIZE_KEY, read_typed
 from discovery.selectors.search import (
     SEARCH_DEFAULT_SORT,
     SEARCH_SORTS,
@@ -75,13 +77,15 @@ from discovery.selectors.suggestions import Suggestions, suggest
 
 __all__ = [
     "CATEGORY_KEY",
+    "COLOUR_KEY",
     "KIND_KEY",
     "PRICE_KEY",
+    "RANGE_FIELDS",
     "ROOM_KEY",
     "SEARCH_DEFAULT_SORT",
     "SEARCH_SORTS",
     "SIZE_KEY",
-    "STOCK_KEY",
+    "SUBJECT_KEY",
     "Facet",
     "FacetOption",
     "Fact",
@@ -93,6 +97,7 @@ __all__ = [
     "MenuGroup",
     "MenuTheme",
     "Namesake",
+    "OptionGroup",
     "Page",
     "PageLink",
     "Photo",
@@ -141,5 +146,6 @@ __all__ = [
     "list_parent_pages",
     "list_theme_links",
     "read_search",
+    "read_typed",
     "suggest",
 ]

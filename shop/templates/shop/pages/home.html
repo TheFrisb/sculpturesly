@@ -530,14 +530,14 @@
                 there are {{ wider.total }}.
             </p>
             <a href="{{ wider.page_url }}"
-               rel="nofollow"
+               {% if "?" in wider.page_url %}rel="nofollow"{% endif %}
                hx-get="{{ wider.url }}"
                id="picker-widen"
                data-picker-widen
                class="btn btn-primary mt-4">Show pieces {% if wider.cap %}{{ wider.name|lower }}{% else %}at any price{% endif %}</a>
         {% else %}
             <a href="{{ limit.page_url }}"
-               rel="nofollow"
+               {% if "?" in limit.page_url %}rel="nofollow"{% endif %}
                class="btn btn-primary">See {% if limit.total > 1 %}all {{ limit.total }} pieces{% else %}the piece{% endif %}</a>
         {% endif %}
     {% endwith %}

@@ -1,20 +1,22 @@
+{% firstof link_class "py-3.5 md:py-1.5" as size %}
 <nav aria-label="Breadcrumb"
-     class="text-xs {% if dark %}text-inverse-muted-foreground{% else %}text-muted-foreground{% endif %}">
+     class="text-xs text-muted-foreground {{ class }}">
     <ol class="-ml-2 flex flex-wrap items-center">
         <li {% if is_short %}class="max-md:hidden"{% endif %}>
             <a href="{% url 'shop:home' %}"
-               class="link link-quiet block px-2 py-3.5 md:py-1.5 {% if dark %}link-inverse{% endif %}">Home</a>
+               class="link link-quiet block px-2 {{ size }}">Home</a>
         </li>
         {% for name, url in trail %}
             <li aria-hidden="true" {% if is_short %}class="max-md:hidden"{% endif %}>/</li>
             <li {% if is_short and not forloop.last %}class="max-md:hidden"{% endif %}>
-                <a href="{{ url }}"
-                   class="link link-quiet block px-2 py-3.5 md:py-1.5 {% if dark %}link-inverse{% endif %}">{{ name }}</a>
+                <a href="{{ url }}" class="link link-quiet block px-2 {{ size }}">{{ name }}</a>
             </li>
         {% endfor %}
         {% if current %}
-            <li aria-hidden="true">/</li>
-            <li aria-current="page" class="px-2 text-foreground">{{ current }}</li>
+            <li aria-hidden="true" class="max-md:hidden">/</li>
+            <li class="max-md:hidden">
+                <span aria-current="page" class="block px-2 {{ size }}">{{ current }}</span>
+            </li>
         {% endif %}
     </ol>
 </nav>

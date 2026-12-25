@@ -1,9 +1,9 @@
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from django.contrib.postgres.expressions import ArraySubquery
-from django.db.models import OuterRef
+from django.db.models import Count, OuterRef, Q, prefetch_related_objects
 
 from catalog.models import (
     AttributeValue,
@@ -17,16 +17,20 @@ from catalog.selectors import (
     get_category_branch_ids,
     get_value_collections,
     list_products,
+    read_category_children,
 )
 from discovery.selectors.filters import (
     CATEGORY_KEY,
+    FACET_MIN_PRODUCTS,
     KIND_KEY,
-    OPTION_MAX_SHARE,
     OPTION_MIN_PRODUCTS,
     STYLE_KEY,
+    Piece,
     ProductList,
-    get_first_count,
-    get_more_values_label,
+    get_choice_condition,
+    get_first_categories,
+    get_option_noun,
+    is_rest,
 )
 from discovery.selectors.pages import (
     SUBJECT_KEY,
@@ -36,122 +40,173 @@ from discovery.selectors.pages import (
     Photo,
     add_filters,
     get_all_label,
+    get_collection_condition,
+    get_final_page,
     get_more_label,
+    get_opened_filters,
     get_page_link,
+    get_page_photo,
     get_page_url,
     get_product_photos,
     is_subject_page,
-    list_collection_products,
     list_open_collections,
     list_theme_links,
+    list_theme_pages,
+    read_group_sections,
 )
+from discovery.selectors.ranges import PRICE_KEY, get_overlap
 from suppliers.selectors import annotate_sold_out
 
-FIRST_LINKS = 7
-MIN_LINKS = 2
+MOST_PICTURES = 11
+MIN_PICTURES = 2
+PICTURE_MIN_PIECES = 5
+PICTURE_MAX_SHARE = 0.7
+ROW_MIN_SHARE = 0.33
+LEADING_MIN_SHARE = 0.05
+PARTLY_FILED = ("women", "men")
 OTHER_FORMS = 4
 NEIGHBOURS = 8
 MAIN_SUBJECT_SHARE = 0.9
 PAGE_KEYS = frozenset({CATEGORY_KEY, KIND_KEY, SUBJECT_KEY})
 
+type Selected = dict[str, list[str]]
+
 
 @dataclass(frozen=True, slots=True)
 class QuickLink:
-    """A picture link over the pieces of a page.
+    """A picture over the pieces of a page: a part of them, or a page beside it.
 
-    It opens url, or without one sets selected as filters on the page.
+    It opens url, or without one sets selected as the filters of the page. slug tells it
+    from the others in its row. total counts the pieces in stock behind it, under the
+    filters that go along. The one for all of them has no photo.
     """
 
+    slug: str
     name: str
-    photo: Photo | None
+    total: int
+    is_current: bool
+    photo: Photo | None = None
     url: str = ""
-    selected: dict[str, list[str]] = field(default_factory=dict)
+    selected: Selected = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
 class QuickLinks:
-    """The picture links of a page: the first ones, and those that a visitor opens.
+    """The row of pictures over the pieces of a page.
 
-    more_label names the others, such as "8 more subjects", and is empty without any.
+    label says what stands in it, for a screen reader. key is the filter that they set,
+    empty when they open pages. more counts the parts that have no picture because the
+    row is full; the filter holds them.
     """
 
-    first: list[QuickLink]
-    others: list[QuickLink]
-    more_label: str
+    label: str
+    links: list[QuickLink]
+    key: str = ""
+    more: int = 0
 
 
-def get_quick_links(*, page: Page | None, listing: ProductList) -> QuickLinks:
-    """Return the picture links that divide the pieces of a page.
+def get_quick_links(
+    *, page: Page | None, listing: ProductList, is_search: bool = False
+) -> QuickLinks | None:
+    """Return the pictures over the pieces of a page, or None without any.
 
-    Those of a theme open its subcategories, all of them. On every other page a link
-    sets one value of a filter: the page's own link_attribute, or the kind of piece on
-    a subcategory and on the page of a subject, and the subcategory where themes are
-    mixed. A subcategory with a single kind takes the subject, then the style.
+    They are the parts of the list. A theme has its subcategories, an index page its
+    collections and the list of all pieces the themes, each a page of its own. On every
+    other page they set one filter: its own link_attribute, or the kind of piece on a
+    subcategory and on the page of a subject, and the subcategory where themes are
+    mixed. A subcategory with a single kind takes the subject, then the style. The
+    values that have a picture hold ROW_MIN_SHARE of the pieces together. A page that
+    nothing divides has the pages beside it, itself first.
 
-    A value needs OPTION_MIN_PRODUCTS pieces in stock and at most OPTION_MAX_SHARE of
-    the list, where a piece that is left out of collections does not count: it stands
-    for no group. There are no links with fewer than MIN_LINKS such values, once a
-    filter is set, or on an index page.
+    The row stays while a visitor filters. The filters in effect go along to another
+    page, and a picture that would lead to nothing leaves. A page with too few pieces
+    for filters has none that set one.
 
     Args:
         page: None for all pieces and for the results of a search.
         listing: What get_product_list returned for the page.
+        is_search: Whether the list holds the results of a search.
     """
-    nothing = QuickLinks(first=[], others=[], more_label="")
-    if listing.selected or isinstance(page, CollectionGroup):
-        return nothing
+    if page is None and not is_search:
+        return _pages_row(
+            label="All themes",
+            pages=get_first_categories(),
+            page=page,
+            listing=listing,
+            whole=_whole_link(name="All", key=CATEGORY_KEY, listing=listing),
+        )
+    if isinstance(page, CollectionGroup):
+        sections = read_group_sections(group=page).values()
+        listed = page.listed_collection
+        return _pages_row(
+            label=get_all_label(page=page),
+            pages=[row for rows in sections for row in rows],
+            page=page,
+            listing=listing,
+            whole=_whole_link(
+                name=listed.name if listed else "All", key=PRICE_KEY, listing=listing
+            ),
+            is_short=True,
+        )
     if isinstance(page, Category) and page.parent_id is None:
-        links = [
-            QuickLink(name=link.name, photo=link.photo, url=link.url)
-            for link in list_theme_links(theme=page)
-        ]
-        return QuickLinks(first=links, others=[], more_label="")
-    for key in _link_keys(page=page):
-        values = _usable_values(key=key, listing=listing)
-        if len(values) >= MIN_LINKS:
-            photos = _value_photos(key=key, values=values, listing=listing)
-            links = [
-                QuickLink(
-                    name=listing.labels[key][value],
-                    photo=photos.get(value),
-                    selected={key: [value]},
-                )
-                for value in values
-            ]
-            shown = get_first_count(total=len(links), first=FIRST_LINKS)
-            others = links[shown:]
-            return QuickLinks(
-                first=links[:shown],
-                others=others,
-                more_label=get_more_values_label(key=key, count=len(others)),
+        pages = list_theme_pages(theme=page)
+        name = _get_whole_name(theme=page, pages=pages, is_own=True)
+        return _pages_row(
+            label=get_all_label(page=page),
+            pages=pages,
+            page=page,
+            listing=listing,
+            whole=_whole_link(name=name, key=CATEGORY_KEY, listing=listing),
+        )
+    is_long = len(listing.pieces) >= FACET_MIN_PRODUCTS
+    for key in _link_keys(page=page) if is_long else []:
+        parts = _list_parts(key=key, listing=listing)
+        if len(parts) >= MIN_PICTURES:
+            return _filter_row(
+                name=page.name if page is not None else "Results",
+                key=key,
+                parts=parts,
+                listing=listing,
             )
-    return nothing
+    return _beside_row(page=page, listing=listing) if page is not None else None
 
 
 def get_whole_subject(*, page: Page | None, listing: ProductList) -> PageLink | None:
-    """Return the link to the page of a subject that is chosen on a category.
+    """Return the link from a category to everything in the shop that shows a subject.
 
-    Its name counts the pieces there, "All 36 lions & big cats in the shop". None
-    unless exactly one subject is chosen and its page holds more pieces than this one.
+    A category has a part of it only: a dog stands among the animals, and as a bookend
+    or a bell elsewhere. The subject is the one that is chosen, or that of the same
+    name on a category of PARTLY_FILED. The other filters go along.
+
+    Its name counts the pieces there: "All 40 horses in the shop", and without "All"
+    while other filters are set. None when the page of the subject holds no more pieces
+    than this list, or a single one.
     """
-    chosen = listing.selected.get(SUBJECT_KEY, [])
-    if not isinstance(page, Category) or len(chosen) != 1:
+    if not isinstance(page, Category):
         return None
-    value = AttributeValue.objects.get(attribute__slug=SUBJECT_KEY, slug=chosen[0])
-    subject = get_value_collections(values=[value]).get(value.pk)
+    chosen = listing.selected.get(SUBJECT_KEY, [])
+    if not chosen and page.slug in PARTLY_FILED:
+        chosen = [page.slug]
+    if len(chosen) != 1:
+        return None
+    values = AttributeValue.objects.filter(attribute__slug=SUBJECT_KEY, slug=chosen[0])
+    subject = next(iter(get_value_collections(values=values).values()), None)
     if subject is None or subject.opens_category_id is not None:
         return None
-    count = list_collection_products(collection=subject).count()
-    here = sum(chosen[0] in piece.options[SUBJECT_KEY] for piece in listing.pieces)
-    if count <= here:
+    filters = {
+        key: options
+        for key, options in listing.selected.items()
+        if key not in (CATEGORY_KEY, SUBJECT_KEY)
+    }
+    [total] = _count_pages(pages=[(subject, filters)])
+    if total <= max(listing.total, 1):
         return None
     label = get_all_label(page=subject)
-    counted = label.replace("All ", f"All {count} ", 1)
-    if counted == label:
-        counted = f"{label} ({count})"
+    name = label.removeprefix("All ")
+    counted = f"{total:,} {name}" if filters else f"All {total:,} {name}"
     return PageLink(
-        name=f"{counted} in the shop",
-        url=get_page_url(page=subject),
+        name=f"{counted if name != label else f'{label} ({total:,})'} in the shop",
+        url=add_filters(url=get_page_url(page=subject), filters=filters),
         line="",
         photo=None,
     )
@@ -207,8 +262,383 @@ def _online_over(
     )
 
 
+def _pages_row(
+    *,
+    label: str,
+    pages: Iterable[Category | Collection],
+    page: Page | None,
+    listing: ProductList,
+    whole: QuickLink | None,
+    is_short: bool = False,
+) -> QuickLinks | None:
+    """Return a row of pages that take the filters of the list along, whole first.
+
+    The page that a visitor is on always stands in it, and another one while a piece
+    fits.
+
+    Args:
+        is_short: Whether pages go by their short names.
+    """
+    rows = [(row, get_final_page(page=row)) for row in pages]
+    carried = [
+        _carry_filters(
+            listing=listing, page=page, target=target, own=get_opened_filters(page=row)
+        )
+        for row, target in rows
+    ]
+    totals = iter(
+        _count_pages(
+            pages=[
+                (target, filters)
+                for (_, target), filters in zip(rows, carried, strict=True)
+                if filters is not None and target != page
+            ]
+        )
+    )
+    links = [whole] if whole is not None else []
+    for (row, target), filters in zip(rows, carried, strict=True):
+        if filters is None:
+            continue
+        total = listing.total if target == page else next(totals)
+        if total or target == page:
+            links.append(
+                QuickLink(
+                    slug=row.slug,
+                    name=_get_name(page=row, is_short=is_short),
+                    total=total,
+                    is_current=target == page,
+                    photo=get_page_photo(page=row),
+                    url=add_filters(url=get_page_url(page=target), filters=filters),
+                )
+            )
+    return QuickLinks(label=label, links=links) if links else None
+
+
+def _get_name(*, page: Category | Collection, is_short: bool) -> str:
+    """Return the name of a page, or its short one where it has one."""
+    short = page.short_name if is_short and isinstance(page, Collection) else ""
+    return short or page.name
+
+
+def _whole_link(*, name: str, key: str, listing: ProductList) -> QuickLink:
+    """Return the picture for a whole list, which takes off what the others stand for.
+
+    It is the current one while the filter of that key is not set.
+    """
+    selected = {
+        other: options for other, options in listing.selected.items() if other != key
+    }
+    return QuickLink(
+        slug="all",
+        name=name,
+        total=_count_fitting(listing=listing, selected=selected),
+        is_current=key not in listing.selected,
+        selected=selected,
+    )
+
+
+def _get_whole_name(
+    *, theme: Category, pages: Iterable[Category | Collection], is_own: bool
+) -> str:
+    """Return the name of the picture for all of a theme, on itself or beside a part.
+
+    A collection that belongs to the theme shows pieces of another one, as Garden
+    statues does with sculptures, so "All" would not be true there.
+    """
+    apart = next(
+        (row for row in pages if isinstance(row, Collection) and row.theme == theme),
+        None,
+    )
+    if apart is not None:
+        name = apart.short_name or apart.name
+        return f"All except {name[0].lower()}{name[1:]}"
+    return "All" if is_own else get_all_label(page=theme)
+
+
+def _filter_row(
+    *,
+    name: str,
+    key: str,
+    parts: Sequence[tuple[str, str]],
+    listing: ProductList,
+) -> QuickLinks:
+    """Return a row of pictures that set the values of a filter, one at a time.
+
+    A press on one that is set takes it off. A row holds MOST_PICTURES, the chosen ones
+    among them.
+
+    Args:
+        name: What the page is called.
+        parts: Filter key and value of each picture, from _list_parts.
+    """
+    beside = _get_beside(key=key, parts=parts, selected=listing.selected)
+    counts = {
+        other: _count_values(key=other, listing=listing, selected=beside)
+        for other in {part[0] for part in parts}
+    }
+    pressed = [
+        (other, value)
+        for other, value in parts
+        if value in listing.selected.get(other, ())
+    ]
+    photos = _part_photos(parts=parts, listing=listing)
+    links = []
+    for part in parts:
+        other, value = part
+        is_pressed = part in pressed
+        left = _take_off(selected=listing.selected, key=other, value=value)
+        links.append(
+            QuickLink(
+                slug=f"{other}-{value}",
+                name=listing.labels[other][value],
+                total=counts[other][value],
+                is_current=is_pressed,
+                photo=photos.get(part),
+                selected=left if is_pressed else {**beside, other: [value]},
+            )
+        )
+    whole = QuickLink(
+        slug="all",
+        name="All",
+        total=_count_fitting(listing=listing, selected=beside),
+        is_current=beside == listing.selected,
+        selected=beside,
+    )
+    links = [link for link in links if link.total or link.is_current]
+    shown = links
+    if len(links) >= MOST_PICTURES:
+        room = MOST_PICTURES - 2 - len(pressed)
+        waiting = [link.slug for link in links if not link.is_current]
+        left_out = set(waiting[max(room, 0) :])
+        shown = [link for link in links if link.slug not in left_out]
+    return QuickLinks(
+        label=f"{name}: {get_option_noun(key=key)}",
+        links=[whole, *shown] if whole.total or whole.is_current else shown,
+        key=key,
+        more=len(links) - len(shown),
+    )
+
+
+def _take_off(*, selected: Selected, key: str, value: str) -> Selected:
+    """Return the filters in effect without one value of a filter."""
+    left = {
+        other: [row for row in options if (other, row) != (key, value)]
+        for other, options in selected.items()
+    }
+    return {other: options for other, options in left.items() if options}
+
+
+def _get_beside(
+    *, key: str, parts: Iterable[tuple[str, str]], selected: Selected
+) -> Selected:
+    """Return the filters in effect without what a row of pictures sets.
+
+    That is its own filter, and of another one only the values that have a picture.
+    """
+    beside = {}
+    for other, options in selected.items():
+        pictured = {value for name, value in parts if name == other}
+        left = [value for value in options if other != key and value not in pictured]
+        if left:
+            beside[other] = left
+    return beside
+
+
+def _beside_row(
+    *, page: Category | Collection, listing: ProductList
+) -> QuickLinks | None:
+    """Return the pages beside one that nothing divides, or None without any.
+
+    In a theme and in Gifts they are the other pages there, after the one for all of
+    them. In any other group the nearest ones in the order of the shop come first.
+    """
+    theme = page.parent if isinstance(page, Category) else page.theme
+    if theme is not None and theme.is_active:
+        beside = list_theme_pages(theme=theme)
+        name = _get_whole_name(theme=theme, pages=beside, is_own=False)
+        label = get_more_label(page=theme)
+        return _row_beside(
+            label=label,
+            page=page,
+            listing=listing,
+            pages=beside,
+            over=(theme, name),
+            is_short=False,
+        )
+    group = page.group if isinstance(page, Collection) else None
+    if group is None or isinstance(page, Category):
+        return None
+    sections = read_group_sections(group=group)
+    listed = group.listed_collection
+    if listed is not None:
+        beside = [row for rows in sections.values() for row in rows]
+        beside = [row for row in beside if get_final_page(page=row) is row]
+        label = get_more_label(page=group)
+        return _row_beside(
+            label=label,
+            page=page,
+            listing=listing,
+            pages=beside,
+            over=(group, listed.name),
+            is_short=True,
+        )
+    beside = sections.get(page.section, [])
+    if page in beside:
+        place = beside.index(page)
+        near = sorted(range(len(beside)), key=lambda n: abs(n - place))
+        beside = [beside[n] for n in near]
+    return _row_beside(
+        label=_get_beside_label(collection=page, group=group),
+        page=page,
+        listing=listing,
+        pages=beside,
+        over=None,
+        is_short=True,
+    )
+
+
+def _row_beside(
+    *,
+    label: str,
+    page: Category | Collection,
+    listing: ProductList,
+    pages: Iterable[Category | Collection],
+    over: tuple[Page, str] | None,
+    is_short: bool,
+) -> QuickLinks | None:
+    """Return a row with a page, the ones beside it and the one over them.
+
+    None when it would hold nothing but the page itself.
+
+    Args:
+        over: The page that all of them belong to, and what its picture says.
+        is_short: Whether pages go by their short names.
+    """
+    whole = None
+    if over is not None:
+        target, name = over
+        filters = _carry_filters(listing=listing, page=page, target=target, own={})
+        [total] = _count_pages(pages=[(target, filters or {})])
+        whole = QuickLink(
+            slug="all",
+            name=name,
+            total=total,
+            is_current=False,
+            url=add_filters(url=get_page_url(page=target), filters=filters or {}),
+        )
+    others = [row for row in pages if get_final_page(page=row) != page]
+    row = _pages_row(
+        label=label,
+        pages=[page, *others],
+        page=page,
+        listing=listing,
+        whole=whole if whole is not None and whole.total else None,
+        is_short=is_short,
+    )
+    return row if others else None
+
+
+def _carry_filters(
+    *, listing: ProductList, page: Page | None, target: Page, own: Selected
+) -> Selected | None:
+    """Return the filters of a list as they go along to another page.
+
+    None when nothing can fit them. A category stays behind when another one opens, and
+    on a theme, whose pictures ask the same.
+
+    Args:
+        target: The page that opens.
+        own: What the link to it sets by itself. Of two prices the part in both holds.
+    """
+    filters = dict(listing.selected)
+    is_theme = isinstance(page, Category) and page.parent_id is None
+    if is_theme or isinstance(target, Category):
+        filters.pop(CATEGORY_KEY, None)
+    prices = [*own.get(PRICE_KEY, []), *filters.get(PRICE_KEY, [])]
+    if prices:
+        price = get_overlap(options=prices)
+        if not price:
+            return None
+        filters[PRICE_KEY] = [price]
+    return filters
+
+
+def _count_pages(*, pages: Sequence[tuple[Page, Selected]]) -> list[int]:
+    """Return the number of pieces in stock on pages with filters set, in one query."""
+    if not pages:
+        return []
+    collections = [page for page, _ in pages if isinstance(page, Collection)]
+    prefetch_related_objects(collections, "lines")
+    lines = [line for collection in collections for line in collection.lines.all()]
+    prefetch_related_objects(lines, "categories", "values")
+    children = read_category_children()
+    choices = {
+        (key, *options): get_choice_condition(key=key, options=options)
+        for _, filters in pages
+        for key, options in filters.items()
+    }
+    counts = {}
+    for n, (page, filters) in enumerate(pages):
+        condition = _get_condition(page=page, children=children)
+        for key, options in filters.items():
+            condition &= choices[key, *options]
+        counts[f"page_{n}"] = Count("pk", filter=condition)
+    products = annotate_sold_out(products=list_products()).filter(is_sold_out=False)
+    totals = products.order_by().aggregate(**counts)
+    return [totals[name] for name in counts]
+
+
+def _get_condition(*, page: Page, children: Mapping[int | None, Sequence[int]]) -> Q:
+    """Return the condition on list_products that the pieces of a page meet.
+
+    Args:
+        children: What read_category_children returned.
+    """
+    if isinstance(page, CollectionGroup):
+        listed = page.listed_collection
+        if listed is None:
+            return Q(pk__in=[])
+        page = listed
+    if isinstance(page, Collection):
+        belonging = get_collection_condition(collection=page, children=children)
+        return belonging & Q(is_out_of_collections=False)
+    ids = get_category_branch_ids(category_ids=[page.pk], children=children)
+    return Q(category_id__in=ids)
+
+
+def _count_values(
+    *, key: str, listing: ProductList, selected: Selected
+) -> Counter[str]:
+    """Count the pieces in stock of a page by their values of a filter.
+
+    Args:
+        selected: The filters that count, of which that of key itself is left out.
+    """
+    others = {name: options for name, options in selected.items() if name != key}
+    counts: Counter[str] = Counter()
+    for piece in _list_fitting(listing=listing, selected=others):
+        counts.update(piece.options[key])
+    return counts
+
+
+def _count_fitting(*, listing: ProductList, selected: Selected) -> int:
+    """Return the number of pieces in stock of a page that fit filters."""
+    return sum(1 for _ in _list_fitting(listing=listing, selected=selected))
+
+
+def _list_fitting(*, listing: ProductList, selected: Selected) -> Iterable[Piece]:
+    """Return the pieces in stock of a page that fit filters."""
+    chosen = [(key, set(options)) for key, options in selected.items()]
+    return (
+        piece
+        for piece in listing.pieces
+        if not piece.is_sold_out
+        and all(options & piece.options[key] for key, options in chosen)
+    )
+
+
 def _link_keys(*, page: Page | None) -> list[str]:
-    """Return the filters that the links of a page can set, the first choice first."""
+    """Return the filters that the pictures of a page can set, first choice first."""
     if isinstance(page, Category | Collection) and page.link_attribute is not None:
         return [page.link_attribute.slug]
     if isinstance(page, Category):
@@ -218,49 +648,83 @@ def _link_keys(*, page: Page | None) -> list[str]:
     return [CATEGORY_KEY]
 
 
-def _usable_values(*, key: str, listing: ProductList) -> list[str]:
-    """Return the values of a filter that divide the list, most pieces first."""
-    held: Counter[str] = Counter()
-    in_stock: Counter[str] = Counter()
-    pieces = [piece for piece in listing.pieces if not piece.is_out_of_collections]
-    for piece in pieces:
-        held.update(piece.options.get(key, ()))
-        if piece.is_in_stock:
-            in_stock.update(piece.options.get(key, ()))
-    most = OPTION_MAX_SHARE * len(pieces)
-    return [
-        value
-        for value, count in in_stock.most_common()
-        if value in listing.labels[key]
-        and count >= OPTION_MIN_PRODUCTS
-        and held[value] <= most
+def _list_parts(*, key: str, listing: ProductList) -> list[tuple[str, str]]:
+    """Return the values of a filter that divide a page, as filter key and value.
+
+    Each has PICTURE_MIN_PIECES pieces in stock and at most PICTURE_MAX_SHARE of them
+    all: fewer say nothing, and more divide nothing. The largest comes first, and the
+    likes of "Other birds" last. Where the subcategories of several themes stand side by
+    side, the largest of each theme leads if it holds LEADING_MIN_SHARE of the page:
+    a living room holds more than animals. None divide it when together they leave out
+    most of the pieces.
+
+    In place of a subcategory of PARTLY_FILED stands the subject of the same name, as
+    its picture on a room or a material means all of them.
+    """
+    in_stock = [piece for piece in listing.pieces if not piece.is_sold_out]
+    held = Counter(
+        (name, value)
+        for piece in in_stock
+        for name in {key, SUBJECT_KEY}
+        for value in piece.options.get(name, ())
+    )
+    labels = listing.labels.get(key, {})
+    parts = [
+        (SUBJECT_KEY if key == CATEGORY_KEY and value in PARTLY_FILED else key, value)
+        for value in labels
+        if held[key, value]
     ]
+    total = len(in_stock)
+    useful = [
+        part
+        for part in parts
+        if PICTURE_MIN_PIECES <= held[part] <= PICTURE_MAX_SHARE * total
+    ]
+    shown = sum(
+        any(value in piece.options[name] for name, value in useful)
+        for piece in in_stock
+    )
+    if shown < ROW_MIN_SHARE * total:
+        return []
+    useful.sort(
+        key=lambda part: (is_rest(label=listing.labels[part[0]][part[1]]), -held[part])
+    )
+    if key != CATEGORY_KEY:
+        return useful
+    leading: dict[str, tuple[str, str]] = {}
+    for part in useful:
+        if held[part] >= LEADING_MIN_SHARE * total:
+            leading.setdefault(listing.headings[key].get(part[1], part[1]), part)
+    first = list(leading.values())
+    return [*first, *(part for part in useful if part not in first)]
 
 
-def _value_photos(
-    *, key: str, values: Sequence[str], listing: ProductList
-) -> dict[str, Photo]:
-    """Return a photo of a piece in stock for each value, no piece twice.
+def _part_photos(
+    *, parts: Iterable[tuple[str, str]], listing: ProductList
+) -> dict[tuple[str, str], Photo]:
+    """Return a photo of a piece in stock for each value of a filter, no piece twice.
 
     The piece with the fewest values of the filter goes first, so that Horses shows a
-    horse and not a horse with a rider and a dog.
+    horse and not a horse with a rider and a dog. One that is left out of collections
+    stands for no group.
     """
-    chosen: dict[str, int] = {}
-    for value in values:
+    chosen: dict[tuple[str, str], int] = {}
+    for part in parts:
+        key, value = part
         fitting = [
             piece
             for piece in listing.pieces
-            if piece.is_in_stock
-            and not piece.is_out_of_collections
-            and value in piece.options[key]
+            if value in piece.options[key]
+            and not (piece.is_sold_out or piece.is_out_of_collections)
         ]
         fitting.sort(key=lambda piece: len(piece.options[key]))
-        fresh = (piece.pk for piece in fitting if piece.pk not in chosen.values())
-        chosen[value] = next(fresh, fitting[0].pk)
+        fresh = [piece.pk for piece in fitting if piece.pk not in chosen.values()]
+        if fresh or fitting:
+            chosen[part] = (fresh or [fitting[0].pk])[0]
     images = get_product_photos(product_ids=chosen.values())
     return {
-        value: Photo(picture=images[pk].picture, is_styled=images[pk].is_styled)
-        for value, pk in chosen.items()
+        part: Photo(picture=images[pk].picture, is_styled=images[pk].is_styled)
+        for part, pk in chosen.items()
         if pk in images
     }
 
@@ -312,10 +776,15 @@ def _collection_neighbours(*, collection: Collection) -> list[LinkSection]:
         .order_by("-stock_count", "sortable_order")[:NEIGHBOURS]
     )
     links = narrower + [get_page_link(page=row, name=row.short_name) for row in beside]
-    name = get_more_label(page=group)
-    if collection.section:
-        name = f"More {collection.section.lower()}"
+    name = _get_beside_label(collection=collection, group=group)
     return _section(name=name, links=links, all_of=group)
+
+
+def _get_beside_label(*, collection: Collection, group: CollectionGroup) -> str:
+    """Return the heading over the others of a group, or of a section of it."""
+    if collection.section:
+        return f"More {collection.section.lower()}"
+    return get_more_label(page=group)
 
 
 def _keep_filters(

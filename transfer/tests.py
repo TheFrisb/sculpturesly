@@ -522,6 +522,7 @@ class HighlightsTestCase(TestCase):
             name="Garden",
             slug="garden",
             heading="Garden & *Fountains.*",
+            short_line="Can stay outside all year.",
             menu_line="Statues, fountains, seats, planters",
             image=self.photo(Category),
             banner_image=self.photo(Category),
@@ -593,7 +594,11 @@ class HighlightsTestCase(TestCase):
 
     def change_everything(self) -> None:
         Category.objects.update(
-            heading="Changed", menu_line="", banner_image="", lead_product=None
+            heading="Changed",
+            short_line="",
+            menu_line="",
+            banner_image="",
+            lead_product=None,
         )
         Hero.objects.update(text="Changed", product=None)
         Spotlight.objects.update(title="Changed", product=self.heron)
@@ -628,7 +633,10 @@ class HighlightsBundleTests(HighlightsTestCase):
         self.assertEqual(
             get_highlight_differences(source=bundle, target=self.bundle()),
             [
-                "category garden: heading, menu_line, banner_image, lead_sku",
+                (
+                    "category garden: "
+                    "heading, short_line, menu_line, banner_image, lead_sku"
+                ),
                 "hero Say *less.*: text, sku",
                 "piece in focus: sku, title",
                 "selected piece H-1: not on the other side",

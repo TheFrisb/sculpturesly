@@ -1,0 +1,121 @@
+{% load humanize icons %}
+<form id="filters"
+      action="{{ request.path }}"
+      autocomplete="off"
+      novalidate
+      hx-get="{{ request.path }}"
+      hx-trigger="filters:send, submit"
+      class="filters">
+    {% for name, value in kept.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {% if facets %}
+        <button type="button"
+                id="filters-open"
+                data-filters-open
+                aria-haspopup="dialog"
+                class="filter-button filter-button-main noscript:hidden">
+            {% if chips %}
+                <span aria-hidden="true" class="filter-badge">{{ chips|length }}</span>
+            {% else %}
+                {% icon "sliders" class="size-4.5 shrink-0" %}
+            {% endif %}
+            <span class="bar:hidden">Filter</span>
+            <span class="hidden bar:inline">All filters</span>
+            {% if chips %}<span class="sr-only">{{ chips|length }} chosen</span>{% endif %}
+        </button>
+        {% for facet in facets|slice:":5" %}
+            <span aria-hidden="true" class="filter-button filter-stand-in">
+                {{ facet.label }}
+                {% if facet.selected_options %}
+                    <span class="filter-badge">{{ facet.selected_options|length }}</span>
+                {% else %}
+                    {% icon "chevron-down" class="filter-chevron" %}
+                {% endif %}
+            </span>
+        {% endfor %}
+        <div id="filter-sheet"
+             data-filters-sheet
+             role="group"
+             aria-labelledby="filters-title"
+             class="filter-sheet">
+            <div class="filter-head">
+                <h2 id="filters-title" class="filter-title">Filters</h2>
+                <button type="button"
+                        data-filters-close
+                        aria-label="Close"
+                        class="filter-close">{% icon "close" class="size-4.5" %}</button>
+            </div>
+            <div data-filters-scroll class="filter-groups">
+                {% for facet in facets %}
+                    {% include "shop/partials/filter_group.html" %}
+                {% endfor %}
+                <noscript>
+                    <button type="submit" class="btn btn-primary btn-plain my-4 w-full">Show pieces</button>
+                </noscript>
+            </div>
+            <div class="filter-foot">
+                <a id="sheet-clear"
+                   href="{{ clear_url }}"
+                   rel="nofollow"
+                   hx-boost="true"
+                   data-place="sheet"
+                   data-filters-clear
+                   {% if not is_filtered %}aria-disabled="true"{% endif %}
+                   class="filter-clear">Clear all</a>
+                <button type="button"
+                        id="sheet-show"
+                        data-filters-show
+                        {% if not total %}aria-disabled="true"{% endif %}
+                        class="btn btn-primary btn-plain btn-wrap min-w-0 flex-1">
+                    <span class="filter-show">{% if total %}Show {{ total|intcomma }} piece{{ total|pluralize }}{% else %}No piece in stock fits{% endif %}</span>
+                </button>
+            </div>
+            <p role="status" data-filters-status class="filter-status">
+                {% include "shop/partials/filter_status.html" %}
+            </p>
+        </div>
+    {% endif %}
+    <div data-filters-line class="filter-line">
+        <p class="filter-total">{{ total|intcomma }} piece{{ total|pluralize }}</p>
+        <details id="facet-sort"
+                 data-filter-group
+                 data-sort
+                 class="filter-group filter-sort group/facet">
+            <summary class="filter-button {% if is_sorted %}filter-button-set{% endif %}">
+                <span class="min-w-0 truncate">Sort<span class="{% if not is_sorted %}filter-sort-now{% endif %}">: {{ sort_label }}</span></span>
+                {% icon "chevron-down" class="filter-chevron" %}
+            </summary>
+            <div data-filters-panel
+                 role="group"
+                 aria-labelledby="sort-title"
+                 class="filter-panel">
+                <div class="filter-head">
+                    <h2 id="sort-title" class="filter-title">Sort by</h2>
+                    <button type="button"
+                            data-filters-close
+                            aria-label="Close"
+                            class="filter-close">{% icon "close" class="size-4.5" %}</button>
+                </div>
+                <div role="radiogroup"
+                     aria-labelledby="sort-title"
+                     class="filter-panel-body">
+                    {% for value, label in sorts.items %}
+                        <label class="filter-option">
+                            <input type="radio"
+                                   id="sort-{{ value }}"
+                                   name="sort"
+                                   value="{{ value }}"
+                                   {% if value == sort %}checked{% endif %}
+                                   class="check">
+                            <span class="filter-option-name">{{ label }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {% if not facets %}
+                    <noscript>
+                        <button type="submit" class="btn btn-primary btn-plain my-4 w-full">Show pieces</button>
+                    </noscript>
+                {% endif %}
+            </div>
+        </details>
+    </div>
+</form>

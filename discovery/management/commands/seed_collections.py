@@ -30,6 +30,7 @@ COLLECTION_FIELDS = (
     "name",
     "short_name",
     "section",
+    "short_line",
     "menu_line",
     "all_label",
     "heading",

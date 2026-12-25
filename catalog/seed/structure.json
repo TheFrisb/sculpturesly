@@ -97,7 +97,8 @@
       "menu_line": "Statues, fountains, seats, planters",
       "all_label": "Everything for the garden",
       "heading": "Garden & *fountains.*",
-      "description": "Fountains, benches, urns and planters in bronze, cast iron and marble, made to live outdoors.",
+      "description": "Fountains, benches, urns and planters. Everything except the bird cages can stay outside all year.",
+      "short_line": "Can stay outside all year, except bird cages.",
       "alt": "Bronze garden fountain with three standing figures",
       "note_title": "Bronze turns green in the rain, cast iron goes rust-brown. *Both are part of the charm.*",
       "note_text": "Bronze and cast iron stay outside all year. Every piece shows its largest dimension, so you can tell a table-top bird bath from a two-metre fountain at a glance. The largest pieces travel by freight carrier.",
@@ -141,7 +142,6 @@
       "name": "Lighting",
       "menu_line": "Lamps, candle holders, lanterns",
       "all_label": "All lighting",
-      "heading": "Lamps & *lanterns.*",
       "description": "Tiffany-style stained glass lamps, tin lanterns, candelabra and candle holders, for light with some colour in it.",
       "alt": "Stained glass table lamp with a floral shade",
       "subcategories": [
@@ -390,11 +390,11 @@
         {"slug": "saints-crosses", "name": "Saints & crosses", "group": "Myth & faith", "rule": "Jesus, Mary, saints, crosses and holy water fonts."},
         {"slug": "goblins-dragons-fairies", "name": "Goblins, dragons & fairies", "group": "Myth & faith", "rule": "Goblin, fairy, gnome, dragon, mermaid, gargoyle, griffin, witch. A person or an animal from a tale is a person or an animal."},
         {"slug": "skulls-devils", "name": "Skulls & devils", "group": "Myth & faith", "rule": "Skull or skeleton of a person or an animal, Death, and every devil or devil's face. An animal skull also gets the animal when the name on file names it."},
-        {"slug": "flowers-plants", "name": "Flowers & plants", "group": "Nature & symbols", "rule": "Flowers, leaves, grapes or fruit are what the piece shows, or cover its whole body. Not a border, a handle or something held in a hand."},
-        {"slug": "trees-of-life", "name": "Trees of life", "group": "Nature & symbols", "rule": "A tree as a wall panel or symbol."},
-        {"slug": "sun-moon", "name": "Sun & moon", "group": "Nature & symbols", "rule": "Sun, moon or stars."},
-        {"slug": "nautical", "name": "Nautical", "group": "Nature & symbols", "rule": "Ships, ship's wheels, divers, diving helmets, compasses, telescopes, mermaids."},
-        {"slug": "cars-bikes-planes", "name": "Cars, bikes & planes", "group": "Nature & symbols", "rule": "Vehicles of every kind and car mascots."}
+        {"slug": "flowers-plants", "name": "Flowers & plants", "group": "Nature, vehicles & symbols", "rule": "Flowers, leaves, grapes or fruit are what the piece shows, or cover its whole body. Not a border, a handle or something held in a hand."},
+        {"slug": "trees-of-life", "name": "Trees of life", "group": "Nature, vehicles & symbols", "rule": "A tree as a wall panel or symbol."},
+        {"slug": "sun-moon", "name": "Sun & moon", "group": "Nature, vehicles & symbols", "rule": "Sun, moon or stars."},
+        {"slug": "nautical", "name": "Nautical", "group": "Nature, vehicles & symbols", "rule": "Ships, ship's wheels, divers, diving helmets, compasses, telescopes, mermaids."},
+        {"slug": "cars-bikes-planes", "name": "Cars, bikes & planes", "group": "Nature, vehicles & symbols", "rule": "Vehicles of every kind and car mascots."}
       ]
     },
     {

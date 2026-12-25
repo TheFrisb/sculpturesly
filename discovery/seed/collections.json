@@ -541,7 +541,7 @@
       "slug": "flowers-plants",
       "name": "Flowers & plants",
       "group": "subject",
-      "section": "Nature & symbols",
+      "section": "Nature, vehicles & symbols",
       "heading": "Decor with *flowers & plants.*",
       "seo_title": "Decor with flowers & plants",
       "description": "Cameo glass vases, Tiffany-style lamps and bird baths with flowers and grapes.",
@@ -553,7 +553,7 @@
       "slug": "trees-of-life",
       "name": "Trees of life",
       "group": "subject",
-      "section": "Nature & symbols",
+      "section": "Nature, vehicles & symbols",
       "heading": "Tree of life *wall decor.*",
       "seo_title": "Tree of life wall decor",
       "description": "Trees of life in iron, round, in the shape of a heart, or in two and three parts.",
@@ -566,7 +566,7 @@
       "slug": "sun-moon",
       "name": "Sun & moon",
       "group": "subject",
-      "section": "Nature & symbols",
+      "section": "Nature, vehicles & symbols",
       "heading": "Sun & moon *decor.*",
       "seo_title": "Sun & moon decor",
       "description": "Suns for the wall, figures on a crescent moon and a sundial.",
@@ -580,7 +580,7 @@
       "slug": "nautical",
       "name": "Nautical",
       "group": "subject",
-      "section": "Nature & symbols",
+      "section": "Nature, vehicles & symbols",
       "heading": "Nautical *decor.*",
       "seo_title": "Nautical decor",
       "description": "Ship's wheels, compasses, telescopes, diving helmets and mermaids.",
@@ -595,7 +595,7 @@
       "slug": "cars-bikes-planes",
       "name": "Cars, bikes & planes",
       "group": "subject",
-      "section": "Nature & symbols",
+      "section": "Nature, vehicles & symbols",
       "heading": "Cars, bikes & *planes.*",
       "seo_title": "Cars, bikes & planes",
       "description": "Model cars, motorcycles and biplanes, car mascots and coat hooks.",
@@ -883,6 +883,7 @@
       "heading": "Sculpture & decor for the *living room.*",
       "seo_title": "Sculpture & decor for the living room",
       "description": "Figures, vases, clocks and candelabra from 30 to 50 cm.",
+      "short_line": "Everything here is 30 to 50 cm.",
       "menu_line": "Shelf, mantelpiece, sideboard",
       "pinned": ["TBE-52"],
       "lines": [
@@ -909,6 +910,7 @@
       "heading": "Sculpture & decor for the *study & desk.*",
       "seo_title": "Sculpture & decor for the study & desk",
       "description": "Figures up to 30 cm, bookends, clocks, compasses and desk lamps.",
+      "short_line": "Figures up to 30 cm, and things for a desk.",
       "menu_line": "Up to 30 cm, bookends, clocks",
       "pinned": ["CM-102", "IM-10"],
       "lines": [
@@ -936,6 +938,7 @@
       "heading": "Decor for the *hallway & entrance.*",
       "seo_title": "Decor for the hallway & entrance",
       "description": "Mirrors, coat hooks, umbrella stands, door knockers and figures of 80 cm or more.",
+      "short_line": "Mirrors, hooks, and figures of 80 cm or more.",
       "menu_line": "Mirrors, coat hooks, tall pieces",
       "listed_in": ["mirrors-wall-decor"],
       "pinned": ["JM-2", "YY-1"],
@@ -1016,6 +1019,7 @@
       "heading": "Pieces for the *garden & terrace.*",
       "seo_title": "Pieces for the garden & terrace",
       "description": "Fountains, benches, planters, bird baths and statues that stay outside all year.",
+      "short_line": "Everything here can stay outside all year.",
       "menu_line": "Stays outside all year",
       "listed_in": ["garden"],
       "pinned": ["TBD-52"],
@@ -1031,6 +1035,7 @@
       "heading": "Pieces for a *pond.*",
       "seo_title": "Pieces for a pond",
       "description": "Fountains, and frogs, herons, turtles and swans that stay outside all year.",
+      "short_line": "Everything here can stay outside all year.",
       "menu_line": "Fountains, frogs, herons",
       "listed_in": ["garden"],
       "lines": [
@@ -1054,6 +1059,7 @@
       "heading": "Large pieces for *big spaces.*",
       "seo_title": "Large pieces for big spaces",
       "description": "Statues, fountains, garden arches and candelabra of 80 cm or more.",
+      "short_line": "Everything here is 80 cm or more.",
       "menu_line": "80 cm and up",
       "listed_in": ["garden"],
       "pinned": ["TBA-192"],
@@ -1092,6 +1098,7 @@
       "heading": "Gifts *under €50.*",
       "seo_title": "Gifts under €50",
       "description": "Model cars, money boxes, small figures and door knockers, up to 30 cm.",
+      "short_line": "Everything here is up to 30 cm.",
       "lines": [
         {
           "category": ["sculptures"],
@@ -1124,6 +1131,7 @@
       "heading": "Gifts *from €50 to €100.*",
       "seo_title": "Gifts from €50 to €100",
       "description": "Money boxes, bookends, small figures and compasses, up to 30 cm.",
+      "short_line": "Everything here is up to 30 cm.",
       "lines": [
         {
           "category": ["sculptures"],
@@ -1156,6 +1164,7 @@
       "heading": "Gifts *from €100 to €200.*",
       "seo_title": "Gifts from €100 to €200",
       "description": "Small bronzes, bells and boxes, up to 30 cm.",
+      "short_line": "Everything here is up to 30 cm.",
       "lines": [
         {
           "category": ["sculptures"],
@@ -1332,7 +1341,7 @@
     {
       "slug": "gifts-up-to-200",
       "name": "Gifts up to €200",
-      "heading": "Up to 30 cm and up to €200",
+      "short_line": "Up to 30 cm and up to €200.",
       "pinned": ["SL-115"],
       "lines": [
         {
@@ -1361,6 +1370,7 @@
     {
       "slug": "garden-statues",
       "name": "Garden statues",
+      "short_name": "Statues",
       "heading": "Garden *statues.*",
       "seo_title": "Garden statues",
       "description": "Animals and figures that stay outside all year.",

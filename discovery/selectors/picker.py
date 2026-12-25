@@ -8,15 +8,7 @@ from django.urls import reverse
 from catalog.models import Collection, Product, ProductAttributeValue
 from catalog.selectors import FEATURED, KIND_SLUG, list_products
 from content.selectors import RoomPhoto, get_room_photos
-from discovery.selectors.filters import (
-    CURRENCY_SIGN,
-    IN_STOCK,
-    PRICE_CAPS,
-    PRICE_KEY,
-    STOCK_KEY,
-    filter_products,
-    get_price_label,
-)
+from discovery.selectors.filters import filter_products
 from discovery.selectors.pages import (
     ROOMS_GROUP,
     SUBJECT_KEY,
@@ -32,8 +24,16 @@ from discovery.selectors.pages import (
     list_open_collections,
     list_page_products,
 )
+from discovery.selectors.ranges import (
+    CURRENCY_SIGN,
+    PRICE_KEY,
+    Span,
+    get_price_label,
+)
+from suppliers.selectors import annotate_sold_out
 
 ROOM_KEY = "room"
+PRICE_CAPS = (50, 100, 200, 500)
 HOME_SUBJECTS = 8
 ENOUGH_PIECES = 4
 PIECES = 10
@@ -246,10 +246,15 @@ def _read_pieces(*, page: Collection) -> list[_Piece]:
     kind = ProductAttributeValue.objects.filter(
         product=OuterRef("pk"), value__attribute__slug=KIND_SLUG
     ).order_by("value_id")
-    rows = filter_products(
+    fitting = filter_products(
         products=list_page_products(page=opened),
-        selected=get_opened_filters(page=page) | {STOCK_KEY: [IN_STOCK]},
-    ).annotate(kind_id=Subquery(kind.values("value")[:1]))
+        selected=get_opened_filters(page=page),
+    )
+    rows = (
+        annotate_sold_out(products=fitting)
+        .filter(is_sold_out=False)
+        .annotate(kind_id=Subquery(kind.values("value")[:1]))
+    )
     if isinstance(opened, Collection):
         rows = rows.order_by("position", *FEATURED)
     return [
@@ -261,10 +266,10 @@ def _read_pieces(*, page: Collection) -> list[_Piece]:
 def _get_limits(*, page: Collection, pieces: Sequence[_Piece]) -> list[PickerLimit]:
     """Return the price limits from the lowest to any price, with what each leaves."""
     url = get_page_url(page=get_final_page(page=page))
-    filters = get_opened_filters(page=page) | {STOCK_KEY: [IN_STOCK]}
+    filters = get_opened_filters(page=page)
     limits = []
     for cap in (*PRICE_CAPS, None):
-        option = "" if cap is None else f"0-{cap}"
+        option = "" if cap is None else Span(low=0, high=cap).option
         chosen = {PRICE_KEY: [option]} if option else {}
         limits.append(
             PickerLimit(

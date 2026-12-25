@@ -166,8 +166,15 @@ class CollectionAdmin(admin.ModelAdmin):
             "Page",
             {
                 "description": "The top of the collection's page, and the filter that "
-                "its picture links set.",
-                "fields": ["heading", "description", "image", "alt", "link_attribute"],
+                "its pictures set.",
+                "fields": [
+                    "heading",
+                    "description",
+                    "short_line",
+                    "image",
+                    "alt",
+                    "link_attribute",
+                ],
             },
         ),
         (

@@ -1,180 +1,221 @@
 {% load formats humanize icons shop %}
+{% partialdef ways_out %}
+    <ul data-to-results hx-boost:inherited="true" class="mt-4 border-t">
+        {% for list in wider_lists %}
+            <li id="without-{{ list.key }}" class="border-b">
+                <a href="{{ list.url }}"
+                   rel="nofollow"
+                   data-place="list"
+                   class="flex min-h-13 items-center gap-3 py-2 text-sm font-medium transition-colors hover:bg-muted md:text-base">
+                    {% icon "close" class="size-3.5 shrink-0" %}
+                    <span class="min-w-0 wrap-break-word">Remove {{ list.removed|name_list }}</span>
+                    <span class="ml-auto shrink-0 pl-2 text-sm font-normal text-muted-foreground tabular-nums">{{ list.total|intcomma }} piece{{ list.total|pluralize }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endpartialdef %}
+{% partialdef close_to_this %}
+    <li id="close-to-this" class="col-span-full max-w-2xl pt-5">
+        <h3 class="font-display text-3xl leading-tight">Close to this</h3>
+        {% partial ways_out %}
+    </li>
+{% endpartialdef %}
 <div id="listing"
      data-filters
-     class="group/listing [&_a]:scroll-mt-[calc(var(--spacing-header)+4.5rem)]"
+     class="group/listing"
      hx-target:inherited="#listing"
      hx-swap:inherited="innerMorph show:none"
      hx-sync:inherited="#listing:replace"
      hx-indicator:inherited="#listing">
     {% partialdef listing inline %}
-        {% if quick_links.first %}
-            {% include "shop/partials/quick_links.html" %}
-        {% endif %}
-        {% if total or is_filtered %}
-            {% include "shop/partials/filter_bar.html" %}
-        {% endif %}
-        <section id="results"
-                 class="@container space-y-5 px-6 pt-5 pb-16 transition-opacity duration-200 group-[.htmx-request]/listing:opacity-50 group-[.htmx-request]/listing:delay-150 md:space-y-6 md:px-12 md:pt-6 md:pb-24 lg:px-20">
-            <h2 class="sr-only">Pieces</h2>
-            {% if chips %}
-                <ul id="chips"
-                    aria-label="Filters that are on"
-                    hx-boost:inherited="true"
-                    class="flex flex-wrap gap-y-2">
-                    {% for chip in chips %}
-                        <li class="mr-2 nth-last-2:mr-4">
-                            <a href="{{ chip.url }}"
-                               rel="nofollow"
-                               aria-label="Remove {{ chip.label }}"
-                               class="filter-chip chip">
-                                {{ chip.label }}
-                                {% icon "close" class="size-3 shrink-0 text-muted-foreground" %}
-                            </a>
-                        </li>
-                    {% endfor %}
-                    <li>
-                        <a href="{{ clear_url }}" rel="nofollow" class="filter-chip link">Clear all</a>
-                    </li>
-                </ul>
+        {% include "shop/partials/page_heading.html" %}
+        <div class="listing {% if facets %}listing-filtered{% endif %}">
+            {% if not is_empty %}
+                {% include "shop/partials/filters.html" %}
             {% endif %}
-            {% if removed %}
-                <p id="removed" class="text-sm leading-relaxed text-muted-foreground">
-                    {% firstof category.noun category.parent.noun "piece" as noun %}
-                    The filter{{ removed|pluralize }} {{ removed|name_list }} {{ removed|pluralize:"was,were" }} removed, no {{ noun }} here matches {{ removed|pluralize:"it,them" }}.
+            <section id="results"
+                     tabindex="-1"
+                     aria-labelledby="results-title"
+                     class="listing-results group-[.htmx-request]/listing:opacity-50 group-[.htmx-request]/listing:delay-400">
+                <h2 id="results-title" class="sr-only">Pieces</h2>
+                <p id="count" role="status" class="sr-only">
+                    {% include "shop/partials/filter_status.html" %}
+                    {% if is_sorted %}{{ sort_label }} first.{% endif %}
                 </p>
-            {% endif %}
-            <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1 {% if answer and not is_filtered %}sr-only{% elif not total %}pt-3 md:pt-4{% endif %}">
-                <p id="count"
-                   role="status"
-                   tabindex="-1"
-                   class="font-display leading-tight lining-nums {% if total %}text-xl md:text-2xl{% else %}text-3xl md:text-4xl{% endif %}">
-                    {% if total %}
-                        {{ total|intcomma }} piece{{ total|pluralize }}
-                    {% elif is_filtered %}
-                        No pieces match these filters.
-                    {% else %}
-                        Nothing here yet.
-                    {% endif %}
-                </p>
-                {% if whole_subject and total %}
-                    <a href="{{ whole_subject.url }}" class="link py-3 text-sm md:py-1">{{ whole_subject.name }}</a>
-                {% endif %}
-            </div>
-            {% if total %}
-                <ul id="grid"
-                    class="grid grid-cols-2 gap-x-4 gap-y-10 @max-[15rem]:grid-cols-1 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
-                    {% if is_curated and lead and category.lead_picture %}
-                        <li id="lead" class="col-span-2 row-start-1 md:row-span-2">
-                            <article class="h-full">
-                                <a href="{% url 'shop:product' lead.slug %}"
-                                   class="group relative block h-full overflow-hidden bg-inverse text-inverse-foreground max-md:aspect-2/3">
-                                    {% include "common/partials/picture.html" with picture=category.lead_picture upfront=True sizes="(min-width: 1024px) 46vw, (min-width: 768px) 62vw, 100vw" alt=category.lead_alt class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
-                                    <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent via-45% to-transparent">
-                                    </div>
-                                    <div class="absolute inset-x-5 bottom-5 md:inset-x-7 md:bottom-7">
-                                        <h3 class="font-display text-4xl leading-none wrap-break-word md:text-5xl">
-                                            {{ lead.name }}
-                                            <span aria-hidden="true"
-                                                  class="ml-1 inline-block text-3xl transition-transform duration-300 group-hover:translate-x-1">→</span>
-                                        </h3>
-                                        <p class="mt-2.5 text-sm text-inverse-muted-foreground">{{ lead|specs }} · {{ lead|price }}</p>
-                                    </div>
-                                </a>
-                            </article>
-                        </li>
-                    {% endif %}
-                    {% if is_curated and category.note_title %}
-                        <li id="note"
-                            class="col-span-full row-start-4 -mx-6 bg-inverse px-6 py-14 text-inverse-foreground md:-mx-12 md:px-12 md:py-20 lg:-mx-20 lg:px-20">
-                            <div data-reveal
-                                 class="grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-end lg:gap-20">
-                                <h2 class="font-display text-4xl leading-none md:text-5xl xl:text-6xl [&_em]:text-inverse-accent">
-                                    {{ category.note_title|accent }}
-                                </h2>
-                                <p class="max-w-md text-sm leading-relaxed text-inverse-muted-foreground">{{ category.note_text }}</p>
-                            </div>
-                        </li>
-                    {% endif %}
-                    {% partialdef cards inline %}
-                        {% for product in products %}
-                            <li id="product-{{ product.pk }}">
-                                {% if forloop.counter <= 4 and not is_more %}
-                                    {% include "shop/partials/product_card.html" with upfront=True sizes="(min-width: 1024px) 22vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
-                                {% else %}
-                                    {% include "shop/partials/product_card.html" with sizes="(min-width: 1024px) 22vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                    {% endpartialdef %}
-                </ul>
-            {% elif not is_filtered %}
-                <p class="text-sm text-muted-foreground">New pieces arrive a few times a month.</p>
-            {% endif %}
-            {% if has_pager %}
-                <div id="pager"
-                     class="flex flex-col items-center pt-8 text-center md:pt-12">
-                    {% partialdef pager inline %}
-                        <p role="status"
-                           class="font-display text-2xl leading-none lining-nums md:text-3xl">
-                            {{ shown|intcomma }} of {{ total|intcomma }} pieces
-                        </p>
-                        {% if next_url %}
-                            <a href="{{ next_url }}"
-                               rel="nofollow"
-                               hx-get="{{ next_url }}"
-                               hx-target="#grid"
-                               hx-swap="beforeend"
-                               hx-sync="#listing:drop"
-                               hx-indicator="this"
-                               class="btn btn-primary mt-6 w-full max-w-sm">Show more pieces</a>
+                {% if chips or whole_subject or not picture_row %}
+                    <div id="chips"
+                         hx-boost:inherited="true"
+                         class="-mt-0.5 mb-3 flex min-h-9 flex-wrap items-center gap-1.5 md:-mt-1 md:gap-2 column:mt-0 column:mb-3.5 {% if not chips and not whole_subject %}md:hidden{% endif %}">
+                        <p class="text-sm font-semibold tabular-nums md:hidden">{{ total|intcomma }} piece{{ total|pluralize }}</p>
+                        {% if chips %}
+                            <ul aria-label="Filters that are on" class="contents">
+                                {% for chip in chips %}
+                                    <li id="chip-{{ chip.slug }}">
+                                        <a href="{{ chip.url }}"
+                                           rel="nofollow"
+                                           data-place="chip"
+                                           data-filters-chip
+                                           aria-label="Remove {{ chip.full_name }}"
+                                           class="filter-chip">
+                                            {% if chip.colour %}
+                                                <span data-colour="{{ chip.colour }}" class="swatch size-3.5"></span>
+                                            {% endif %}
+                                            {{ chip.name }}
+                                            {% icon "close" class="size-3.5 shrink-0" %}
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
                         {% endif %}
-                        <div aria-hidden="true" class="mt-6 h-0.5 w-full max-w-sm bg-line">
-                            <div class="h-full bg-accent transition-[width] duration-500 ease-out"
-                                 style="width: {% widthratio shown total 100 %}%"></div>
-                        </div>
-                    {% endpartialdef %}
-                </div>
-            {% endif %}
-            {% if is_filtered and not total or wider_lists %}
-                <div id="wider"
-                     data-to-results
-                     class="space-y-5 {% if total %}pt-8 md:pt-12{% endif %}">
-                    {% if total %}<h2 class="font-display text-3xl leading-none md:text-4xl lg:text-5xl">Close to this</h2>{% endif %}
-                    {% if wider_lists %}
-                        <ul class="link-tiles">
-                            {% for list in wider_lists %}
-                                <li>
-                                    <a href="{{ list.url }}"
-                                       rel="nofollow"
-                                       hx-boost="true"
-                                       class="link-tile">
-                                        <span class="link-tile-text">
-                                            {{ list.label }}
-                                            <span class="link-tile-line">{{ list.total|intcomma }} piece{{ list.total|pluralize }}</span>
-                                        </span>
-                                    </a>
+                        {% if chips|length > 1 and total %}
+                            <a id="clear-all"
+                               href="{{ clear_url }}"
+                               rel="nofollow"
+                               data-place="chip"
+                               data-filters-clear
+                               class="link filter-chip-link">Clear all</a>
+                        {% endif %}
+                        {% if whole_subject %}
+                            <a id="whole-subject"
+                               href="{{ whole_subject.url }}"
+                               {% if "?" in whole_subject.url %}rel="nofollow"{% endif %}
+                               hx-boost="false"
+                               class="link filter-chip-link">{{ whole_subject.name }}</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% if removed %}
+                    <p id="removed"
+                       class="mb-4 text-sm leading-relaxed text-muted-foreground">
+                        {% firstof category.noun category.parent.noun "piece" as noun %}
+                        The filter{{ removed|pluralize }} {{ removed|name_list }} {{ removed|pluralize:"was,were" }} removed, no {{ noun }} here matches {{ removed|pluralize:"it,them" }}.
+                    </p>
+                {% endif %}
+                {% if not total %}
+                    <div id="nothing" class="max-w-2xl pt-6 pb-12">
+                        <h3 class="font-display text-3xl leading-tight">
+                            {% if is_filtered %}
+                                No piece in stock fits {% if chips|length > 1 %}all your filters{% else %}this filter{% endif %}.
+                            {% elif sold_out %}
+                                Everything here is sold out.
+                            {% else %}
+                                Nothing here yet.
+                            {% endif %}
+                        </h3>
+                        {% if is_filtered %}
+                            {% if wider_lists %}
+                                {% partial ways_out %}
+                            {% endif %}
+                            {% if chips|length > 1 or not wider_lists %}
+                                <a href="{{ clear_url }}"
+                                   rel="nofollow"
+                                   hx-boost="true"
+                                   data-place="list"
+                                   data-filters-clear
+                                   data-to-results
+                                   class="link mt-2 inline-block py-3 text-sm font-medium">Clear all filters</a>
+                            {% endif %}
+                        {% elif not sold_out %}
+                            <p class="mt-2 text-sm text-muted-foreground">New pieces arrive a few times a month.</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% if shown %}
+                    <ul id="grid" class="listing-grid">
+                        {% partialdef cards inline %}
+                            {% for product in products %}
+                                {% if forloop.counter0 == sold_out_from %}
+                                    {% if wider_lists and total %}
+                                        {% partial close_to_this %}
+                                    {% endif %}
+                                    <li id="sold-out"
+                                        class="col-span-full flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-5">
+                                        <h3 class="font-display text-3xl leading-tight">Sold out</h3>
+                                        <p class="text-sm text-muted-foreground">Open a piece to be told when it is back.</p>
+                                    </li>
+                                {% endif %}
+                                {% if is_curated and lead and category.lead_picture and forloop.counter == 5 %}
+                                    <li id="lead" class="col-span-2 @max-[15rem]:col-span-1 md:row-span-2">
+                                        <article class="h-full">
+                                            <a href="{% url 'shop:product' lead.slug %}"
+                                               class="group relative block h-full overflow-hidden bg-inverse text-inverse-foreground focus-visible:outline-ring max-md:aspect-2/3">
+                                                {% include "common/partials/picture.html" with picture=category.lead_picture sizes="(min-width: 1280px) 38vw, (min-width: 768px) 62vw, 100vw" alt=category.lead_alt class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
+                                                <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent via-45% to-transparent">
+                                                </div>
+                                                <div class="absolute inset-x-5 bottom-5 md:inset-x-7 md:bottom-7">
+                                                    <h3 class="font-display text-4xl leading-none text-balance wrap-break-word md:text-5xl">
+                                                        {{ lead.name }}
+                                                        <span aria-hidden="true"
+                                                              class="ml-1 inline-block text-3xl transition-transform duration-300 group-hover:translate-x-1">→</span>
+                                                    </h3>
+                                                    <p class="mt-2.5 text-sm text-inverse-muted-foreground">{{ lead|specs }} · {{ lead|price }}</p>
+                                                </div>
+                                            </a>
+                                        </article>
+                                    </li>
+                                {% endif %}
+                                {% if is_curated and category.note_title and forloop.counter == 13 %}
+                                    <li id="note" class="listing-note">
+                                        <h3 class="font-display text-4xl leading-none md:text-5xl [&_em]:text-inverse-accent">
+                                            {{ category.note_title|accent }}
+                                        </h3>
+                                        <p class="max-w-md text-sm leading-relaxed text-inverse-muted-foreground">{{ category.note_text }}</p>
+                                    </li>
+                                {% endif %}
+                                <li id="product-{{ product.pk }}">
+                                    {% if forloop.counter <= 4 and not is_more %}
+                                        {% include "shop/partials/product_card.html" with upfront=True sizes="(min-width: 1600px) 18vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
+                                    {% else %}
+                                        {% include "shop/partials/product_card.html" with sizes="(min-width: 1600px) 18vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
+                                    {% endif %}
                                 </li>
                             {% endfor %}
-                        </ul>
-                    {% endif %}
-                    {% if not total %}
-                        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-                            <a href="{{ clear_url }}"
-                               rel="nofollow"
-                               hx-boost="true"
-                               class="btn btn-outline btn-wrap">Clear all</a>
-                            {% if whole_subject %}
-                                <a href="{{ whole_subject.url }}"
-                                   class="link py-3 text-sm md:py-1">{{ whole_subject.name }}</a>
+                        {% endpartialdef %}
+                        {% if wider_lists and total and not sold_out_shown %}
+                            {% partial close_to_this %}
+                        {% endif %}
+                    </ul>
+                    <div id="pager" class="flex flex-col items-center gap-4 pt-10 text-center">
+                        {% partialdef pager inline %}
+                            <p id="shown" class="text-sm text-balance md:text-base">
+                                {% if shown < total %}
+                                    Showing {{ shown|intcomma }} of {{ total|intcomma }} pieces
+                                {% elif not sold_out %}
+                                    {{ total|intcomma }} piece{{ total|pluralize }}
+                                {% elif sold_out_shown and sold_out_shown < sold_out %}
+                                    {{ total|intcomma }} piece{{ total|pluralize }} in stock. Showing {{ sold_out_shown|intcomma }} of {{ sold_out|intcomma }} sold-out pieces.
+                                {% else %}
+                                    {{ total|intcomma }} piece{{ total|pluralize }} in stock and {{ sold_out|intcomma }} sold out
+                                {% endif %}
+                            </p>
+                            {% if next_url %}
+                                <a id="show-more"
+                                   href="{{ next_url }}"
+                                   rel="nofollow"
+                                   hx-get="{{ next_url }}"
+                                   hx-target="#grid"
+                                   hx-swap="beforeend"
+                                   hx-sync="#listing:drop"
+                                   hx-indicator="this"
+                                   class="btn btn-primary btn-plain btn-wrap">
+                                    {% if shown < total %}
+                                        Show more pieces
+                                    {% elif sold_out_shown %}
+                                        More sold-out pieces
+                                    {% else %}
+                                        Show sold-out pieces
+                                    {% endif %}
+                                </a>
                             {% endif %}
-                        </div>
-                    {% endif %}
-                </div>
-            {% endif %}
-        </section>
+                        {% endpartialdef %}
+                    </div>
+                {% endif %}
+            </section>
+        </div>
         {% if next_sections %}
             <div id="next-pages"
-                 class="space-y-12 px-6 pb-16 md:space-y-16 md:px-12 md:pb-24 lg:px-20">
+                 class="space-y-12 px-gutter pb-16 md:space-y-16 md:pb-24">
                 {% for section in next_sections %}
                     {% include "shop/partials/link_section.html" with class="" %}
                 {% endfor %}

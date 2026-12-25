@@ -1,4 +1,4 @@
-{% load icons %}
+{% load humanize icons %}
 <dialog data-search
         aria-label="Search"
         class="@container/search fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 border-inverse-line bg-inverse p-0 text-inverse-foreground opacity-0 shadow-2xl transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out motion-safe:-translate-y-3 backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 motion-safe:starting:open:-translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0 md:h-auto md:max-h-[88dvh] md:border-b">
@@ -111,7 +111,9 @@
     {% with words=found.read_as|default:query %}
         <hx-partial hx-target="#search-status">
         {% if found.total %}
-            {{ found.total }} result{{ found.total|pluralize }} for “{{ words }}”.
+            {{ found.total|intcomma }} result{{ found.total|pluralize }} for “{{ words }}”.
+        {% elif found.products and not found.is_nearest %}
+            Every piece for “{{ words }}” is sold out.
         {% elif found.help %}
             {{ found.help.name }}.
         {% elif found %}
@@ -161,9 +163,9 @@
                                     {% include "shop/partials/search_product.html" %}
                                 {% endfor %}
                             </ul>
-                            {% if found.total %}
+                            {% if not found.is_nearest %}
                                 <a href="{% url 'shop:search' %}?q={{ words|urlencode }}&amp;all=1"
-                                   class="ph-no-capture bar-item mt-6 flex min-h-12 items-center justify-center border border-inverse-line px-6 py-3 text-center text-sm font-medium wrap-anywhere">{% if found.total > 1 %}All {% endif %}{{ found.total }} result{{ found.total|pluralize }} for “{{ words }}”</a>
+                                   class="ph-no-capture bar-item mt-6 flex min-h-12 items-center justify-center border border-inverse-line px-6 py-3 text-center text-sm font-medium wrap-anywhere">{% if found.total != 1 %}All {% endif %}{% if found.total %}{{ found.total|intcomma }} {% endif %}result{{ found.total|pluralize }} for “{{ words }}”</a>
                             {% endif %}
                         </section>
                     {% endif %}

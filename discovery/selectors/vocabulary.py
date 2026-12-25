@@ -15,12 +15,24 @@ from catalog.models import (
 )
 from catalog.selectors import get_value_collection_ids
 from common.search import search_key
-from discovery.selectors.filters import KIND_KEY, STYLE_KEY
+from discovery.selectors.filters import (
+    COLOUR_KEY,
+    KIND_KEY,
+    MATERIAL_KEY,
+    SOLD_AS_KEY,
+    STYLE_KEY,
+)
 from discovery.selectors.pages import SUBJECT_KEY, Page
 
 LANGUAGES = (SearchWord.Language.ENGLISH,)
-MATERIAL_KEY = "material"
-NAMED_FILTERS = (KIND_KEY, SUBJECT_KEY, MATERIAL_KEY, STYLE_KEY, "colour", "sold-as")
+NAMED_FILTERS = (
+    KIND_KEY,
+    SUBJECT_KEY,
+    MATERIAL_KEY,
+    STYLE_KEY,
+    COLOUR_KEY,
+    SOLD_AS_KEY,
+)
 
 
 @dataclass(frozen=True, slots=True)

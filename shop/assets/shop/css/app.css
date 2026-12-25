@@ -137,13 +137,19 @@
 
 @custom-variant low (@media (max-height: 20rem));
 
-@custom-variant bar {
-  @media (min-width: 64rem) {
-    &:not([data-filters][data-open] *) {
+@custom-variant broad (@media (width >= 48rem) and (height >= 30rem));
+
+@custom-variant bar (@media (width >= 48rem) and (width < 80rem) and (height >= 30rem) and (scripting: enabled));
+
+@custom-variant boxes {
+  @media (width >= 48rem) and (width < 80rem) and (height >= 30rem) and (scripting: enabled) {
+    &:not([data-filters][data-open="filters"] *) {
       @slot;
     }
   }
 }
+
+@custom-variant column (@media (width >= 80rem) and (height >= 30rem));
 
 @theme {
   /* Page background */
@@ -243,6 +249,35 @@
   /* Floor under the piece, lighter than the wall behind it */
   --color-showroom-floor: oklch(0.968 0.01 85);
 
+  /* Swatches of the filter Colour, by what they show: brown and bronze */
+  --color-swatch-bronze: oklch(0.485 0.068 61);
+  /* Gold and brass */
+  --color-swatch-gold: oklch(0.728 0.115 85);
+  /* Silver */
+  --color-swatch-silver: oklch(0.826 0.005 258);
+  /* Black */
+  --color-swatch-black: oklch(0.224 0.005 68);
+  /* White and cream */
+  --color-swatch-cream: oklch(0.962 0.017 88);
+  /* Grey and stone */
+  --color-swatch-stone: oklch(0.674 0.016 85);
+  /* Rust */
+  --color-swatch-rust: oklch(0.531 0.119 44);
+  /* Green */
+  --color-swatch-green: oklch(0.537 0.073 151);
+  /* Blue */
+  --color-swatch-blue: oklch(0.514 0.092 255);
+  /* Red, beside pink and purple */
+  --color-swatch-red: oklch(0.519 0.154 24);
+  /* Pink */
+  --color-swatch-pink: oklch(0.724 0.1 359);
+  /* Purple */
+  --color-swatch-purple: oklch(0.495 0.101 311);
+  /* Yellow, beside orange */
+  --color-swatch-yellow: oklch(0.801 0.145 90);
+  /* Orange */
+  --color-swatch-orange: oklch(0.682 0.141 57);
+
   /* Painted wall of the Our story entrance and way out, floor under a cut-out on the home page */
   --color-wall-entrance: oklch(0.794 0.03 79);
   /* Painted wall of the Our story bronze hall */
@@ -292,6 +327,8 @@
   /* Height of the header, under which bars stick and pages stop; the base layer raises
      it on wide screens, where the menu is a row of its own */
   --spacing-header: 4rem;
+  /* Space beside the content of a list page; the base layer raises it on wider screens */
+  --spacing-gutter: 1.5rem;
 
   /* Quick start and long settling: the header's menu, the zoom of a photo */
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
@@ -338,8 +375,13 @@
   }
 
   :root {
+    @variant md {
+      --spacing-gutter: 3rem;
+    }
+
     @variant lg {
       --spacing-header: 4.5rem;
+      --spacing-gutter: 5rem;
     }
 
     @variant xl {
@@ -406,7 +448,7 @@
 
   :where(main, footer)
     :where(a, button, summary, input, select, textarea):where(
-      :not(#filter-sheet *)
+      :not(#filters *)
     ) {
     @apply scroll-mt-header;
   }
@@ -959,24 +1001,6 @@
     @apply border-inverse-line hover:border-inverse-accent hover:text-inverse-accent aria-[current=page]:border-inverse-accent aria-[current=page]:text-inverse-accent;
   }
 
-  .switch {
-    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none border border-input bg-card transition-colors before:absolute before:inset-y-0.5 before:left-0.5 before:aspect-square before:bg-input before:transition-transform checked:border-primary checked:bg-primary checked:before:translate-x-5 checked:before:bg-primary-foreground;
-
-    @variant forced-colors {
-      &::before {
-        background-color: ButtonText;
-      }
-
-      &:checked {
-        background-color: Highlight;
-      }
-
-      &:checked::before {
-        background-color: HighlightText;
-      }
-    }
-  }
-
   .link-tiles {
     @apply grid grid-cols-[repeat(auto-fill,minmax(min(9.6875rem,100%),1fr))] pt-px pl-px md:grid-cols-3 lg:grid-cols-4;
   }
@@ -1017,107 +1041,934 @@
     @apply absolute inset-0;
   }
 
-  .link-tiles-row {
-    @apply md:grid-cols-4 xl:grid-cols-8;
+  .list-top {
+    min-height: var(--held, 0);
   }
 
-  .link-tiles-row .link-tile {
-    @apply md:text-base lg:text-lg xl:text-base 2xl:text-lg;
+  .list-name {
+    font-size: min(clamp(1.75rem, 7.9vw, 2.125rem), 14vw);
+    @apply font-display leading-[1.02] text-balance wrap-break-word md:text-[2.75rem] xl:text-[2.875rem] xl:leading-[0.98] [&_em]:text-accent;
   }
 
-  .link-tiles-row .link-tile-photo {
-    @apply xl:w-10 2xl:w-12;
+  .list-line {
+    @apply mt-1 max-w-152 text-[0.8125rem] leading-snug md:mt-1.5 text-pretty text-muted-foreground md:text-[0.9375rem] xl:mt-0 xl:max-w-240 [&_.link]:inline-block [&_.link]:py-1 [&_.link]:font-medium [&_.link]:text-accent md:[&_.link]:py-0;
   }
 
-  .link-tiles-row .link-tile-text {
-    @apply xl:px-1.5 2xl:px-2.5;
-  }
+  .picture-row {
+    --seen: var(--phone);
+    @apply @container relative pb-2.5 md:pb-4;
 
-  .filter-chip {
-    @apply relative flex min-h-9 items-center gap-2 py-1 text-xs after:absolute after:inset-x-0 after:-inset-y-1.25;
-  }
+    @media (width < 22.25rem) {
+      --seen: var(--slim);
+    }
 
-  .filter-group {
-    @apply border-b;
+    @media (width < 17rem) {
+      --seen: 2.5;
+    }
 
-    @variant bar {
-      @apply relative border-b-0;
+    @variant sm {
+      --seen: var(--broad);
+    }
+
+    @variant md {
+      --seen: var(--tablet);
+    }
+
+    @variant lg {
+      --seen: var(--laptop);
+    }
+
+    @variant xl {
+      --seen: var(--desk);
     }
   }
 
-  .filter-heading {
-    @apply -mx-3 flex min-h-17 list-none items-center justify-between gap-4 px-3 py-2.5 font-display text-2xl leading-none transition-colors hover:text-accent focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden;
+  .picture-row-alone {
+    [data-filters]:not([data-row-stays]) & {
+      @apply hidden;
+    }
+  }
+
+  .picture-row > ul {
+    @apply relative flex gap-2 overflow-x-auto overscroll-x-contain px-gutter pt-1 pb-0.5 [scroll-padding-inline:var(--spacing-gutter)] [scrollbar-width:none];
+  }
+
+  .picture-row > ul > li {
+    --wider: 1;
+    flex: 1 0
+      calc(
+        ((100cqi - var(--spacing-gutter) + 0.5rem) / var(--seen) - 0.5rem) *
+          var(--wider)
+      );
+    max-width: calc(10.5rem * var(--wider));
+    @apply min-w-0;
+
+    &[data-width] {
+      --wider: 1.4;
+
+      @media (width < 17rem) {
+        --wider: 1.2;
+      }
+    }
+
+    @media (width >= 100rem) {
+      max-width: calc(12rem * var(--wider));
+    }
+  }
+
+  .picture-row:not(.picture-row-sliding) {
+    @variant xl {
+      > ul {
+        @apply overflow-visible;
+      }
+
+      > ul > li {
+        flex: var(--wider) 1 0;
+        @apply max-w-38;
+      }
+
+      > ul > li[data-width="wide"] {
+        --wider: 1;
+      }
+
+      .picture-step {
+        @apply hidden;
+      }
+    }
+
+    @media (width >= 100rem) {
+      > ul > li {
+        @apply max-w-48;
+      }
+    }
+  }
+
+  .picture-tile {
+    font-size: clamp(0.75rem, 3.4vw, 0.8125rem);
+    @apply block w-full text-left leading-[1.2] font-medium min-[100rem]:text-sm/[1.2];
+
+    &:is([aria-current], [aria-pressed="true"]) {
+      .picture-tile-photo {
+        @apply outline-2 -outline-offset-2 outline-foreground;
+
+        @variant forced-colors {
+          outline-color: Highlight;
+        }
+      }
+
+      .picture-tile-name {
+        @apply font-semibold;
+      }
+    }
+
+    @variant hover {
+      .picture-tile-name {
+        @apply underline underline-offset-3;
+      }
+
+      .picture-tile-photo > img {
+        @apply motion-safe:scale-105;
+      }
+    }
+  }
+
+  .picture-tile-photo {
+    @apply relative grid h-18 place-items-center overflow-hidden bg-muted md:h-21 xl:h-19 min-[100rem]:h-24;
+
+    > img {
+      @apply absolute inset-0 transition-transform duration-500 ease-settle;
+    }
+  }
+
+  .picture-tile-name {
+    @apply mt-1.5 block text-balance wrap-break-word;
+  }
+
+  .picture-step {
+    @apply absolute top-1 hidden h-21 w-11 place-items-center border border-line-strong bg-card transition-colors hover:text-accent xl:h-19 min-[100rem]:h-24;
+
+    @media (hover: hover) and (width >= 48rem) {
+      &:not([hidden]) {
+        @apply grid;
+      }
+    }
+  }
+
+  .listing {
+    --bar: 3.25rem;
+
+    @variant lg {
+      --bar: 3.5rem;
+    }
+  }
+
+  .listing-filtered {
+    @variant column {
+      grid-template: var(--bar) auto / auto minmax(0, 1fr);
+      @apply grid border-t;
+    }
+  }
+
+  .filters {
+    @apply sticky top-header z-20 flex border-y bg-background transition-[z-index] delay-300 duration-0 before:pointer-events-none before:fixed before:inset-0 before:bg-scrim before:opacity-0 before:transition-opacity before:duration-200;
+
+    [data-filters][data-open] & {
+      @apply z-40 delay-0 before:pointer-events-auto before:z-1 before:opacity-100;
+    }
+
+    @variant boxes {
+      &:has([data-filter-group][open]) {
+        @apply before:pointer-events-auto;
+      }
+    }
+
+    @variant column {
+      &:has([data-sort][open]) {
+        @apply before:pointer-events-auto before:z-10;
+      }
+    }
+
+    @media (height < 26rem) {
+      @apply not-in-data-open:static;
+    }
+
+    @media (scripting: none) {
+      @apply static block border-b-0;
+    }
 
     @variant bar {
-      @apply mx-0 hover:text-inherit;
+      min-height: var(--bar);
+      @apply items-center gap-1.5 px-gutter;
+    }
+
+    @variant column {
+      @apply flex border-y-0;
+
+      .listing-filtered & {
+        @apply contents;
+      }
+    }
+  }
+
+  .filter-button {
+    min-height: var(--bar);
+    @apply flex min-w-0 flex-1 basis-1/2 list-none items-center justify-center gap-1.75 px-3 text-[0.9375rem] font-medium whitespace-nowrap transition-colors hover:text-accent focus-visible:-outline-offset-4 [&::-webkit-details-marker]:hidden;
+
+    @media (height < 26rem) {
+      @apply scroll-mt-header;
+    }
+
+    @variant broad {
+      @apply filter-outlined flex-none hover:text-foreground focus-visible:outline-offset-2;
+    }
+  }
+
+  .filter-button-main {
+    @variant bar {
+      @apply border-primary bg-primary text-primary-foreground hover:bg-foreground hover:text-primary-foreground;
+
+      .filter-badge {
+        @apply bg-primary-foreground text-primary;
+      }
+    }
+
+    @variant column {
+      @apply hidden;
+    }
+  }
+
+  .filter-stand-in {
+    @apply hidden;
+
+    @variant bar {
+      [data-open="filters"] &:nth-of-type(-n + 2) {
+        @apply flex;
+      }
+
+      @media (width >= 51rem) {
+        [data-open="filters"] &:nth-of-type(3) {
+          @apply flex;
+        }
+      }
+
+      @media (width >= 60rem) {
+        [data-open="filters"] &:nth-of-type(4) {
+          @apply flex;
+        }
+      }
+
+      @media (width >= 70rem) {
+        [data-open="filters"] &:nth-of-type(5) {
+          @apply flex;
+        }
+      }
+    }
+  }
+
+  .filter-badge {
+    @apply grid h-5 min-w-5 shrink-0 place-items-center bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground tabular-nums;
+  }
+
+  .filter-chevron {
+    rotate: var(--turn, 0deg);
+    @apply size-5 shrink-0 p-0.5 text-muted-foreground transition-[rotate] duration-200;
+  }
+
+  .filter-sheet {
+    @apply invisible fixed inset-0 z-2 flex flex-col bg-background;
+    translate: 0 100%;
+
+    @variant motion-safe {
+      transition:
+        translate 260ms var(--ease-settle),
+        visibility 0s 260ms;
+    }
+
+    [data-open="filters"] & {
+      translate: none;
+      @apply visible delay-0;
+    }
+
+    @media (scripting: none) {
+      translate: none;
+      @apply visible static;
+    }
+
+    @variant bar {
+      --spacing-gutter: 1.75rem;
+      @apply left-auto w-120 border-l;
+
+      @starting-style {
+        translate: 100% 0;
+      }
+    }
+
+    @variant boxes {
+      @apply visible contents;
+    }
+
+    @variant column {
+      --wide: auto;
+      max-height: var(--column, calc(100dvh - var(--spacing-header)));
+      width: calc(16rem + var(--spacing-gutter));
+      translate: none;
+      @apply visible sticky top-header z-auto col-start-1 row-span-2 row-start-1 block scroll-py-2 self-start overflow-y-auto pt-0.5 pr-6 pb-8 pl-gutter transition-none [scrollbar-width:thin];
+    }
+  }
+
+  .filter-head {
+    @apply flex min-h-15 shrink-0 items-center justify-between gap-4 border-b pr-3 pl-gutter low:min-h-11;
+
+    @media (scripting: none) {
+      @apply hidden;
+    }
+
+    .filter-sort & {
+      @variant broad {
+        @apply hidden;
+      }
+    }
+
+    .filter-sheet & {
+      @variant boxes {
+        @apply hidden;
+      }
+
+      @variant column {
+        @apply hidden;
+      }
+    }
+  }
+
+  .filter-title {
+    @apply font-display text-display-md leading-none;
+  }
+
+  .filter-close {
+    @apply grid size-11 place-items-center transition-colors hover:text-accent;
+  }
+
+  .filter-groups {
+    @apply min-h-0 flex-1 scroll-pt-17 overflow-y-auto overscroll-contain px-gutter [overflow-anchor:none] low:scroll-py-3;
+
+    @variant boxes {
+      @apply contents;
+    }
+
+    @variant column {
+      @apply scroll-pt-0 overflow-visible px-0;
+    }
+
+    @media (scripting: none) {
+      @apply overflow-visible;
+    }
+  }
+
+  .filter-foot {
+    @apply flex shrink-0 items-center gap-4 border-t bg-background px-gutter pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-[17rem]:flex-wrap low:py-1;
+
+    @variant boxes {
+      @apply hidden;
+    }
+
+    @variant column {
+      @apply hidden;
+    }
+
+    @media (scripting: none) {
+      @apply hidden;
+    }
+  }
+
+  .filter-box-foot {
+    @apply hidden;
+
+    @variant boxes {
+      @apply flex shrink-0 items-center gap-4 border-t px-4 py-2;
+    }
+  }
+
+  .filter-foot .btn {
+    @apply min-h-12 text-[0.9375rem] low:min-h-11;
+  }
+
+  .filter-foot .btn,
+  .filter-box-foot .btn {
+    @apply px-4 tabular-nums aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:opacity-100;
+  }
+
+  .filter-clear {
+    @apply flex min-h-11 shrink-0 items-center px-1 text-sm font-medium underline underline-offset-4 transition-colors not-aria-disabled:hover:text-accent aria-disabled:cursor-default aria-disabled:text-muted-foreground aria-disabled:no-underline;
+  }
+
+  .filter-status {
+    @apply sr-only;
+
+    [data-filters]:not([data-open="filters"]) & {
+      @apply hidden;
+    }
+  }
+
+  .filter-line {
+    @apply contents;
+
+    @media (scripting: none) {
+      @apply flex items-center justify-between px-gutter py-2;
+    }
+
+    @variant broad {
+      @apply ml-auto flex min-w-0 items-center;
+    }
+
+    @variant column {
+      min-height: var(--bar);
+      @apply z-20 ml-0 flex-1 justify-between bg-background px-gutter;
+
+      .listing-filtered & {
+        @apply sticky top-header col-start-2 row-span-2 row-start-1 self-start pl-4;
+      }
+    }
+  }
+
+  .filter-total {
+    @apply hidden shrink-0 pr-3 pl-2 text-sm font-semibold tabular-nums;
+
+    @variant broad {
+      @apply block;
+    }
+
+    @variant column {
+      @apply pl-0;
+    }
+  }
+
+  .filter-total,
+  .filter-option-count,
+  .filter-show {
+    .htmx-request & {
+      @apply opacity-50 transition-opacity delay-400;
+    }
+  }
+
+  .filter-sort-now {
+    @apply hidden;
+
+    @variant broad {
+      @apply inline;
+    }
+  }
+
+  .filter-group {
+    &[open] {
+      --turn: 180deg;
+      --choice: none;
+      --panel: block;
+    }
+
+    @apply border-b last-of-type:border-b-0;
+
+    @variant boxes {
+      @apply relative flex-none border-b-0;
+
+      &[open] {
+        --panel: flex;
+      }
+    }
+
+    [data-filters]:not([data-ready]) & {
+      @variant boxes {
+        --turn: 0deg;
+        --panel: none;
+      }
+
+      @media (width >= 80rem) and (height >= 30rem) and (height < 50rem) and (scripting: enabled) {
+        --turn: 0deg;
+        --choice: block;
+        --panel: none;
+      }
+    }
+
+    .filter-groups > &:nth-of-type(n + 3) {
+      @variant boxes {
+        @apply hidden;
+      }
+    }
+
+    @media (width >= 51rem) {
+      .filter-groups > &:nth-of-type(3) {
+        @variant boxes {
+          @apply block;
+        }
+      }
+    }
+
+    @media (width >= 60rem) {
+      .filter-groups > &:nth-of-type(4) {
+        @variant boxes {
+          @apply block;
+        }
+      }
+    }
+
+    @media (width >= 70rem) {
+      .filter-groups > &:nth-of-type(5) {
+        @variant boxes {
+          @apply block;
+        }
+      }
+    }
+  }
+
+  .filter-name {
+    @apply flex min-h-15 list-none items-center gap-3 bg-background py-2 leading-tight font-semibold transition-colors hover:text-accent focus-visible:-outline-offset-2 in-open:sticky in-open:top-0 in-open:z-1 low:in-open:static [&::-webkit-details-marker]:hidden;
+
+    > :first-child {
+      @apply flex-1;
+    }
+
+    .filter-badge {
+      @apply hidden;
+    }
+
+    @variant boxes {
+      @apply filter-outlined in-open:relative in-open:z-auto hover:text-foreground focus-visible:outline-offset-2 in-open:bg-muted;
+
+      .filter-badge {
+        @apply grid;
+      }
+
+      .filter-badge + .filter-chevron {
+        @apply hidden;
+      }
+    }
+
+    @variant column {
+      @apply min-h-12.5 text-[0.9375rem] in-open:static;
     }
   }
 
   .filter-choice {
-    @apply mt-1.5 block font-body text-sm leading-tight tracking-normal text-muted-foreground;
+    display: var(--choice, block);
+    @apply mt-0.5 truncate text-[0.8125rem] leading-snug font-normal text-muted-foreground;
 
-    @variant bar {
-      @apply mt-0 inline tracking-display;
-
-      font: inherit;
+    @variant boxes {
+      @apply hidden;
     }
   }
 
-  .filter-chevron {
-    @apply size-5 shrink-0 text-muted-foreground transition-transform duration-200;
-
-    @variant bar {
-      @apply size-4;
-    }
+  .filter-choice-set {
+    @apply whitespace-normal text-foreground;
   }
 
   .filter-panel {
-    @apply min-w-0 pb-4;
+    display: var(--panel, block);
+    @apply pb-4;
 
-    @variant bar {
-      @apply absolute top-full left-0 mt-px max-h-[calc(100dvh-var(--spacing-header)-5rem)] w-72 scroll-mb-4 overflow-y-auto overscroll-contain border bg-card p-2 shadow-lg;
+    @variant boxes {
+      max-height: var(--room, 30rem);
+      width: var(--wide, 21rem);
+      translate: var(--shift, 0);
+      @apply absolute top-full left-0 z-10 mt-2 flex-col border border-line-strong bg-card pb-0 shadow-lg;
+    }
+  }
+
+  .filter-panel-body {
+    @variant boxes {
+      @apply min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-3.5;
+    }
+  }
+
+  [data-facet="price"] {
+    --wide: 25rem;
+  }
+
+  [data-facet="size"] {
+    --wide: 28rem;
+  }
+
+  :is([data-facet="colour"], [data-facet="material"]) {
+    --wide: 31rem;
+  }
+
+  :is([data-facet="subject"], [data-facet="category"]) {
+    --wide: 36rem;
+  }
+
+  .filter-sort {
+    @apply flex-1 basis-1/2 border-b-0 border-l;
+
+    .filter-panel {
+      @apply fixed inset-x-0 bottom-0 z-2 flex max-h-[calc(100dvh-3rem)] flex-col bg-background pb-[env(safe-area-inset-bottom)];
+
+      @variant motion-safe {
+        transition: translate 260ms var(--ease-settle);
+
+        @starting-style {
+          translate: 0 100%;
+        }
+      }
+    }
+
+    .filter-panel-body {
+      @apply min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter pt-3 pb-4;
+    }
+
+    @media (width >= 40rem) and (height < 30rem) {
+      .filter-panel-body {
+        @apply grid grid-cols-2 gap-x-5;
+      }
+    }
+
+    @variant broad {
+      @apply relative min-w-0 flex-initial border-l-0;
+
+      > .filter-button {
+        @apply max-w-full;
+      }
+
+      .filter-panel {
+        max-height: var(--room, 30rem);
+        @apply absolute top-full right-0 bottom-auto left-auto z-10 mt-2 w-64 border border-line-strong bg-card pb-0 shadow-lg transition-none;
+      }
+
+      .filter-panel-body {
+        @apply px-4;
+      }
+    }
+
+    @media (scripting: none) {
+      @apply flex-none border-l-0;
+
+      .filter-panel {
+        @apply static;
+      }
     }
   }
 
   .filter-note {
-    @apply pt-1 pb-2 text-sm text-muted-foreground;
+    @apply pt-0.5 pb-1.5 text-[0.8125rem] leading-snug text-muted-foreground;
+  }
 
-    @variant bar {
-      @apply px-3 text-xs;
+  .filter-options {
+    @apply grid grid-cols-1 gap-x-5;
+
+    &[data-revealed] .filter-all {
+      @apply hidden;
+    }
+
+    @variant boxes {
+      :is(
+          [data-facet="price"],
+          [data-facet="size"],
+          [data-facet="colour"],
+          [data-facet="subject"],
+          [data-facet="category"],
+          [data-facet="material"]:has(.filter-option:nth-of-type(6))
+        )
+        & {
+        @apply filter-columns;
+      }
+    }
+
+    [data-facet="price"] & {
+      @media (width >= 21.25rem) and (width < 80rem) {
+        @apply filter-columns gap-x-4;
+
+        .filter-option {
+          @apply gap-2;
+        }
+      }
+    }
+
+    [data-open="filters"] :is([data-facet="colour"], [data-facet="style"]) & {
+      @variant bar {
+        @apply filter-columns gap-x-3;
+
+        .filter-option {
+          @apply gap-2;
+        }
+      }
     }
   }
 
-  .filter-option,
-  .filter-more {
-    @apply -mx-3 flex min-h-12 cursor-pointer items-center gap-3 px-3 py-1 leading-snug transition-colors hover:bg-muted;
+  .filter-section {
+    @apply contents;
 
-    @variant bar {
-      @apply mx-0 min-h-10 text-sm;
+    [data-revealed] > & {
+      @apply col-span-full grid gap-x-[inherit] [grid-template-columns:inherit];
+    }
+
+    @media (scripting: none) {
+      @apply col-span-full grid;
+    }
+  }
+
+  .filter-section-name {
+    @apply hidden;
+
+    [data-revealed] & {
+      @apply col-span-full block pt-3 pb-0.5 text-[0.8125rem] font-semibold;
+    }
+
+    @media (scripting: none) {
+      @apply block pt-3 text-[0.8125rem] font-semibold;
     }
   }
 
   .filter-option {
-    @apply max-[16rem]:flex-wrap;
+    @apply relative -mx-2 flex min-h-11 cursor-pointer items-center gap-3 px-2 py-1 text-[0.9375rem] leading-tight transition-colors hover:bg-muted;
+
+    .check {
+      @apply size-5 shrink-0;
+    }
+
+    &:has(:checked) .filter-option-name {
+      @apply font-semibold;
+    }
+
+    &:has([aria-disabled="true"]) {
+      @apply cursor-default text-muted-foreground hover:bg-transparent forced-colors:text-[GrayText];
+
+      :is(.filter-option-photo, .swatch) {
+        @apply opacity-45;
+      }
+    }
+
+    .filter-sheet & {
+      @variant column {
+        @apply min-h-8.5 gap-2.5 text-sm;
+
+        .check {
+          @apply size-4.5;
+        }
+
+        .filter-option-name {
+          font-weight: inherit;
+        }
+      }
+    }
   }
 
-  .filter-option .check {
-    @apply size-5 shrink-0;
-
-    @variant bar {
-      @apply size-4;
+  .filter-option-later {
+    .filter-options:not([data-revealed]) & {
+      @media (scripting: enabled) {
+        @apply hidden;
+      }
     }
+  }
+
+  .filter-option-name {
+    @apply min-w-0 wrap-break-word [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground;
   }
 
   .filter-option-count {
-    @apply text-sm text-muted-foreground tabular-nums max-[16rem]:-mt-2 max-[16rem]:pl-8;
+    @apply ml-auto min-w-7 text-right text-[0.8125rem] whitespace-nowrap text-muted-foreground tabular-nums;
+  }
 
-    @variant bar {
-      @apply text-xs;
+  .filter-option-photo {
+    @apply size-10 shrink-0 overflow-hidden bg-muted;
+
+    @variant column {
+      @apply size-8;
     }
   }
 
-  .filter-more {
-    @apply list-none text-sm font-medium [&::-webkit-details-marker]:hidden;
+  .filter-all {
+    @apply col-span-full flex min-h-11 items-center text-left text-sm font-medium;
+
+    @media (scripting: none) {
+      @apply hidden;
+    }
+  }
+
+  .filter-fields {
+    @apply mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t pt-3 max-[17rem]:grid-cols-1;
+
+    > label {
+      @apply flex min-w-0 items-center gap-2 text-sm font-medium;
+
+      @variant column {
+        @apply grid gap-1;
+      }
+    }
+
+    > p {
+      @apply col-span-full text-[0.8125rem] leading-snug text-muted-foreground;
+    }
+  }
+
+  .filter-field {
+    @apply flex min-w-0 flex-1 items-center gap-2 rounded-xs border border-input bg-card px-2 font-normal focus-within:border-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring;
+
+    > span {
+      @apply text-muted-foreground;
+    }
+
+    > input {
+      @apply min-h-10.5 w-full min-w-0 bg-transparent text-base outline-none;
+    }
+  }
+
+  .swatch {
+    background: var(--swatch);
+    @apply size-6 shrink-0 border border-input forced-color-adjust-none;
+
+    &[data-colour="brown-bronze"] {
+      --swatch: var(--color-swatch-bronze);
+    }
+
+    &[data-colour="gold-brass"] {
+      --swatch: var(--color-swatch-gold);
+    }
+
+    &[data-colour="silver"] {
+      --swatch: var(--color-swatch-silver);
+    }
+
+    &[data-colour="black"] {
+      --swatch: var(--color-swatch-black);
+    }
+
+    &[data-colour="white-cream"] {
+      --swatch: var(--color-swatch-cream);
+    }
+
+    &[data-colour="grey-stone"] {
+      --swatch: var(--color-swatch-stone);
+    }
+
+    &[data-colour="rust"] {
+      --swatch: var(--color-swatch-rust);
+    }
+
+    &[data-colour="green"] {
+      --swatch: var(--color-swatch-green);
+    }
+
+    &[data-colour="blue"] {
+      --swatch: var(--color-swatch-blue);
+    }
+
+    &[data-colour="red-pink-purple"] {
+      --swatch: linear-gradient(
+        90deg,
+        var(--color-swatch-red) 33.3%,
+        var(--color-swatch-pink) 0 66.6%,
+        var(--color-swatch-purple) 0
+      );
+    }
+
+    &[data-colour="yellow-orange"] {
+      --swatch: linear-gradient(
+        90deg,
+        var(--color-swatch-yellow) 50%,
+        var(--color-swatch-orange) 0
+      );
+    }
+
+    &[data-colour="multicoloured"] {
+      --swatch: linear-gradient(
+        90deg,
+        var(--color-swatch-red) 25%,
+        var(--color-swatch-yellow) 0 50%,
+        var(--color-swatch-green) 0 75%,
+        var(--color-swatch-blue) 0
+      );
+    }
+  }
+
+  .filter-chip {
+    @apply relative flex min-h-9 max-w-full items-center gap-1.75 border border-input bg-card px-2 text-[0.8125rem] leading-tight transition-colors after:absolute after:inset-x-0 after:-inset-y-1 hover:border-foreground hover:text-accent md:pr-2.5 md:pl-3;
+  }
+
+  .filter-chip-link {
+    @apply relative inline-flex min-h-9 items-center text-[0.8125rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 md:px-2;
+  }
+
+  .listing-results {
+    @apply @container px-gutter pt-2.5 pb-16 transition-opacity duration-200 focus:outline-none md:pt-4 md:pb-24;
+
+    &,
+    & :is(a, button) {
+      scroll-margin-top: calc(var(--spacing-header) + var(--bar) + 0.5rem);
+
+      @media (height < 26rem) {
+        @apply scroll-mt-header;
+      }
+    }
+
+    @variant column {
+      @apply pt-1;
+
+      .listing-filtered & {
+        @apply col-start-2 row-start-2 pl-4;
+      }
+    }
+  }
+
+  .listing-grid {
+    @apply grid grid-cols-2 gap-x-4 gap-y-10 @max-[15rem]:grid-cols-1 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4;
+
+    .listing-filtered & {
+      @variant column {
+        @apply grid-cols-3;
+
+        @media (width >= 100rem) {
+          @apply grid-cols-4;
+        }
+      }
+    }
+  }
+
+  .listing-note {
+    margin-inline: calc(var(--spacing-gutter) * -1);
+    @apply col-span-full row-start-8 grid gap-8 bg-inverse px-gutter py-14 text-inverse-foreground md:row-start-6 md:py-16 lg:row-start-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-end lg:gap-20;
+
+    .listing-filtered & {
+      @variant column {
+        @apply row-start-6 mx-0 grid-cols-1 gap-6 px-8 min-[100rem]:row-start-5;
+      }
+    }
   }
 
   .theme-wall {
@@ -1391,7 +2242,7 @@
   }
 
   body:has(#listing[data-open]) [data-notices] {
-    @apply max-lg:bottom-24!;
+    @apply max-xl:bottom-24!;
   }
 
   .lead {
@@ -2308,8 +3159,21 @@
   }
 }
 
-@utility filter-cell {
-  @apply flex h-14 min-h-0 items-center gap-1.5 border-r px-3 py-0 font-display text-lg leading-none tracking-display whitespace-nowrap transition-colors hover:bg-muted focus-visible:-outline-offset-2 2xl:gap-2.5 2xl:px-5 2xl:text-xl;
+@utility filter-outlined {
+  @apply relative flex min-h-10 items-center justify-start gap-1.75 rounded-xs border border-input bg-card px-2.75 text-sm font-medium whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 hover:border-foreground lg:px-3.25;
+
+  &.filter-button-set {
+    @apply border-foreground inset-ring-1 inset-ring-foreground forced-colors:outline-2;
+  }
+}
+
+@utility filter-columns {
+  @apply grid-cols-2;
+
+  &.filter-options-down {
+    grid-template-rows: repeat(var(--rows), auto);
+    @apply grid-flow-col;
+  }
 }
 
 @utility link {

@@ -1,72 +1,104 @@
-{% load icons %}
-<div class="filter-group {{ class }}">
-    <details id="facet-{{ facet.key }}" data-filter-group class="group/facet">
-        <summary class="filter-heading bar:filter-cell bar:group-open/facet:bg-muted {% if is_first %}bar:pl-20{% endif %}">
+{% load humanize icons shop %}
+<details id="facet-{{ facet.key }}"
+         data-filter-group
+         data-facet="{{ facet.key }}"
+         {% if facet.key == "price" %}open{% endif %}
+         class="filter-group group/facet">
+    {% with chosen=facet.selected_options has_photos=facet.has_photos all_label=facet.all_label %}
+        <summary class="filter-name {% if chosen %}filter-button-set{% endif %}">
             <span class="min-w-0">
                 {{ facet.label }}
-                {% if facet.selected_options %}
-                    {% include "shop/partials/filter_count.html" with count=facet.selected_options|length class="hidden bar:inline" %}
-                    <span class="filter-choice group-open/facet:hidden bar:hidden">
-                        {% if facet.selected_options|length == 1 %}
-                            {{ facet.selected_options.0.label }}
-                        {% else %}
-                            {{ facet.selected_options|length }} chosen
-                        {% endif %}
-                    </span>
-                {% endif %}
+                <span class="filter-choice {% if chosen %}filter-choice-set{% endif %}">{{ facet.summary }}</span>
             </span>
-            {% icon "chevron-down" class="filter-chevron group-open/facet:rotate-180" %}
+            {% if chosen %}
+                <span class="filter-badge">{{ chosen|length }}<span class="sr-only"> chosen</span></span>
+            {% endif %}
+            {% icon "chevron-down" class="filter-chevron" %}
         </summary>
-        {% with has_photos=facet.options.0.photo has_themes=facet.options.0.options %}
-            <fieldset class="filter-panel {% if is_first %}bar:left-15{% endif %} {% if has_photos %}bar:w-xl{% elif has_themes %}bar:w-80{% endif %}">
-                <legend class="sr-only">{{ facet.label }}</legend>
-                {% if not facet.options %}
-                    <p class="filter-note">Nothing to choose while the other filters are on.</p>
-                {% elif facet.key == "price" %}
-                    <p class="filter-note">VAT included</p>
-                {% endif %}
-                <div {% if has_photos %}class="bar:grid bar:grid-cols-2"{% endif %}>
-                    {% for option in facet.first_options %}
-                        {% if option.options %}
-                            <div data-filter-theme class="relative">
-                                {% include "shop/partials/filter_option.html" with class="pr-10" %}
-                                <details id="filter-{{ facet.key }}-{{ option.value }}-kinds"
-                                         {% if option.is_partial %}open{% endif %}
-                                         class="group/theme">
-                                    <summary aria-label="Subcategories of {{ option.label }}"
-                                             class="absolute top-0 -right-3.5 grid size-12 list-none place-items-center transition-colors hover:bg-muted focus-visible:-outline-offset-2 bar:right-0 bar:size-10 [&::-webkit-details-marker]:hidden">
-                                        {% icon "chevron-down" class="filter-chevron group-open/theme:rotate-180" %}
-                                    </summary>
-                                    <div class="pl-8 max-[16rem]:pl-0 bar:pl-7">
-                                        {% for kind in option.options %}
-                                            {% include "shop/partials/filter_option.html" with option=kind class="pr-10 max-[16rem]:pr-3" %}
-                                        {% endfor %}
-                                    </div>
-                                </details>
+        <div data-filters-panel class="filter-panel">
+            <div data-filters-body class="filter-panel-body">
+                {% if facet.note %}<p class="filter-note">{{ facet.note }}</p>{% endif %}
+                <div id="options-{{ facet.key }}"
+                     data-filters-options
+                     role="{{ facet.is_single|yesno:'radiogroup,group' }}"
+                     aria-label="{{ facet.label }}"
+                     style="--rows: {{ facet.options|half }}"
+                     class="filter-options {% if facet.fields %}filter-options-down{% endif %}">
+                    {% for group in facet.groups %}
+                        {% if group.name %}
+                            <div role="group" aria-label="{{ group.name }}" class="filter-section">
+                                <p aria-hidden="true" class="filter-section-name">{{ group.name }}</p>
+                                {% for option in group.options %}
+                                    {% include "shop/partials/filter_option.html" %}
+                                {% endfor %}
                             </div>
-                        {% elif has_themes %}
-                            {% include "shop/partials/filter_option.html" with class="pr-10" %}
                         {% else %}
-                            {% include "shop/partials/filter_option.html" with class="" %}
+                            {% for option in group.options %}
+                                {% include "shop/partials/filter_option.html" %}
+                            {% endfor %}
                         {% endif %}
                     {% endfor %}
+                    {% if all_label %}
+                        <button type="button" data-filters-all class="filter-all link">{{ all_label }}</button>
+                    {% endif %}
                 </div>
-                {% if facet.other_options %}
-                    <details id="facet-{{ facet.key }}-more"
-                             {% if facet.is_other_selected %}open{% endif %}
-                             class="group/more">
-                        <summary class="filter-more">
-                            {{ facet.more_label }}
-                            {% icon "chevron-down" class="filter-chevron group-open/more:rotate-180" %}
-                        </summary>
-                        <div {% if has_photos %}class="bar:grid bar:grid-cols-2"{% endif %}>
-                            {% for option in facet.other_options %}
-                                {% include "shop/partials/filter_option.html" with class="" %}
-                            {% endfor %}
-                        </div>
-                    </details>
+                {% if facet.fields %}
+                    <div role="group"
+                         aria-label="Your own {% if facet.key == 'price' %}amounts{% else %}sizes{% endif %}"
+                         data-filters-typed
+                         data-lowest="{{ facet.fields.lowest }}"
+                         data-highest="{{ facet.fields.highest }}"
+                         class="filter-fields">
+                        <label>
+                            From
+                            <span class="filter-field">
+                                {% if facet.key == "price" %}<span>{{ facet.fields.currency }}</span>{% endif %}
+                                <input type="text"
+                                       inputmode="decimal"
+                                       id="{{ facet.key }}-from"
+                                       name="{{ facet.key }}-from"
+                                       value="{{ facet.fields.low }}"
+                                       aria-describedby="{{ facet.key }}-ends">
+                                {% if facet.key == "size" %}<span>cm</span>{% endif %}
+                            </span>
+                        </label>
+                        <label>
+                            To
+                            <span class="filter-field">
+                                {% if facet.key == "price" %}<span>{{ facet.fields.currency }}</span>{% endif %}
+                                <input type="text"
+                                       inputmode="decimal"
+                                       id="{{ facet.key }}-to"
+                                       name="{{ facet.key }}-to"
+                                       value="{{ facet.fields.high }}"
+                                       aria-describedby="{{ facet.key }}-ends">
+                                {% if facet.key == "size" %}<span>cm</span>{% endif %}
+                            </span>
+                        </label>
+                        <p id="{{ facet.key }}-ends">
+                            {% if facet.key == "price" %}
+                                Pieces here cost {{ facet.fields.currency }}{{ facet.fields.lowest|intcomma }} to {{ facet.fields.currency }}{{ facet.fields.highest|intcomma }}, VAT included.
+                            {% else %}
+                                Pieces here measure {{ facet.fields.lowest|intcomma }} to {{ facet.fields.highest|intcomma }} cm.
+                            {% endif %}
+                        </p>
+                    </div>
                 {% endif %}
-            </fieldset>
-        {% endwith %}
-    </details>
-</div>
+            </div>
+            <div class="filter-box-foot">
+                <button type="button"
+                        id="clear-{{ facet.key }}"
+                        data-filters-clear
+                        {% if not chosen %}aria-disabled="true"{% endif %}
+                        class="filter-clear">Clear</button>
+                <button type="button"
+                        id="show-{{ facet.key }}"
+                        data-filters-show
+                        {% if not total %}aria-disabled="true"{% endif %}
+                        class="btn btn-primary btn-plain min-w-0 flex-1">
+                    <span class="filter-show">{% if total %}Show {{ total|intcomma }} piece{{ total|pluralize }}{% else %}No piece in stock fits{% endif %}</span>
+                </button>
+            </div>
+        </div>
+    {% endwith %}
+</details>

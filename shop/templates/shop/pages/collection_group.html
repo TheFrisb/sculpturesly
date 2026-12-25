@@ -1,9 +1,8 @@
 {% extends "shop/base.html" %}
-{% load shop %}
 {% block title %}{{ title }} · sculpturesly{% endblock %}
 {% block description %}{{ page.description|default:block.super }}{% endblock %}
 {% block indexing %}
-    {% if sections or total or is_filtered %}
+    {% if sections %}
         {{ block.super }}
     {% else %}
         <meta name="robots" content="noindex">
@@ -11,15 +10,9 @@
 {% endblock %}
 {% block content %}
     {% include "shop/partials/page_heading.html" %}
-    <div class="space-y-12 px-6 pt-6 md:space-y-16 md:px-12 md:pt-8 lg:px-20 {% if page.listed_collection %}pb-12 md:pb-16{% else %}pb-16 md:pb-24{% endif %}">
+    <div class="space-y-12 px-gutter pt-2 pb-16 md:space-y-16 md:pt-4 md:pb-24">
         {% for section in sections %}
             {% include "shop/partials/link_section.html" with class="" %}
         {% endfor %}
     </div>
-    {% if page.listed_collection %}
-        <h2 class="px-6 pb-5 font-display text-3xl leading-none lining-nums md:px-12 md:pb-6 md:text-4xl lg:px-20 lg:text-5xl">
-            {{ page.listed_collection.heading|default:page.listed_collection.name|accent }}
-        </h2>
-        {% include "shop/partials/listing.html" %}
-    {% endif %}
 {% endblock %}

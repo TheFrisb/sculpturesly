@@ -22,6 +22,7 @@ from catalog.models import (
 )
 from catalog.selectors import get_category_branch_ids, list_products
 from common.images import Picture
+from discovery.selectors.ranges import PRICE_KEY, Span
 from discovery.selectors.season import get_season
 from shipping.selectors import list_parcel_variants
 from suppliers.selectors import annotate_sold_out
@@ -112,15 +113,26 @@ def get_collection_product_ids(*, collection: Collection) -> list[int]:
     return list(fitting.values_list("pk", flat=True))
 
 
-def get_collection_condition(*, collection: Collection) -> Q:
+def get_collection_condition(
+    *,
+    collection: Collection,
+    children: Mapping[int | None, Sequence[int]] | None = None,
+) -> Q:
     """Return the condition on list_line_products that the pieces of a collection meet.
 
     They are pinned or fit one of its lines.
+
+    Args:
+        children: What read_category_children returned, to read it once for many
+            collections.
     """
     pinned = CollectionProduct.objects.filter(collection=collection)
     return reduce(
         or_,
-        (get_line_condition(line=line) for line in collection.lines.all()),
+        (
+            get_line_condition(line=line, children=children)
+            for line in collection.lines.all()
+        ),
         Q(pk__in=pinned.values("product")),
     )
 
@@ -136,15 +148,22 @@ def list_line_products() -> QuerySet[Product]:
     )
 
 
-def get_line_condition(*, line: CollectionLine) -> Q:
+def get_line_condition(
+    *,
+    line: CollectionLine,
+    children: Mapping[int | None, Sequence[int]] | None = None,
+) -> Q:
     """Return the condition on list_line_products that everything a line names holds.
 
     A line that names nothing holds nothing.
+
+    Args:
+        children: What read_category_children returned, or None to read it here.
     """
     conditions = _value_conditions(line=line)
     categories = [category.pk for category in line.categories.all()]
     if categories:
-        ids = get_category_branch_ids(category_ids=categories)
+        ids = get_category_branch_ids(category_ids=categories, children=children)
         conditions.append(Q(category_id__in=ids))
     for field, low, high, scale in (
         ("min_price", line.price_from, line.price_below, 1),
@@ -182,27 +201,19 @@ def get_page_url(*, page: Page) -> str:
 def get_opened_filters(*, page: Page) -> dict[str, list[str]]:
     """Return the filters that a collection sets on the page that it opens.
 
-    They are the highest price and the stock of its first line. One that opens its own
-    page sets none.
+    It is the highest price of its first line. One that opens its own page sets none.
     """
     if not isinstance(page, Collection) or get_final_page(page=page) is page:
         return {}
     line = next(iter(page.lines.all()), None)
-    if line is None:
+    return get_line_filters(price_below=line.price_below if line else None)
+
+
+def get_line_filters(*, price_below: Decimal | None) -> dict[str, list[str]]:
+    """Return the filter that the highest price of a line sets, or none."""
+    if price_below is None:
         return {}
-    return get_line_filters(price_below=line.price_below, is_in_stock=line.is_in_stock)
-
-
-def get_line_filters(
-    *, price_below: Decimal | None, is_in_stock: bool | None
-) -> dict[str, list[str]]:
-    """Return the filters that the highest price and the stock of a line set."""
-    filters = {}
-    if price_below is not None:
-        filters["price"] = [f"0-{price_below:.0f}"]
-    if is_in_stock:
-        filters["stock"] = ["in"]
-    return filters
+    return {PRICE_KEY: [Span(low=0, high=int(price_below)).option]}
 
 
 def add_filters(*, url: str, filters: Mapping[str, Sequence[str]]) -> str:
@@ -252,16 +263,9 @@ def list_group_sections(*, group: CollectionGroup) -> list[LinkSection]:
     whose links all open pages of one other group leads to all of that group: the gifts
     by interest lead to All subjects.
     """
-    first = get_season(today=timezone.localdate()).gifts
-    sections = defaultdict(list)
-    for collection in sorted(
-        list_open_collections().filter(group=group),
-        key=lambda collection: collection.slug not in first,
-    ):
-        sections[collection.section].append(collection)
     groups = {row.pk: row for row in list_open_groups()}
     listed = []
-    for name, collections in sections.items():
+    for name, collections in read_group_sections(group=group).items():
         opened = {
             page.opens_collection.group_id if page.opens_collection else None
             for page in collections
@@ -272,6 +276,23 @@ def list_group_sections(*, group: CollectionGroup) -> list[LinkSection]:
             LinkSection(name=name, links=links, whole=get_group_link(group=shared))
         )
     return listed
+
+
+def read_group_sections(*, group: CollectionGroup) -> dict[str, list[Collection]]:
+    """Return the open collections of a group by section, as they stand on its page.
+
+    The one whose pieces the page itself lists is left out.
+    """
+    first = get_season(today=timezone.localdate()).gifts
+    sections = defaultdict(list)
+    for collection in sorted(
+        list_open_collections()
+        .filter(group=group)
+        .exclude(pk=group.listed_collection_id),
+        key=lambda collection: collection.slug not in first,
+    ):
+        sections[collection.section].append(collection)
+    return dict(sections)
 
 
 def get_group_link(*, group: CollectionGroup | None) -> PageLink | None:
@@ -287,13 +308,18 @@ def get_group_link(*, group: CollectionGroup | None) -> PageLink | None:
 
 
 def list_theme_links(*, theme: Category) -> list[PageLink]:
-    """Return the open subcategories of a theme as links.
+    """Return the links to the pages of list_theme_pages."""
+    return [get_page_link(page=page) for page in list_theme_pages(theme=theme)]
+
+
+def list_theme_pages(*, theme: Category) -> list[Category | Collection]:
+    """Return the open subcategories of a theme.
 
     A collection whose theme it is comes first, as Garden statues does under Garden.
     One that a theme shares, because a line of the collection names the theme, comes
     last.
     """
-    return read_theme_links(
+    return read_theme_pages(
         theme=theme,
         subcategories=Category.objects.filter(
             parent=theme, is_active=True, is_open=True
@@ -304,13 +330,13 @@ def list_theme_links(*, theme: Category) -> list[PageLink]:
     )
 
 
-def read_theme_links(
+def read_theme_pages(
     *,
     theme: Category,
     subcategories: Iterable[Category],
     collections: Iterable[Collection],
-) -> list[PageLink]:
-    """Return list_theme_links from rows that are loaded.
+) -> list[Category | Collection]:
+    """Return list_theme_pages from rows that are loaded.
 
     Args:
         subcategories: The open subcategories of any theme, in their order.
@@ -325,7 +351,7 @@ def read_theme_links(
         ):
             shared.append(collection)
     below = [row for row in subcategories if row.parent_id == theme.pk]
-    return [get_page_link(page=page) for page in (*own, *below, *shared)]
+    return [*own, *below, *shared]
 
 
 def get_all_label(*, page: Page) -> str:

@@ -14,6 +14,7 @@ from discovery.selectors.pages import (
     list_open_collections,
 )
 from discovery.selectors.season import get_season
+from suppliers.selectors import count_in_stock
 
 WALL_THEMES = ("mirrors-wall-decor",)
 
@@ -39,7 +40,7 @@ class HomeLinks:
     pieces, such as Gifts, with those of the season first. themes are the themes among
     them, and others the rest under the label of the whole page, such as All gifts.
     season holds a few more pages for the time of year, which season_lead introduces.
-    total is the number of listed pieces.
+    total is the number of pieces in stock.
     """
 
     entries: list[PageLink]
@@ -95,7 +96,7 @@ def get_home_links(*, menu: Menu) -> HomeLinks:
         ],
         season=_name_season([pages[slug] for slug in season.pages if slug in pages]),
         season_lead=season.lead,
-        total=list_products().count(),
+        total=count_in_stock(products=list_products()),
     )
 
 

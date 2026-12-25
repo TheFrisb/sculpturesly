@@ -41,10 +41,11 @@ from catalog.testing import (
     make_pieces,
     sell_out,
 )
+from common.images import Picture
 from common.seo import absolute_url
 from common.testing import FRAGMENT, page_settings, png
 from content.models import Hero, Post, Room, SelectedPiece, Spotlight, Topic
-from discovery.selectors import list_namesakes
+from discovery.selectors import Photo, QuickLink, QuickLinks, list_namesakes
 from discovery.selectors.season import Season
 from discovery.services import count_pages
 from mailer.models import OutboundEmail
@@ -56,6 +57,7 @@ from shipping.models import ShippingMethod, ShippingRate
 from shipping.selectors import DeliveryDestination
 from shipping.session import get_visitor_country
 from shop.markup import product_data
+from shop.picture_row import IN_VIEW, PictureRow, get_picture_row
 from shop.scale import (
     SizeDrawing,
     Stance,
@@ -64,6 +66,7 @@ from shop.scale import (
     is_hanging,
     shows_height,
 )
+from shop.templatetags.shop import headline, unbroken
 from suppliers.models import Supplier, SupplierStock
 
 CONTACT_DETAILS = {"name": "Ada", "email": "ada@example.com", "message": "Hello."}
@@ -296,16 +299,68 @@ class FilterPageTests(ListPagesTestCase):
     def test_a_short_list_offers_only_the_order(self) -> None:
         form = self.filters("/category/birds/")
         self.assertEqual(re.findall(r'id="facet-([a-z]+)"', form), ["sort"])
-        self.assertNotIn("Filter &amp; sort", form)
+        self.assertNotIn('id="filters-open"', form)
 
     def test_a_choice_is_shown_with_the_name_of_its_filter(self) -> None:
         page = self.open(f"{self.path}?subject=horses&material=bronze")
         self.assertEqual(page.context["total"], 10)
-        for text in ("Subject: Horses", "Material: Bronze", "Clear all", "10 pieces"):
+        for text in (
+            'aria-label="Remove Subject: Horses"',
+            'aria-label="Remove Material: Bronze"',
+            "Clear all",
+            "Show 10 pieces",
+        ):
             self.assertContains(page, text)
         links = self.links(page.content.decode())
         self.assertIn(f"{self.path}?material=bronze", links)
         self.assertIn(f"{self.path}?subject=horses", links)
+
+    def test_a_category_and_a_subject_of_one_name_are_told_apart(self) -> None:
+        make_pieces(5, "Owl Clock", self.values["owls"], category=self.animals)
+        self.birds.name = "Owls"
+        self.birds.save()
+        page = self.open("/category/?category=birds&subject=owls")
+        self.assertEqual(
+            [chip["name"] for chip in page.context["chips"]],
+            ["Subject: Owls", "Category: Owls"],
+        )
+
+    def test_typed_amounts_count_before_a_step(self) -> None:
+        for query, total, chip in (
+            ("price-from=200&price-to=", 8, "Over €200"),
+            ("price=0-100&price-from=&price-to=1,500", 18, "Up to €1,500"),
+            ("price-to=60&price-from=95", 10, "€60 to €95"),
+            ("price-from=junk&price-to=0", 18, None),
+        ):
+            with self.subTest(query=query):
+                page = self.open(f"{self.path}?{query}")
+                self.assertEqual(page.context["total"], total)
+                chips = [row["name"] for row in page.context["chips"]]
+                self.assertEqual(chips, [chip] if chip else [])
+        page = self.open(
+            f"{self.path}?price-from=1.500",
+            **FRAGMENT,
+            **{"HX-Target": "div#listing"},
+        )
+        self.assertEqual(page["HX-Push-Url"], f"{self.path}?price=1500-")
+
+    def test_sold_out_pieces_follow_under_their_own_heading(self) -> None:
+        sold = list(Product.objects.filter(category=self.animals)[:3])
+        sell_out(*sold)
+        page = self.open(self.path)
+        self.assertEqual((page.context["total"], page.context["sold_out"]), (15, 3))
+        self.assertContains(page, "15 pieces in stock and 3 sold out")
+        before, after = page.content.decode().split('id="sold-out"')
+        self.assertEqual(before.count('id="product-'), 15)
+        for product in sold:
+            self.assertIn(f'id="product-{product.pk}"', after)
+        make_pieces(12, "Fox", category=self.animals)
+        first = self.open(self.path)
+        self.assertContains(first, "Showing 24 of 27 pieces")
+        self.assertNotContains(first, 'id="sold-out"')
+        rest = self.open(f"{self.path}?page=2", **FRAGMENT, **{"HX-Target": "ul#grid"})
+        parts = rest.content.decode().split('id="sold-out"')
+        self.assertEqual([part.count('id="product-') for part in parts], [3, 3])
 
     def test_a_filtered_page_is_not_offered_to_search_engines(self) -> None:
         html = self.html(f"{self.path}?subject=horses")
@@ -322,7 +377,12 @@ class FilterPageTests(ListPagesTestCase):
     def test_few_pieces_lead_to_wider_lists(self) -> None:
         both = f"{self.path}?subject=horses&material=glass"
         none = self.open(both)
-        self.assertContains(none, "No pieces match these filters.")
+        self.assertContains(none, "No piece in stock fits all your filters.")
+        self.assertContains(none, "Clear all filters")
+        one = self.open(f"{self.path}?price=0-5")
+        self.assertContains(one, "No piece in stock fits this filter.")
+        self.assertContains(one, "Remove “Up to €5”")
+        self.assertNotContains(one, "Clear all filters")
         make_pieces(
             2,
             "Glass Horse",
@@ -343,13 +403,41 @@ class FilterPageTests(ListPagesTestCase):
         self.assertEqual(page.context["total"], 10)
         self.assertContains(page, "Owls was removed")
 
-    def test_a_theme_opens_with_its_subcategories_until_a_filter_is_set(self) -> None:
-        for query, names in (("", ["Animals", "Birds"]), ("?subject=horses", [])):
+    def test_the_pictures_of_a_theme_take_the_filters_and_the_order_along(self) -> None:
+        for query, names, along in (
+            ("", ["All", "Animals", "Birds"], ""),
+            ("?subject=horses&sort=price", ["All", "Animals"], "?subject=horses"),
+        ):
             with self.subTest(query=query):
                 page = self.open(f"{self.path}{query}")
-                shown = [link["name"] for link in page.context["quick_links"]["first"]]
-                self.assertEqual(shown, names)
-        self.assertIn("/category/birds/", self.links(self.main(self.path)))
+                pictures = page.context["picture_row"].pictures
+                self.assertEqual([picture.name for picture in pictures], names)
+                sort = "&sort=price" if along else ""
+                tag = self.links(page.content.decode())[
+                    f"/category/animals/{along}{sort}"
+                ]
+                self.assertIn('data-place="picture"', tag)
+                self.assertEqual('rel="nofollow"' in tag, bool(along))
+
+    def test_a_picture_that_sets_a_filter_is_a_button_that_is_pressed(self) -> None:
+        make_pieces(6, "Hare", category=self.birds)
+        self.birds.link_attribute = self.values["owls"].attribute
+        self.birds.save()
+        make_pieces(6, "Colt", self.values["horses"], category=self.birds)
+        row = self.main("/category/birds/?subject=owls").split('id="pictures"')[1]
+        links = self.links(row.split("</ul>")[0])
+        for url, is_pressed in (
+            ("/category/birds/?subject=horses", "false"),
+            ("/category/birds/", "true"),
+        ):
+            with self.subTest(url=url):
+                self.assertIn(f'role="button" aria-pressed="{is_pressed}"', links[url])
+        both = self.main("/category/birds/?subject=owls&subject=horses")
+        links = self.links(both.split('id="pictures"')[1].split("</ul>")[0])
+        for left in ("owls", "horses"):
+            with self.subTest(left=left):
+                tag = links[f"/category/birds/?subject={left}"]
+                self.assertIn('aria-pressed="true"', tag)
 
     def test_htmx_gets_the_list_without_the_page_around_it(self) -> None:
         url = f"{self.path}?subject=horses"
@@ -368,28 +456,30 @@ class FilterPageTests(ListPagesTestCase):
         html = page.content.decode()
         self.assertEqual(page["HX-Replace-Url"], url)
         self.assertEqual(html.count('id="product-'), 4)
-        self.assertContains(page, "28 of 28 pieces")
+        self.assertContains(page, "28 pieces")
+        self.assertNotContains(page, 'id="show-more"')
         self.assertNotIn('id="filters"', html)
 
     @override_settings(POSTHOG_ENABLED=True, POSTHOG_PROJECT_TOKEN="phc_test")
-    def test_a_filter_is_reported_by_its_name_and_the_pieces_left(self) -> None:
-        page = self.open(
-            f"{self.path}?subject=horses&material=bronze",
-            **FRAGMENT,
-            **{
-                "HX-Target": "div#listing",
-                "HX-Current-URL": f"https://example.com{self.path}?material=bronze",
-            },
-        )
-        self.assertEqual(
-            json.loads(page["HX-Trigger"])["analytics:capture"]["events"],
-            [
-                {
-                    "name": "list_filtered",
-                    "properties": {"filter": "subject", "pieces": 10},
-                }
-            ],
-        )
+    def test_a_filter_is_reported_with_its_place_and_the_pieces_left(self) -> None:
+        for place, reported in (("sheet", "sheet"), ("<b>", ""), ("", "")):
+            with self.subTest(place=place):
+                page = self.open(
+                    f"{self.path}?subject=horses&material=bronze",
+                    **FRAGMENT,
+                    **{
+                        "HX-Target": "div#listing",
+                        "HX-Current-URL": f"https://example.com{self.path}"
+                        "?material=bronze",
+                        "X-List-Place": place,
+                    },
+                )
+                [event] = json.loads(page["HX-Trigger"])["analytics:capture"]["events"]
+                self.assertEqual(event["name"], "list_filtered")
+                self.assertEqual(
+                    event["properties"],
+                    {"filter": "subject", "pieces": 10, "place": reported},
+                )
 
     @override_settings(POSTHOG_ENABLED=True, POSTHOG_PROJECT_TOKEN="phc_test")
     def test_nothing_but_a_filter_is_reported(self) -> None:
@@ -406,6 +496,81 @@ class FilterPageTests(ListPagesTestCase):
                 self.assertEqual(filters, [] if "bronze" in before else ["material"])
 
 
+class PictureRowTests(SimpleTestCase):
+    def row(self, *names: str, key: str = "", more: int = 0) -> PictureRow:
+        picture = Picture(avif="", webp="", jpeg="", src="", smallest="")
+        image = Photo(picture=picture, is_styled=True)
+        links = [QuickLink(slug="all", name="All", total=90, is_current=True)] + [
+            QuickLink(slug=name, name=name, total=9, is_current=False, photo=image)
+            for name in names
+        ]
+        row = get_picture_row(
+            links=QuickLinks(label="Animals", links=links, key=key, more=more),
+            get_url=lambda link: f"/{link.slug}/",
+        )
+        assert row is not None
+        return row
+
+    def test_a_long_name_has_a_wider_place(self) -> None:
+        row = self.row("Dogs", "Candle holders & more", "Lions, tigers & big cats")
+        widths = [picture.width for picture in row.pictures]
+        self.assertEqual(widths, ["", "", "wide", "widest"])
+        self.assertEqual(self.row("Candlesticks").pictures[1].width, "wide")
+        self.assertEqual(
+            [(picture.url, picture.is_whole) for picture in row.pictures[:2]],
+            [("/all/", True), ("/Dogs/", False)],
+        )
+
+    def test_the_edge_of_the_window_cuts_through_a_picture(self) -> None:
+        for names in (["Dogs"] * 10, ["Dogs", "Candle holders & more"] * 5):
+            row = self.row(*names)
+            middles, end = [], 0.0
+            for picture in row.pictures:
+                unit = 1.4 if picture.width else 1.0
+                middles.append(round(end + unit / 2, 2))
+                end += unit
+            for part in row.style.split(";"):
+                name, _, in_view = part.removeprefix("--").partition(":")
+                with self.subTest(names=names[:2], screen=name):
+                    self.assertIn(name, IN_VIEW)
+                    self.assertIn(round(float(in_view), 2), middles)
+
+    def test_a_short_row_is_not_cut(self) -> None:
+        row = self.row("Dogs", "Cats")
+        self.assertIn("--phone:4.5", row.style)
+        self.assertFalse(row.is_sliding)
+
+    def test_it_slides_on_a_wide_screen_from_twelve_pictures(self) -> None:
+        self.assertFalse(self.row(*["Dogs"] * 10).is_sliding)
+        self.assertTrue(self.row(*["Dogs"] * 11).is_sliding)
+        self.assertTrue(self.row(*["Dogs"] * 10, key="subject", more=4).is_sliding)
+
+    def test_only_a_row_with_a_key_sets_a_filter(self) -> None:
+        self.assertTrue(self.row("Dogs", key="subject").is_filter)
+        self.assertFalse(self.row("Dogs").is_filter)
+        self.assertTrue(self.row().is_alone)
+        self.assertIsNone(get_picture_row(links=None, get_url=str))
+
+
+class HeadlineTests(SimpleTestCase):
+    def test_the_last_part_of_a_name_has_the_accent(self) -> None:
+        for name, wanted in (
+            ("Mirrors & wall decor", "Mirrors &amp; <em>wall decor.</em>"),
+            ("Model cars, bikes & planes", "Model cars, bikes &amp; <em>planes.</em>"),
+            ("Dogs", "<em>Dogs.</em>"),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(headline(Category(name=name)), wanted)
+        page = Category(name="Garden", heading="Garden & *fountains.*")
+        self.assertEqual(headline(page), "Garden &amp; <em>fountains.</em>")
+
+    def test_a_hyphenated_word_stays_on_one_line(self) -> None:
+        self.assertEqual(
+            unbroken("Mid-century & <b>"),
+            '<span class="whitespace-nowrap">Mid-century</span> &amp; &lt;b&gt;',
+        )
+
+
 class SearchPageTests(ListPagesTestCase):
     def search(self, query: str) -> Any:
         return self.client.get(reverse("shop:search"), {"q": query})
@@ -415,6 +580,40 @@ class SearchPageTests(ListPagesTestCase):
         page = self.open("/collection/horses/?q=horses")
         self.assertContains(page, "You searched for “horses”")
         self.assertNotContains(self.open("/collection/owls/?q=horses"), "You searched")
+
+    def test_the_page_leads_to_more_results_only_when_it_lacks_some(self) -> None:
+        sell_out(*Product.objects.filter(category=self.animals)[:2])
+        path = "/collection/horses/?q=horses"
+        self.assertNotContains(self.open(path), "See all")
+        make_piece("Barn Door", category=self.birds, description="It shows two horses.")
+        update_search_vectors(products=Product.objects.all())
+        self.assertContains(self.open(path), "See all 9 results")
+
+    def test_a_limit_that_nothing_fits_stays_on_the_page(self) -> None:
+        page = self.client.get(
+            reverse("shop:search"), {"q": "horses under €5"}, follow=True
+        )
+        self.assertRedirects(page, "/collection/horses/?price=0-5&q=horses")
+        self.assertContains(page, "No piece in stock fits this filter.")
+
+    def test_a_limit_that_only_other_pieces_fit_lists_those(self) -> None:
+        make_piece("Horse Brush", category=self.birds, price=4)
+        sell_out(
+            make_piece("Foal", self.values["horses"], category=self.birds, price=3)
+        )
+        update_search_vectors(products=Product.objects.all())
+        for query in ({}, {"all": 1}):
+            with self.subTest(query=query):
+                page = self.client.get(
+                    reverse("shop:search"),
+                    {"q": "horses under €5", **query},
+                    follow=True,
+                )
+                self.assertContains(page, "Horse Brush")
+                self.assertContains(page, '<p class="filter-total">1 piece</p>')
+        self.assertContains(
+            self.open("/collection/horses/?price=0-5&q=horses"), "See all"
+        )
 
     def test_a_misspelt_word_is_named_with_the_way_to_the_typed_one(self) -> None:
         self.assertRedirects(self.search("bronse"), "/collection/bronze/?q=bronse")
@@ -493,6 +692,18 @@ class SearchPageTests(ListPagesTestCase):
             with self.subTest(url=url):
                 self.assertIn(url, links)
         self.assertTrue(any(url.startswith("/product/galloping") for url in links))
+
+    def test_the_panel_says_when_every_piece_is_sold_out(self) -> None:
+        horses = Product.objects.filter(category=self.animals)
+        path = "/search/suggestions/?q=gallop"
+        sell_out(horses[0])
+        page = self.open(path, **FRAGMENT)
+        self.assertContains(page, "9 results for “gallop”.")
+        self.assertContains(page, "All 9 results for “gallop”")
+        sell_out(*horses)
+        page = self.open(path, **FRAGMENT)
+        self.assertContains(page, "Every piece for “gallop” is sold out.")
+        self.assertContains(page, "All results for “gallop”")
 
     def test_the_panel_waits_for_a_second_letter(self) -> None:
         page = self.open("/search/suggestions/?q=h", **FRAGMENT)
@@ -617,6 +828,8 @@ class MenuPageTests(ListPagesTestCase):
     def test_the_home_page_leads_to_the_themes_and_counts_the_pieces(self) -> None:
         main = self.main("/")
         self.assertIn("All 18 pieces", unescape(strip_tags(main)))
+        sell_out(Product.objects.earliest("pk"))
+        self.assertIn("All 17 pieces", unescape(strip_tags(self.main("/"))))
         for url in ("/category/", "/category/sculptures/", "/collection/bronze/"):
             with self.subTest(url=url):
                 self.assertIn(url, self.links(main))
@@ -1077,13 +1290,16 @@ class HomeLinksPageTests(ListPagesTestCase):
                 self.assertIn(url, links)
 
     def test_a_tile_opens_its_page_and_picks_in_place_with_htmx(self) -> None:
-        links = self.links(self.main("/"))
-        tile = links["/collection/study/"]
-        self.assertIn('hx-get="/?room=study"', tile)
+        def get_tile(path: str) -> str:
+            tag = r'<a [^>]*hx-get="/\?room=study"[^>]*data-pick="study"[^>]*>'
+            [tile] = re.findall(tag, self.main(path))
+            return tile
+
+        tile = get_tile("/")
+        self.assertIn('href="/collection/study/"', tile)
         self.assertIn("data-stands-open", tile)
         self.assertNotIn("aria-current", tile)
-        picked = self.links(self.main("/?room=study"))["/collection/study/"]
-        self.assertIn('aria-current="true"', picked)
+        self.assertIn('aria-current="true"', get_tile("/?room=study"))
 
     def test_a_pick_returns_the_section_and_its_address(self) -> None:
         path = "/?room=study&price=0-100"
@@ -1094,7 +1310,7 @@ class HomeLinksPageTests(ListPagesTestCase):
         self.assertIn("data-folded", html)
         self.assertIn("See all 10 pieces", html)
         links = self.links(html)
-        self.assertIn("/collection/study/?price=0-100&stock=in", links)
+        self.assertIn("/collection/study/?price=0-100", links)
         self.assertIn("/product/galloping-horse-0/", links)
         self.assertNotIn("/product/barn-owl-0/", links)
         self.assertRegex(
@@ -1135,8 +1351,8 @@ class HomeLinksPageTests(ListPagesTestCase):
 
 @page_settings
 class HighlightPhotoPageTests(TestCase):
-    """The category banner, the lead tile and the piece in focus, with and without
-    the photos made for one screen size."""
+    """The lead tile of a theme and the piece in focus, with and without the photo made
+    for wide screens."""
 
     def setUp(self) -> None:
         keep_in_stock()
@@ -1144,18 +1360,10 @@ class HighlightPhotoPageTests(TestCase):
         self.product = make_piece(
             "Fountain", category=self.category, description="A bronze fountain."
         )
+        make_pieces(5, "Bench", category=self.category)
 
     def renditions(self, name: str) -> str:
         return f"CACHE/images/{name.removesuffix('.webp')}/"
-
-    def banner(self, **photos: str) -> str:
-        Category.objects.filter(pk=self.category.pk).update(**photos)
-        page = self.client.get(reverse("shop:category", args=["garden"]))
-        self.assertEqual(page.status_code, 200)
-        pictures = re.findall(
-            r"<picture>.*?</picture>", page.content.decode(), re.DOTALL
-        )
-        return next((one for one in pictures if 'fetchpriority="high"' in one), "")
 
     def home_page(self, **photos: str) -> str:
         Spotlight.objects.bulk_create(
@@ -1173,34 +1381,15 @@ class HighlightPhotoPageTests(TestCase):
         self.assertEqual(page.status_code, 200)
         return page.content.decode()
 
-    def test_wide_screens_show_the_banner_or_else_the_page_photo(self) -> None:
+    def test_a_list_opens_with_its_pieces_and_not_with_a_photo(self) -> None:
         tile, wide = (photo("catalog/category", name) for name in "ab")
-        for photos, shown in (
-            ({"image": tile}, tile),
-            ({"image": tile, "banner_image": wide}, wide),
-        ):
-            with self.subTest(shown=shown):
-                banner = self.banner(**photos)
-                self.assertGreater(banner.count("/media/"), 0)
-                self.assertEqual(
-                    banner.count(self.renditions(shown)), banner.count("/media/")
-                )
-
-    def test_a_phone_loads_no_banner(self) -> None:
-        banner = self.banner(image=photo("catalog/category", "a"))
-        for source in re.findall(r"<source[^>]*>", banner):
-            with self.subTest(source=source):
-                self.assertIn('media="(min-width: 768px)"', source)
-        self.assertRegex(banner, r'<img[^>]*src="data:,"')
-
-    def test_category_without_a_photo_has_no_banner(self) -> None:
-        self.assertEqual(self.banner(), "")
-
-    def test_a_subcategory_shows_no_photo_of_its_theme(self) -> None:
-        self.banner(image=photo("catalog/category", "a"))
-        make_category("Fountains", parent=self.category)
-        page = self.client.get(reverse("shop:category", args=["fountains"]))
-        self.assertNotContains(page, 'fetchpriority="high"')
+        Category.objects.filter(pk=self.category.pk).update(
+            image=tile, banner_image=wide
+        )
+        page = self.client.get(reverse("shop:category", args=["garden"]))
+        main = page.content.decode().split("<main")[1].split("</main>")[0]
+        for name in (tile, wide):
+            self.assertNotIn(self.renditions(name), main)
 
     def test_lead_tile_shows_the_lead_piece_on_its_photo(self) -> None:
         lead = photo("catalog/category", "d")
@@ -1208,7 +1397,9 @@ class HighlightPhotoPageTests(TestCase):
             lead_product=self.product, lead_image=lead
         )
         page = self.client.get(reverse("shop:category", args=["garden"]))
-        tile = page.content.decode().split('id="lead"')[1].split("</li>")[0]
+        before, after = page.content.decode().split('id="lead"')
+        self.assertEqual(before.count('id="product-'), 4)
+        tile = after.split("</li>")[0]
         self.assertIn(self.renditions(lead), tile)
         self.assertIn("Fountain", tile)
 
@@ -1218,7 +1409,9 @@ class HighlightPhotoPageTests(TestCase):
         elsewhere = make_piece("Lamp", category=make_category("Lighting"))
         for lead in (gone, elsewhere):
             with self.subTest(lead=lead.name):
-                Category.objects.filter(pk=self.category.pk).update(lead_product=lead)
+                Category.objects.filter(pk=self.category.pk).update(
+                    lead_product=lead, lead_image=photo("catalog/category", "d")
+                )
                 page = self.client.get(reverse("shop:category", args=["garden"]))
                 self.assertNotContains(page, 'id="lead"')
                 self.assertContains(page, "Fountain")

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
-from django.db.models import Max, Min, QuerySet
+from django.db.models import Max, Min, QuerySet, Subquery
 from django.utils import timezone
 
 from catalog.models import ProductVariant
@@ -200,9 +200,13 @@ def list_parcel_variants() -> QuerySet[ProductVariant]:
 
     Their weight is on file and at most the highest limit of an active method's rates.
     """
-    limits = list_rate_weight_limits()
+    limits = (
+        ShippingRate.objects.filter(method__is_active=True)
+        .order_by("-max_weight_grams")
+        .values("max_weight_grams")
+    )
     return ProductVariant.objects.filter(
-        is_freight_only=False, weight_grams__lte=limits[-1] if limits else -1
+        is_freight_only=False, weight_grams__lte=Subquery(limits[:1])
     )
 
 
