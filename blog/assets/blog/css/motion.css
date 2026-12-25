@@ -42,6 +42,27 @@
   }
 }
 
+@media (forced-colors: active) {
+  .j-tab {
+    margin-inline: -1px;
+    border: 1px solid;
+    border-top: 0;
+  }
+
+  .j-tab[aria-current] {
+    border-bottom-width: 4px;
+  }
+
+  .j-card {
+    border: 1px solid;
+  }
+
+  :is(.j-ledges, .j-piece) .j-body::after {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
 @media print {
   @page {
     margin: 1.5cm 1.2cm;

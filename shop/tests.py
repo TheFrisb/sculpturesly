@@ -2564,10 +2564,13 @@ class NamedStoryTests(ListPagesTestCase):
             with self.subTest(path=path):
                 self.assertIn("/blog/how-it-is-made/", self.links(self.main(path)))
 
-    def test_a_question_as_a_title_keeps_its_mark(self) -> None:
-        make_story("How is a bronze made?", slug=CASTING_STORY)
-        words = " ".join(strip_tags(self.main("/our-story/")).split())
-        self.assertIn("How is a bronze made? In the Journal", words)
+    def test_a_title_keeps_the_mark_at_its_end(self) -> None:
+        post = make_story("How is a bronze made?", slug=CASTING_STORY)
+        for title in ("How is a bronze made?", "How a bronze is made."):
+            Post.objects.filter(pk=post.pk).update(title=title)
+            with self.subTest(title=title):
+                words = " ".join(strip_tags(self.main("/our-story/")).split())
+                self.assertIn(f"{title} In the Journal", words)
 
 
 @page_settings

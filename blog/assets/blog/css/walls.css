@@ -64,6 +64,12 @@
   position: relative;
 }
 
+.j-topics,
+.j-home {
+  position: relative;
+  z-index: 1;
+}
+
 .j-topics {
   margin-inline: -1.25rem;
   padding-inline: 0.75rem;
