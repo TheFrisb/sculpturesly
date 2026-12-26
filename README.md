@@ -1,3 +1,7 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" width="360" align="right" alt="The name sculpturesly with a red fox lying on its letters">
+</picture>
 <img src="shop/static/shop/favicon.svg" width="96" alt="The Sculpturesly logo: a red fox whose body and tail form the letter S">
 
 # Sculpturesly
