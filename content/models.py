@@ -144,7 +144,11 @@ class PiecePair(TimestampedModel, SortableModel):
     right = models.ForeignKey(
         "catalog.Product", on_delete=models.CASCADE, related_name="+"
     )
+    left_image = image_field(blank=True, db_default="")
+    right_image = image_field(blank=True, db_default="")
     is_active = models.BooleanField(default=True)
+    left_picture = Renditions(source="left_image", widths=(800, 1200, 1600))
+    right_picture = Renditions(source="right_image", widths=(800, 1200, 1600))
 
     class Meta:
         ordering = ["sortable_order", "pk"]

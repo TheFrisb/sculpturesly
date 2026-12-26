@@ -154,7 +154,15 @@ class PiecePairAdmin(admin.ModelAdmin):
     list_select_related = ["left", "right"]
     search_fields = ["question", "left__name", "right__name"]
     autocomplete_fields = ["left", "right"]
-    fields = ["question", "left", "right", "is_active", "sortable_order"]
+    fields = [
+        "question",
+        "left",
+        "left_image",
+        "right",
+        "right_image",
+        "is_active",
+        "sortable_order",
+    ]
 
     def get_queryset(self, request: HttpRequest) -> models.QuerySet:
         return annotate_pair_votes(pairs=super().get_queryset(request))

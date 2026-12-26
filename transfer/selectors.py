@@ -136,6 +136,8 @@ HIGHLIGHT_SHAPES = {
         "question": "key",
         "left_sku": "sku",
         "right_sku": "sku",
+        "left_image": "photo?",
+        "right_image": "photo?",
         "sortable_order": "order",
     },
     "company": {
@@ -438,6 +440,8 @@ def get_highlights_bundle() -> dict[str, Any]:
                 "question": pair.question,
                 "left_sku": skus.get(pair.left_id),
                 "right_sku": skus.get(pair.right_id),
+                "left_image": pair.left_image.name or "",
+                "right_image": pair.right_image.name or "",
                 "sortable_order": pair.sortable_order,
             }
             for pair in pairs

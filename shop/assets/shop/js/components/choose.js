@@ -3,6 +3,8 @@ import { savePieces } from "./saved.js";
 
 const WORDS = ["none", "one", "two", "three", "four", "five"];
 const NEITHER = "neither";
+const LEAVE_AFTER = 1100;
+const LEAVE_AFTER_RESULT = 1700;
 
 const fly = (from, picture) => {
   const start = from.getBoundingClientRect();
@@ -45,6 +47,19 @@ export function choose(root, { signal }) {
   const kept = new Map();
   const answered = new Set();
   let at = 0;
+  let leaving = 0;
+
+  const getKeptPicture = (piece) =>
+    root.querySelector(`[data-kept-piece="${piece}"] img`);
+
+  const load = (index) => {
+    for (const button of pairs[index].querySelectorAll("[data-choose-pick]")) {
+      getKeptPicture(button.dataset.piece).loading = "eager";
+    }
+    for (const image of pairs[index + 1]?.querySelectorAll("img") ?? []) {
+      image.loading = "eager";
+    }
+  };
 
   const mark = (pair) => {
     const choice = kept.get(pair)?.choice;
@@ -70,7 +85,9 @@ export function choose(root, { signal }) {
   };
 
   const open = (index, { focus = true } = {}) => {
+    clearTimeout(leaving);
     at = index;
+    load(at);
     game.hidden = false;
     end.hidden = true;
     pairs.forEach((pair, place) => {
@@ -80,8 +97,6 @@ export function choose(root, { signal }) {
       slot.toggleAttribute("data-now", place === at);
     });
     status.textContent = `Pair ${at + 1} of ${pairs.length}`;
-    next.textContent = "Neither of them";
-    next.classList.replace("btn-primary", "btn-outline");
     if (focus) pairs[at].querySelector("h3").focus({ preventScroll: true });
   };
 
@@ -96,6 +111,7 @@ export function choose(root, { signal }) {
   };
 
   const finish = () => {
+    clearTimeout(leaving);
     const pieces = [...kept.values()].map(({ piece }) => piece);
     const word = WORDS[pieces.length] ?? String(pieces.length);
     const [agreed, counted] = countAgreed();
@@ -118,10 +134,17 @@ export function choose(root, { signal }) {
       title.textContent = `${isOne ? "This one is" : `These ${word} are`} yours to argue about.`;
       words.textContent = counted
         ? `Most visitors agree with you on ${agreed} of ${counted}.`
-        : "";
+        : "Your votes are counted. There are too few yet to compare.";
     }
     title.focus({ preventScroll: true });
     if (end.getBoundingClientRect().top < 0) root.scrollIntoView();
+  };
+
+  const move = () => (at + 1 < pairs.length ? open(at + 1) : finish());
+
+  const leave = (wait) => {
+    clearTimeout(leaving);
+    leaving = setTimeout(move, wait);
   };
 
   delegate(
@@ -132,13 +155,15 @@ export function choose(root, { signal }) {
       const pair = button.closest("[data-pair]");
       const choice = button.dataset.choosePick;
       if (kept.get(pair)?.choice === choice) return;
-      const isFirst = !kept.has(pair);
-      const picture = button.querySelector("img");
+      const piece = Number(button.dataset.piece);
+      const picture = getKeptPicture(piece);
       const copy = picture.cloneNode();
 
-      kept.set(pair, { choice, piece: Number(button.dataset.piece) });
+      load(at);
+      kept.set(pair, { choice, piece });
       mark(pair);
       send(pair, choice);
+      copy.loading = "eager";
       copy.className = picture.classList.contains("mix-blend-multiply")
         ? "mix-blend-multiply"
         : "";
@@ -146,11 +171,8 @@ export function choose(root, { signal }) {
         `[data-side="${choice}"] .choose-name`,
       ).textContent;
       shelf[at].replaceChildren(copy);
-      fly(picture, copy);
-      next.textContent =
-        at + 1 < pairs.length ? "Next pair" : "See what you kept";
-      next.classList.replace("btn-outline", "btn-primary");
-      if (isFirst) next.focus({ preventScroll: true });
+      fly(button.querySelector("img"), copy);
+      leave(LEAVE_AFTER);
     },
     { signal },
   );
@@ -159,14 +181,13 @@ export function choose(root, { signal }) {
     "click",
     () => {
       const pair = pairs[at];
-      if (!kept.has(pair)) {
-        const note = document.createElement("span");
-        note.textContent = "Neither";
-        shelf[at].replaceChildren(note);
-        send(pair, NEITHER);
-      }
-      if (at + 1 < pairs.length) open(at + 1);
-      else finish();
+      const note = document.createElement("span");
+      note.textContent = "Neither";
+      shelf[at].replaceChildren(note);
+      kept.delete(pair);
+      mark(pair);
+      send(pair, NEITHER);
+      move();
     },
     { signal },
   );
@@ -179,6 +200,14 @@ export function choose(root, { signal }) {
       answered.add(pair);
       mark(pair);
       say(pair, pair.querySelector("[data-said]")?.dataset.said ?? "");
+      if (
+        pair === pairs[at] &&
+        kept.has(pair) &&
+        !game.hidden &&
+        pair.querySelector("[data-left]")
+      ) {
+        leave(LEAVE_AFTER_RESULT);
+      }
     },
     { signal },
   );
@@ -193,6 +222,14 @@ export function choose(root, { signal }) {
     },
     { signal },
   );
+
+  pairs[0].addEventListener("load", () => load(0), {
+    capture: true,
+    once: true,
+    signal,
+  });
+
+  signal.addEventListener("abort", () => clearTimeout(leaving));
 
   save.addEventListener(
     "click",

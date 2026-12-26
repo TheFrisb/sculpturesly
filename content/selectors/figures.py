@@ -5,6 +5,7 @@ from django.db.models import Count, Max, Q, QuerySet
 
 from catalog.models import Product
 from catalog.selectors import list_products
+from common.images import Picture
 from content.models import CompanyPiece, PairVote, PieceCutout, PiecePair, Post
 from suppliers.selectors import annotate_sold_out
 
@@ -32,10 +33,14 @@ class Figure:
 
 @dataclass(frozen=True, slots=True)
 class PairSide:
-    """One half of a pair. choice is the value that a vote for it has."""
+    """One half of a pair. choice is the value that a vote for it has.
+
+    picture shows the piece in a room; without one the half shows its cut-out.
+    """
 
     choice: str
     figure: Figure
+    picture: Picture | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,8 +151,16 @@ def _pair_up(pairs: Iterable[PiecePair]) -> list[HomePair]:
         HomePair(
             pair=pair,
             sides=(
-                PairSide(PairVote.Choice.LEFT.value, figures[pair.left_id]),
-                PairSide(PairVote.Choice.RIGHT.value, figures[pair.right_id]),
+                PairSide(
+                    PairVote.Choice.LEFT.value,
+                    figures[pair.left_id],
+                    pair.left_picture,
+                ),
+                PairSide(
+                    PairVote.Choice.RIGHT.value,
+                    figures[pair.right_id],
+                    pair.right_picture,
+                ),
             ),
         )
         for pair in pairs

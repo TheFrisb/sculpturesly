@@ -3219,6 +3219,12 @@
         --at: var(--split, 50%);
       }
     }
+
+    [data-chosen] &:has(.choose-view) {
+      @variant md {
+        --at: clamp(42%, var(--split, 50%), 58%);
+      }
+    }
   }
 
   .choose-half {
@@ -3237,9 +3243,13 @@
     @apply block w-full px-2 pt-7 -outline-offset-4 md:px-6 md:pt-12;
 
     @media (hover: hover) {
-      &:hover .choose-figure {
+      &:hover :is(.choose-figure, .choose-photo) {
         @apply motion-safe:scale-105;
       }
+    }
+
+    &:has(.choose-view) {
+      @apply p-0;
     }
 
     &:active .choose-figure {
@@ -3250,9 +3260,26 @@
       @apply pointer-events-none;
     }
 
-    [data-chosen] &[aria-pressed="false"] .choose-figure {
+    [data-chosen] &[aria-pressed="false"] :is(.choose-figure, .choose-photo) {
       @apply opacity-50;
     }
+  }
+
+  .choose-view {
+    @apply relative block h-64 overflow-hidden md:h-[36vw];
+
+    .choose-pick:focus-visible &::after {
+      @apply absolute inset-0;
+
+      box-shadow:
+        inset 0 0 0 3px var(--color-foreground),
+        inset 0 0 0 6px var(--color-background);
+      content: "";
+    }
+  }
+
+  .choose-photo {
+    @apply size-full object-cover motion-safe:transition motion-safe:duration-500 motion-safe:ease-settle;
   }
 
   .choose-stand {
@@ -3269,6 +3296,10 @@
 
   .choose-caption {
     @apply flex min-h-43.5 grow flex-col items-center justify-end px-3 pt-4 pb-5 text-center md:min-h-50 md:pt-5 md:pb-8;
+
+    .choose-pick:has(.choose-view) + & {
+      @apply relative min-h-37 justify-start bg-inherit md:min-h-0;
+    }
   }
 
   .choose-share {
@@ -3276,6 +3307,10 @@
 
     [data-chosen] & {
       @apply block motion-safe:animate-choose-share;
+    }
+
+    .choose-pick:has(.choose-view) + .choose-caption & {
+      @apply absolute bottom-full left-1/2 mb-0 -translate-x-1/2 bg-inherit px-4 pt-3 pb-1 md:px-6 md:pt-4;
     }
   }
 
@@ -3289,6 +3324,10 @@
 
   .choose-or {
     @apply pointer-events-none absolute top-37 left-(--at) grid size-13 -translate-1/2 place-items-center rounded-full bg-background pb-0.5 font-display text-display-sm leading-none italic motion-safe:transition-[scale] md:top-56 md:size-20 md:text-3xl;
+
+    .choose-half:has(.choose-view) ~ & {
+      @apply top-56 md:top-[18vw];
+    }
 
     [data-chosen] & {
       @apply scale-0;

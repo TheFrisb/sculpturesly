@@ -99,6 +99,7 @@ HIGHLIGHT_MODELS: dict[str, type[Any]] = {
     "spotlight": Spotlight,
     "selected": SelectedPiece,
     "rooms": Room,
+    "pairs": PiecePair,
 }
 PHOTO_EDGES = {
     _folder(model): 2560 if model is Hero else PHOTO_MAX_EDGE
@@ -109,6 +110,7 @@ STORED_NAME = re.compile(
     rf"({'|'.join(map(re.escape, PHOTO_FORMATS))})"
 )
 PAIR_SIDES = ("left_sku", "right_sku")
+PAIR_FIELDS = ("left_image", "right_image", "sortable_order")
 HIGHLIGHT_KEYS = {
     "categories": "slug",
     "heroes": "title",
@@ -824,22 +826,22 @@ def _write_pairs(rows: list[dict[str, Any]], *, products: dict[str, int]) -> Non
         left, right = (products[row[side]] for side in PAIR_SIDES)
         pk = known.get((row["question"], left, right))
         if pk is not None:
-            kept[pk] = row["sortable_order"]
+            kept[pk] = {name: row[name] for name in PAIR_FIELDS}
             continue
         new.append(
             PiecePair(
                 question=row["question"],
                 left_id=left,
                 right_id=right,
-                sortable_order=row["sortable_order"],
+                **{name: row[name] for name in PAIR_FIELDS},
             )
         )
     PiecePair.objects.filter(is_active=True).exclude(pk__in=kept).update(
         is_active=False, last_updated_at=now
     )
-    for pk, order in kept.items():
+    for pk, fields in kept.items():
         PiecePair.objects.filter(pk=pk).update(
-            is_active=True, sortable_order=order, last_updated_at=now
+            **fields, is_active=True, last_updated_at=now
         )
     PiecePair.objects.bulk_create(new)
     prepare_figures(
