@@ -1071,39 +1071,19 @@ main .help-field .field-error {
   }
 }
 
-.help-bell {
+.help-stage-contact {
   position: relative;
+  isolation: isolate;
+  overflow: clip;
 }
-.help-bell img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.help-bell svg {
+.help-scene {
   position: absolute;
-  left: 50%;
-  bottom: 88%;
-  width: 62%;
-  translate: -53% 0;
-  overflow: visible;
-}
-.help-bell path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .help-stage-contact:has(.help-sent) .help-bell path {
-    stroke-dasharray: 1;
-    animation: help-ring 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-}
-@keyframes help-ring {
-  from {
-    stroke-dashoffset: 1;
-  }
+  inset: 0 0 auto;
+  z-index: -1;
+  width: 100%;
+  height: 15rem;
+  object-fit: cover;
+  object-position: 0 100%;
 }
 .help-extra,
 .help-subjects {
@@ -1244,17 +1224,12 @@ main .help-field .field-error {
 }
 @media (width<64rem) {
   .help-stage-contact > .help-wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 7.25rem;
-    column-gap: 1rem;
-    align-items: end;
+    padding-top: 0;
   }
   .help-stage-contact .help-title {
-    margin-bottom: 1.25rem;
-  }
-  .help-stage-contact .help-card,
-  .help-direct {
-    grid-column: 1/-1;
+    height: 14rem;
+    margin: 0;
+    padding-top: 1.75rem;
   }
   .help-direct {
     margin-top: 1.75rem;
@@ -1265,6 +1240,7 @@ main .help-field .field-error {
     display: grid;
     grid-template: auto auto 1fr / minmax(0, 5fr) minmax(0, 6fr);
     column-gap: 6rem;
+    min-height: max(53.5rem, 33vw);
     padding-bottom: 0;
   }
   .help-stage-contact .help-title {
@@ -1280,12 +1256,14 @@ main .help-field .field-error {
     border-top: 2px solid var(--color-foreground);
     padding-top: 1.25rem;
   }
-  .help-bell {
-    grid-area: 3/1;
-    align-self: end;
-    justify-self: center;
-    width: min(100%, 21rem);
-    margin-top: 7rem;
+  .help-scene {
+    height: max(53.5rem, 33vw);
+    object-position: 36% 100%;
+  }
+}
+@media (width>=80rem) {
+  .help-scene {
+    object-position: 45% 100%;
   }
 }
 
@@ -1806,7 +1784,7 @@ main .help-field .field-error {
   .help-card,
   .help-more,
   .help-boxed,
-  .help-bell,
+  .help-scene,
   .help-stag,
   .help-pick {
     display: none !important;

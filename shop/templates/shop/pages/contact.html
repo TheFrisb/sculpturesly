@@ -2,33 +2,32 @@
 {% load icons shop static %}
 {% block help %}
     <section class="help-stage help-stage-contact">
+        <picture>
+            <source type="image/avif"
+                    media="(min-width: 30rem)"
+                    srcset="{% static 'shop/images/help/bell-wide-1200.avif' %} 1200w,
+                            {% static 'shop/images/help/bell-wide-2000.avif' %} 2000w,
+                            {% static 'shop/images/help/bell-wide-3120.avif' %} 3120w"
+                    sizes="(min-width: 64rem) max(100vw, 123rem),
+                           100vw">
+            <source type="image/avif"
+                    srcset="{% static 'shop/images/help/bell-tall-480.avif' %} 480w,
+                            {% static 'shop/images/help/bell-tall-960.avif' %} 960w,
+                            {% static 'shop/images/help/bell-tall-1440.avif' %} 1440w"
+                    sizes="30rem">
+            <source type="image/webp"
+                    media="(min-width: 30rem)"
+                    srcset="{% static 'shop/images/help/bell-wide-2000.webp' %}">
+            <img src="{% static 'shop/images/help/bell-tall-960.webp' %}"
+                 width="960"
+                 height="480"
+                 alt="Brass desk bell with a pattern of flowers, on a stone counter in the sun"
+                 fetchpriority="high"
+                 class="help-scene">
+        </picture>
         <div class="help-wrap">
             <div class="help-title">
                 <h1>{{ title }}</h1>
-            </div>
-            <div class="help-bell">
-                <svg viewBox="0 0 200 60" aria-hidden="true">
-                    <path pathLength="1" d="M56 58 34 40" />
-                    <path pathLength="1" d="M76 42 64 16" />
-                    <path pathLength="1" d="M106 36V6" />
-                    <path pathLength="1" d="m136 42 12-26" />
-                    <path pathLength="1" d="m156 58 22-18" />
-                </svg>
-                <picture>
-                    <source type="image/avif"
-                            srcset="{% static 'shop/images/help/bell-350.avif' %} 350w,
-                                    {% static 'shop/images/help/bell-700.avif' %} 700w"
-                            sizes="(min-width: 64rem) 21rem,
-                                   7.25rem">
-                    <img src="{% static 'shop/images/help/bell-350.webp' %}"
-                         srcset="{% static 'shop/images/help/bell-350.webp' %} 350w,
-                                 {% static 'shop/images/help/bell-700.webp' %} 700w"
-                         sizes="(min-width: 64rem) 21rem,
-                                7.25rem"
-                         width="350"
-                         height="342"
-                         alt="Hotel desk bell with a pattern of flowers">
-                </picture>
             </div>
             <form method="post"
                   action="{% url 'shop:contact' %}"
