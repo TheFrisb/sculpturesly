@@ -8,13 +8,17 @@ export function contents(element, { signal }) {
     }))
     .filter((entry) => entry.section);
   if (!entries.length) return;
+  const now = element.querySelector("[data-contents-now]");
 
   const update = () => {
     const line = window.innerHeight * READING_LINE;
     const passed = entries.filter(
       (entry) => entry.section.getBoundingClientRect().top <= line,
     ).length;
-    const current = Math.max(passed - 1, 0);
+    const page = document.documentElement;
+    const isAtEnd =
+      now && window.innerHeight + window.scrollY >= page.scrollHeight - 4;
+    const current = isAtEnd ? entries.length - 1 : Math.max(passed - 1, 0);
 
     entries.forEach((entry, index) => {
       if (index === current) {
@@ -23,6 +27,7 @@ export function contents(element, { signal }) {
         entry.link.removeAttribute("aria-current");
       }
     });
+    if (now) now.textContent = entries[current].link.textContent;
   };
 
   update();

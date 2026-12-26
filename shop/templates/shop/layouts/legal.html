@@ -1,0 +1,39 @@
+{% extends "shop/layouts/help.html" %}
+{% load icons shop %}
+{% block help %}
+    <section class="help-stage help-stage-{{ page }}">
+        <div class="help-wrap">
+            <div class="help-title">
+                <h1>{{ title }}</h1>
+                {% block intro %}{% endblock %}
+            </div>
+            {% block stage %}{% endblock %}
+        </div>
+    </section>
+    <div class="help-wrap help-body help-railed">
+        <details class="help-contents" data-page-contents data-contents>
+            <summary>
+                <span class="help-contents-label">On this page</span>
+                <span class="help-contents-now" data-contents-now></span>
+                {% icon "chevron-down" class="help-icon" %}
+            </summary>
+            <nav aria-label="On this page">
+                <ul>
+                    {% for section in sections %}
+                        <li>
+                            <a href="#{{ section.id }}">{{ section.title }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        </details>
+        <div class="help-column">
+            {% for section in sections %}
+                {% include "shop/partials/help_section.html" %}
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}
+{% block consent %}
+    {% include "shop/partials/consent_banner.html" with is_quiet=True %}
+{% endblock %}

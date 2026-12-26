@@ -117,6 +117,26 @@ class ReviewForm(forms.Form):
     )
 
 
+class WithdrawalForm(forms.Form):
+    """A buyer's withdrawal from a contract, from the returns page.
+
+    pieces says what goes back, and is empty for the whole order.
+    """
+
+    order_number = forms.CharField(max_length=32)
+    name = forms.CharField(max_length=100)
+    email = forms.EmailField(max_length=254)
+    pieces = forms.CharField(max_length=300, required=False)
+
+    def clean_name(self) -> str:
+        """Keep the name on one line."""
+        return " ".join(self.cleaned_data["name"].split())
+
+    def clean_pieces(self) -> str:
+        """Keep the pieces on one line."""
+        return " ".join(self.cleaned_data["pieces"].split())
+
+
 class ContactForm(forms.Form):
     """Message to the store from the contact page.
 

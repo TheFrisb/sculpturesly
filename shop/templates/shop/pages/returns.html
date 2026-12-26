@@ -1,24 +1,235 @@
 {% extends "shop/layouts/help.html" %}
+{% load icons shop tz %}
 {% block help %}
-    {% include "shop/partials/help_stages.html" with lead="Sending a piece" tail="back" %}
-    <div class="mt-5 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8">
-        <article class="panel divide-y divide-line-strong px-6 lg:px-10">
-            {% for section in sections %}
-                <section class="py-8 lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:py-11">
-                    <p class="font-display text-2xl leading-none text-accent lining-nums lg:pt-2.5 lg:text-3xl">
-                        {{ forloop.counter|stringformat:"02d" }}
+    <section class="help-stage help-stage-returns">
+        <div class="help-wrap">
+            <div class="help-title">
+                <h1>{{ title }}</h1>
+            </div>
+            <div class="help-boxed" aria-hidden="true">
+                <svg class="help-box-back" viewBox="0 0 200 60">
+                    <path class="help-parcel-side" d="M20 58 40 20h120l20 38z" />
+                </svg>
+                {% include "shop/partials/help_stag.html" with alt="" sizes="(min-width: 64rem) 13.5rem, 5rem" %}
+                <svg class="help-box-front" viewBox="0 0 200 104">
+                    <path class="help-parcel-front" d="M20 14h160v89H20z" />
+                    <path class="help-parcel-top" d="M20 14h160l16 24H4z" />
+                </svg>
+            </div>
+            <ul class="help-doors">
+                <li>
+                    <h2>You changed your mind</h2>
+                    <p>Tell us within 14 days. You pay the way back.</p>
+                    <a class="btn btn-action btn-plain" href="#start">Withdraw from contract here</a>
+                </li>
+                <li>
+                    <h2>It arrived broken</h2>
+                    <p>We replace it or refund it. It costs you nothing.</p>
+                    <a class="btn btn-outline btn-plain"
+                       href="#broken"
+                       aria-label="What to do when it arrived broken">What to do</a>
+                </li>
+                <li>
+                    <h2>It has a fault</h2>
+                    <p>The legal guarantee covers two years.</p>
+                    <a class="btn btn-outline btn-plain"
+                       href="#faulty"
+                       aria-label="What it covers: the legal guarantee">What it covers</a>
+                </li>
+            </ul>
+        </div>
+    </section>
+    <div class="help-wrap help-body">
+        <section id="start" class="help-section">
+            <h2>Send a piece back</h2>
+            <div class="help-split">
+                <div data-deadline>
+                    <p class="help-arrived noscript:hidden">
+                        <label for="arrived" class="help-label">When did it arrive?</label>
+                        <input class="input" id="arrived" type="date" data-deadline-date>
                     </p>
-                    <div class="max-lg:mt-2">
-                        <h2 class="font-display text-4xl leading-none lg:text-5xl">{{ section.title }}</h2>
-                        <div class="mt-5 max-w-2xl space-y-4 leading-relaxed">
-                            {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
-                        </div>
-                    </div>
-                </section>
-            {% endfor %}
-        </article>
-        <aside class="mt-5 lg:mt-0">
-            {% include "shop/partials/help_answers.html" %}
-        </aside>
+                    <ol class="help-steps help-down">
+                        <li>
+                            <h3 role="status">
+                                Tell us <span data-deadline-day>within 14 days</span>
+                            </h3>
+                            <p>
+                                Use this form. You need no account and no reason, and you get a receipt with the date and time.
+                            </p>
+                        </li>
+                        <li>
+                            <h3>Send it within 14 more days</h3>
+                            <p>We answer with the address. Any packaging that protects the piece is fine.</p>
+                        </li>
+                        <li>
+                            <h3>Get your money back</h3>
+                            <p>
+                                Within 14 days of hearing from you. We may wait until the piece is back, or until you show us that you sent it.
+                            </p>
+                        </li>
+                    </ol>
+                </div>
+                <form method="post"
+                      action="{% url 'shop:returns' %}#start"
+                      novalidate
+                      data-validate
+                      data-human="withdrawal"
+                      hx-post="{% url 'shop:returns' %}"
+                      hx-target="this"
+                      hx-swap="innerMorph"
+                      hx-sync="this:drop"
+                      aria-label="Withdraw from the contract"
+                      class="help-withdrawal ph-no-capture">
+                    {% partialdef withdrawal inline %}
+                        {% csrf_token %}
+                        {% if step == "done" %}
+                            <div id="withdrawal-done" data-arrive tabindex="-1">
+                                <h3>We have your withdrawal</h3>
+                                <p>
+                                    {% timezone "Europe/Sofia" %}Received on {{ received_at|date:"l j F Y" }} at {{ received_at|date:"H:i" }}, time in Bulgaria.{% endtimezone %}
+                                </p>
+                                <p>
+                                    A copy is on its way to <b class="wrap-anywhere">{{ form.cleaned_data.email }}</b>. We answer with the address to send the piece to. You have 14 days from today to send it.
+                                </p>
+                            </div>
+                        {% elif step == "review" %}
+                            <div id="withdrawal-review" data-arrive tabindex="-1">
+                                <h3>Is this right?</h3>
+                                <dl class="help-rows">
+                                    <div>
+                                        <dt>Order number</dt>
+                                        <dd>
+                                            {{ form.cleaned_data.order_number }}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt>Name</dt>
+                                        <dd>
+                                            {{ form.cleaned_data.name }}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt>Email address</dt>
+                                        <dd>
+                                            {{ form.cleaned_data.email }}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt>Sending back</dt>
+                                        <dd>
+                                            {{ form.cleaned_data.pieces|default:"The whole order" }}
+                                        </dd>
+                                    </div>
+                                </dl>
+                                {% for name, value in form.cleaned_data.items %}
+                                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                                {% endfor %}
+                                <div class="help-actions">
+                                    <button type="submit"
+                                            name="step"
+                                            value="confirm"
+                                            class="btn btn-action btn-plain">Confirm withdrawal</button>
+                                    <button type="submit"
+                                            name="step"
+                                            value="edit"
+                                            class="btn btn-outline btn-plain">Change something</button>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div id="withdrawal-form">
+                                {% include "shop/partials/help_field.html" with name="order_number" label="Order number" hint="In the subject of every email about your order" autocomplete="off" maxlength="32" missing="Enter your order number" arrives=is_editing %}
+                                {% include "shop/partials/help_field.html" with name="name" label="Your name" autocomplete="name" maxlength="100" missing="Enter your name" %}
+                                {% include "shop/partials/help_field.html" with name="email" type="email" label="Email address" hint="The receipt goes here" autocomplete="email" maxlength="254" missing="Enter your email address" invalid="Enter an email address like name@example.com" %}
+                                {% include "shop/partials/help_field.html" with name="pieces" label="Which piece?" optional=True hint="Leave empty to send back the whole order" autocomplete="off" maxlength="300" missing="Name the piece" %}
+                                <button type="submit"
+                                        class="btn btn-action btn-plain">Withdraw from contract here</button>
+                            </div>
+                        {% endif %}
+                    {% endpartialdef %}
+                </form>
+            </div>
+        </section>
+        <section id="money" class="help-section">
+            <h2>Who pays what</h2>
+            <dl class="help-bill">
+                <div>
+                    <dt>The piece</dt>
+                    <dd>
+                        We refund it
+                    </dd>
+                </div>
+                <div>
+                    <dt>The standard delivery you paid</dt>
+                    <dd>
+                        We refund it
+                    </dd>
+                </div>
+                <div class="help-you">
+                    <dt>
+                        The way back
+                        <small>For a piece that came by quote, the quote names the cost</small>
+                    </dt>
+                    <dd>
+                        You pay it
+                    </dd>
+                </div>
+            </dl>
+            <p class="help-after">
+                The money goes to the card or wallet you used. It can take 5 to 10 working days more to show on your account.
+            </p>
+        </section>
+    </div>
+    <section id="broken" class="help-band">
+        <div class="help-wrap">
+            <h2>It arrived broken</h2>
+            <p class="help-opener">
+                This costs you nothing. Damage on the way is ours to put right: we replace the piece, or refund it if you prefer.
+            </p>
+            <ol class="help-steps">
+                <li>
+                    <h3>Take a photo</h3>
+                    <p>Of the piece and of the box.</p>
+                </li>
+                <li>
+                    <h3>Send it to us</h3>
+                    <p>{{ "To {mail}, with your order number."|help_text }}</p>
+                </li>
+                <li>
+                    <h3>Keep everything</h3>
+                    <p>The piece and its packaging, until we have answered.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+    <div class="help-wrap help-body">
+        <div class="help-notes">
+            <section id="faulty">
+                <h2>It has a fault</h2>
+                <p>
+                    Every piece has a <b>legal guarantee of two years</b>. We repair or replace it free of charge. If that cannot be done, you get part of the price back, or all of it.
+                </p>
+                <p>In the first year you do not have to prove that the fault was there from the start.</p>
+                <p>
+                    <a class="link"
+                       href="https://europa.eu/youreurope/guarantees"
+                       target="_blank"
+                       rel="noopener">Your guarantee rights in the EU</a>
+                </p>
+            </section>
+            <section id="pack">
+                <h2>Before you send it</h2>
+                <p>
+                    <b>Keep the box if you can.</b> It is the safest way to send a sculpture back.
+                </p>
+                <p>
+                    <b>Look at it, hold it, try it where it will stand.</b> We can only ask you to pay for a loss in value if it was used beyond that.
+                </p>
+            </section>
+        </div>
+        <section id="official" class="help-section">
+            <h2>The official wording</h2>
+            <p class="help-opener">The law gives these texts. They say the same as this page.</p>
+            <div class="help-folds">{% include "shop/partials/help_official.html" %}</div>
+        </section>
     </div>
 {% endblock %}

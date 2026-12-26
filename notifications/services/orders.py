@@ -9,7 +9,7 @@ from common.money import ZERO, format_money
 from common.seo import absolute_url
 from common.tasks import enqueue_on_commit
 from notifications import tasks
-from notifications.discord import GREEN, GREY, link
+from notifications.discord import GREEN, GREY, ORANGE, link
 from notifications.services.base import list_url, order_url, send_embed, when_on
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderLine
 from suppliers.models import SupplierStock
@@ -73,6 +73,27 @@ def post_order_paid(*, order: Order) -> None:
             "Customer note": "Yes" if order.customer_note else "",
         },
         url=order_url(order.pk),
+    )
+
+
+@when_on
+def notify_withdrawal_received(*, order: Order | None) -> None:
+    """Notify Discord that a buyer withdrew from a contract on the returns page.
+
+    Never includes the buyer or what they typed. order is None when the number and the
+    email address they gave belong to no order.
+    """
+    send_embed(
+        title="Withdrawal received",
+        color=ORANGE,
+        description="Read it in the store's inbox and answer with the return address.",
+        fields={
+            "Order": (
+                link(label=str(order), url=order_url(order.pk))
+                if order
+                else "Not found: see the email"
+            )
+        },
     )
 
 

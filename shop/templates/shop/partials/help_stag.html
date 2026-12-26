@@ -1,0 +1,14 @@
+{% load static %}
+<picture {% if class %}class="{{ class }}"{% endif %}>
+    <source type="image/avif"
+            srcset="{% static 'shop/images/help/stag-300.avif' %} 300w,
+                    {% static 'shop/images/help/stag-600.avif' %} 600w"
+            sizes="{{ sizes|default:'(min-width: 64rem) 18.5rem, 6.25rem' }}">
+    <img src="{% static 'shop/images/help/stag-300.webp' %}"
+         srcset="{% static 'shop/images/help/stag-300.webp' %} 300w,
+                 {% static 'shop/images/help/stag-600.webp' %} 600w"
+         sizes="{{ sizes|default:'(min-width: 64rem) 18.5rem, 6.25rem' }}"
+         width="300"
+         height="440"
+         alt="{{ alt }}">
+</picture>

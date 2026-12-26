@@ -1,0 +1,119 @@
+{% load icons shop %}
+<section id="{{ section.id }}" class="help-section">
+    <h2>{{ section.title }}</h2>
+    {% if section.opener %}<p class="help-opener">{{ section.opener|help_text }}</p>{% endif %}
+    {% for paragraph in section.paragraphs %}<p>{{ paragraph|help_text }}</p>{% endfor %}
+    {% if section.holdings %}
+        <div class="help-folds">
+            {% for holding in section.holdings %}
+                <details class="help-fold" data-fold>
+                    <summary>
+                        <h3>{{ holding.when }}</h3>
+                        {% icon "chevron-down" class="help-icon" %}
+                    </summary>
+                    <dl class="help-fold-body help-trio">
+                        <div>
+                            <dt>We hold</dt>
+                            <dd>
+                                {{ holding.holds }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Who sees it</dt>
+                            <dd>
+                                {{ holding.who }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Until when</dt>
+                            <dd>
+                                {{ holding.until }}
+                            </dd>
+                        </div>
+                    </dl>
+                </details>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if section.kept %}
+        <ul class="help-bars">
+            {% for item in section.kept %}
+                <li>
+                    <span>{{ item.name }}</span>
+                    <span class="help-bar-length">{{ item.length }}</span>
+                    <span class="help-bar">
+                        {% if item.days %}
+                            <i style="width:{% widthratio item.days 365 100 %}%"></i>
+                        {% else %}
+                            <i class="help-open"></i>
+                        {% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% for group in section.groups %}
+        <h3 class="help-group">{{ group.title }}</h3>
+        <ul class="help-cookie-list"
+            {% if group.key != "need" %}data-consent-group="{{ group.key }}"{% endif %}>
+            {% for cookie in group.cookies %}
+                <li>
+                    <b class="help-cookie-name">{{ cookie.name }}</b>
+                    <span class="help-bar-length">{{ cookie.lasts }}</span>
+                    <span class="help-bar"><i style="width:{% widthratio cookie.days 395 100 %}%"></i></span>
+                    <p>{{ cookie.does }}</p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endfor %}
+    {% for point in section.points %}
+        <div class="help-point">
+            <h3>{{ point.title }}</h3>
+            <p>{{ point.text|help_text }}</p>
+        </div>
+    {% endfor %}
+    {% if section.rows %}
+        <dl class="help-rows">
+            {% for row in section.rows %}
+                <div>
+                    <dt>{{ row.term|help_text }}</dt>
+                    <dd>
+                        {{ row.text|help_text }}
+                    </dd>
+                </div>
+            {% endfor %}
+        </dl>
+    {% endif %}
+    {% if section.has_seller %}
+        <dl class="help-rows">
+            <div>
+                <dt>Company</dt>
+                <dd>
+                    Affluent-AA, Knyaz Boris 15, 2850 Petrich, Blagoevgrad Province, Bulgaria
+                </dd>
+            </div>
+            <div>
+                <dt>Company number</dt>
+                <dd>
+                    UIC 208099602, VAT BG208099602
+                </dd>
+            </div>
+            <div>
+                <dt>Email</dt>
+                <dd>
+                    {{ "{mail}"|help_text }}
+                </dd>
+            </div>
+            {% if contact_phone %}
+                <div>
+                    <dt>Telephone</dt>
+                    <dd>
+                        <a class="link" href="tel:{{ contact_phone|cut:' ' }}">{{ contact_phone }}</a>
+                    </dd>
+                </div>
+            {% endif %}
+        </dl>
+    {% endif %}
+    {% for note in section.notes %}<p class="help-after">{{ note|help_text }}</p>{% endfor %}
+    {% if section.small %}<p class="help-small">{{ section.small }}</p>{% endif %}
+</section>

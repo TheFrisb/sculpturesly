@@ -1,0 +1,29 @@
+{% extends "shop/layouts/legal.html" %}
+{% block intro %}
+    <p>What we do with what you tell us.</p>
+    <p class="help-small">
+        Updated <time datetime="{{ updated|date:'Y-m-d' }}">{{ updated|date:"j F Y" }}</time>
+    </p>
+{% endblock %}
+{% block stage %}
+    <dl class="help-plain">
+        <div>
+            <dt>We sell it to</dt>
+            <dd>
+                No one
+            </dd>
+        </div>
+        <div>
+            <dt>Ad platforms get</dt>
+            <dd>
+                Nothing, unless you allow ads
+            </dd>
+        </div>
+        <div>
+            <dt>You can</dt>
+            <dd>
+                See it, correct it or delete it
+            </dd>
+        </div>
+    </dl>
+{% endblock %}

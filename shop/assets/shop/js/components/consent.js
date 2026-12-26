@@ -1,7 +1,7 @@
 import { readConsent, writeConsent } from "../core/consent.js";
 import { delegate } from "../core/events.js";
+import { noteLanding } from "../core/landing.js";
 import { lockPage, unlockPage } from "../core/page-lock.js";
-import { readCookie } from "../core/storage.js";
 
 export function consent(root, { signal }) {
   const purposes = root.dataset.consent.split(" ").filter(Boolean);
@@ -24,14 +24,14 @@ export function consent(root, { signal }) {
     if (!root.matches(":modal")) return;
     root
       .querySelector(
-        step === "manage" ? "[data-consent-purpose]" : "[data-consent-accept]",
+        step === "manage" ? "[data-consent-purpose]" : "[data-consent-decline]",
       )
       ?.focus();
   };
 
   const open = (step, isModal) => {
     const answers = readConsent();
-    for (const box of boxes) box.checked = answers[box.value] ?? true;
+    for (const box of boxes) box.checked = answers[box.value] ?? false;
     root.setAttribute("closedby", mustAnswer() ? "none" : "closerequest");
     if (!root.open && isModal) {
       root.showModal();
@@ -106,26 +106,15 @@ export function consent(root, { signal }) {
     },
     { signal },
   );
-  if (!isAnswered()) {
+  document.addEventListener(
+    "consent:change",
+    () => {
+      if (root.open && isAsking && isAnswered()) root.close();
+    },
+    { signal },
+  );
+  if (!isAnswered() && !("consentHere" in root.dataset)) {
     isAsking = true;
     open("ask", isWall);
   }
-}
-
-function noteLanding(url) {
-  const tagged = [...new URLSearchParams(location.search).keys()].some((key) =>
-    key.startsWith("utm_"),
-  );
-  if (!url || (!tagged && !document.referrer)) return;
-  const token = readCookie("csrftoken");
-  if (!token) return;
-  fetch(url, {
-    method: "POST",
-    headers: { "X-CSRFToken": token },
-    body: new URLSearchParams({
-      url: location.href,
-      referrer: document.referrer,
-    }),
-    keepalive: true,
-  }).catch(() => {});
 }

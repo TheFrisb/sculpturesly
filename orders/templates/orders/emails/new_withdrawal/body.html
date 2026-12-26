@@ -1,0 +1,21 @@
+{% extends "mailer/base.html" %}
+{% load emails tz %}
+{% block preheader %}{{ name }} withdraws from order {{ order_number }}.{% endblock %}
+{% block eyebrow %}Returns page{% endblock %}
+{% block heading %}A <em style="font-style:italic;color:#865725;">withdrawal.</em>{% endblock %}
+{% block lead %}{{ name }} withdraws from the contract. Received on {% timezone "Europe/Sofia" %}{{ received_at|date:"l j F Y" }} at {{ received_at|date:"H:i" }}{% endtimezone %}, time in Bulgaria.{% endblock %}
+{% block action %}
+    {% if order %}
+        {% url 'admin:orders_order_change' order.pk as order_path %}
+        {% include "mailer/partials/button.html" with url=site_url|add:order_path label="Open the order" %}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% include "orders/emails/partials/withdrawal.html" %}
+    {% note %}
+        {% if not order %}No order has this number and this email address. Ask the buyer which one it is; the withdrawal counts all the same.{% endif %}
+        The receipt has been sent. Answer with the address to send the piece to, and refund within 14 days of today. You may wait until the piece is back, or until the buyer shows that it was sent.
+    {% endnote %}
+    {% include "mailer/partials/link.html" with url="mailto:"|add:email label="Write to the customer" %}
+{% endblock %}
+{% block reason %}Sent to the store when a buyer withdraws on the returns page of sculpturesly.{% endblock %}

@@ -1,0 +1,27 @@
+{% load shop %}
+<table class="help-rates">
+    <thead>
+        <tr>
+            <th scope="col">Country</th>
+            {% for band in guide.bands|slice:":-1" %}<th scope="col">{{ band.words }} {{ band.kilograms }}&nbsp;kg</th>{% endfor %}
+            <th scope="col">Days</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+            <tr {% if row.country == guide.country %}class="help-chosen"{% endif %}>
+                <th scope="row">{{ row.name }}</th>
+                {% for price in row.prices %}
+                    <td>
+                        {% if price is None %}
+                            Ask us
+                        {% else %}
+                            {{ price|short_amount }}
+                        {% endif %}
+                    </td>
+                {% endfor %}
+                <td>{{ row.min_days }} to {{ row.max_days }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

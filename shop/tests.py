@@ -1535,29 +1535,30 @@ class LegalPagesTests(TestCase):
             with self.subTest(page=name):
                 response = self.client.get(reverse(f"shop:{name}"))
                 self.assertEqual(response.status_code, 200)
-                self.assertTemplateUsed(response, "shop/pages/legal.html")
+                self.assertTemplateUsed(response, "shop/layouts/legal.html")
                 page = response.content.decode()
-                tabs = re.findall(r'<a href="([^"]+)"\s+aria-current="page"', page)
-                self.assertEqual(tabs, [reverse(f"shop:{name}")])
+                others = page[page.index('aria-label="Other help pages"') :]
+                others = others[: others.index("</nav>")]
+                self.assertEqual(others.count("<a "), 5)
+                self.assertNotIn(f'href="{reverse(f"shop:{name}")}"', others)
                 self.assertNotIn("<mark", page)
 
-    def test_each_section_is_listed_and_numbered(self) -> None:
+    def test_each_section_is_listed(self) -> None:
         for name in self.pages:
             with self.subTest(page=name):
                 response = self.client.get(reverse(f"shop:{name}"))
                 page = response.content.decode()
-                for number, section in enumerate(response.context["sections"], 1):
-                    self.assertIn(f'id="section-{number}"', page)
-                    self.assertEqual(page.count(f'href="#section-{number}"'), 2)
-                    self.assertTrue(section.get("paragraphs") or section.get("rows"))
+                for section in response.context["sections"]:
+                    self.assertEqual(page.count(f'id="{section["id"]}"'), 1)
+                    self.assertIn(f'href="#{section["id"]}"', page)
 
     def test_privacy_shows_its_short_version_and_rows(self) -> None:
         page = self.client.get(reverse("shop:privacy")).content.decode()
-        self.assertIn("We never sell your data", page)
+        self.assertIn("We never sell or rent your data", page)
         self.assertIn("<dt", page)
         self.assertIn('href="https://mxroute.com/terms" target="_blank"', page)
         self.assertNotIn("&lt;a href", page)
-        self.assertIn("Kept as our sales records", page)
+        self.assertIn("Keeping our sales records", page)
 
 
 @page_settings
@@ -1568,7 +1569,7 @@ class ConsentBannerTests(TestCase):
         found = re.search(r"<dialog data-consent=.*?</dialog>", page, re.DOTALL)
         return found.group() if found else ""
 
-    def test_the_first_step_offers_accept_and_manage_only(self) -> None:
+    def test_the_first_step_offers_decline_beside_accept(self) -> None:
         banner = self.banner("contact")
         self.assertRegex(banner, r'^<dialog data-consent="statistics\s*"')
         self.assertNotIn("data-consent-quiet", banner)
@@ -1577,21 +1578,22 @@ class ConsentBannerTests(TestCase):
         offered, managed = banner[last_ask:last_manage], banner[last_manage:]
         self.assertIn("data-consent-accept", offered)
         self.assertIn("data-consent-manage", offered)
-        self.assertNotIn("data-consent-decline", banner[:last_manage])
+        self.assertIn("data-consent-decline", offered)
+        self.assertNotIn("bar-item-action", offered)
         self.assertNotIn("data-consent-save", banner[:last_manage])
         self.assertRegex(managed, r'^data-consent-step="manage"\s+hidden')
         self.assertIn("data-consent-decline", managed)
         self.assertIn("data-consent-save", managed)
 
     @override_settings(META_PIXEL_ENABLED=True, META_PIXEL_ID="1")
-    def test_each_choice_on_offer_comes_ticked(self) -> None:
+    def test_no_choice_on_offer_comes_ticked(self) -> None:
         banner = self.banner("contact")
         self.assertRegex(banner, r'^<dialog data-consent="statistics ads-meta"')
         boxes = re.findall(r"<input[^>]*data-consent-purpose[^>]*>", banner)
         values = [value for box in boxes for value in re.findall(r'value="(.+?)"', box)]
         self.assertEqual(values, ["statistics", "ads-meta"])
         for box in boxes:
-            self.assertRegex(box, r"\schecked\s")
+            self.assertNotRegex(box, r"\schecked\b")
 
     def test_the_bar_does_not_lock_the_pages_it_links_to(self) -> None:
         for name in ("terms", "privacy", "cookies"):

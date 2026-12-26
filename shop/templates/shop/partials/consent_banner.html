@@ -2,6 +2,7 @@
     <dialog data-consent="{% if posthog %}statistics{% endif %} {% if pixels %}{{ pixels.purpose }}{% endif %}"
             data-consent-landing="{% url 'analytics:landing' %}"
             {% if is_quiet %}data-consent-quiet{% endif %}
+            {% if is_on_page %}data-consent-here{% endif %}
             aria-labelledby="consent-title"
             class="fixed inset-x-0 bottom-0 z-40 m-0 mt-auto w-full max-w-none translate-y-3 flex-col border-t-2 border-inverse-accent bg-inverse p-0 text-inverse-foreground opacity-0 shadow-rise transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0">
         <div data-consent-step="ask" class="lg:flex lg:items-stretch">
@@ -19,21 +20,26 @@
                     {% else %}
                         They tell {{ ad_platforms }} which of their ads brought you here.
                     {% endif %}
+                    You can change your answer at any time under Cookie settings, at the foot of every page.
                     <a href="{% url 'shop:cookies' %}"
                        class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
                 </p>
             </div>
-            <div class="grid border-t border-inverse-line sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_auto] lg:border-t-0 lg:border-l">
+            <div class="grid grid-cols-2 border-t border-inverse-line sm:grid-cols-[auto_1fr_1fr] lg:grid-cols-[auto_auto_auto] lg:border-t-0 lg:border-l">
                 <button type="button"
                         data-consent-manage
-                        class="bar-item order-last h-12 px-6 text-xs text-inverse-muted-foreground sm:order-none sm:h-16 sm:border-r sm:border-inverse-line sm:px-10 sm:text-sm lg:h-full">
+                        class="bar-item order-last col-span-2 h-12 px-6 text-xs text-inverse-muted-foreground sm:order-none sm:col-span-1 sm:h-16 sm:border-r sm:border-inverse-line sm:px-8 sm:text-sm lg:h-full">
                     Manage cookies
                 </button>
                 <button type="button"
+                        data-consent-decline
+                        class="bar-item h-14 border-r border-inverse-line px-4 font-display text-display-sm leading-none tracking-display sm:h-16 lg:h-full lg:w-48">
+                    Decline all
+                </button>
+                <button type="button"
                         data-consent-accept
-                        class="bar-item bar-item-action flex h-14 items-center justify-center gap-3 font-display text-display-sm leading-none tracking-display sm:h-16 lg:h-full lg:w-72">
+                        class="bar-item h-14 px-4 font-display text-display-sm leading-none tracking-display sm:h-16 lg:h-full lg:w-48">
                     Accept all
-                    <span aria-hidden="true">→</span>
                 </button>
             </div>
         </div>
@@ -44,7 +50,7 @@
                     Your <em class="text-inverse-accent">choices.</em>
                 </h2>
                 <p class="mt-1.5 text-sm leading-relaxed text-pretty text-inverse-muted-foreground">
-                    Untick what you don’t allow, then save.
+                    Tick what you allow, then save.
                     <a href="{% url 'shop:cookies' %}"
                        class="underline underline-offset-4 transition-colors hover:text-inverse-foreground">Cookie policy</a>
                 </p>
@@ -55,7 +61,6 @@
                         <input type="checkbox"
                                value="statistics"
                                data-consent-purpose
-                               checked
                                class="check mt-1.5 shrink-0 cursor-pointer accent-inverse-accent">
                         <span class="min-w-0">
                             <span class="block font-display text-display-sm leading-tight">Statistics</span>
@@ -68,7 +73,6 @@
                         <input type="checkbox"
                                value="{{ pixels.purpose }}"
                                data-consent-purpose
-                               checked
                                class="check mt-1.5 shrink-0 cursor-pointer accent-inverse-accent">
                         <span class="min-w-0">
                             <span class="block font-display text-display-sm leading-tight">Ads</span>

@@ -1,0 +1,17 @@
+{% extends "shop/layouts/legal.html" %}
+{% block intro %}
+    <p>What applies at each moment of an order.</p>
+    <p class="help-small">
+        Updated <time datetime="{{ updated|date:'Y-m-d' }}">{{ updated|date:"j F Y" }}</time>
+    </p>
+{% endblock %}
+{% block stage %}
+    <ol class="help-life">
+        {% for moment in moments %}
+            <li>
+                <a href="#{{ moment.id }}">{{ moment.title }}</a>
+                <span>{{ moment.text }}</span>
+            </li>
+        {% endfor %}
+    </ol>
+{% endblock %}

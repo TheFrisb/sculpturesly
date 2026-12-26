@@ -1,0 +1,1 @@
+We have your withdrawal from order {{ order_number }}

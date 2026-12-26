@@ -1,0 +1,27 @@
+{% load forms %}
+{% with field=form|bound:name %}
+    <div data-field class="help-field">
+        <label for="withdrawal-{{ name }}">
+            {{ label }}
+            {% if optional %}(optional){% endif %}
+        </label>
+        {% if hint %}<p id="withdrawal-{{ name }}-hint" class="hint">{{ hint }}</p>{% endif %}
+        <input id="withdrawal-{{ name }}"
+               name="{{ name }}"
+               type="{{ type|default:'text' }}"
+               value="{{ field.value|default_if_none:'' }}"
+               autocomplete="{{ autocomplete }}"
+               maxlength="{{ maxlength }}"
+               {% if not optional %}required{% endif %}
+               {% if arrives %}data-arrive{% endif %}
+               aria-describedby="{% if hint %}withdrawal-{{ name }}-hint {% endif %}withdrawal-{{ name }}-error"
+               {% if field.errors %}aria-invalid="true"{% endif %}
+               data-missing="{{ missing }}"
+               {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
+               class="input">
+        <p data-error
+           {% if not field.errors %}hidden{% endif %}
+           id="withdrawal-{{ name }}-error"
+           class="field-error">{{ field.errors.0 }}</p>
+    </div>
+{% endwith %}

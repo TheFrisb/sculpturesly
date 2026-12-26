@@ -3,6 +3,7 @@ from notifications.services.feeds import notify_feed_run, notify_feed_stale
 from notifications.services.orders import (
     notify_order_paid,
     notify_orders_canceled,
+    notify_withdrawal_received,
     post_order_paid,
 )
 from notifications.services.payments import (
@@ -41,6 +42,7 @@ __all__ = [
     "notify_quote_requested",
     "notify_review_submitted",
     "notify_webhook_failed",
+    "notify_withdrawal_received",
     "post_order_paid",
     "post_payment_disputed",
     "post_payment_problem",

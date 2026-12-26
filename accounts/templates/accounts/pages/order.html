@@ -101,7 +101,7 @@
                 <p class="mt-4 flex flex-wrap gap-x-8 gap-y-2 font-display text-xl leading-none">
                     <a href="{% url 'shop:contact' %}?subject=order"
                        class="link-draw link-draw-inverse text-inverse-accent">Write to us <span aria-hidden="true">→</span></a>
-                    <a href="{% url 'shop:returns' %}"
+                    <a href="{% url 'shop:returns' %}?order={{ order.pk }}#start"
                        class="link-draw link-draw-inverse">Return a piece <span aria-hidden="true">→</span></a>
                 </p>
             </section>

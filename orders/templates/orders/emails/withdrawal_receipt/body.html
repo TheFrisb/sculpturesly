@@ -1,0 +1,15 @@
+{% extends "mailer/base.html" %}
+{% load emails tz %}
+{% block preheader %}Received on {% timezone "Europe/Sofia" %}{{ received_at|date:"l j F Y" }} at {{ received_at|date:"H:i" }}{% endtimezone %}, time in Bulgaria.{% endblock %}
+{% block eyebrow %}Order {{ order_number }}{% endblock %}
+{% block heading %}We have your <em style="font-style:italic;color:#865725;">withdrawal.</em>{% endblock %}
+{% block lead %}Hello {{ name }}, we received your withdrawal from the contract on {% timezone "Europe/Sofia" %}{{ received_at|date:"l j F Y" }} at {{ received_at|date:"H:i" }}{% endtimezone %}, time in Bulgaria.{% endblock %}
+{% block content %}
+    {% include "orders/emails/partials/withdrawal.html" %}
+    {% note %}
+        We answer with the address to send the piece to. Send it within 14 days of today; you pay the way back. We refund the price and the standard delivery within 14 days of today, and may wait until the piece is back or until you show us that you sent it.
+    {% endnote %}
+    {% url 'shop:returns' as returns_path %}
+    {% include "mailer/partials/link.html" with url=site_url|add:returns_path label="How returns work" %}
+{% endblock %}
+{% block reason %}You receive this email because this address was given with a withdrawal at sculpturesly.{% endblock %}

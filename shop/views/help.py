@@ -1,74 +1,97 @@
+from datetime import datetime
 from typing import Any
 
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_http_methods
 
-from shipping.selectors import list_delivery_destinations
-from shop.copy.help import (
-    DELIVERY_ANSWERS,
-    DELIVERY_STAGES,
-    QUESTIONS,
-    RETURN_ANSWERS,
-    RETURN_SECTIONS,
-    RETURN_STAGES,
-)
+from common.htmx import render_page
+from common.turnstile import human_required
+from orders.services import receive_withdrawal
+from shipping.session import get_visitor_country
+from shop.copy.help import HELP_PAGES, QUESTIONS
+from shop.delivery_guide import get_delivery_guide
+from shop.forms import WithdrawalForm
 from shop.journal import get_named_story
+
+FORM = "form"
+REVIEW = "review"
+DONE = "done"
+CONFIRM = "confirm"
+EDIT = "edit"
+
+
+def render_help(
+    request: HttpRequest, page: str, *, partial: str = "", **context: Any
+) -> HttpResponse:
+    """Render one of HELP_PAGES, with links to the others at its end.
+
+    Args:
+        partial: The partialdef that htmx gets, on a page that has one.
+    """
+    details = next(item for item in HELP_PAGES if item["page"] == page)
+    template = f"shop/pages/{page}.html"
+    values = {**details, "help_pages": HELP_PAGES, **context}
+    if not partial:
+        return render(request, template, values)
+    return render_page(request, template, values, partial=partial)
 
 
 def delivery(request: HttpRequest) -> HttpResponse:
-    """Render the delivery page with the countries the shipping rates cover."""
-    destinations = list_delivery_destinations()
-    half = (len(destinations) + 1) // 2
-    return render(
+    """Render the delivery page: price and dates for a country and a weight.
+
+    ?country= and ?weight= carry the choice; without them it is the visitor's country
+    and the lightest parcel. htmx receives the "guide" fragment, which is everything
+    that depends on the choice.
+    """
+    guide = get_delivery_guide(
+        country=request.GET.get("country") or get_visitor_country(request),
+        weight=request.GET.get("weight", ""),
+    )
+    half = (len(guide.rows) + 1) // 2
+    return render_help(
         request,
-        "shop/pages/delivery.html",
-        {
-            "page": "delivery",
-            "title": "Delivery",
-            "photo": "horse-night",
-            "lead": "Insured to",
-            "tail": "your door.",
-            "intro": (
-                "Every piece is dispatched within 1 to 2 working days and travels "
-                "insured and tracked, anywhere in the EU."
-            ),
-            "stages": DELIVERY_STAGES,
-            "answers": DELIVERY_ANSWERS,
-            "destinations": destinations,
-            "destination_columns": [destinations[:half], destinations[half:]],
-            "help": {
-                "lead": "Waiting for a",
-                "tail": "parcel?",
-                "note": "Tell us your order number and we look into it.",
-            },
-        },
+        "delivery",
+        partial="guide",
+        guide=guide,
+        halves=[guide.rows[:half], guide.rows[half:]],
     )
 
 
+@require_http_methods(["GET", "POST"])
+@human_required
 def returns(request: HttpRequest) -> HttpResponse:
-    """Render the returns page."""
-    return render(
+    """Render the returns page, or take a step of the withdrawal form on it.
+
+    A valid form is shown back first, and only its confirmation withdraws. ?order=
+    fills in the order number, and a signed-in customer's email address is filled in
+    too. htmx receives the "withdrawal" fragment.
+    """
+    step = FORM
+    received_at: datetime | None = None
+    action = request.POST.get("step", "")
+    if request.method == "POST":
+        form = WithdrawalForm(request.POST)
+        if form.is_valid() and action != EDIT:
+            step = REVIEW
+            if action == CONFIRM:
+                received_at = receive_withdrawal(**form.cleaned_data)
+                step = DONE
+    else:
+        form = WithdrawalForm(
+            initial={
+                "order_number": request.GET.get("order", "")[:32],
+                "email": getattr(request.user, "email", ""),
+            }
+        )
+    return render_help(
         request,
-        "shop/pages/returns.html",
-        {
-            "page": "returns",
-            "title": "Returns",
-            "photo": "greyhound-night",
-            "lead": "Changed your",
-            "tail": "mind?",
-            "intro": (
-                "You have 14 days from delivery to send a piece back, without "
-                "giving a reason, and we refund the full price."
-            ),
-            "stages": RETURN_STAGES,
-            "sections": RETURN_SECTIONS,
-            "answers": RETURN_ANSWERS,
-            "help": {
-                "lead": "Sending a piece",
-                "tail": "back?",
-                "note": "Tell us your order number and we arrange the return.",
-            },
-        },
+        "returns",
+        partial="withdrawal",
+        form=form,
+        step=step,
+        is_editing=action == EDIT,
+        received_at=received_at,
     )
 
 
@@ -81,27 +104,7 @@ def questions(request: HttpRequest) -> HttpResponse:
         {**group, "questions": [_find_post(item) for item in group["questions"]]}
         for group in QUESTIONS
     ]
-    return render(
-        request,
-        "shop/pages/questions.html",
-        {
-            "page": "questions",
-            "title": "Questions & answers",
-            "photo": "heron-night",
-            "lead": "Questions,",
-            "tail": "answered.",
-            "intro": (
-                "What people ask before they order and while they wait. If yours "
-                "is missing, write to us."
-            ),
-            "groups": groups,
-            "help": {
-                "lead": "Didn’t find",
-                "tail": "yours?",
-                "note": "Ask us and we’ll write back.",
-            },
-        },
-    )
+    return render_help(request, "questions", groups=groups)
 
 
 def _find_post(item: dict[str, Any]) -> dict[str, Any]:

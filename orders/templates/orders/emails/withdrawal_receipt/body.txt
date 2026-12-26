@@ -1,0 +1,17 @@
+{% load tz %}{% autoescape off %}{% timezone "Europe/Sofia" %}Hello {{ name }},
+
+We received your withdrawal from the contract on {{ received_at|date:"l j F Y" }} at {{ received_at|date:"H:i" }}, time in Bulgaria.
+
+What you sent us:
+Order number: {{ order_number }}
+Sending back: {{ pieces|default:"The whole order" }}
+Name: {{ name }}
+Email address: {{ email }}
+
+What happens now:
+1. We answer with the address to send the piece to.
+2. Send it within 14 days of today. You pay the way back.
+3. We refund the price and the standard delivery within 14 days of today. We may wait until the piece is back, or until you show us that you sent it.
+
+How returns work: {{ site_url }}{% url 'shop:returns' %}
+{% endtimezone %}{% endautoescape %}

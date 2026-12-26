@@ -1,0 +1,47 @@
+{% extends "shop/layouts/legal.html" %}
+{% block intro %}
+    <p class="help-small">
+        Updated <time datetime="{{ updated|date:'Y-m-d' }}">{{ updated|date:"j F Y" }}</time>
+    </p>
+{% endblock %}
+{% block stage %}
+    <div {% if posthog or pixels %}data-consent-switches data-consent-landing="{% url 'analytics:landing' %}"{% endif %}>
+        <ul class="help-switches">
+            {% if posthog %}
+                <li>
+                    <h2 id="switch-statistics">Statistics</h2>
+                    {% include "shop/partials/help_switch.html" with purpose="statistics" group="statistics" %}
+                    <p>Which pages are opened, and a replay of your visit, so that we can mend what does not work.</p>
+                </li>
+            {% endif %}
+            {% if pixels %}
+                <li>
+                    <h2 id="switch-ads">Ads</h2>
+                    {% include "shop/partials/help_switch.html" with purpose=pixels.purpose group="ads" %}
+                    <p>{{ ad_platforms }} learn what you look at and buy here.</p>
+                </li>
+            {% endif %}
+            <li>
+                <h2>What the shop needs</h2>
+                <span class="help-always">Always on</span>
+                <p>Your cart, signing in and safe forms.</p>
+            </li>
+        </ul>
+        {% if posthog or pixels %}
+            <div class="help-actions help-even">
+                <button type="button"
+                        data-consent-all="false"
+                        class="btn btn-outline btn-plain">Refuse {% if posthog and pixels %}both{% else %}it{% endif %}</button>
+                <button type="button"
+                        data-consent-all="true"
+                        class="btn btn-outline btn-plain">Allow {% if posthog and pixels %}both{% else %}it{% endif %}</button>
+            </div>
+            <p class="help-small" role="status" data-consent-status></p>
+        {% else %}
+            <p class="help-small">Statistics and ads are switched off in the shop at the moment, so there is nothing to choose.</p>
+        {% endif %}
+    </div>
+{% endblock %}
+{% block consent %}
+    {% include "shop/partials/consent_banner.html" with is_quiet=True is_on_page=True %}
+{% endblock %}

@@ -1,37 +1,46 @@
 {% extends "shop/layouts/help.html" %}
+{% load icons shop %}
 {% block help %}
-    <div class="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
-        {% include "shop/partials/contents.html" with sections=groups %}
-        <div class="space-y-5">
-            {% for group in groups %}
-                <section id="section-{{ forloop.counter }}"
-                         class="panel scroll-mt-[calc(var(--spacing-header)+1.5rem)] px-6 lg:px-10">
-                    <header class="flex items-baseline gap-4 border-b border-line-strong py-6 lg:gap-6 lg:py-8">
-                        <p class="font-display text-2xl leading-none text-accent lining-nums lg:text-3xl">
-                            {{ forloop.counter|stringformat:"02d" }}
-                        </p>
-                        <h2 class="min-w-0 font-display text-4xl leading-none wrap-anywhere lg:text-5xl">{{ group.title }}</h2>
-                    </header>
-                    <dl class="divide-y divide-line-strong">
-                        {% for item in group.questions %}
-                            <div class="py-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-10 lg:py-7">
-                                <dt class="font-display text-2xl leading-tight lg:text-display-md">{{ item.question }}</dt>
-                                <dd class="mt-2.5 space-y-3 leading-relaxed text-prose lg:mt-1">
-                                    {% for paragraph in item.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
-                                    {% if item.link %}
-                                        {% include "shop/partials/help_link.html" with link=item.link %}
-                                    {% endif %}
-                                    {% if item.post %}
-                                        <p>
-                                            {% include "shop/partials/story_link.html" with post=item.post class="inline-block" %}
-                                        </p>
-                                    {% endif %}
-                                </dd>
-                            </div>
-                        {% endfor %}
-                    </dl>
-                </section>
-            {% endfor %}
+    <section class="help-stage help-stage-questions">
+        <div class="help-wrap">
+            <div class="help-title">
+                <h1>{{ title }}</h1>
+            </div>
+            {% include "shop/partials/help_stag.html" with class="help-stag" alt="Bronze stag standing on a rock" %}
+            <nav class="help-topics" aria-label="Subjects">
+                <ul>
+                    {% for group in groups %}
+                        <li>
+                            <a href="#{{ group.id }}">{{ group.title }}{% icon "chevron-down" class="help-icon" %}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
         </div>
+    </section>
+    <div class="help-wrap help-body">
+        {% for group in groups %}
+            <section id="{{ group.id }}" class="help-section help-subject">
+                <h2>{{ group.title }}</h2>
+                <div class="help-folds">
+                    {% for item in group.questions %}
+                        <details class="help-fold" data-fold>
+                            <summary>
+                                <h3>{{ item.question }}</h3>
+                                {% icon "chevron-down" class="help-icon" %}
+                            </summary>
+                            <div class="help-fold-body">
+                                <p>{{ item.answer|help_text }}</p>
+                                {% if item.post %}
+                                    <p>
+                                        {% include "shop/partials/story_link.html" with post=item.post class="inline-block" %}
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </details>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
     </div>
 {% endblock %}

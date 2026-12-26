@@ -1,7 +1,7 @@
 import logging
 from collections.abc import Iterable
 from contextlib import suppress
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -33,7 +33,7 @@ from common.money import ZERO, format_money
 from common.tasks import enqueue_on_commit
 from discounts.models import VoucherUse
 from mailer.services import send_email
-from notifications.services import notify_order_paid
+from notifications.services import notify_order_paid, notify_withdrawal_received
 from orders.exceptions import (
     DeliveryUnavailableError,
     EmailRequiredError,
@@ -58,6 +58,7 @@ WITHDRAWN_ORDER_MESSAGE = "Customer returned to the quote."
 STALE_ORDER_MESSAGE = "Not paid in time."
 REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
 RESTORED_ORDER_MESSAGE = "Customer returned to checkout; cart given back."
+WITHDRAWAL_MESSAGE = "Customer withdrew from the contract online."
 PAYMENT_PENDING = "pending"
 PAYMENT_PROCESSING = "processing"
 PAYMENT_RECEIVED = (PAYMENT_PROCESSING, "partially_paid", "paid", "partially_refunded")
@@ -452,6 +453,51 @@ def record_order_dispute(*, order: Order, status: str, reason: str = "") -> Orde
     return order
 
 
+def receive_withdrawal(
+    *, name: str, email: str, order_number: str, pieces: str = ""
+) -> datetime:
+    """Record that a buyer withdraws from a contract, and send them the receipt.
+
+    The receipt repeats what they sent with the date and time, as the law asks, and the
+    store's inbox gets the same. The withdrawal is noted on the order when its number
+    and email address belong together. When they do not, it counts all the same: the
+    store's email says so, and the buyer is told nothing about the order.
+
+    Args:
+        order_number: As typed, with or without the leading #.
+        pieces: What goes back, in the buyer's words; empty for the whole order.
+
+    Returns:
+        When the withdrawal was received.
+    """
+    received_at = timezone.now()
+    order = _find_buyer_order(number=order_number, email=email)
+    context = {
+        "name": name,
+        "email": normalize_email(email),
+        "order_number": order_number.lstrip("#"),
+        "pieces": pieces,
+        "received_at": received_at,
+        "order": order,
+    }
+    with transaction.atomic():
+        if order is not None:
+            OrderEvent.objects.create(
+                order=order, kind=OrderEvent.Kind.NOTE, message=WITHDRAWAL_MESSAGE
+            )
+        send_email(
+            to=email, template="orders/emails/withdrawal_receipt", context=context
+        )
+        send_email(
+            to=settings.STORE_INBOX_EMAIL,
+            template="orders/emails/new_withdrawal",
+            context=context,
+        )
+    notify_withdrawal_received(order=order)
+    logger.info("Withdrawal received for order %s", order.pk if order else "unknown")
+    return received_at
+
+
 def claim_guest_orders(*, user: User) -> int:
     """Assign guest orders placed with the user's email address to the user.
 
@@ -638,6 +684,14 @@ def order_address(*, address: Address | None) -> Address | None:
     if address is None or address.user_id is None:
         return address
     return copy_address(address=address)
+
+
+def _find_buyer_order(*, number: str, email: str) -> Order | None:
+    """Return the order with a typed number, if it was placed with the address."""
+    digits = number.strip().lstrip("#")
+    if not (digits.isascii() and digits.isdigit()):
+        return None
+    return Order.objects.filter(pk=digits, email=normalize_email(email)).first()
 
 
 def _lock_cart(*, cart_id: int) -> Cart:

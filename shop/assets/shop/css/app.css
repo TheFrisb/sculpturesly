@@ -350,19 +350,6 @@
   /* Quick start and long settling: the header's menu, the zoom of a photo */
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Brush stroke pulled through a word of the list on Our story */
-  --animate-strike: strike 480ms var(--ease-settle) 250ms backwards;
-
-  @keyframes strike {
-    from {
-      clip-path: inset(-50% 100% -50% 0);
-    }
-
-    to {
-      clip-path: inset(-50% 0 -50% 0);
-    }
-  }
-
   /* Slow zoom on large photographs: the home hero */
   --animate-drift: drift 24s ease-in-out infinite alternate;
 
@@ -408,6 +395,19 @@
     38%,
     62% {
       scale: 1;
+    }
+  }
+
+  /* Brush stroke pulled through a word of the list on Our story */
+  --animate-strike: strike 480ms var(--ease-settle) 250ms backwards;
+
+  @keyframes strike {
+    from {
+      clip-path: inset(-50% 100% -50% 0);
+    }
+
+    to {
+      clip-path: inset(-50% 0 -50% 0);
     }
   }
 
@@ -595,10 +595,6 @@
     &:is(.htmx-request, form.htmx-request *) {
       @apply pointer-events-none opacity-50;
     }
-  }
-
-  .bar-tab {
-    @apply aria-[current=page]:bg-background aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:focus-visible:outline-ring;
   }
 
   .header-bar {

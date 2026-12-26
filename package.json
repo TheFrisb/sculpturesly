@@ -19,7 +19,7 @@
     "css:build": "tailwindcss -i shop/assets/shop/css/app.css -o static_build/shop/css/app.css --minify",
     "js:dev": "esbuild shop/js/app=shop/assets/shop/js/app.js --bundle --format=esm --loader:.svg=text --outdir=static_build --sourcemap --watch=forever",
     "js:build": "esbuild shop/js/app=shop/assets/shop/js/app.js --bundle --format=esm --loader:.svg=text --outdir=static_build --minify",
-    "journal": "esbuild blog/css/journal=blog/assets/blog/css/journal.css content/editor/write=content/assets/content/editor/write.js content/editor/write=content/assets/content/editor/write.css --bundle --format=esm --loader:.svg=text --external:*.woff2 --target=chrome111,firefox128,safari16.4 --outdir=static_build",
+    "journal": "esbuild blog/css/journal=blog/assets/blog/css/journal.css shop/css/help=shop/assets/shop/css/help.css content/editor/write=content/assets/content/editor/write.js content/editor/write=content/assets/content/editor/write.css --bundle --format=esm --loader:.svg=text --external:*.woff2 --target=chrome111,firefox128,safari16.4 --outdir=static_build",
     "journal:dev": "npm run journal -- --sourcemap --watch=forever",
     "journal:build": "npm run journal -- --minify",
     "build": "npm run vendor && npm run css:build && npm run js:build && npm run journal:build"

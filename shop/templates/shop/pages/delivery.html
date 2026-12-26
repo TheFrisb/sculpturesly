@@ -1,43 +1,223 @@
 {% extends "shop/layouts/help.html" %}
+{% load icons shop %}
 {% block help %}
-    {% include "shop/partials/help_stages.html" with lead="From our hands" tail="to yours" %}
-    <div class="mt-5 lg:mt-8 {% if destinations %}lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8{% endif %}">
-        <section class="panel p-6 lg:p-10">
-            <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-                {% include "common/partials/section_title.html" with lead="Where we" tail="deliver" %}
-                {% if destinations %}
-                    <p class="text-sm text-muted-foreground">
-                        {{ destinations|length }} countr{{ destinations|length|pluralize:"y,ies" }} · prices include VAT
-                    </p>
-                {% endif %}
-            </div>
-            {% if destinations %}
-                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                    Days count from the day your parcel leaves. The price is for the lightest parcel; yours shows at checkout before you pay.
-                </p>
-                <div class="mt-8 grid items-start gap-x-12 lg:grid-cols-2">
-                    {% for rows in destination_columns %}
-                        {% if rows %}
-                            {% if forloop.first %}
-                                {% include "shop/partials/delivery_table.html" with class="max-lg:border-b-0" %}
-                            {% else %}
-                                {% include "shop/partials/delivery_table.html" with class="max-lg:[&_thead]:hidden" %}
+    <div id="guide">
+        {% partialdef guide inline %}
+            <section class="help-stage help-stage-delivery">
+                <div class="help-wrap">
+                    <div class="help-title">
+                        <h1>{{ title }}</h1>
+                    </div>
+                    <div class="help-calc">
+                        <form method="get"
+                              action="{% url 'shop:delivery' %}"
+                              hx-get="{% url 'shop:delivery' %}"
+                              hx-trigger="change, submit"
+                              hx-target="#guide"
+                              hx-swap="innerMorph"
+                              hx-sync="this:replace"
+                              hx-replace-url="true"
+                              autocomplete="off"
+                              class="help-pick">
+                            <label for="to" class="help-label">Deliver to</label>
+                            <span class="help-select">
+                                <select id="to" name="country">
+                                    {% for row in guide.rows %}
+                                        <option value="{{ row.country }}"
+                                                {% if row.country == guide.country %}selected{% endif %}>{{ row.name }}</option>
+                                    {% endfor %}
+                                    {% for code, name in guide.asked.items %}
+                                        <option value="{{ code }}"
+                                                {% if code == guide.country %}selected{% endif %}>{{ name }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% icon "chevron-down" class="help-icon" %}
+                            </span>
+                            {% if guide.bands %}
+                                <fieldset class="help-weights">
+                                    <legend class="help-label">Weight of the parcel</legend>
+                                    <div>
+                                        {% for band in guide.bands %}
+                                            <label>
+                                                <input type="radio"
+                                                       name="weight"
+                                                       value="{{ band.value }}"
+                                                       {% if band.value == guide.weight %}checked{% endif %}>
+                                                {% include "shop/partials/help_parcel.html" with height=band.height %}
+                                                <span><small>{{ band.words }}</small> <b>{{ band.kilograms }}&nbsp;kg</b></span>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </fieldset>
+                                <p class="help-hint-line">The weight is on each piece’s page. Up to three pieces share a parcel.</p>
                             {% endif %}
-                        {% endif %}
-                    {% endfor %}
+                            <noscript>
+                                <button type="submit" class="btn btn-outline btn-plain mt-4">Show the price</button>
+                            </noscript>
+                        </form>
+                        <div class="help-result" aria-live="polite" aria-atomic="true">
+                            {% if guide.estimate %}
+                                <div>
+                                    <p class="help-label">Delivery costs</p>
+                                    <p class="help-big">{{ guide.estimate.price|short_amount }}&nbsp;{{ currency }}</p>
+                                </div>
+                                <div>
+                                    <p class="help-label">Expected</p>
+                                    <p class="help-mid">{% day_span guide.estimate.earliest guide.estimate.latest %}</p>
+                                    <p class="help-small">If you pay today</p>
+                                </div>
+                            {% else %}
+                                <div class="help-quote">
+                                    <p class="help-label">Delivery costs</p>
+                                    <p class="help-mid">We email you the price</p>
+                                    <p>
+                                        Press <b>Ask for a delivery price</b> on the piece’s page. We answer within 2 working days.
+                                    </p>
+                                    <p>
+                                        <a class="link" href="#heavy">How it works</a>
+                                    </p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
                 </div>
-            {% else %}
-                <p class="mt-4 max-w-2xl leading-relaxed text-prose">
-                    We deliver within the European Union. The delivery price and the days it takes show at checkout as soon as you choose a country, before you pay.
-                </p>
-            {% endif %}
-        </section>
-        <aside class="mt-5 {% if destinations %}lg:mt-0{% else %}lg:mt-8{% endif %}">
-            {% if destinations %}
-                {% include "shop/partials/help_answers.html" %}
-            {% else %}
-                {% include "shop/partials/help_answers.html" with grid=True %}
-            {% endif %}
-        </aside>
+            </section>
+            <div class="help-wrap help-body">
+                <section id="when" class="help-section">
+                    <h2>When it arrives</h2>
+                    {% if guide.journey %}
+                        <p class="help-opener">For a piece in stock of up to 30&nbsp;kg, sent to {{ guide.country_name }}.</p>
+                        <ol class="help-way">
+                            <li>
+                                <h3>You pay</h3>
+                                <p>{% day_span guide.today guide.today %}</p>
+                                <p class="help-leg">
+                                    <b>1 to 2 working days</b> to pack it
+                                </p>
+                            </li>
+                            <li>
+                                <h3>It leaves us</h3>
+                                <p>{% day_span guide.leaves.0 guide.leaves.1 %}</p>
+                                <p class="help-leg">
+                                    <b>{{ guide.transit.0 }}{% if guide.transit.0 != guide.transit.1 %} to {{ guide.transit.1 }}{% endif %} working day{{ guide.transit.1|pluralize }}</b> on the road
+                                </p>
+                            </li>
+                            <li>
+                                <h3>It is with you</h3>
+                                <p>{% day_span guide.journey.earliest guide.journey.latest %}</p>
+                            </li>
+                        </ol>
+                    {% else %}
+                        <p class="help-opener">For {{ guide.country_name }}, the price we email you names the days.</p>
+                    {% endif %}
+                    <p class="help-after">
+                        Not there within 30 days, and no later date agreed? Give us a new date. If we miss that one too, you can cancel and get everything back.
+                    </p>
+                </section>
+                {% if guide.together %}
+                    <section id="price" class="help-section">
+                        <h2>Three pieces, one parcel</h2>
+                        <p class="help-opener">
+                            Order pieces together and they share a parcel. These prices are for {{ guide.shared_country }}.
+                        </p>
+                        <div class="help-versus">
+                            <div>
+                                <div class="help-parcels">
+                                    {% include "shop/partials/help_parcel.html" with height=60 %}
+                                </div>
+                                <h3>One order</h3>
+                                <p class="help-mid">{{ guide.together|short_amount }}&nbsp;{{ currency }}</p>
+                                <p>1 parcel</p>
+                            </div>
+                            <div>
+                                <div class="help-parcels">
+                                    {% for _ in "123" %}
+                                        {% include "shop/partials/help_parcel.html" with height=44 %}
+                                    {% endfor %}
+                                </div>
+                                <h3>Three orders</h3>
+                                <p class="help-mid">{{ guide.apart|short_amount }}&nbsp;{{ currency }}</p>
+                                <p>3 parcels</p>
+                            </div>
+                        </div>
+                        <p class="help-after">
+                            For three pieces that weigh {{ guide.bands.0.kilograms }}&nbsp;kg or less together. VAT is included.
+                        </p>
+                    </section>
+                {% endif %}
+                <section id="heavy" class="help-section">
+                    <h2>Too heavy for a parcel</h2>
+                    <p class="help-opener">
+                        A parcel holds up to 30&nbsp;kg. For a heavier piece, or one we have yet to weigh, press <b>Ask for a delivery price</b> on its page.
+                    </p>
+                    <ol class="help-steps">
+                        <li>
+                            <h3>You ask</h3>
+                            <p>Give your country, postcode and email address. It is free and orders nothing.</p>
+                        </li>
+                        <li>
+                            <h3>We answer</h3>
+                            <p>
+                                Within 2 working days you get the price, the days it takes and, over 30&nbsp;kg, what a return would cost.
+                            </p>
+                        </li>
+                        <li>
+                            <h3>You decide</h3>
+                            <p>The price stays the same for 14 days. The piece is not reserved until you order.</p>
+                        </li>
+                    </ol>
+                </section>
+                {% if guide.rows %}
+                    <section id="prices" class="help-section">
+                        <h2>Every country</h2>
+                        <p class="help-opener">
+                            We deliver to {{ guide.rows|length }} countr{{ guide.rows|length|pluralize:"y,ies" }} of the EU.
+                            {% if guide.asked %}
+                                For {{ guide.asked.values|name_list }}, ask for a price from the cart.
+                            {% endif %}
+                        </p>
+                        <details id="rates" class="help-fold help-wide" data-fold>
+                            <summary>
+                                <h3>Prices and days for every country</h3>
+                                {% icon "chevron-down" class="help-icon" %}
+                            </summary>
+                            <div class="help-fold-body">
+                                <p>In euros per parcel, VAT included. Working days from your payment to your door.</p>
+                                <div class="help-halves"
+                                     tabindex="0"
+                                     role="region"
+                                     aria-label="Prices and days by country">
+                                    {% include "shop/partials/help_rates.html" with rows=halves.0 %}
+                                    {% if halves.1 %}
+                                        {% include "shop/partials/help_rates.html" with rows=halves.1 %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </details>
+                    </section>
+                {% endif %}
+                <div class="help-notes">
+                    <section id="follow">
+                        <h2>Where is my order?</h2>
+                        <p>
+                            The tracking link is in the email we send when your order leaves. With an account, it is on your order page too: <a class="link" href="{% url 'accounts:orders' %}">your orders (sign in)</a>.
+                        </p>
+                        <p>{{ "No email after three working days? Look in your spam folder, then write to {mail} with your order number."|help_text }}</p>
+                    </section>
+                    <section id="where">
+                        <h2>Outside the EU</h2>
+                        <p>Not yet to Switzerland, the United Kingdom, Norway or anywhere else outside the EU.</p>
+                        <p>You can order from anywhere to an address in a country we serve.</p>
+                    </section>
+                    <section id="broken">
+                        <h2>If it arrives broken</h2>
+                        <p>It is our risk until the piece is in your hands, or in the hands of someone you named.</p>
+                        <p>
+                            <a class="link" href="{% url 'shop:returns' %}#broken">What to do with a broken piece</a>
+                        </p>
+                    </section>
+                </div>
+            </div>
+        {% endpartialdef %}
     </div>
 {% endblock %}

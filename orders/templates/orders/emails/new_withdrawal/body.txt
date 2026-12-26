@@ -1,0 +1,10 @@
+{% load tz %}{% autoescape off %}{% timezone "Europe/Sofia" %}{{ name }} withdraws from the contract.
+
+Received: {{ received_at|date:"l j F Y, H:i" }}, time in Bulgaria
+Order number: {{ order_number }}{% if order %}, {{ site_url }}{% url 'admin:orders_order_change' order.pk %}{% else %} (no order has this number and this email address){% endif %}
+Sending back: {{ pieces|default:"The whole order" }}
+Name: {{ name }}
+Email address: {{ email }}
+
+The receipt has been sent. Answer with the address to send the piece to, and refund within 14 days of today. You may wait until the piece is back, or until the buyer shows that it was sent.
+{% endtimezone %}{% endautoescape %}
