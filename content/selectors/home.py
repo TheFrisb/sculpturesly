@@ -13,7 +13,7 @@ from content.models import (
 )
 from suppliers.selectors import annotate_sold_out
 
-HERO_LIMIT = 5
+HERO_LIMIT = 7
 SELECTED_LIMIT = 4
 
 
