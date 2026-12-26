@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 from decouple import Choices, Csv, config
@@ -64,7 +65,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-DEBUG_TOOLBAR_ENABLED = config("DJANGO_DEBUG_TOOLBAR_ENABLED", default=DEBUG, cast=bool)
+DEBUG_TOOLBAR_ENABLED = (
+    config("DJANGO_DEBUG_TOOLBAR_ENABLED", default=DEBUG, cast=bool)
+    and "test" not in sys.argv
+)
 
 if DEBUG_TOOLBAR_ENABLED:
     INSTALLED_APPS.insert(6, "debug_toolbar")
@@ -75,7 +79,6 @@ if DEBUG_TOOLBAR_ENABLED:
     INTERNAL_IPS = ["127.0.0.1"]
     DEBUG_TOOLBAR_CONFIG = {
         "SHOW_TOOLBAR_CALLBACK": "common.toolbar.show_toolbar",
-        "IS_RUNNING_TESTS": False,
     }
 
 ROOT_URLCONF = "config.urls"

@@ -13,7 +13,7 @@ uv run python manage.py runserver
 
 Other commands: `make format`, `make check-format`, `make build`, `make up`, `make down`, `make clean-volumes` (deletes the local database and Redis data), `make worker` (see [Background tasks](#background-tasks)), `make upscale` and `make upscale-renditions` (see [Image upscaling](operations.md#image-upscaling)), `make describe` (see [Product copy](operations.md#product-copy)), `make push` (see [Pushing to production](operations.md#pushing-to-production)), `make pull` (see [Pulling from production](operations.md#pulling-from-production)).
 
-The debug toolbar shows on pages opened from this machine (127.0.0.1) while `DEBUG` and `DJANGO_DEBUG_TOOLBAR_ENABLED` are on, and skips media files (`common/toolbar.py`). Its Profiling panel, off until ticked, does not work with a threaded server: while using it, run `uv run python manage.py runserver --nothreading`, or the panel is often empty and page requests that overlap answer 500.
+The debug toolbar shows on pages opened from this machine (127.0.0.1) while `DEBUG` and `DJANGO_DEBUG_TOOLBAR_ENABLED` are on, and skips media files (`common/toolbar.py`). It is always off in a test run. Its Profiling panel, off until ticked, does not work with a threaded server: while using it, run `uv run python manage.py runserver --nothreading`, or the panel is often empty and page requests that overlap answer 500.
 
 Production: `deploy/` has the config files for an Ubuntu 26.04 server behind Cloudflare.
 
