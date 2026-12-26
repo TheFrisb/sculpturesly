@@ -21,6 +21,7 @@ from checkout.forms import QuoteEmailForm, QuotePieceForm, QuoteRequestForm
 from common.countries import EU_COUNTRIES, country_name
 from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page
+from common.money import ZERO
 from common.turnstile import human_required
 from payments.exceptions import PaymentUnavailableError
 from payments.services import close_order_payment
@@ -239,7 +240,7 @@ def _render_request(
         "countries": EU_COUNTRIES.items(),
         "country": country_name(country),
         "lines": lines,
-        "subtotal": sum(line.total for line in lines),
+        "subtotal": sum((line.total for line in lines), ZERO),
         "others": [] if is_whole_cart else offer.summary.lines,
         "is_whole_cart": is_whole_cart,
         "is_short": any(line.shortage for line in lines),

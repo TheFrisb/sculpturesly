@@ -27,7 +27,7 @@ class Address(TimestampedModel):
     last_name = models.CharField(max_length=255)
     company = models.CharField(max_length=255, blank=True)
     vat_number = models.CharField(
-        "VAT number", max_length=20, blank=True, db_default=""
+        "VAT number", max_length=20, blank=True, default="", db_default=""
     )
     street_address_1 = models.CharField(max_length=255)
     street_address_2 = models.CharField(max_length=255, blank=True)
