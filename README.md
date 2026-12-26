@@ -68,8 +68,8 @@ An online store for bronze, glass and brass sculptures, live at **[sculpturesly.
 ### Speed
 
 <p align="center">
-  <img src="docs/images/pagespeed.png" width="75%" alt="The PageSpeed Insights mobile report, with a performance score of 100">
-  <br><sub>PageSpeed Insights on mobile: 100 for performance</sub>
+  <img src="docs/images/pagespeed.png" width="75%" alt="The PageSpeed Insights mobile report, with 100 for performance, accessibility, best practices and SEO">
+  <br><sub>PageSpeed Insights on mobile: 100 in all four scores</sub>
 </p>
 
 ## Highlights
