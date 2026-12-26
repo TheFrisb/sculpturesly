@@ -131,12 +131,6 @@
 
 @custom-variant solid (&:is([data-scrolled], [data-menu-open]));
 
-@custom-variant room {
-  @media (min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) {
-    @slot;
-  }
-}
-
 @custom-variant low (@media (max-height: 20rem));
 
 @custom-variant broad (@media (width >= 48rem) and (height >= 30rem));
@@ -280,18 +274,12 @@
   /* Orange */
   --color-swatch-orange: oklch(0.682 0.141 57);
 
-  /* Painted wall of the Our story entrance and way out, floor under a cut-out on the home page */
+  /* Floor under a cut-out on the home page */
   --color-wall-entrance: oklch(0.794 0.03 79);
-  /* Painted wall of the Our story bronze hall */
-  --color-wall-hall: oklch(0.339 0.034 54);
-  /* Painted wall of the Our story foundry */
-  --color-wall-foundry: oklch(0.474 0.129 37);
-  /* Painted wall of the Our story glass room */
-  --color-wall-glass: oklch(0.21 0.039 245);
-  /* Rendered wall of the Our story garden */
-  --color-wall-garden: oklch(0.46 0.031 153);
-  /* Painted wall of the Our story cabinet of curiosities */
-  --color-wall-cabinet: oklch(0.443 0.088 26);
+  /* Painted cover of a book on the Our story page */
+  --color-wall-story: oklch(0.474 0.129 37);
+  /* The sky behind the first words of Our story, until its photo is there */
+  --color-wall-dawn: oklch(0.79 0.07 38);
 
   /* Topics of the Journal: the tile that a story stands on and the name of its topic, in
      the colours of blog/css/topics.css */
@@ -352,6 +340,19 @@
 
   /* Quick start and long settling: the header's menu, the zoom of a photo */
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Brush stroke pulled through a word of the list on Our story */
+  --animate-strike: strike 480ms var(--ease-settle) 250ms backwards;
+
+  @keyframes strike {
+    from {
+      clip-path: inset(-50% 100% -50% 0);
+    }
+
+    to {
+      clip-path: inset(-50% 0 -50% 0);
+    }
+  }
 
   /* Slow zoom on large photographs: the home hero */
   --animate-drift: drift 24s ease-in-out infinite alternate;
@@ -431,23 +432,6 @@
 
     &:not(:has(#listing[data-open], [data-cart][data-open])) {
       @apply bg-inverse;
-    }
-  }
-
-  html:has([data-enfilade]) {
-    @variant room {
-      scroll-snap-type: y mandatory;
-      scroll-padding-top: var(--spacing-header);
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      scroll-behavior: smooth;
-    }
-  }
-
-  main:has([data-enfilade]) ~ footer {
-    @variant room {
-      scroll-snap-align: end;
     }
   }
 
@@ -2999,245 +2983,183 @@
     @apply flex grow items-center justify-center px-6 py-2 text-center font-display text-xl leading-tight tracking-display lg:pr-20 lg:pl-5 xl:pl-7;
   }
 
-  [data-wall] {
-    --wall-ink: var(--color-inverse-foreground);
-    --wall-rule: color-mix(in oklab, var(--wall-ink) 25%, transparent);
-  }
+  .need {
+    @apply relative isolate flex min-h-[calc(100svh-var(--spacing-header))] flex-col overflow-clip bg-wall-dawn px-6 pt-8 pb-8 md:min-h-[min(calc(100svh-var(--spacing-header)),44rem)] md:justify-center md:px-12 md:py-12 lg:min-h-[min(calc(100svh-var(--spacing-header)-5rem),64rem,62vw)] lg:px-20;
 
-  [data-wall="entrance"] {
-    --wall: var(--color-wall-entrance);
-    --wall-ink: var(--color-foreground);
-  }
+    --need: min(14.6vw, 5.5rem);
 
-  [data-wall="hall"] {
-    --wall: var(--color-wall-hall);
-  }
-
-  [data-wall="foundry"] {
-    --wall: var(--color-wall-foundry);
-  }
-
-  [data-wall="glass"] {
-    --wall: var(--color-wall-glass);
-  }
-
-  [data-wall="garden"] {
-    --wall: var(--color-wall-garden);
-  }
-
-  [data-wall="cabinet"] {
-    --wall: var(--color-wall-cabinet);
-  }
-
-  .wall {
-    @apply scroll-mt-[calc(var(--spacing-header)+2.75rem)] bg-(--wall) text-(--wall-ink);
-
-    @variant room {
-      @apply relative scroll-mt-0 snap-start snap-always overflow-hidden;
-
-      height: calc(100svh - var(--spacing-header));
-      container-type: size;
-    }
-  }
-
-  .wall :focus-visible,
-  .wall-chip:focus-visible {
-    outline-color: var(--wall-ink);
-  }
-
-  .wall-chip:focus-visible {
-    @apply outline-inverse-accent;
-  }
-
-  .wall-canvas {
-    @variant room {
-      @apply absolute bottom-0 left-1/2 -translate-x-1/2;
-
-      --k: 1cqh;
-
-      width: calc(var(--k) * 100 * 21 / 9);
-      height: calc(var(--k) * 100);
-    }
-  }
-
-  .wall-photo {
-    @apply relative aspect-square overflow-hidden md:aspect-video;
-
-    @variant room {
-      @apply absolute inset-0 aspect-auto;
-
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        black 4%,
-        black 96%,
-        transparent
-      );
-    }
-  }
-
-  .wall-shade {
-    @variant room {
-      @apply pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-scrim to-transparent;
-    }
-  }
-
-  .wall-pin {
-    @variant room {
-      @apply absolute;
-
-      top: calc(var(--top) * 1%);
-      left: calc(var(--left) * 1%);
-      width: calc(var(--width) * 1%);
-    }
-  }
-
-  .wall-tag {
-    @variant room {
-      @apply absolute -translate-x-1/2;
-
-      top: calc(var(--top) * 1%);
-      bottom: calc((100 - var(--bottom)) * 1%);
-      left: calc(var(--left) * 1%);
-      width: max(var(--width) * 1%, 7rem);
-    }
-  }
-
-  .wall-numeral {
-    margin-right: 0.3em;
-    font-size: 0.42em;
-    vertical-align: 0.87em;
-  }
-
-  .wall-headline {
-    @apply font-display text-5xl leading-display text-balance md:text-7xl;
-
-    @variant room {
-      font-size: clamp(3.5rem, var(--k) * 11.5, 9rem);
-    }
-  }
-
-  .wall-title {
-    @apply font-display text-5xl leading-display text-balance md:text-6xl;
-
-    @variant room {
-      font-size: clamp(2.5rem, var(--k) * 8.4, 6.5rem);
-    }
-  }
-
-  .wall-copy {
-    @apply max-w-xl text-base leading-relaxed text-pretty md:text-lg;
-
-    @variant room {
-      max-width: 34em;
-      font-size: clamp(0.875rem, var(--k) * 2.1, 1.375rem);
-    }
-  }
-
-  .wall-step {
-    @apply font-display text-3xl leading-none;
-
-    @variant room {
-      font-size: clamp(1.375rem, var(--k) * 3.8, 3rem);
-    }
-  }
-
-  .wall-caption {
-    @apply text-sm leading-relaxed text-pretty;
-
-    @variant room {
-      font-size: clamp(0.8125rem, var(--k) * 1.7, 1.0625rem);
-    }
-  }
-
-  .wall-label {
-    @apply grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-t border-(--wall-rule) py-4 text-sm leading-normal;
-
-    @variant room {
-      @apply block border-0 bg-card text-card-foreground shadow-md duration-200 hover:-translate-y-0.5 hover:shadow-xl motion-safe:transition-[translate,box-shadow];
-
-      padding: calc(var(--k) * 1.1) calc(var(--k) * 1.3) calc(var(--k) * 1.25);
-      font-size: clamp(0.75rem, var(--k) * 1.55, 0.9375rem);
-    }
-  }
-
-  .wall-label-title {
-    @apply block font-display text-display-sm leading-tight italic;
-
-    @variant room {
-      margin-bottom: 0.3em;
-      font-size: 1.4em;
-      line-height: 1.1;
-    }
-  }
-
-  .wall-frame {
-    @apply block border-4 border-foreground bg-card p-2 shadow-lg;
-
-    @variant room {
-      padding: calc(var(--k) * 1.3);
-      border-width: calc(var(--k) * 0.55);
-    }
-  }
-
-  .wall-floor {
-    @apply flex flex-wrap items-center gap-x-8 gap-y-5 px-6 pt-8 pb-12 text-sm md:px-12;
-
-    .btn {
-      @apply max-md:max-w-full max-md:text-center max-md:whitespace-normal;
+    @variant md {
+      --need: clamp(3.5rem, min(5.9vw, 12.5svh), 8rem);
     }
 
-    @variant room {
-      @apply absolute inset-x-0 bottom-0 flex-nowrap justify-between bg-linear-to-t from-scrim to-transparent px-8 pt-16 pb-5 text-inverse-foreground;
-    }
-  }
+    h1 {
+      @apply font-display leading-display font-medium;
+      font-size: var(--need);
 
-  .wall-rail {
-    @apply sticky top-header z-20 flex h-11 items-center overflow-x-auto border-t border-inverse-line bg-inverse px-6 text-inverse-foreground [scrollbar-width:none] md:px-12;
-
-    @variant room {
-      @apply block h-0 overflow-visible border-0 bg-transparent p-0;
-    }
-  }
-
-  .wall-rail-list {
-    @apply flex items-center gap-1.5;
-
-    @variant room {
-      @apply absolute right-4 -translate-y-1/2 flex-col bg-inverse p-1.5 shadow-lg;
-
-      top: calc((100svh - var(--spacing-header)) / 2);
-    }
-  }
-
-  .wall-chip {
-    @apply relative flex items-center gap-2 text-xs font-medium;
-
-    &[aria-current] .wall-chip-swatch {
-      @apply ring-2 ring-inverse-accent;
-    }
-
-    &[aria-current] .wall-chip-name {
-      @apply block;
-    }
-
-    @variant room {
-      &:is([aria-current], :hover, :focus-visible) .wall-chip-name {
-        @apply opacity-100;
+      > span {
+        @apply block;
       }
     }
-  }
 
-  .wall-chip-swatch {
-    @apply flex size-7 shrink-0 items-center justify-center bg-(--wall) font-display text-base leading-none text-(--wall-ink) ring-1 ring-inverse-line;
-  }
-
-  .wall-chip-name {
-    @apply hidden pr-2 whitespace-nowrap;
-
-    @variant room {
-      @apply pointer-events-none absolute right-full mr-3 block bg-inverse px-3 py-2 opacity-0 shadow-lg transition-opacity duration-150;
+    .need-lead {
+      @apply mb-3 text-2xl leading-tight md:text-3xl lg:mb-4 lg:text-4xl;
     }
+
+    .need-struck {
+      @apply relative w-fit whitespace-nowrap;
+
+      img {
+        @apply pointer-events-none absolute top-[46%] -left-[0.16em] h-[0.27em] w-[calc(100%+0.5em)] max-w-none forced-colors:hidden;
+      }
+
+      @variant forced-colors {
+        @apply line-through;
+      }
+    }
+
+    .need-left {
+      @apply text-[1.12em] leading-[0.92] max-lg:w-min lg:whitespace-nowrap;
+    }
+
+    .need-who {
+      @apply mt-6 max-w-[min(12.5rem,50vw)] text-base leading-relaxed md:mt-7 md:max-w-[21rem] md:text-lg lg:max-w-[32rem];
+    }
+
+    .need-next {
+      @apply mt-6 flex max-w-[min(12.5rem,50vw)] flex-col items-start gap-x-7 gap-y-4 md:max-w-[21rem] lg:max-w-none lg:flex-row lg:items-center;
+    }
+
+    :focus-visible {
+      outline-color: var(--color-foreground);
+    }
+  }
+
+  .scene {
+    @apply absolute inset-0 -z-10 size-full object-cover object-bottom md:object-[80%_100%];
+
+    @variant forced-colors {
+      @apply hidden;
+    }
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .need-struck img {
+      animation: var(--animate-strike);
+    }
+
+    .need-struck + .need-struck img {
+      animation-delay: 600ms;
+    }
+
+    .need-struck + .need-struck + .need-struck img {
+      animation-delay: 950ms;
+    }
+  }
+
+  .founders {
+    @apply grid gap-y-10 overflow-x-clip bg-showroom-floor pt-14 pb-14 md:pt-20 md:pb-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-x-16 lg:py-28 lg:pr-20;
+
+    --shelf: min(40vw, 20rem);
+
+    @variant lg {
+      --shelf: min(24vw, 27rem);
+    }
+  }
+
+  .founders-shelf {
+    @apply relative flex items-end justify-center pb-3 md:pb-4;
+
+    &::after {
+      @apply absolute right-0 bottom-0 left-0 h-3 bg-primary md:h-4;
+      content: "";
+    }
+
+    img {
+      @apply w-auto max-w-none;
+      height: var(--shelf);
+    }
+  }
+
+  .founders-book {
+    @apply flex items-center justify-center border-x-[0.12em] border-double border-inverse-accent bg-wall-story font-display leading-none font-medium text-inverse-foreground;
+    writing-mode: vertical-rl;
+    font-size: calc(var(--shelf) * 0.21);
+    width: calc(var(--shelf) * 0.31);
+    height: calc(var(--shelf) * 1.16);
+
+    & + & {
+      @apply bg-inverse;
+      height: calc(var(--shelf) * 1.08);
+    }
+  }
+
+  .founders-words {
+    @apply px-6 md:px-12 lg:px-0;
+  }
+
+  .answer {
+    @apply relative isolate flex min-h-[max(36rem,178vw)] flex-col items-start overflow-clip bg-inverse px-6 py-16 text-inverse-foreground md:min-h-[min(56vw,54rem)] md:justify-center md:px-12 md:py-10 lg:px-20;
+
+    .scene {
+      @apply md:object-[100%_65%];
+    }
+
+    :focus-visible {
+      outline-color: var(--color-inverse-foreground);
+    }
+  }
+
+  .need-real {
+    @apply bg-inverse-foreground px-2.5 py-2 text-xs leading-snug whitespace-nowrap text-foreground underline-offset-4 hover:underline sm:px-3 sm:text-sm;
+  }
+
+  .table-photo img {
+    @apply max-h-[max(41vw,min(52rem,76svh))] w-full object-cover object-[50%_40%];
+  }
+
+  .table-lines {
+    @apply md:grid md:grid-cols-2 md:gap-x-10 md:gap-y-12 md:px-12 md:pt-10 lg:grid-cols-4 lg:gap-x-8 lg:px-20 xl:gap-x-10;
+  }
+
+  .table-line {
+    @apply max-md:px-6 max-md:pt-8 max-md:last:pb-14 md:pb-0;
+  }
+
+  .places {
+    @apply mt-8 grid grid-cols-2 md:mt-12 lg:grid-cols-4;
+
+    > li {
+      @apply relative isolate aspect-3/4 overflow-hidden bg-inverse text-inverse-foreground max-lg:aspect-4/5;
+
+      &::after {
+        @apply absolute inset-0 -z-10 bg-linear-to-t from-black/80 via-black/45 via-30% to-transparent to-60% max-md:via-black/65 max-md:to-75%;
+        content: "";
+      }
+    }
+
+    img {
+      @apply absolute inset-0 -z-20 size-full object-cover object-[65%_50%] motion-safe:transition-[scale] motion-safe:duration-700 motion-safe:ease-settle;
+
+      li:hover & {
+        @apply motion-safe:scale-104;
+      }
+    }
+
+    :focus-visible {
+      outline-color: var(--color-inverse-foreground);
+    }
+  }
+
+  .places-words {
+    @apply absolute inset-0 flex flex-col items-start justify-end px-4 pb-4 md:px-6 md:pb-6;
+  }
+
+  .places-room {
+    @apply font-display text-2xl leading-none underline-offset-4 before:absolute before:inset-0 last:lg:mb-6.5 hover:underline md:text-3xl;
+  }
+
+  .places-piece {
+    @apply relative -mb-2 py-2 text-sm leading-snug underline-offset-4 hover:underline;
   }
 
   @media screen and (prefers-reduced-motion: no-preference) {

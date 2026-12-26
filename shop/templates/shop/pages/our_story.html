@@ -1,209 +1,171 @@
 {% extends "shop/base.html" %}
 {% load static icons pieces shop %}
-{% block title %}Our story · sculpturesly{% endblock %}
-{% block description %}A museum where everything is for sale. Walk through five rooms of bronze, glass, garden pieces and curiosities, and see how a bronze is cast.{% endblock %}
-{% block og_image %}{{ site_url }}{% static 'shop/images/story/entrance-share.jpg' %}{% endblock %}
+{% block title %}Our story: sculpture without the gallery · sculpturesly{% endblock %}
+{% block description %}{{ page_description }}{% endblock %}
+{% block og_image %}{{ site_url }}{% static 'shop/images/story/share.jpg' %}{% endblock %}
+{% partialdef cutout %}
+    {% with path="shop/images/story/"|add:name %}
+        <picture>
+            <source type="image/avif"
+                    srcset="{% static path|add:'-'|add:small|add:'.avif' %} {{ small }}w,
+                            {% static path|add:'-'|add:large|add:'.avif' %} {{ large }}w"
+                    sizes="{{ sizes }}">
+            <img src="{% static path|add:'-'|add:large|add:'.webp' %}"
+                 srcset="{% static path|add:'-'|add:small|add:'.webp' %} {{ small }}w,
+                         {% static path|add:'-'|add:large|add:'.webp' %} {{ large }}w"
+                 sizes="{{ sizes }}"
+                 width="{{ large }}"
+                 height="{{ height }}"
+                 alt="{{ alt }}"
+                 {% if not eager %}loading="lazy"{% endif %}>
+        </picture>
+    {% endwith %}
+{% endpartialdef %}
+{% partialdef scene %}
+    {% with path="shop/images/story/"|add:name %}
+        <picture>
+            <source type="image/avif"
+                    media="(min-width: 48rem)"
+                    srcset="{% static path|add:'-wide-1600.avif' %} 1600w,
+                            {% static path|add:'-wide-'|add:large|add:'.avif' %} {{ large }}w"
+                    sizes="{{ wide }}">
+            <source type="image/avif"
+                    srcset="{% static path|add:'-tall-540.avif' %} 540w,
+                            {% static path|add:'-tall-1080.avif' %} 1080w"
+                    sizes="{{ sizes }}">
+            <source type="image/webp"
+                    media="(min-width: 48rem)"
+                    srcset="{% static path|add:'-wide-1600.webp' %}">
+            <img src="{% static path|add:'-tall-540.webp' %}"
+                 width="1080"
+                 height="1920"
+                 alt="{{ alt }}"
+                 class="scene"
+                 {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+        </picture>
+    {% endwith %}
+{% endpartialdef %}
 {% block content %}
-    <div data-enfilade
-         class="[&_a]:scroll-mt-[calc(var(--spacing-header)+2.75rem)]">
-        <nav data-contents aria-label="Rooms" class="wall-rail">
-            <ol class="wall-rail-list">
-                {% for marker in markers %}
+    <section class="need">
+        {% with name="dawn" large="3200" wide="max(100vw, 110rem)" sizes="100vw" alt="A bronze heron, taller than the hills, stands at sunrise beside a tiny white house" eager=True %}
+            {% partial scene %}
+        {% endwith %}
+        <div class="need-words">
+            <h1>
+                <span class="need-lead">To buy a sculpture you need</span>
+                <span class="need-struck"><span class="sr-only">not</span> a gallery<span class="sr-only">,</span><img src="{% static 'shop/images/story/stroke-1.webp' %}"
+                                                                                                                       alt=""
+                                                                                                                       width="1400"
+                                                                                                                       height="110"></span>
+                <span class="need-struck"><span class="sr-only">not</span> a dealer<span class="sr-only">,</span><img src="{% static 'shop/images/story/stroke-2.webp' %}"
+                                                                                                                      alt=""
+                                                                                                                      width="1400"
+                                                                                                                      height="110"></span>
+                <span class="need-struck"><span class="sr-only">not</span> a degree in art<span class="sr-only">, only</span><img src="{% static 'shop/images/story/stroke-3.webp' %}"
+                                                                                                                                  alt=""
+                                                                                                                                  width="1400"
+                                                                                                                                  height="110"></span>
+                <span class="need-left">somewhere <span class="whitespace-nowrap">to put it.</span></span>
+            </h1>
+            <p class="need-who">
+                We are Aleksandar and Aleksandar: two founders, one name, and an online shop for sculpture, run from Bulgaria.
+            </p>
+            <div class="need-next">
+                <a href="{% url 'shop:catalog' %}" class="btn btn-primary">See the pieces</a>
+                {% if heron %}
+                    <a href="{% url 'shop:product' heron.slug %}" class="need-real">In real life: <span class="max-sm:sr-only">{{ heron.name }},</span> {{ heron|specs:", "|lower }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    <section class="founders">
+        <div class="founders-shelf">
+            {% with name="cockatoo-left" small="300" large="617" height="908" sizes="(min-width: 64rem) 18rem, 30vw" alt="" %}
+                {% partial cutout %}
+            {% endwith %}
+            {% for founder in founders %}<span class="founders-book" aria-hidden="true">{{ founder }}</span>{% endfor %}
+            {% with name="cockatoo-right" small="300" large="667" height="940" sizes="(min-width: 64rem) 18rem, 30vw" alt="" %}
+                {% partial cutout %}
+            {% endwith %}
+        </div>
+        <div class="founders-words">
+            <h2 class="font-display text-5xl leading-none text-pretty md:text-6xl lg:text-5xl xl:text-7xl">Two Aleksandars hold this shop together.</h2>
+            <p class="mt-5 max-w-[30rem] text-base leading-relaxed text-pretty text-prose md:text-lg">
+                We choose every piece ourselves and answer every message ourselves.
+            </p>
+            {% if cockatoos %}
+                <p class="mt-6 text-sm text-muted-foreground">
+                    On the shelf:
+                    <a href="{% url 'shop:product' cockatoos.slug %}"
+                       class="link inline-block py-1">{{ cockatoos.name }}</a>
+                </p>
+            {% endif %}
+        </div>
+    </section>
+    <section aria-label="How the shop works">
+        <div class="table-photo max-md:hidden">
+            {% with name="table" small="1360" large="2720" height="1331" sizes="100vw" alt=table_alt %}
+                {% partial cutout %}
+            {% endwith %}
+        </div>
+        <div class="table-lines">
+            {% for half in instead %}
+                <div class="md:contents">
+                    <div class="md:hidden">
+                        {% with name=half.photo small="540" large="1080" height="969" sizes="100vw" alt=half.alt %}
+                            {% partial cutout %}
+                        {% endwith %}
+                    </div>
+                    {% for line in half.lines %}
+                        <div class="table-line">
+                            <h2 class="font-display text-2xl leading-tight text-accent">{{ line.title }}</h2>
+                            <p class="mt-1 font-display text-4xl leading-none text-balance lg:text-3xl xl:text-4xl">{{ line.lead }}</p>
+                            <p class="mt-3 max-w-[34rem] leading-relaxed text-pretty text-prose">{{ line.text }}</p>
+                            {% if line.links %}
+                                <p class="mt-1 flex flex-wrap gap-x-5">
+                                    {% for link in line.links %}
+                                        <a href="{% url link.route %}"
+                                           class="link inline-block py-1.5">{{ link.name }}</a>
+                                    {% endfor %}
+                                </p>
+                            {% endif %}
+                            {% if line.piece %}
+                                <p class="mt-2 text-sm text-muted-foreground">
+                                    <a href="{% url 'shop:product' line.piece.slug %}" class="link py-1.5">{{ line.piece.name }}</a>{% if not line.piece.is_sold_out %}, <span class="whitespace-nowrap">{{ line.piece|price }}</span>{% endif %}
+                                </p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% if rooms %}
+        <section class="pt-16 md:pt-24">
+            <h2 class="px-6 font-display text-4xl leading-none text-balance md:px-12 md:text-5xl lg:px-20 xl:text-6xl">Somewhere to put it</h2>
+            <ul class="places">
+                {% for room in rooms %}
                     <li>
-                        <a href="#{{ marker.id }}"
-                           data-wall="{{ marker.wall }}"
-                           aria-label="{{ marker.name }}"
-                           class="wall-chip">
-                            <span aria-hidden="true" class="wall-chip-swatch">
-                                {% if forloop.last %}
-                                    {% icon "cart" class="size-3.5" %}
-                                {% else %}
-                                    {{ marker.numeral }}
-                                {% endif %}
-                            </span>
-                            <span aria-hidden="true" class="wall-chip-name">{{ marker.name }}</span>
-                        </a>
+                        {% include "common/partials/picture.html" with picture=room.photo.picture sizes="(min-width: 64rem) 34vw, 62vw" alt=room.photo.alt class="" %}
+                        <div class="places-words">
+                            <a href="{{ room.url }}" class="places-room">{{ room.photo.title }}</a>
+                            {% if room.piece and not room.piece.is_sold_out %}
+                                <a href="{% url 'shop:product' room.piece.slug %}" class="places-piece">{{ room.piece.name }}, <span class="whitespace-nowrap">{{ room.piece|price }}</span></a>
+                            {% endif %}
+                        </div>
                     </li>
                 {% endfor %}
-            </ol>
-        </nav>
-        <section id="{{ entrance.id }}"
-                 data-room
-                 data-wall="{{ entrance.wall }}"
-                 class="wall">
-            <div class="wall-canvas">
-                <div class="wall-photo">
-                    {% include "shop/partials/story_photo.html" with name=entrance.wall alt=entrance.alt square=True eager=True %}
-                </div>
-                <div class="wall-pin px-6 pt-10 pb-12 md:px-12 room:p-0"
-                     style="--left: {{ entrance.place.left|stringformat:'s' }};
-                            --top: {{ entrance.place.top|stringformat:'s' }};
-                            --width: {{ entrance.place.width|stringformat:'s' }}">
-                    <h1 class="wall-headline">{{ entrance.title }}</h1>
-                    <p class="mt-6 wall-copy">{{ entrance.text }}</p>
-                    <a href="#{{ rooms.0.id }}" class="mt-8 btn btn-primary btn-wrap">Begin in the bronze hall</a>
-                </div>
-                {% with hall=entrance %}
-                    {% partial labels %}
-                {% endwith %}
-            </div>
+            </ul>
         </section>
-        {% for room in rooms %}
-            <section id="{{ room.id }}"
-                     data-room
-                     data-wall="{{ room.wall }}"
-                     aria-labelledby="{{ room.id }}-title"
-                     class="wall">
-                <div class="wall-canvas">
-                    {% if room.steps %}
-                        <div class="hidden wall-photo room:block">
-                            {% include "shop/partials/story_photo.html" with name=room.wall alt=room.alt %}
-                        </div>
-                    {% else %}
-                        <div class="wall-photo">
-                            {% include "shop/partials/story_photo.html" with name=room.wall alt=room.alt square=True %}
-                        </div>
-                    {% endif %}
-                    {% if room.shade %}<div class="wall-shade"></div>{% endif %}
-                    <div class="wall-pin px-6 pt-10 pb-10 md:px-12 room:p-0"
-                         style="--left: {{ room.place.left|stringformat:'s' }};
-                                --top: {{ room.place.top|stringformat:'s' }};
-                                --width: {{ room.place.width|stringformat:'s' }}">
-                        <h2 id="{{ room.id }}-title" class="wall-title">
-                            <span aria-hidden="true" class="wall-numeral">{{ room.numeral }}</span>{{ room.title }}
-                        </h2>
-                        <p class="mt-5 wall-copy">{{ room.text }}</p>
-                        {% if room.post %}
-                            {% include "shop/partials/story_link.html" with post=room.post class="link-inverse mt-3 inline-block py-3 wall-caption" %}
-                        {% endif %}
-                    </div>
-                    {% if room.steps %}
-                        <ol class="grid gap-8 px-6 pb-14 md:grid-cols-3 md:px-12 room:contents">
-                            {% for step in room.steps %}
-                                <li class="grid grid-cols-[min(7rem,33%)_1fr] items-start gap-5 wall-pin md:block"
-                                    style="--left: {{ step.left|stringformat:'s' }};
-                                           --top: {{ step.top|stringformat:'s' }};
-                                           --width: {{ step.width|stringformat:'s' }}">
-                                    {% with path="shop/images/story/"|add:step.photo %}
-                                        <picture class="wall-frame">
-                                            <source type="image/avif"
-                                                    srcset="{% static path|add:'-400.avif' %} 400w,
-                                                            {% static path|add:'-800.avif' %} 800w"
-                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 7rem) * 0.2),
-                                                           (min-width: 768px) 28vw,
-                                                           6rem">
-                                            <source type="image/webp"
-                                                    srcset="{% static path|add:'-400.webp' %} 400w,
-                                                            {% static path|add:'-800.webp' %} 800w"
-                                                    sizes="(min-width: 64rem) and (min-aspect-ratio: 8/5) and (min-height: 37.5rem) calc((100vh - 7rem) * 0.2),
-                                                           (min-width: 768px) 28vw,
-                                                           6rem">
-                                            <img src="{% static path|add:'-800.jpg' %}"
-                                                 alt="{{ step.alt }}"
-                                                 width="800"
-                                                 height="1000"
-                                                 loading="lazy"
-                                                 decoding="async"
-                                                 class="aspect-4/5 w-full object-cover">
-                                        </picture>
-                                    {% endwith %}
-                                    <div class="md:mt-5">
-                                        <h3 class="wall-step">
-                                            <span class="text-inverse-muted-foreground lining-nums">{{ forloop.counter }}</span>
-                                            {{ step.title }}
-                                        </h3>
-                                        <p class="mt-2 wall-caption">{{ step.text }}</p>
-                                    </div>
-                                </li>
-                            {% endfor %}
-                        </ol>
-                    {% endif %}
-                    {% with hall=room %}
-                        {% partial labels %}
-                    {% endwith %}
-                </div>
-                {% if room.also or room.url %}
-                    <div class="wall-floor">
-                        {% if room.also %}
-                            <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                                <p id="{{ room.id }}-also">{{ room.also_label }}</p>
-                                <ul aria-labelledby="{{ room.id }}-also"
-                                    class="flex flex-wrap items-baseline gap-x-6 gap-y-2 font-display text-xl leading-tight italic">
-                                    {% for piece in room.also %}
-                                        <li>
-                                            <a href="{% url 'shop:product' piece.slug %}"
-                                               class="link link-inverse">{{ piece.name }}</a>
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-                        {% if room.url %}
-                            <a href="{{ room.url }}" class="btn btn-sm btn-light">{{ room.more }}</a>
-                        {% endif %}
-                    </div>
-                {% endif %}
-            </section>
-        {% endfor %}
-        <section id="{{ exit.id }}"
-                 data-room
-                 data-wall="{{ exit.wall }}"
-                 aria-labelledby="{{ exit.id }}-title"
-                 class="wall">
-            <div class="wall-canvas">
-                <div class="wall-photo">
-                    {% include "shop/partials/story_photo.html" with name=exit.id alt=exit.alt square=True %}
-                </div>
-                <div class="wall-pin px-6 pt-10 pb-14 md:px-12 room:p-0"
-                     style="--left: {{ exit.place.left|stringformat:'s' }};
-                            --top: {{ exit.place.top|stringformat:'s' }};
-                            --width: {{ exit.place.width|stringformat:'s' }}">
-                    <h2 id="{{ exit.id }}-title" class="wall-headline">{{ exit.title }}</h2>
-                    <p class="mt-6 wall-copy">{{ exit.text }}</p>
-                    <a href="{% url 'shop:catalog' %}" class="mt-8 btn btn-primary btn-wrap">Enter the shop</a>
-                    <p class="mt-8 wall-caption">
-                        Everything <a href="{% url 'shop:delivery' %}"
-                                      class="link">travels insured</a>, VAT is in the price,
-                        <br class="max-md:hidden">
-                        and you have <a href="{% url 'shop:returns' %}" class="link">14 days to change your mind</a>.
-                    </p>
-                    <p class="mt-4 flex gap-6 wall-caption">
-                        <a href="{% url 'blog:index' %}" class="link">The Journal</a>
-                        <a href="{% url 'shop:contact' %}" class="link">Write to us</a>
-                    </p>
-                </div>
-            </div>
-        </section>
-    </div>
-{% endblock %}
-{% partialdef labels %}
-    {% if hall.exhibits %}
-        <ul class="px-6 md:px-12 room:contents">
-            {% for exhibit in hall.exhibits %}
-                <li class="wall-tag"
-                    style="--left: {{ exhibit.left|stringformat:'s' }};
-                           {% if exhibit.bottom %}--bottom: {{ exhibit.bottom|stringformat:'s' }}{% else %}--top: {{ exhibit.top|stringformat:'s' }}{% endif %};
-                           --width: {{ exhibit.width|stringformat:'s' }}">
-                    <a href="{% url 'shop:product' exhibit.piece.slug %}" class="wall-label">
-                        <span class="wall-label-title">{{ exhibit.piece.name }}</span>
-                        {% with material=exhibit.piece.materials|names size=exhibit.piece|size %}
-                            {% if material or size %}
-                                <span class="block">
-                                    {{ material }}{% if material and size %},{% endif %}
-                                    <span class="whitespace-nowrap">{{ size }}</span>
-                                </span>
-                            {% endif %}
-                        {% endwith %}
-                        <span class="col-start-2 row-start-1 block">
-                            {% if exhibit.piece.is_sold_out %}
-                                Sold out
-                            {% else %}
-                                {{ exhibit.piece|price }}
-                            {% endif %}
-                        </span>
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
     {% endif %}
-{% endpartialdef %}
+    <section class="answer">
+        {% with name="candle" large="2720" wide="100vw" sizes="100vw" alt="A pair of cockatoo bookends holds a row of letters on a writing desk by candlelight" %}
+            {% partial scene %}
+        {% endwith %}
+        <h2 class="font-display text-[min(11vw,3rem)] leading-none md:text-[min(5.2vw,6rem)]">
+            Write to Aleksandar. <span class="block">You cannot get <span class="whitespace-nowrap md:block">the name wrong.</span></span>
+        </h2>
+        <p class="mt-5 max-w-prose text-base leading-relaxed md:text-lg">One of the two will answer you.</p>
+        <a href="{% url 'shop:contact' %}" class="btn btn-light mt-6 md:mt-8">Write to us</a>
+    </section>
+{% endblock %}

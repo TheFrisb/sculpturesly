@@ -57,7 +57,6 @@ from content.models import (
     Room,
     SelectedPiece,
     Spotlight,
-    Topic,
 )
 from content.services import report_mistake
 from content.testing import (
@@ -1491,62 +1490,43 @@ class OurStoryPageTests(TestCase):
             name, slug=slug, category=category, description="A piece.", **fields
         )
 
-    def test_opens_with_every_room_and_no_piece(self) -> None:
+    def test_says_who_runs_the_shop_without_any_piece(self) -> None:
         page = self.page()
-        self.assertIn("A museum where everything is for sale.", page)
-        self.assertEqual(page.count("data-room"), 7)
-        self.assertNotIn("wall-label", page)
-        self.assertNotIn("Also in the hall", page)
+        self.assertIn("two founders, one name", page)
+        self.assertEqual(page.count('"@type": "Person"'), 2)
+        self.assertNotIn(reverse("shop:product", args=["standing-heron"]), page)
+        self.assertNotIn("Somewhere to put it", page)
 
-    def test_listed_piece_keeps_its_label_while_sold_out(self) -> None:
+    def test_listed_piece_is_linked_while_sold_out(self) -> None:
         self.piece("standing-heron", "Standing Heron")
-        opening, label = self.page().split('class="wall-label"')
-        self.assertIn(
-            reverse("shop:product", args=["standing-heron"]), opening.rsplit("<a", 1)[1]
-        )
-        label = label.split("</a>")[0]
-        self.assertIn("Standing Heron", label)
-        self.assertIn("Sold out", label)
+        self.assertIn(reverse("shop:product", args=["standing-heron"]), self.page())
 
-    def test_piece_in_two_rooms_has_a_label_in_each(self) -> None:
-        self.piece("stag-on-rock", "Stag on Rock")
-        self.assertEqual(self.page().count('class="wall-label"'), 2)
-
-    def test_unpublished_and_adult_pieces_have_no_label(self) -> None:
+    def test_unpublished_and_adult_pieces_are_not_linked(self) -> None:
         self.piece("standing-heron", "Standing Heron", is_published=False)
-        self.piece("diana-the-huntress-2", "Diana the Huntress", is_adult=True)
+        self.piece("pair-of-cockatoo-bookends", "Cockatoos", is_adult=True)
         page = self.page()
-        self.assertNotIn("wall-label", page)
-        self.assertNotIn("Standing Heron", page)
-        self.assertNotIn("Diana the Huntress", page)
+        self.assertNotIn(reverse("shop:product", args=["standing-heron"]), page)
+        self.assertNotIn("Cockatoos", page)
 
-    def test_piece_beside_a_room_is_linked_from_its_floor(self) -> None:
-        self.piece("seated-greyhound", "Seated Greyhound")
-        page = self.page()
-        self.assertIn("Also in the hall", page)
-        self.assertIn(reverse("shop:product", args=["seated-greyhound"]), page)
-        self.assertNotIn("wall-label", page)
-
-    def test_a_room_links_to_its_page_only_while_that_is_open(self) -> None:
-        link = 'class="btn btn-sm btn-light"'
-        self.assertNotIn(link, self.page())
-        garden, bronze = make_category("Garden"), make_collection("Bronze")
-        self.assertEqual(self.page().count(link), 2)
-        Category.objects.filter(pk=garden.pk).update(is_active=False)
-        Collection.objects.filter(pk=bronze.pk).update(is_published=False)
-        self.assertNotIn(link, self.page())
-
-    def test_foundry_links_to_its_story_once_it_is_published(self) -> None:
-        post = Post.objects.create(
-            title="How a bronze is cast",
-            slug="how-a-bronze-is-cast",
-            topic=Topic.objects.create(name="Craft", slug="craft"),
-            standfirst="From wax to patina.",
+    def test_a_room_shows_only_while_its_page_is_open(self) -> None:
+        collection = make_collection("Living room")
+        Room.objects.bulk_create(
+            [
+                Room(
+                    title="Living room",
+                    image="content/room/horse.webp",
+                    product=self.piece("horse", "Horse"),
+                    pin_left=50,
+                    pin_top=50,
+                    collection=collection,
+                )
+            ]
         )
-        link = reverse("blog:post", args=[post.slug])
+        link = 'class="places-room"'
+        self.assertEqual(self.page().count(link), 1)
+        self.assertNotIn(reverse("shop:product", args=["horse"]), self.page())
+        Collection.objects.filter(pk=collection.pk).update(is_published=False)
         self.assertNotIn(link, self.page())
-        Post.objects.filter(pk=post.pk).update(published_at=timezone.now())
-        self.assertIn(link, self.page())
 
 
 @page_settings
@@ -2442,7 +2422,6 @@ class NamedStoryTests(ListPagesTestCase):
 
     places: ClassVar[dict[str, str]] = {
         "/": CASTING_STORY,
-        "/our-story/": CASTING_STORY,
         "/questions/": "wax-twice-a-year",
     }
 
@@ -2483,7 +2462,7 @@ class NamedStoryTests(ListPagesTestCase):
         for title in ("How is a bronze made?", "How a bronze is made."):
             Post.objects.filter(pk=post.pk).update(title=title)
             with self.subTest(title=title):
-                words = " ".join(strip_tags(self.main("/our-story/")).split())
+                words = " ".join(strip_tags(self.main("/")).split())
                 self.assertIn(f"{title} In the Journal", words)
 
 

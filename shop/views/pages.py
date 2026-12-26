@@ -8,18 +8,22 @@ from django.views.decorators.http import require_http_methods
 from analytics.conversions import Conversion
 from analytics.events import Event, track
 from analytics.pixels import track_conversion
-from catalog.models import Category, Collection, Product, ProductVariant
+from catalog.models import Collection, ProductVariant
 from catalog.selectors import list_products, prefetch_materials
 from common.htmx import render_page
 from common.requests import read_id
+from common.seo import structured_data
 from common.turnstile import human_required
+from content.selectors import get_room_photos
 from content.services import report_mistake
 from discovery.selectors import get_page_url
 from mailer.services import send_email
 from notifications.services import notify_contact_message
+from shipping.selectors import list_delivery_destinations
+from shop import markup
 from shop.copy import story
 from shop.forms import CONTACT_SUBJECTS, CONTACT_TOPICS, STORY_TOPIC, ContactForm
-from shop.journal import get_asked_story, get_named_story
+from shop.journal import get_asked_story
 from suppliers.selectors import annotate_sold_out
 
 PHOTO_REQUEST = (
@@ -29,73 +33,66 @@ PHOTO_REQUEST = (
 
 
 def our_story(request: HttpRequest) -> HttpResponse:
-    """Render the Our story page: the shop as a museum of five rooms.
+    """Render the Our story page: who runs the shop and how they choose.
 
-    Each label on a wall is a listed piece, sold out or not. A piece that is
-    unpublished, adult or gone loses its label, and a room loses its link to a
-    category that is inactive, or to a collection or a Journal story that is not
-    published.
+    A pictured piece is linked while it is listed, and its price shows while it can be
+    bought. A room shows while its collection is published, and its piece while that can
+    be bought.
     """
-    halls = [story.ENTRANCE, *story.ROOMS]
-    slugs = {
-        slug
-        for hall in halls
-        for slug in (
-            *(exhibit["slug"] for exhibit in hall.get("exhibits", [])),
-            *hall.get("also", []),
-        )
-    }
+    slugs = [
+        story.HERON,
+        story.COCKATOOS,
+        *(line["piece"] for half in story.INSTEAD for line in half["lines"]),
+    ]
     pieces = {
         piece.slug: piece
-        for piece in annotate_sold_out(products=list_products()).filter(slug__in=slugs)
+        for piece in annotate_sold_out(products=list_products().filter(slug__in=slugs))
     }
-    urls = _get_page_urls()
-    entrance, *rooms = (_hang(hall=hall, pieces=pieces, urls=urls) for hall in halls)
+    countries = [place.country for place in list_delivery_destinations()]
+    store = markup.store(countries=countries) | {
+        "description": story.DESCRIPTION,
+        "founder": [
+            {"@type": "Person", "name": name, "jobTitle": "Founder"}
+            for name in story.FOUNDERS
+        ],
+    }
     context = {
-        "entrance": entrance,
-        "rooms": rooms,
-        "exit": story.EXIT,
-        "markers": [entrance, *rooms, story.EXIT],
+        "heron": pieces.get(story.HERON),
+        "cockatoos": pieces.get(story.COCKATOOS),
+        "founders": story.FOUNDERS,
+        "table_alt": story.TABLE_ALT,
+        "instead": [
+            half
+            | {
+                "lines": [
+                    line | {"piece": pieces.get(line["piece"])}
+                    for line in half["lines"]
+                ]
+            }
+            for half in story.INSTEAD
+        ],
+        "rooms": _list_rooms(),
+        "page_description": story.DESCRIPTION,
+        "structured_data": structured_data(store),
     }
     return render(request, "shop/pages/our_story.html", context)
 
 
-def _get_page_urls() -> dict[tuple[str, str], str]:
-    """Return the addresses of the pages that the rooms lead to, by kind and slug."""
-    shown = {
-        "category": Category.objects.filter(is_active=True),
-        "collection": Collection.objects.filter(is_published=True).select_related(
-            "opens_category", "opens_collection"
-        ),
-    }
-    return {
-        (kind, page.slug): get_page_url(page=page)
-        for kind, pages in shown.items()
-        for page in pages.filter(
-            slug__in=[room[kind] for room in story.ROOMS if kind in room]
-        )
-    }
-
-
-def _hang(
-    *,
-    hall: dict[str, Any],
-    pieces: dict[str, Product],
-    urls: dict[tuple[str, str], str],
-) -> dict[str, Any]:
-    """Return hall with the pieces behind its labels and only the links that open."""
-    kind = "category" if "category" in hall else "collection"
-    return {
-        **hall,
-        "exhibits": [
-            {**exhibit, "piece": pieces[exhibit["slug"]]}
-            for exhibit in hall.get("exhibits", [])
-            if exhibit["slug"] in pieces
-        ],
-        "also": [pieces[slug] for slug in hall.get("also", []) if slug in pieces],
-        "url": urls.get((kind, hall.get(kind, "")), ""),
-        "post": get_named_story(slug=hall["post"]) if "post" in hall else None,
-    }
+def _list_rooms() -> list[dict[str, Any]]:
+    """Return the photos of the published rooms with the address of each room."""
+    photos = get_room_photos()
+    pages = Collection.objects.filter(pk__in=photos, is_published=True).select_related(
+        "opens_category", "opens_collection"
+    )
+    rooms = [
+        {
+            "photo": photos[page.pk].room,
+            "piece": photos[page.pk].product,
+            "url": get_page_url(page=page),
+        }
+        for page in pages
+    ]
+    return sorted(rooms, key=lambda room: room["photo"].sortable_order)
 
 
 def robots(request: HttpRequest) -> HttpResponse:
