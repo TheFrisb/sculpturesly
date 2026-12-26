@@ -288,10 +288,11 @@ export function createOpening(desk) {
             {},
             piece.state === "gone"
               ? "No longer for sale"
-              : [piece.facts, isSold ? "" : piece.price]
-                  .filter(Boolean)
-                  .join(", "),
+              : piece.state === "in_stock"
+                ? `${piece.facts},`
+                : piece.facts,
           ),
+          piece.state === "in_stock" ? h("b", {}, piece.price) : null,
           isSold ? h("b", { class: "is-sold" }, "Sold out") : null,
         ),
       ];

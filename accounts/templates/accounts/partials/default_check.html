@@ -1,7 +1,8 @@
-<label class="flex items-center gap-3 text-sm {% if locked %}text-muted-foreground{% else %}cursor-pointer{% endif %}">
+{% load icons %}
+<label class="flex items-center gap-3 text-sm {% if locked %}text-foreground{% else %}cursor-pointer{% endif %}">
     {% if locked %}
         <input type="hidden" name="{{ name }}" value="on">
-        <input type="checkbox" checked disabled class="check">
+        {% icon "check" class="size-4 text-success" aria_label="Selected:" %}
     {% else %}
         <input type="checkbox"
                name="{{ name }}"

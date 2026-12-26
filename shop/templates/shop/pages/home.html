@@ -71,9 +71,8 @@
         <section class="px-6 pt-11 pb-12 md:px-12 md:py-20 lg:px-20">
             <div data-reveal
                  class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-                <h2 class="font-display text-[clamp(1.625rem,8.2vw,2.5rem)] leading-none text-balance md:text-5xl">What are you looking for?</h2>
-                <a href="{% url 'shop:catalog' %}"
-                   class="group flex min-h-11 items-center gap-2 text-sm font-medium transition-colors hover:text-accent active:text-accent">
+                <h2 class="font-display text-5xl leading-none text-balance md:text-6xl">What are you <em class="text-accent">looking for?</em></h2>
+                <a href="{% url 'shop:catalog' %}" class="group link-more">
                     All {{ links.total|intcomma }} pieces
                     {% icon "arrow-right" class="size-4.5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" %}
                 </a>
@@ -100,7 +99,7 @@
             {% if links.season or links.others %}
                 <div data-reveal
                      class="mt-7 border-t pt-5 md:mt-10 md:pt-6 xl:flex xl:items-center xl:gap-6">
-                    <h3 class="font-display text-2xl leading-none">
+                    <h3 class="subtitle">
                         {% if links.season %}
                             {{ links.season_lead }}
                         {% else %}
@@ -146,11 +145,11 @@
                          class="group/picker mx-auto max-w-page px-6 md:px-12 lg:px-20">
                         <div data-reveal
                              class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                            <h2 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
+                            <h2 class="font-display text-5xl leading-none text-balance md:text-6xl">
                                 <span class="group-has-[#by-subject:checked]/picker:hidden">Where will it <em class="text-accent">live?</em></span>
                                 <span class="hidden group-has-[#by-subject:checked]/picker:inline">What will it <em class="text-accent">be?</em></span>
                             </h2>
-                            <p class="max-w-prose leading-relaxed text-muted-foreground lg:max-w-[40%]">
+                            <p class="max-w-prose leading-relaxed text-prose lg:max-w-[40%]">
                                 <span class="group-has-[#by-subject:checked]/picker:hidden">Start from the room, not the catalogue. Pick a place and a budget, and meet the pieces that feel at home there.</span>
                                 <span class="hidden group-has-[#by-subject:checked]/picker:inline">Start from a horse, an owl or a goblin, not the catalogue. Pick a subject and a budget, and meet the pieces.</span>
                             </p>
@@ -219,8 +218,8 @@
                                         <div class="min-w-0 flex-1">
                                             <h3 id="picked"
                                                 tabindex="-1"
-                                                class="font-display text-2xl leading-tight focus:outline-none focus-visible:outline-2">{{ pick.link.name }}</h3>
-                                            {% if pick.link.line %}<p class="text-xs leading-snug text-muted-foreground">{{ pick.link.line }}</p>{% endif %}
+                                                class="subtitle focus:outline-none focus-visible:outline-2">{{ pick.link.name }}</h3>
+                                            {% if pick.link.line %}<p class="text-[0.8125rem] leading-snug text-muted-foreground">{{ pick.link.line }}</p>{% endif %}
                                         </div>
                                         <button type="button"
                                                 data-picker-change
@@ -304,14 +303,14 @@
                     <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:pr-20 lg:pl-32 2xl:pl-40">
                         <div data-reveal class="w-full">
                             <p class="eyebrow text-accent">In focus · {{ spotlight.product.name }}</p>
-                            <h2 class="mt-5 font-display text-5xl leading-display lg:text-6xl xl:text-7xl 2xl:text-8xl [&_em]:text-accent">
+                            <h2 class="mt-5 font-display text-5xl leading-display text-balance md:text-6xl xl:text-7xl xl:font-normal 2xl:text-8xl [&_em]:text-accent">
                                 {{ spotlight.title|accent }}
                             </h2>
                             {% if spotlight.text %}
-                                <p class="mt-8 max-w-prose leading-relaxed text-muted-foreground">{{ spotlight.text }}</p>
+                                <p class="mt-8 max-w-prose leading-relaxed text-prose">{{ spotlight.text }}</p>
                             {% endif %}
                             <div class="mt-10 max-w-prose overflow-hidden border-y border-line-strong py-5">
-                                <dl class="-ml-4 flex flex-wrap gap-x-4 gap-y-5">
+                                <dl class="-ml-4 flex flex-wrap gap-x-4 gap-y-5 lining-nums">
                                     {% if variant.height_mm %}
                                         <div class="-ml-px flex-1 border-l border-line-strong pl-4">
                                             <dt class="eyebrow text-muted-foreground">Height</dt>
@@ -339,12 +338,12 @@
                                 </dl>
                             </div>
                             <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
-                                <a href="{% url 'shop:product' spotlight.product.slug %}"
-                                   class="btn btn-action btn-wrap">{{ spotlight.button_label }}</a>
                                 <p class="flex flex-wrap items-baseline gap-x-3">
-                                    <span class="text-2xl">{{ spotlight.product|price }}</span>
+                                    <span class="font-display text-3xl font-medium lining-nums">{{ spotlight.product|price }}</span>
                                     <span class="text-xs text-muted-foreground">VAT included</span>
                                 </p>
+                                <a href="{% url 'shop:product' spotlight.product.slug %}"
+                                   class="btn btn-action btn-wrap">{{ spotlight.button_label }}</a>
                             </div>
                         </div>
                     </div>
@@ -353,7 +352,7 @@
         {% endif %}
     {% endwith %}
     {% if page.selected %}
-        <section class="px-6 py-20 md:px-12 md:py-28 lg:px-20">
+        <section class="px-6 pt-20 pb-10 md:px-12 md:pt-28 md:pb-12 lg:px-20">
             {% url 'shop:catalog' as catalog_url %}
             {% include "shop/partials/section_heading.html" with lead="Four we would" tail="keep." label="View all" href=catalog_url %}
             <div data-reveal
@@ -375,7 +374,7 @@
                 <h2 id="choose-title" class="wall-title">
                     Now you <em class="text-accent">choose.</em>
                 </h2>
-                <p class="max-w-prose leading-relaxed text-pretty">
+                <p class="max-w-prose leading-relaxed text-pretty text-prose">
                     {{ pairs|length|apnumber|capfirst }} pairs. Keep the one you would give room at home, and see whether other visitors would do the same.
                 </p>
             </div>
@@ -415,7 +414,7 @@
                                                  class="choose-figure {% if cutout.is_rough %}mix-blend-multiply{% endif %}">
                                         </span>
                                         <span class="mt-3 block font-display text-xl leading-tight font-medium underline-offset-4 group-hover:underline">{{ piece.name }}</span>
-                                        <span class="mt-1 block text-sm tabular-nums">{{ piece|price }}</span>
+                                        <span class="price-tag mt-1 block">{{ piece|price }}</span>
                                     </a>
                                 </li>
                             {% endwith %}
@@ -443,7 +442,8 @@
                     <p class="max-w-prose leading-relaxed text-pretty">
                         We keep one rule: a piece goes on the site only if we would give it room at home. Nobody had to argue for these {{ company|length|apnumber }}.
                     </p>
-                    <a href="{% url 'shop:our-story' %}" class="company-link mt-1 lg:-mb-3">Our story →</a>
+                    <a href="{% url 'shop:our-story' %}"
+                       class="company-link mt-1 lg:-mb-3">Our story {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                 </div>
             </div>
             <ul class="company-row"
@@ -467,7 +467,7 @@
                                 </span>
                                 <span class="company-line">{{ companion.piece.line }}</span>
                                 <span class="company-name">{{ piece.name }}</span>
-                                <span class="mt-1 text-sm tabular-nums">{{ piece|price }}</span>
+                                <span class="price-tag mt-1">{{ piece|price }}</span>
                             </a>
                         </li>
                     {% endwith %}
@@ -476,7 +476,8 @@
             {% for group in menu.groups %}
                 {% if group.slug == "subject" %}
                     <p class="company-more">
-                        <a href="{{ group.link.url }}" class="company-link">More pieces by subject →</a>
+                        <a href="{{ group.link.url }}"
+                           class="company-link">More pieces by subject {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                     </p>
                 {% endif %}
             {% endfor %}
@@ -521,7 +522,7 @@
                 <a href="{% url 'shop:product' piece.slug %}"
                    class="group/piece flex items-baseline justify-between gap-4 bg-card px-5 py-4 text-card-foreground transition-colors hover:text-accent">
                     <span class="font-display text-2xl leading-tight">{{ piece.name|without_article }}</span>
-                    <span class="shrink-0 text-sm">
+                    <span class="price-tag shrink-0">
                         {% if piece.is_sold_out %}
                             Sold out
                         {% else %}

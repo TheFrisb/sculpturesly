@@ -9,7 +9,7 @@
             {% if sent_to %}
                 <div data-account-focus tabindex="-1" class="focus:outline-none">
                     {% include "accounts/partials/heading.html" with lead="Check your" tail="email." %}
-                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    <p class="mt-4 text-base leading-relaxed text-prose">
                         We've sent a link to <span class="ph-no-capture text-foreground">{{ sent_to }}</span>. Open it to confirm your address
                         and finish setting up your account.
                     </p>
@@ -22,7 +22,7 @@
                 {% include "accounts/partials/switch.html" with current="create" %}
                 <div class="mt-9">
                     {% include "accounts/partials/heading.html" with lead="Come on" tail="in." %}
-                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    <p class="mt-4 text-base leading-relaxed text-prose">
                         Follow your orders and keep your delivery details for next time.
                     </p>
                 </div>

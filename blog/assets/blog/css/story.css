@@ -36,11 +36,17 @@
 }
 
 .j-by {
-  margin-top: 0.875rem;
+  margin-top: 1.5rem;
   font: 1.0625rem/1.4 var(--plain);
 }
 
+.j-by-who {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
 .j-by a {
+  display: inline-block;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -118,6 +124,11 @@
 .j-shown a:has(svg) {
   position: relative;
   padding-right: 1.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--deep);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.24em;
 }
 
 .j-shown svg {
@@ -171,6 +182,7 @@
 .j-sources h2 {
   scroll-margin-top: calc(var(--spacing-header) + 1rem);
   font-size: 1.625rem;
+  line-height: 1.1;
 }
 
 .j-sources ul {
@@ -187,7 +199,7 @@
   padding-block: 2px;
   overflow-wrap: anywhere;
   text-decoration: underline;
-  text-decoration-color: var(--rule);
+  text-decoration-color: color-mix(in oklab, var(--ink) 45%, oklch(1 0 0));
   text-underline-offset: 0.18em;
 }
 
@@ -249,7 +261,6 @@
 
   .j-by {
     max-width: 32em;
-    margin-top: 1.125rem;
   }
 
   .j-open .j-up {
@@ -344,10 +355,6 @@
     padding-block: 0.75rem 4rem;
   }
 
-  .j-by {
-    font-size: 1.125rem;
-  }
-
   .j-shown {
     column-gap: 3.5rem;
   }
@@ -392,5 +399,6 @@
 
   .j-contents a[aria-current] {
     color: var(--deep);
+    font-weight: 700;
   }
 }

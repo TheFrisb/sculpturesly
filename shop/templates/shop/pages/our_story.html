@@ -89,7 +89,7 @@
             {% endwith %}
         </div>
         <div class="founders-words">
-            <h2 class="font-display text-5xl leading-none text-pretty md:text-6xl lg:text-5xl xl:text-7xl">Two Aleksandars hold this shop together.</h2>
+            <h2 class="font-display text-5xl leading-none font-normal text-pretty md:text-6xl lg:text-5xl xl:text-7xl">Two Aleksandars hold this shop together.</h2>
             <p class="mt-5 max-w-[30rem] text-base leading-relaxed text-pretty text-prose md:text-lg">
                 We choose every piece ourselves and answer every message ourselves.
             </p>
@@ -117,12 +117,12 @@
                         {% endwith %}
                     </div>
                     {% for line in half.lines %}
-                        <div class="table-line">
-                            <h2 class="font-display text-2xl leading-tight text-accent">{{ line.title }}</h2>
-                            <p class="mt-1 font-display text-4xl leading-none text-balance lg:text-3xl xl:text-4xl">{{ line.lead }}</p>
+                        <div class="table-line lg:row-span-5 lg:grid lg:grid-rows-subgrid lg:content-start lg:gap-y-0">
+                            <h2 class="subtitle text-accent">{{ line.title }}</h2>
+                            <p class="mt-1 font-display text-4xl leading-none text-balance lg:mt-3 lg:text-3xl xl:text-4xl">{{ line.lead }}</p>
                             <p class="mt-3 max-w-[34rem] leading-relaxed text-pretty text-prose">{{ line.text }}</p>
                             {% if line.links %}
-                                <p class="mt-1 flex flex-wrap gap-x-5">
+                                <p class="mt-1 flex flex-wrap gap-x-5 lg:row-start-4">
                                     {% for link in line.links %}
                                         <a href="{% url link.route %}"
                                            class="link inline-block py-1.5">{{ link.name }}</a>
@@ -130,7 +130,7 @@
                                 </p>
                             {% endif %}
                             {% if line.piece %}
-                                <p class="mt-2 text-sm text-muted-foreground">
+                                <p class="mt-2 text-sm text-muted-foreground lg:row-start-5">
                                     <a href="{% url 'shop:product' line.piece.slug %}" class="link py-1.5">{{ line.piece.name }}</a>{% if not line.piece.is_sold_out %}, <span class="whitespace-nowrap">{{ line.piece|price }}</span>{% endif %}
                                 </p>
                             {% endif %}
@@ -142,7 +142,7 @@
     </section>
     {% if rooms %}
         <section class="pt-16 md:pt-24">
-            <h2 class="px-6 font-display text-4xl leading-none text-balance md:px-12 md:text-5xl lg:px-20 xl:text-6xl">Somewhere to put it</h2>
+            <h2 class="px-6 font-display text-4xl leading-none text-balance md:px-12 md:text-5xl lg:px-20 xl:text-6xl xl:font-normal">Somewhere to put it</h2>
             <ul class="places">
                 {% for room in rooms %}
                     <li>
@@ -162,7 +162,7 @@
         {% with name="candle" large="2720" wide="100vw" sizes="100vw" alt="A pair of cockatoo bookends holds a row of letters on a writing desk by candlelight" %}
             {% partial scene %}
         {% endwith %}
-        <h2 class="font-display text-[min(11vw,3rem)] leading-none md:text-[min(5.2vw,6rem)]">
+        <h2 class="font-display text-[min(11vw,3rem)] leading-none font-normal md:text-[min(5.2vw,6rem)]">
             Write to Aleksandar. <span class="block">You cannot get <span class="whitespace-nowrap md:block">the name wrong.</span></span>
         </h2>
         <p class="mt-5 max-w-prose text-base leading-relaxed md:text-lg">One of the two will answer you.</p>

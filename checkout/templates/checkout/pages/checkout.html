@@ -9,23 +9,23 @@
             <button type="button"
                     data-summary-toggle
                     aria-expanded="false"
-                    class="flex h-14 w-full items-center justify-between gap-4 px-6 font-display text-xl tracking-display transition-colors hover:text-accent md:px-12 lg:hidden focus-visible:-outline-offset-2">
+                    class="flex h-14 w-full items-center justify-between gap-4 px-6 transition-colors hover:text-accent md:px-12 lg:hidden focus-visible:-outline-offset-2">
                 <span class="flex items-center gap-2.5">
-                    <span data-summary-label>Show order summary</span>
+                    <span data-summary-label class="text-sm font-medium">Show order summary</span>
                     {% icon 'chevron-down' class="size-4 text-muted-foreground transition-transform duration-200 group-data-open/summary:rotate-180" %}
                 </span>
                 {% include "checkout/partials/toggle_total.html" %}
             </button>
             <div class="px-6 pb-8 max-lg:hidden max-lg:group-data-open/summary:block md:px-12 lg:sticky lg:top-0 lg:max-w-[34rem] lg:py-14">
                 <div class="flex items-baseline justify-between gap-4">
-                    <h2 class="font-display text-3xl leading-none">Your order</h2>
+                    <h2 class="subtitle">Your order</h2>
                     {% if quote %}
                         <a href="{% url 'checkout:quote' quote.token %}"
-                           class="link text-xs text-muted-foreground">Back to the quote</a>
+                           class="link -my-2 inline-block py-2 text-sm text-foreground">Back to the quote</a>
                     {% else %}
                         <button type="button"
                                 data-cart-open
-                                class="link text-xs text-muted-foreground">Edit cart</button>
+                                class="link -my-2 inline-block py-2 text-sm text-foreground">Edit cart</button>
                     {% endif %}
                 </div>
                 <div id="checkout-summary"
@@ -58,19 +58,19 @@
                 {% csrf_token %}
                 {% include "checkout/partials/notice.html" %}
                 {% include "checkout/partials/steps.html" %}
-                <h1 class="mt-5 font-display text-5xl leading-none lg:text-6xl">Checkout</h1>
+                <h1 class="mt-5 font-display text-5xl leading-none font-medium lg:text-6xl">Checkout</h1>
                 <section class="mt-10">
                     <div class="flex items-baseline justify-between gap-4">
-                        <h2 class="font-display text-3xl leading-none">Contact</h2>
+                        <h2 class="heading-section">Contact</h2>
                         {% if not user.is_authenticated %}
                             <a href="{% url 'accounts:sign-in' %}?next={{ checkout_url }}"
-                               class="link text-xs text-muted-foreground">Have an account? Sign in</a>
+                               class="link -my-2 inline-block py-2 text-sm text-foreground">Have an account? Sign in</a>
                         {% endif %}
                     </div>
                     <div class="mt-6">{% include "checkout/partials/contact.html" %}</div>
                 </section>
                 <section class="mt-10 border-t pt-8">
-                    <h2 class="font-display text-3xl leading-none">Delivery</h2>
+                    <h2 class="heading-section">Delivery</h2>
                     <div class="mt-6 space-y-6">{% include "checkout/partials/delivery.html" %}</div>
                 </section>
                 {% if payment %}
@@ -78,7 +78,7 @@
                              {% if not payment.amount %}hidden{% endif %}
                              class="mt-10 border-t pt-8">
                         <div class="flex items-baseline justify-between gap-4">
-                            <h2 class="font-display text-3xl leading-none">Payment</h2>
+                            <h2 class="heading-section">Payment</h2>
                             <p class="flex items-center gap-2 text-xs text-muted-foreground">
                                 {% icon 'lock' class="size-3.5 text-accent" %}
                                 Encrypted by Stripe

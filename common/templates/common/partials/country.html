@@ -12,7 +12,7 @@
                     {% if field.errors %}aria-invalid="true"{% endif %}
                     data-missing="Choose your country"
                     {% if refresh %} hx-get="{{ refresh }}" hx-trigger="change" hx-include="this" hx-target="{{ target|default:'#checkout-summary' }}" hx-swap="innerMorph" hx-sync="{{ target|default:'#checkout-summary' }}:replace" {% endif %}
-                    class="input appearance-none">
+                    class="input appearance-none invalid:text-muted-foreground [&>option]:text-foreground">
                 <option value="">Select a country</option>
                 {% for code, label in countries %}
                     <option value="{{ code }}" {% if field.value == code %}selected{% endif %}>{{ label }}</option>

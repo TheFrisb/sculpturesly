@@ -66,18 +66,28 @@
                     {% elif layout.ready %}
                         <div class="cart-list">
                             <section aria-labelledby="cart-ready" class="cart-group">
-                                <h3 id="cart-ready" class="cart-group-title">Ready to order</h3>
+                                <h3 id="cart-ready" class="cart-group-title">
+                                    <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-success"></span>
+                                    Ready to order
+                                </h3>
                                 {% include "shop/partials/cart_rows.html" with rows=layout.ready %}
                                 {% include "shop/partials/cart_bill.html" with is_part=True %}
                             </section>
                             <section aria-labelledby="cart-waiting" class="cart-group bg-muted">
-                                <h3 id="cart-waiting" class="cart-group-title">Needs a delivery price first</h3>
+                                <h3 id="cart-waiting" class="cart-group-title">
+                                    <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-warning"></span>
+                                    Needs a delivery price first
+                                </h3>
                                 {% include "shop/partials/cart_rows.html" with rows=layout.waiting tone="bg-background" %}
                                 {% include "shop/partials/cart_ask.html" with is_part=True %}
                             </section>
                             {% if layout.gone %}
                                 <section aria-labelledby="cart-gone" class="cart-group">
-                                    <h3 id="cart-gone" class="cart-group-title">Not available any more</h3>
+                                    <h3 id="cart-gone" class="cart-group-title">
+                                        <span aria-hidden="true"
+                                              class="size-2 shrink-0 rounded-full bg-muted-foreground"></span>
+                                        Not available any more
+                                    </h3>
                                     {% include "shop/partials/cart_rows.html" with rows=layout.gone %}
                                 </section>
                             {% endif %}

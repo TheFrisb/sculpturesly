@@ -58,9 +58,11 @@
                         {{ first_words.1 }}
                     </p>
                     <p class="j-by">
-                        By sculpturesly.
-                        {% if post.published_at and not is_preview %}Published {{ post.published_at|full_day }}.{% endif %}
-                        {% if post.updated_at %}Updated {{ post.updated_at|full_day }}{% if post.update_note %}: {{ post.update_note }}{% endif %}{% if post.update_note|last not in ".!?…" or not post.update_note %}.{% endif %}{% endif %}
+                        <span class="j-by-who">
+                            By sculpturesly.
+                            {% if post.published_at and not is_preview %}Published {{ post.published_at|full_day }}.{% endif %}
+                            {% if post.updated_at %}Updated {{ post.updated_at|full_day }}{% if post.update_note %}: {{ post.update_note }}{% endif %}{% if post.update_note|last not in ".!?…" or not post.update_note %}.{% endif %}{% endif %}
+                        </span>
                         {% if has_pieces %}We sell the pieces shown here, and deliver within the EU.{% endif %}
                         <a href="{% url 'blog:how' %}">How the Journal is written</a>
                     </p>
@@ -94,7 +96,8 @@
                         {% else %}
                             <a href="{% url 'shop:product' product.slug %}"
                                data-story-link="piece"><b>{{ product.name }}</b></a>
-                            <span>{{ product|specs:", " }}{% if piece.state == "in_stock" %}, {{ product|price }}{% endif %}</span>
+                            <span>{{ product|specs:", " }}{% if piece.state == "in_stock" %},{% endif %}</span>
+                            {% if piece.state == "in_stock" %}<b>{{ product|price }}</b>{% endif %}
                             {% if piece.state == "sold_out" %}<b class="is-sold">Sold out</b>{% endif %}
                         {% endif %}
                     </p>

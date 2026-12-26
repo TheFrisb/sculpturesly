@@ -1,11 +1,10 @@
 {% load l10n shop %}
 <section id="size" aria-labelledby="size-heading" class="size">
     <div>
-        <h2 id="size-heading"
-            class="font-display text-3xl leading-none xl:text-4xl">Size</h2>
+        <h2 id="size-heading" class="heading-section">Size</h2>
         <dl class="mt-5 divide-y divide-line-strong border-y border-line-strong">
             {% if variant.height_mm %}
-                <div class="size-row">
+                <div class="spec-row lining-nums tabular-nums">
                     <dt>Height</dt>
                     <dd>
                         {{ variant.height_mm|exact_centimetres }} cm
@@ -13,7 +12,7 @@
                 </div>
             {% endif %}
             {% if variant.width_mm %}
-                <div class="size-row">
+                <div class="spec-row lining-nums tabular-nums">
                     <dt>Width</dt>
                     <dd>
                         {{ variant.width_mm|exact_centimetres }} cm
@@ -21,7 +20,7 @@
                 </div>
             {% endif %}
             {% if variant.depth_mm %}
-                <div class="size-row">
+                <div class="spec-row lining-nums tabular-nums">
                     <dt>Depth</dt>
                     <dd>
                         {{ variant.depth_mm|exact_centimetres }} cm

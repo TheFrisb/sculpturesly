@@ -12,20 +12,19 @@
            value="{% firstof variant_id variant.pk %}">
     <div role="status">
         {% if alert_state == "alert_sent" %}
-            <p class="font-display text-2xl leading-tight">Check your inbox.</p>
+            <p class="subtitle">Check your inbox.</p>
             <p class="mt-2 text-sm text-muted-foreground">Open the link we emailed you, if you haven't yet, and we write once when this piece is back.</p>
         {% elif alert_state == "alert_confirmed" %}
-            <p class="font-display text-2xl leading-tight">We'll tell you.</p>
+            <p class="subtitle">We'll tell you.</p>
             <p class="mt-2 text-sm text-muted-foreground">One email when this piece is back, then we delete your address.</p>
         {% elif alert_state == "alert_closed" %}
-            <p class="font-display text-2xl leading-tight">This piece isn't sold out any more.</p>
+            <p class="subtitle">This piece isn't sold out any more.</p>
             <p class="mt-2 text-sm text-muted-foreground">Reload the page to see whether you can order it.</p>
         {% endif %}
     </div>
     {% if not alert_state or alert_state == "malformed" %}
-        <p class="font-medium">Tell me when it's back</p>
-        <label for="stock-alert-email"
-               class="mt-1 block text-sm text-muted-foreground">Email address</label>
+        <p class="subtitle">Tell me when it's back</p>
+        <label for="stock-alert-email" class="label mt-3">Email address</label>
         <div class="mt-2 flex flex-wrap gap-2">
             <input type="email"
                    id="stock-alert-email"
@@ -39,13 +38,10 @@
             <button type="submit" class="btn btn-primary btn-wrap">Notify me</button>
         </div>
         {% if alert_state == "malformed" %}
-            <p id="stock-alert-error"
-               role="alert"
-               class="mt-2 text-sm text-destructive">
+            <p id="stock-alert-error" role="alert" class="field-error">
                 That email address doesn't look right. It should read like name@example.com.
             </p>
         {% endif %}
-        <p id="stock-alert-note"
-           class="mt-2 text-xs text-muted-foreground">One email when it's back, then we delete your address.</p>
+        <p id="stock-alert-note" class="hint">One email when it's back, then we delete your address.</p>
     {% endif %}
 </form>

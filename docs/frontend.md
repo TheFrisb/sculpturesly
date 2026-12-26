@@ -10,6 +10,7 @@ Tailwind CSS 4, set up in `shop/assets/shop/css/app.css`: the `@theme` block hol
 
 - Use the tokens. Templates hold no hex or `oklch()` colours, and no arbitrary value such as `text-[0.6875rem]` for something a token names. A colour or size that two components share becomes a token, with a one-line comment saying what it is for.
 - Shades are tokens as well: `prose`, `line-strong`, `inverse-line`, `inverse-muted-foreground`, `inverse-wash` and `scrim`. Do not rebuild them with an opacity modifier such as `border-foreground/20`.
+- Serif text (`font-display`) is weight 500 unless a weight utility says otherwise; the largest display type (the hero and the dark bands) takes `font-normal`. A component class that applies `font-display` does not get the default and names the weight it wants.
 - A component is its base class plus modifiers, as in `btn btn-lg btn-action`:
 
 | Class | For |
@@ -18,7 +19,11 @@ Tailwind CSS 4, set up in `shop/assets/shop/css/app.css`: the `@theme` block hol
 | `bar-item` | Anything clickable on a dark bar. `bar-cell` adds the header cell layout, `bar-item-action` the gold fill. |
 | `tab` | A cell of a segmented control on a light page. |
 | `link` | A text link. `link-quiet` underlines on hover only, `link-inverse` is for dark sections, `link-destructive` for removing. `link-draw` is the animated underline, with `link-draw-inverse` on dark sections. |
-| `eyebrow` | Small caps labels. Colour comes from a text utility. |
+| `eyebrow` | Small caps labels: a kicker over a page heading, and the labels over large facts. Not a section heading, a link or a sentence. Colour comes from a text utility. |
+| `heading-section`, `subtitle` | The heading of a section; the heading of a block, a panel or a column of links. |
+| `price-tag`, `figure-total` | The price on a tile or in a row; an amount to pay. |
+| `link-more` | The link to more of something: a whole list, a category, the story. |
+| `spec-row` | A row of a table of facts, label beside value. |
 | `label`, `input`, `input-line`, `hint`, `field-error`, `check` | Form parts. `input-line` is the underlined field on dark and coloured bands. |
 | `chip` | Small bordered choices, with `chip-inverse`. |
 | `link-tiles`, `link-tile` | A ruled grid of links to other lists, each with a small photo (`link-tile-photo`), a name (`link-tile-text`) and perhaps a line (`link-tile-line`). `link-tiles` goes on the `<ul>`. The tile of the current page has a tick over the corner of its photo. `link-tile-inverse` is for dark sections. |

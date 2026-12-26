@@ -10,7 +10,7 @@
                        {% if saved.pk == address.pk %}aria-current="true"{% endif %}
                        class="chip ph-no-capture">
                         {{ saved.street_address_1 }}, {{ saved.city }}
-                        {% if saved.is_default_shipping %}<span class="opacity-60">· default</span>{% endif %}
+                        {% if saved.is_default_shipping %}<span>· default</span>{% endif %}
                     </a>
                 </li>
             {% endfor %}
@@ -31,27 +31,29 @@
           hx-target="this"
           hx-swap="innerMorph"
           hx-sync="this:drop"
-          class="panel mt-5 max-w-2xl space-y-6 p-5 lg:p-8">
+          class="panel mt-5 max-w-2xl space-y-8 p-5 lg:p-8">
         {% partialdef form inline %}
             {% csrf_token %}
             {% include "accounts/partials/notice.html" with notice="" %}
-            <div class="grid grid-cols-2 gap-x-4 gap-y-6">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-4">
                 {% include "common/partials/field.html" with name="first_name" label="First name" autocomplete="given-name" missing="Enter a first name" %}
                 {% include "common/partials/field.html" with name="last_name" label="Last name" autocomplete="family-name" missing="Enter a last name" %}
                 {% include "common/partials/field.html" with class="max-sm:col-span-2" name="company" label="Company" autocomplete="organization" maxlength=255 optional=True %}
                 {% include "common/partials/field.html" with class="max-sm:col-span-2" name="vat_number" label="VAT number" autocomplete="off" maxlength=20 optional=True %}
+            </div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-line-strong pt-8">
                 {% include "common/partials/field.html" with class="col-span-2" name="street_address_1" label="Street and house number" autocomplete="address-line1" missing="Enter the street and house number" %}
                 {% include "common/partials/field.html" with class="col-span-2" name="street_address_2" label="Apartment, floor or building" autocomplete="address-line2" optional=True %}
                 {% include "common/partials/field.html" with name="postal_code" label="Postcode" autocomplete="postal-code" missing="Enter the postcode" %}
                 {% include "common/partials/field.html" with name="city" label="City" autocomplete="address-level2" missing="Enter the city" %}
+                <div class="col-span-2">{% include "common/partials/country.html" with name="country" %}</div>
             </div>
-            {% include "common/partials/country.html" with name="country" %}
-            {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
-            <div class="space-y-3 border-t border-line-strong pt-6">
+            {% include "common/partials/field.html" with class="border-t border-line-strong pt-8" name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
+            <div class="space-y-3 border-t border-line-strong pt-8">
                 {% include "accounts/partials/default_check.html" with name="is_default_shipping" label="Deliver here by default" checked=form.is_default_shipping.value locked=address.is_default_shipping %}
                 {% include "accounts/partials/default_check.html" with name="is_default_billing" label="Use as my billing address" checked=form.is_default_billing.value locked=address.is_default_billing %}
             </div>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-line-strong pt-6">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-line-strong pt-8">
                 {% include "common/partials/action.html" with label="Save address" width="max-sm:w-full" %}
                 {% if saved %}
                     {% include "accounts/partials/saved.html" with label="Address saved" %}

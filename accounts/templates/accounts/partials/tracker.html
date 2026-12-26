@@ -1,17 +1,20 @@
 <ol class="grid grid-cols-4 gap-1.5">
-    <li class="border-t-3 border-accent pt-3">
-        <p class="font-display text-lg leading-none sm:text-2xl">Placed</p>
-        <p class="mt-1.5 text-xs text-muted-foreground">{{ detail.order.created_at|date:"j M" }}</p>
+    <li {% if not detail.paid_at and not detail.shipped_count and detail.stage != "delivered" %}aria-current="step"{% endif %}
+        class="group border-t-3 border-accent pt-3">
+        <p class="font-display text-lg leading-none group-aria-[current=step]:font-semibold max-[22.5rem]:text-base sm:text-2xl">Placed</p>
+        <p class="mt-1.5 text-[0.8125rem] text-muted-foreground group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground">{{ detail.order.created_at|date:"j M" }}</p>
     </li>
-    <li class="border-t-3 pt-3 {% if detail.paid_at %}border-accent{% else %}border-line-strong text-muted-foreground/70{% endif %}">
-        <p class="font-display text-lg leading-none sm:text-2xl">Paid</p>
-        <p class="mt-1.5 text-xs {% if detail.paid_at %}text-muted-foreground{% endif %}">
+    <li {% if detail.paid_at and not detail.shipped_count and detail.stage != "delivered" %}aria-current="step"{% endif %}
+        class="group border-t-3 pt-3 {% if detail.paid_at %}border-accent{% else %}border-line-strong text-muted-foreground{% endif %}">
+        <p class="font-display text-lg leading-none group-aria-[current=step]:font-semibold max-[22.5rem]:text-base sm:text-2xl">Paid</p>
+        <p class="mt-1.5 text-[0.8125rem] group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground {% if detail.paid_at %}text-muted-foreground{% endif %}">
             {{ detail.paid_at|date:"j M"|default:"Not yet" }}
         </p>
     </li>
-    <li class="border-t-3 pt-3 {% if detail.shipped_count %}border-accent{% else %}border-line-strong text-muted-foreground/70{% endif %}">
-        <p class="font-display text-lg leading-none sm:text-2xl">Shipped</p>
-        <p class="mt-1.5 text-xs {% if detail.shipped_count %}text-muted-foreground{% endif %}">
+    <li {% if detail.shipped_count and detail.stage != "delivered" %}aria-current="step"{% endif %}
+        class="group border-t-3 pt-3 {% if detail.shipped_count %}border-accent{% else %}border-line-strong text-muted-foreground{% endif %}">
+        <p class="font-display text-lg leading-none group-aria-[current=step]:font-semibold max-[22.5rem]:text-base sm:text-2xl">Shipped</p>
+        <p class="mt-1.5 text-[0.8125rem] group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground {% if detail.shipped_count %}text-muted-foreground{% endif %}">
             {% if detail.stage == "partly_shipped" %}
                 {{ detail.shipped_count }} of {{ detail.piece_count }} pieces
             {% else %}
@@ -19,9 +22,10 @@
             {% endif %}
         </p>
     </li>
-    <li class="border-t-3 pt-3 {% if detail.stage == 'delivered' %}border-accent{% else %}border-line-strong text-muted-foreground/70{% endif %}">
-        <p class="font-display text-lg leading-none sm:text-2xl">Delivered</p>
-        <p class="mt-1.5 text-xs {% if detail.stage == 'delivered' %}text-muted-foreground{% endif %}">
+    <li {% if detail.stage == "delivered" %}aria-current="step"{% endif %}
+        class="group border-t-3 pt-3 {% if detail.stage == 'delivered' %}border-accent{% else %}border-line-strong text-muted-foreground{% endif %}">
+        <p class="font-display text-lg leading-none group-aria-[current=step]:font-semibold max-[22.5rem]:text-base sm:text-2xl">Delivered</p>
+        <p class="mt-1.5 text-[0.8125rem] group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground {% if detail.stage == 'delivered' %}text-muted-foreground{% endif %}">
             {% if detail.stage == "delivered" %}
                 {{ detail.delivered_at|date:"j M"|default:"Arrived" }}
             {% else %}

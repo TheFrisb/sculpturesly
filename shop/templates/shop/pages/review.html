@@ -6,10 +6,10 @@
         <div class="mx-auto max-w-3xl">
             {% if state == "form" %}
                 <p class="eyebrow text-accent">Order {{ detail.order }}</p>
-                <h1 class="mt-4 font-display text-6xl leading-display">
+                <h1 class="mt-4 font-display text-6xl leading-display font-normal">
                     How are your <em class="text-accent">pieces?</em>
                 </h1>
-                <p class="mt-5 max-w-xl leading-relaxed text-muted-foreground">
+                <p class="mt-5 max-w-xl leading-relaxed text-prose">
                     Tell other buyers how they look and feel at home. We read every review before it appears on the piece's page, with the name you choose.
                 </p>
                 <ul class="mt-12 space-y-6">
@@ -22,7 +22,7 @@
                 </p>
             {% else %}
                 <p class="eyebrow text-accent">Reviews</p>
-                <h1 class="mt-4 font-display text-6xl leading-display">
+                <h1 class="mt-4 font-display text-6xl leading-display font-normal">
                     {% if state == "stop" %}
                         Stop <em class="text-accent">asking?</em>
                     {% elif state == "stopped" %}
@@ -33,7 +33,7 @@
                         This link can't be <em class="text-accent">used.</em>
                     {% endif %}
                 </h1>
-                <p class="mt-5 max-w-xl leading-relaxed text-muted-foreground">
+                <p class="mt-5 max-w-xl leading-relaxed text-prose">
                     {% if state == "stop" %}
                         We won't email this address to ask for a review of an order again.
                     {% elif state == "stopped" %}
@@ -65,22 +65,24 @@
     {% if entry %}
         {% with item=entry.item form=entry.form %}
             <article id="review-{{ item.line.pk }}"
-                     class="panel flex flex-col gap-6 p-5 sm:flex-row md:p-8">
+                     class="panel grid grid-cols-[5rem_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-4 gap-y-5 p-5 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-x-6 md:p-8">
                 <a href="{% url 'shop:product' item.product.slug %}"
-                   class="block w-24 shrink-0 self-start bg-muted p-2">
+                   class="block bg-muted p-2 sm:row-span-2">
                     {% with image=item.product.images.all.0 %}
                         {% if image %}
                             {% include "common/partials/picture.html" with picture=image.picture sizes="96px" alt=image.alt|default:item.product.name class="aspect-4/5 w-full object-contain mix-blend-multiply" %}
                         {% endif %}
                     {% endwith %}
                 </a>
-                <div class="min-w-0 flex-1">
-                    <h2 class="font-display text-3xl leading-tight">{{ item.line.product_name|without_article }}</h2>
+                <div class="min-w-0">
+                    <h2 class="subtitle sm:text-3xl">{{ item.line.product_name|without_article }}</h2>
                     {% if item.line.variant_name %}<p class="mt-1 text-sm text-muted-foreground">{{ item.line.variant_name }}</p>{% endif %}
+                </div>
+                <div class="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
                     {% if item.review %}
-                        <div role="status" class="mt-5">
+                        <div role="status">
                             {% include "shop/partials/stars.html" with rating=item.review.rating size="size-5" %}
-                            <p class="mt-3 font-display text-2xl leading-tight">Thank you.</p>
+                            <p class="subtitle mt-3">Thank you.</p>
                             <p class="mt-1 text-sm text-muted-foreground">
                                 {% if item.review.status == "published" %}
                                     Your review is on the piece's page.
@@ -95,7 +97,7 @@
                               hx-post="{% url 'shop:review' detail.invite.token %}"
                               hx-target="#review-{{ item.line.pk }}"
                               hx-swap="outerMorph"
-                              class="ph-no-capture mt-6 space-y-5">
+                              class="ph-no-capture space-y-5">
                             {% csrf_token %}
                             <input type="hidden" name="line" value="{{ item.line.pk }}">
                             {% if form.non_field_errors %}

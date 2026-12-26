@@ -62,10 +62,12 @@
             <a href="{% url 'shop:contact' %}"
                class="btn btn-outline-inverse btn-plain">Write to us</a>
             {% if contact_phone %}
-                <a href="tel:{{ contact_phone|cut:' ' }}" class="footer-link">{{ contact_phone }}</a>
+                <a href="tel:{{ contact_phone|cut:' ' }}"
+                   class="footer-link text-inverse-foreground">{{ contact_phone }}</a>
             {% endif %}
             {% if contact_email %}
-                <a href="mailto:{{ contact_email }}" class="footer-link wrap-anywhere">{{ contact_email }}</a>
+                <a href="mailto:{{ contact_email }}"
+                   class="footer-link wrap-anywhere text-inverse-foreground">{{ contact_email }}</a>
             {% endif %}
         </div>
     </div>

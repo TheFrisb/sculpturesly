@@ -3,7 +3,7 @@
     <div data-field class="help-field">
         <label for="{{ start }}-{{ name }}">
             {{ label }}
-            {% if optional %}(optional){% endif %}
+            {% if optional %}<span class="help-optional">(optional)</span>{% endif %}
         </label>
         {% if hint %}<p id="{{ start }}-{{ name }}-hint" class="hint">{{ hint }}</p>{% endif %}
         {% if rows %}

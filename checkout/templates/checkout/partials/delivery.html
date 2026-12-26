@@ -16,25 +16,27 @@
 </div>
 {% include "checkout/partials/address.html" with section="shipping" is_fixed=quote %}
 {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
-<label class="flex cursor-pointer items-center gap-3 text-sm">
-    <input type="checkbox"
-           name="billing_same"
-           {% if form.billing_same.value %}checked{% endif %}
-           class="check">
-    Billing address is the same
-</label>
-<fieldset data-billing
-          {% if form.billing_same.value %}hidden disabled{% endif %}
-          class="space-y-6 border-t pt-6">
-    <legend class="sr-only">Billing address</legend>
-    <p class="font-display text-2xl leading-none">Billing address</p>
-    {% include "common/partials/country.html" with name="billing_country" section="billing" %}
-    {% include "checkout/partials/address.html" with section="billing" %}
-</fieldset>
-{% include "common/partials/company.html" %}
-<details {% if form.customer_note.value %}open{% endif %} class="group/note">
-    <summary class="link w-fit list-none text-xs text-muted-foreground group-open/note:hidden [&::-webkit-details-marker]:hidden">
-        Add a note to your order
-    </summary>
-    {% include "common/partials/field.html" with name="customer_note" label="Note" rows=3 maxlength=500 optional=True hint="Delivery instructions, or anything else we should know." %}
-</details>
+<div class="space-y-4 border-t pt-6">
+    <label class="flex cursor-pointer items-center gap-3 text-sm">
+        <input type="checkbox"
+               name="billing_same"
+               {% if form.billing_same.value %}checked{% endif %}
+               class="check">
+        Billing address is the same
+    </label>
+    <fieldset data-billing
+              {% if form.billing_same.value %}hidden disabled{% endif %}
+              class="space-y-6 border-t pt-6">
+        <legend class="sr-only">Billing address</legend>
+        <p class="subtitle">Billing address</p>
+        {% include "common/partials/country.html" with name="billing_country" section="billing" %}
+        {% include "checkout/partials/address.html" with section="billing" %}
+    </fieldset>
+    {% include "common/partials/company.html" %}
+    <details {% if form.customer_note.value %}open{% endif %} class="group/note">
+        <summary class="link -my-2 w-fit list-none py-2 text-sm text-foreground group-open/note:hidden [&::-webkit-details-marker]:hidden">
+            Add a note to your order
+        </summary>
+        {% include "common/partials/field.html" with name="customer_note" label="Note" rows=3 maxlength=500 optional=True hint="Delivery instructions, or anything else we should know." %}
+    </details>
+</div>

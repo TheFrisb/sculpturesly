@@ -28,7 +28,7 @@
                         <span class="j-piece-words">
                             <span class="j-piece-name">{{ product.name }}</span>
                             <span class="j-piece-facts">{{ product|specs:", " }}</span>
-                            <span class="j-piece-price">{% if item.piece.state == "sold_out" %}Sold out{% else %}{{ product|price }}{% endif %}</span>
+                            <span class="j-piece-price {% if item.piece.state == "sold_out" %}is-sold{% endif %}">{% if item.piece.state == "sold_out" %}Sold out{% else %}{{ product|price }}{% endif %}</span>
                         </span>
                     </a>
                 </li>

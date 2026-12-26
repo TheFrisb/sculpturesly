@@ -3,7 +3,7 @@
 <section id="list-top" class="list-top">
     <div class="px-gutter pt-1 pb-2 md:py-3.5 xl:grid xl:grid-cols-[auto_minmax(0,1fr)] xl:items-baseline xl:gap-x-7 xl:pt-2.5 xl:pb-3">
         {% include "shop/partials/breadcrumb.html" with link_class="py-2" class="xl:col-span-full" %}
-        <h1 class="list-name {% if answer %}ph-no-capture{% endif %}">
+        <h1 class="list-name {% if page and not answer and not page.heading and "&" not in page.name and "," not in page.name %}list-name-plain{% endif %} {% if answer %}ph-no-capture{% endif %}">
             {% if answer and is_empty and not first_stories %}
                 Nothing matches “<em>{{ query }}</em>”.
             {% elif answer %}

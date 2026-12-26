@@ -1,6 +1,6 @@
 {% load shop %}
 {% if open_quote %}
-    <div class="notice mt-8">
+    <div class="notice mt-7">
         <p class="font-medium">
             {% if open_quote.status == "priced" %}
                 You have a delivery price for this piece.
@@ -24,8 +24,9 @@
             {% endif %}
         </div>
     </div>
+    {% partial stock %}
 {% else %}
-    <form method="post" action="{% url 'checkout:quote-add' %}" class="mt-8">
+    <form method="post" action="{% url 'checkout:quote-add' %}" class="mt-7">
         {% csrf_token %}
         <input type="hidden" name="variant" value="{{ variant.pk }}">
         <button type="submit"
@@ -35,21 +36,28 @@
             <span aria-hidden="true">→</span>
         </button>
     </form>
+    {% partial stock %}
     <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
         {% if variant.weight_grams %}
             At {{ variant.weight_grams|kilograms }} kg this piece is too heavy for a parcel, so delivery depends on where you live.
         {% else %}
             The weight of this piece is not on file yet, so we work out delivery for you.
         {% endif %}
-        Asking is free and orders nothing. We email you the price by {{ quote_due|date:"l j F" }}.
+        <span class="font-medium text-foreground">Asking is free and orders nothing.</span> We email you the price by {{ quote_due|date:"l j F" }}.
     </p>
 {% endif %}
-<p class="mt-4 flex items-center gap-2.5 text-sm">
-    {% if units_left %}
-        <span class="size-2 rounded-full bg-warning"></span>
-        Only {{ units_left }} left
-    {% else %}
-        <span class="size-2 rounded-full bg-success"></span>
-        In stock
-    {% endif %}
-</p>
+{% partialdef stock %}
+    <p class="mt-4 flex items-center gap-2.5 text-sm">
+        <span aria-hidden="true"
+              class="flex size-4 shrink-0 items-center justify-center">
+            <span class="size-2 rounded-full {% if units_left %}bg-warning{% else %}bg-success{% endif %}"></span>
+        </span>
+        <span class="font-medium">
+            {% if units_left %}
+                Only {{ units_left }} left
+            {% else %}
+                In stock
+            {% endif %}
+        </span>
+    </p>
+{% endpartialdef %}

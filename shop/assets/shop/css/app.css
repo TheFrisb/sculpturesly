@@ -483,6 +483,14 @@
     @apply bg-background font-body text-foreground;
   }
 
+  .font-display {
+    font-weight: 500;
+  }
+
+  em {
+    font-synthesis-weight: none;
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled),
   select:not(:disabled),
@@ -518,8 +526,40 @@
     @apply text-xs font-medium tracking-caps uppercase;
   }
 
+  .subtitle {
+    @apply font-display text-2xl leading-tight font-semibold text-balance;
+  }
+
+  .heading-section {
+    @apply font-display text-3xl leading-none font-medium text-balance lg:text-4xl;
+  }
+
+  .figure-total {
+    @apply font-display text-4xl leading-none font-semibold whitespace-nowrap lining-nums;
+  }
+
+  .price-tag {
+    @apply text-[0.9375rem] font-semibold tabular-nums;
+  }
+
+  .link-more {
+    @apply inline-flex min-h-11 items-center gap-2 text-sm font-semibold transition-colors hover:text-accent active:text-accent;
+  }
+
+  .spec-row {
+    @apply grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-x-4 py-3.5;
+
+    dt {
+      @apply text-muted-foreground;
+    }
+
+    dd {
+      @apply font-medium;
+    }
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xs px-7 py-3.5 text-xs font-medium tracking-caps whitespace-nowrap uppercase transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-xs px-7 py-3.5 text-sm font-semibold whitespace-nowrap transition-colors;
 
     @variant forced-colors {
       @apply border;
@@ -586,7 +626,7 @@
   }
 
   .bar-cell {
-    @apply flex items-center border-r border-inverse-line px-5 font-display text-xl tracking-display xl:px-7;
+    @apply flex items-center border-r border-inverse-line px-5 font-display text-xl font-medium tracking-display xl:px-7;
   }
 
   .bar-item-action {
@@ -617,7 +657,7 @@
   }
 
   .header-count {
-    @apply absolute top-1/2 left-1/2 h-4.25 min-w-4.25 translate-x-0.5 -translate-y-4.5 rounded-full px-1 text-center font-body text-[0.6875rem] leading-4.25 font-semibold text-foreground tabular-nums;
+    @apply absolute top-1/2 left-1/2 h-4.5 min-w-4.5 translate-x-0.5 -translate-y-4.5 rounded-full px-1 text-center font-body text-xs leading-4.5 font-semibold text-foreground tabular-nums;
 
     @variant xl {
       @apply static translate-0;
@@ -701,7 +741,7 @@
   }
 
   .menu-heading {
-    @apply mt-7 mb-1 font-display text-display-sm leading-none xl:hidden;
+    @apply mt-9 mb-1 font-display text-2xl leading-tight font-semibold xl:hidden;
   }
 
   .menu-entry {
@@ -724,7 +764,7 @@
   }
 
   .menu-entry-name {
-    @apply block text-balance;
+    @apply block font-semibold text-balance;
 
     [aria-current] > * > & {
       @apply max-xl:underline max-xl:decoration-1 max-xl:underline-offset-4;
@@ -751,7 +791,7 @@
     @apply min-h-12 justify-between gap-2 font-body text-[0.9375rem] font-medium max-xl:underline-offset-4 max-xl:aria-[current]:underline;
 
     @variant xl {
-      @apply min-h-0 text-sm font-normal tracking-normal text-inverse-muted-foreground aria-[current]:text-inverse-foreground;
+      @apply min-h-0 text-sm font-medium tracking-normal text-inverse-foreground;
     }
 
     > .menu-arrow {
@@ -893,7 +933,7 @@
     }
 
     p {
-      @apply mt-2.5 max-w-prose text-sm text-pretty text-muted-foreground;
+      @apply mt-2.5 max-w-prose text-sm text-pretty text-prose;
     }
 
     .btn {
@@ -957,7 +997,7 @@
     @apply grid grid-cols-[repeat(auto-fit,minmax(min(7.75rem,100%),1fr))] gap-x-5 sm:max-xl:grid-cols-3 xl:block;
 
     a {
-      @apply flex min-h-11 items-center py-1 text-[0.9375rem] leading-snug text-balance underline-offset-4 hover:underline active:bg-muted aria-[current=page]:text-accent aria-[current=page]:underline xl:min-h-0 xl:text-sm xl:text-muted-foreground xl:hover:text-foreground xl:active:bg-transparent;
+      @apply flex min-h-11 items-center py-1 text-[0.9375rem] leading-snug text-balance underline-offset-4 hover:underline active:bg-muted aria-[current=page]:text-accent aria-[current=page]:underline xl:min-h-0 xl:text-sm xl:text-prose xl:hover:text-foreground xl:active:bg-transparent;
     }
   }
 
@@ -967,7 +1007,7 @@
     }
 
     h3 {
-      @apply mt-6 mb-1 font-display text-display-sm leading-none xl:mt-0 xl:mb-2 xl:font-body xl:text-sm xl:leading-snug xl:font-semibold;
+      @apply mt-8 mb-1 font-display text-2xl leading-tight font-semibold xl:mt-0 xl:mb-2 xl:font-body xl:text-sm xl:leading-snug xl:font-semibold;
     }
 
     @variant xl {
@@ -1010,7 +1050,7 @@
   }
 
   .label {
-    @apply block text-sm font-medium;
+    @apply block text-sm font-semibold;
   }
 
   .input {
@@ -1022,11 +1062,11 @@
   }
 
   .hint {
-    @apply mt-2 text-xs text-muted-foreground;
+    @apply mt-2 text-[0.8125rem] leading-normal text-muted-foreground;
   }
 
   .field-error {
-    @apply mt-2 text-xs text-destructive;
+    @apply mt-2 text-sm leading-snug font-medium text-destructive;
   }
 
   .check {
@@ -1050,7 +1090,7 @@
   }
 
   .link-tile {
-    @apply relative -mt-px -ml-px flex min-h-14 min-w-0 flex-1 border text-left font-display text-lg leading-tight lining-nums transition-colors hover:text-accent focus-visible:z-10 aria-[current=page]:bg-muted max-[24.375rem]:text-base;
+    @apply relative -mt-px -ml-px flex min-h-14 min-w-0 flex-1 border text-left font-display text-lg leading-tight font-semibold lining-nums transition-colors hover:text-accent focus-visible:z-10 aria-[current=page]:bg-muted max-[24.375rem]:text-base;
   }
 
   .link-tile-photo {
@@ -1062,7 +1102,19 @@
   }
 
   .link-tile-line {
-    @apply mt-0.5 block font-body text-xs leading-snug text-muted-foreground;
+    @apply mt-0.5 block font-body text-[0.8125rem] leading-snug font-normal text-muted-foreground;
+  }
+
+  .link-tiles-lead {
+    @apply md:grid-cols-2 lg:grid-cols-3;
+
+    .link-tile {
+      @apply min-h-18 text-xl md:min-h-24 md:text-[1.375rem];
+    }
+
+    .link-tile-photo {
+      @apply w-18 md:w-24;
+    }
   }
 
   .link-tile-inverse {
@@ -1087,7 +1139,11 @@
 
   .list-name {
     font-size: min(clamp(1.75rem, 7.9vw, 2.125rem), 14vw);
-    @apply font-display leading-[1.02] text-balance wrap-break-word md:text-[2.75rem] xl:text-[2.875rem] xl:leading-[0.98] [&_em]:text-accent;
+    @apply font-display leading-[1.02] font-semibold text-balance wrap-break-word md:text-[2.75rem] xl:text-[2.875rem] xl:leading-[0.98] [&_em]:text-accent;
+  }
+
+  .list-name-plain em {
+    @apply text-foreground not-italic;
   }
 
   .list-line {
@@ -1421,7 +1477,7 @@
   }
 
   .filter-title {
-    @apply font-display text-display-md leading-none;
+    @apply font-display font-medium text-display-md leading-none;
   }
 
   .filter-close {
@@ -1606,10 +1662,6 @@
       @apply flex-1;
     }
 
-    .filter-badge {
-      @apply hidden;
-    }
-
     @variant boxes {
       @apply filter-outlined in-open:relative in-open:z-auto hover:text-foreground focus-visible:outline-offset-2 in-open:bg-muted;
 
@@ -1637,7 +1689,7 @@
   }
 
   .filter-choice-set {
-    @apply whitespace-normal text-foreground;
+    @apply font-medium whitespace-normal text-accent;
   }
 
   .filter-panel {
@@ -1726,7 +1778,7 @@
   }
 
   .filter-note {
-    @apply pt-0.5 pb-1.5 text-[0.8125rem] leading-snug text-muted-foreground;
+    @apply pt-0.5 pb-1.5 text-sm leading-snug text-muted-foreground;
   }
 
   .filter-options {
@@ -1802,7 +1854,7 @@
       @apply size-5 shrink-0;
     }
 
-    &:has(:checked) .filter-option-name {
+    &:has(:checked:not([value=""])) .filter-option-name {
       @apply font-semibold;
     }
 
@@ -1820,10 +1872,6 @@
 
         .check {
           @apply size-4.5;
-        }
-
-        .filter-option-name {
-          font-weight: inherit;
         }
       }
     }
@@ -1958,11 +2006,11 @@
   }
 
   .filter-chip {
-    @apply relative flex min-h-9 max-w-full items-center gap-1.75 border border-input bg-card px-2 text-[0.8125rem] leading-tight transition-colors after:absolute after:inset-x-0 after:-inset-y-1 hover:border-foreground hover:text-accent md:pr-2.5 md:pl-3;
+    @apply relative flex min-h-9 max-w-full items-center gap-1.75 border border-input bg-card px-2 text-sm leading-tight transition-colors after:absolute after:inset-x-0 after:-inset-y-1 hover:border-foreground hover:text-accent md:pr-2.5 md:pl-3;
   }
 
   .filter-chip-link {
-    @apply relative inline-flex min-h-9 items-center text-[0.8125rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 md:px-2;
+    @apply relative inline-flex min-h-9 items-center text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-1 md:px-2;
   }
 
   .listing-results {
@@ -2049,7 +2097,7 @@
   }
 
   .theme-name {
-    @apply mt-2.5 block font-display text-display-sm leading-tight text-balance underline-offset-4 md:mt-3.5 md:text-2xl xl:text-xl min-[85rem]:text-display-sm 2xl:text-2xl;
+    @apply mt-2.5 block font-display text-display-sm leading-tight font-semibold text-balance underline-offset-4 md:mt-3.5 md:text-2xl xl:text-xl min-[85rem]:text-display-sm 2xl:text-2xl;
 
     a:hover > & {
       @apply underline decoration-1;
@@ -2076,16 +2124,16 @@
     @apply mt-2 flex flex-wrap gap-x-6 xl:mt-0 xl:ml-auto xl:shrink-0;
 
     a {
-      @apply flex min-h-11 items-center gap-2 text-sm font-medium transition-colors hover:text-accent active:text-accent;
+      @apply flex min-h-11 items-center gap-2 text-sm font-semibold transition-colors hover:text-accent active:text-accent;
     }
   }
 
   .footer-columns {
-    @apply grid grid-cols-[repeat(auto-fit,minmax(min(max(7.75rem,34%),100%),1fr))] gap-x-5 gap-y-6 border-inverse-hairline px-6 py-8 max-md:border-b sm:grid-cols-4 md:gap-x-8 md:px-12 md:py-11 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.5fr)] xl:px-20;
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(max(7.75rem,34%),100%),1fr))] gap-x-5 gap-y-10 border-inverse-hairline px-6 py-8 max-md:border-b sm:grid-cols-4 md:gap-x-8 md:gap-y-8 md:px-12 md:py-11 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.5fr)] xl:px-20;
   }
 
   .footer-heading {
-    @apply mb-1 font-display text-display-sm leading-tight xl:mb-3;
+    @apply mb-2 font-display text-2xl leading-tight font-semibold text-inverse-accent xl:mb-3;
   }
 
   .footer-link {
@@ -2112,7 +2160,7 @@
     @apply flex flex-col gap-x-10 gap-y-3 px-6 pt-6 pb-8 text-[0.8125rem] leading-normal text-inverse-muted-foreground max-md:order-3 md:flex-row md:flex-wrap md:items-center md:border-t md:border-inverse-hairline md:px-12 xl:px-20;
 
     p {
-      @apply text-pretty;
+      @apply max-w-[80ch] text-pretty;
     }
 
     .footer-link {
@@ -2144,7 +2192,7 @@
     }
 
     .link-tile-text {
-      @apply md:max-lg:self-start md:max-lg:py-3 lg:py-3 lg:pl-0 lg:text-xl xl:text-2xl;
+      @apply md:max-lg:self-start md:max-lg:py-3 lg:py-3 lg:pl-0 lg:text-xl lg:font-medium xl:text-2xl;
     }
 
     .link-tile-line {
@@ -2152,7 +2200,7 @@
     }
 
     &[aria-current] {
-      @apply max-lg:bg-muted lg:text-accent lg:italic;
+      @apply max-lg:bg-muted lg:text-accent lg:italic lg:before:absolute lg:before:inset-y-0 lg:before:-left-4 lg:before:w-0.5 lg:before:bg-accent;
     }
   }
 
@@ -2367,7 +2415,7 @@
   }
 
   .story-title {
-    @apply font-display text-xl leading-tight text-balance wrap-break-word lg:text-3xl;
+    @apply font-display text-xl leading-tight font-semibold text-balance wrap-break-word lg:text-3xl lg:font-medium;
 
     a {
       @apply underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ring;
@@ -2379,7 +2427,7 @@
   }
 
   .story-line {
-    @apply mt-1 text-sm leading-relaxed text-pretty text-muted-foreground lg:text-base;
+    @apply mt-1 text-sm leading-relaxed text-pretty text-prose lg:text-base;
   }
 
   .story-topic {
@@ -2444,7 +2492,7 @@
     }
 
     .story-title {
-      @apply md:text-3xl lg:text-4xl;
+      @apply md:text-2xl lg:text-3xl;
     }
   }
 
@@ -2736,7 +2784,7 @@
   }
 
   .cart-title {
-    @apply flex min-w-0 flex-[1_1_8rem] items-center gap-2 font-display text-display-sm leading-none font-medium sm:text-3xl;
+    @apply flex min-w-0 flex-[1_1_8rem] items-center gap-2 font-display text-display-sm leading-none font-semibold sm:text-3xl;
 
     padding-block: 10px;
   }
@@ -2802,7 +2850,7 @@
   }
 
   .cart-name {
-    @apply font-display text-display-sm leading-tight font-semibold wrap-break-word underline-offset-4 hover:underline;
+    @apply font-display text-display-sm leading-tight font-medium wrap-break-word underline-offset-4 hover:underline;
   }
 
   .cart-photo,
@@ -2884,7 +2932,7 @@
   }
 
   .cart-group-title {
-    @apply font-display text-2xl leading-tight font-medium;
+    @apply flex items-center gap-2.5 font-body text-base leading-snug font-semibold;
   }
 
   .cart-bill {
@@ -2943,14 +2991,6 @@
     @apply scroll-mt-header border-t border-line-strong bg-muted px-6 py-8 md:px-12 md:py-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-20 lg:px-20 lg:py-12;
   }
 
-  .size-row {
-    @apply flex justify-between gap-6 py-3.5 lining-nums tabular-nums;
-
-    dt {
-      @apply text-muted-foreground;
-    }
-  }
-
   .size-outline {
     @apply mx-auto h-auto max-w-full max-lg:mt-7;
 
@@ -2996,15 +3036,15 @@
   }
 
   .buy-bar-name {
-    @apply hidden font-display text-xl tracking-display lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:pl-20;
+    @apply hidden font-display text-xl font-medium tracking-display lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:pl-20;
   }
 
   .buy-bar-price {
-    @apply flex flex-col justify-center font-display text-xl leading-tight tracking-display lining-nums max-lg:grow-9999 max-lg:py-2 max-lg:pr-3 max-lg:pl-6 md:max-lg:pl-12 lg:border-l lg:border-inverse-line lg:px-5 xl:px-7;
+    @apply flex flex-col justify-center font-display text-xl leading-tight font-semibold tracking-display lining-nums max-lg:grow-9999 max-lg:py-2 max-lg:pr-3 max-lg:pl-6 md:max-lg:pl-12 lg:border-l lg:border-inverse-line lg:px-5 xl:px-7;
   }
 
   .buy-bar-note {
-    @apply font-body text-xs tracking-normal text-inverse-muted-foreground lg:hidden;
+    @apply font-body text-xs font-normal tracking-normal text-inverse-muted-foreground lg:hidden;
   }
 
   .buy-bar-action {
@@ -3182,7 +3222,7 @@
   }
 
   .places-room {
-    @apply font-display text-2xl leading-none underline-offset-4 before:absolute before:inset-0 hover:underline 2xl:text-3xl;
+    @apply font-display text-2xl leading-none font-semibold underline-offset-4 before:absolute before:inset-0 hover:underline 2xl:text-3xl;
   }
 
   .places-piece {
@@ -3194,7 +3234,7 @@
   }
 
   .wall-title {
-    @apply font-display text-5xl leading-none md:text-6xl xl:text-7xl;
+    @apply font-display text-5xl leading-none font-medium text-balance md:text-6xl;
   }
 
   .choose-question {
@@ -3378,7 +3418,7 @@
   }
 
   .company-link {
-    @apply inline-flex min-h-11 items-center text-[0.9375rem] font-medium underline-offset-4 hover:underline;
+    @apply inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline;
   }
 
   .company-more {
@@ -3460,7 +3500,7 @@
   }
 
   .company-name {
-    @apply mt-3.5 text-[0.9375rem] leading-snug font-medium underline-offset-4 xl:mt-4;
+    @apply mt-3.5 font-display text-lg leading-snug font-medium underline-offset-4 xl:mt-4 xl:text-xl;
   }
 
   @media (hover: hover) {
@@ -3486,11 +3526,11 @@
   }
 
   .postcard-message {
-    @apply md:flex md:flex-col md:justify-between md:pr-10 lg:pr-12;
+    @apply md:flex md:flex-col md:justify-center md:pr-10 lg:pr-12;
   }
 
   .postcard-title {
-    @apply min-h-29 pr-27 font-display text-[min(2.75rem,11vw)] leading-none text-balance md:min-h-0 md:pr-0 md:text-6xl lg:text-7xl;
+    @apply min-h-29 pr-27 font-display text-[min(2.75rem,11vw)] leading-none font-medium text-balance md:min-h-0 md:pr-0 md:text-5xl lg:text-6xl;
   }
 
   .postcard-address {

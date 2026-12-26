@@ -50,7 +50,7 @@
                      hidden
                      class="group-has-[[data-search-nearest]]/search:hidden">
                 <div class="flex items-baseline justify-between gap-4">
-                    <h2 class="font-display text-2xl leading-none">Recent searches</h2>
+                    <h2 class="subtitle text-inverse-accent">Recent searches</h2>
                     <button type="button"
                             data-search-recent-clear
                             class="link link-inverse -m-3 p-3 text-sm">Clear</button>
@@ -67,8 +67,8 @@
                 </template>
             </section>
             <section>
-                <h2 class="font-display text-2xl leading-none">Themes</h2>
-                <ul class="link-tiles mt-4 lg:grid-cols-3">
+                <h2 class="subtitle text-inverse-accent">Themes</h2>
+                <ul class="link-tiles mt-4 max-sm:grid-cols-1 lg:grid-cols-3">
                     {% for theme in menu.themes %}
                         <li>
                             {% include "shop/partials/link_tile.html" with link=theme.link line=theme.link.line class="link-tile-inverse" %}
@@ -77,9 +77,9 @@
                 </ul>
             </section>
             <section>
-                <h2 class="font-display text-2xl leading-none">Other ways to find a piece</h2>
+                <h2 class="subtitle text-inverse-accent">Other ways to find a piece</h2>
                 <ul class="link-tiles mt-4 lg:grid-cols-5">
-                    <li>
+                    <li class="max-sm:col-[1/-1]">
                         <a href="{% url 'shop:catalog' %}"
                            class="link-tile link-tile-inverse"><span class="link-tile-text">All pieces</span></a>
                     </li>
@@ -100,7 +100,7 @@
             </section>
         </div>
         <section class="mt-10 hidden group-has-[[data-search-nearest]]/search:block">
-            <h2 class="font-display text-2xl leading-none">Still looking?</h2>
+            <h2 class="subtitle">Still looking?</h2>
             <p class="mt-2 text-sm text-inverse-muted-foreground">Tell us what you are looking for.</p>
             <a href="{% url 'shop:contact' %}"
                class="bar-item mt-4 inline-flex min-h-12 items-center border border-inverse-line px-7 text-sm font-medium">Write to us</a>
@@ -108,7 +108,7 @@
     </div>
 </dialog>
 {% partialdef found_stories %}
-    <h2 class="font-display text-2xl leading-none">From the Journal</h2>
+    <h2 class="subtitle text-inverse-accent">From the Journal</h2>
     <ul class="mt-4 border-t border-inverse-line">
         {% for story in stories %}
             {% include "shop/partials/search_story.html" with class="" %}
@@ -149,7 +149,7 @@
             <div {% if found.is_nearest %}data-search-nearest{% else %}data-search-found{% endif %}>
                 {% if is_led %}
                     <section class="mb-10">
-                        <h2 class="font-display text-2xl leading-none">From the Journal</h2>
+                        <h2 class="subtitle text-inverse-accent">From the Journal</h2>
                         <ul class="mt-4 border-inverse-line max-md:border-t md:grid md:auto-cols-fr md:grid-flow-col md:gap-x-16">
                             {% for story in stories %}
                                 {% include "shop/partials/search_story.html" with class="md:border-t" %}
@@ -174,14 +174,14 @@
                         <div class="max-md:contents md:space-y-10">
                             {% if found.help %}
                                 <section>
-                                    <h2 class="font-display text-2xl leading-none">Help</h2>
+                                    <h2 class="subtitle text-inverse-accent">Help</h2>
                                     <a href="{{ found.help.url }}"
                                        class="mt-4 flex min-h-14 items-center border-y border-inverse-line py-2 font-display text-lg leading-tight transition-colors hover:text-inverse-accent focus-visible:-outline-offset-2">{{ found.help.name }}</a>
                                 </section>
                             {% endif %}
                             {% if found.pages %}
                                 <section>
-                                    <h2 class="font-display text-2xl leading-none">Pages</h2>
+                                    <h2 class="subtitle text-inverse-accent">Pages</h2>
                                     <ul class="mt-4 border-t border-inverse-line">
                                         {% for link in found.pages %}
                                             {% include "shop/partials/search_page.html" %}
@@ -198,7 +198,7 @@
                     {% endif %}
                     {% if found.products %}
                         <section class="md:col-span-2 md:only:col-span-3">
-                            <h2 class="font-display text-2xl leading-none">Pieces</h2>
+                            <h2 class="subtitle text-inverse-accent">Pieces</h2>
                             <ul class="mt-4 border-t border-inverse-line">
                                 {% for product in found.products %}
                                     {% include "shop/partials/search_product.html" %}
@@ -206,7 +206,7 @@
                             </ul>
                             {% if not found.is_nearest %}
                                 <a href="{% url 'shop:search' %}?q={{ words|urlencode }}&amp;all=1"
-                                   class="ph-no-capture bar-item mt-6 flex min-h-12 items-center justify-center border border-inverse-line px-6 py-3 text-center text-sm font-medium wrap-anywhere">{% if found.total != 1 %}All {% endif %}{% if found.total %}{{ found.total|intcomma }} {% endif %}result{{ found.total|pluralize }} for “{{ words }}”</a>
+                                   class="ph-no-capture btn btn-light btn-plain btn-wrap mt-6 min-h-12 w-full wrap-anywhere">{% if found.total != 1 %}All {% endif %}{% if found.total %}{{ found.total|intcomma }} {% endif %}result{{ found.total|pluralize }} for “{{ words }}”</a>
                             {% endif %}
                         </section>
                     {% endif %}

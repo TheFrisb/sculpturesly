@@ -10,7 +10,7 @@
 }
 
 .j-prose > * {
-  max-width: 31em;
+  max-width: 29em;
 }
 
 .j-prose > :where(:not(:first-child)) {
@@ -256,8 +256,13 @@
 }
 
 .j-table p + p {
-  font-size: 1.0625rem;
+  margin-top: 0.125rem;
+  font-size: 1rem;
   font-weight: 400;
+}
+
+.j-table tbody p + p {
+  color: var(--soft);
 }
 
 .j-prose > .j-row {
@@ -265,7 +270,7 @@
   --gap: 0.875rem;
   clear: both;
   max-width: none;
-  margin-block: 2.125rem 2.5rem;
+  margin-block: 2.5rem 3rem;
 }
 
 .j-row-name {
@@ -327,7 +332,8 @@
 .j-piece-name {
   display: block;
   margin-top: 0.8125rem;
-  font-weight: 700;
+  font: 800 1.1875rem/1.2 var(--serif);
+  letter-spacing: -0.006em;
 }
 
 .j-piece-link:hover .j-piece-name {
@@ -342,7 +348,13 @@
 
 .j-piece-price {
   display: block;
+  margin-top: 0.25rem;
   font-weight: 700;
+}
+
+.j-piece-price.is-sold {
+  color: var(--soft);
+  font-weight: 400;
 }
 
 @supports (grid-template-rows: subgrid) {
@@ -397,6 +409,12 @@
   translate: 0.25rem 0;
 }
 
+@media (width < 43.75rem) {
+  .j-table {
+    font-size: 1.0625rem;
+  }
+}
+
 @media (width >= 30rem) {
   .j-picture-row {
     grid-template-columns: repeat(var(--in-row), minmax(0, 1fr));
@@ -435,6 +453,7 @@
 
   .j-prose > .j-row {
     --gap: 1.375rem;
+    margin-block: 3rem 3.25rem;
   }
 
   .j-piece:is(:nth-child(2n)):not(:last-child) .j-body::after {

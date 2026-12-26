@@ -4,29 +4,27 @@
     <meta name="robots" content="noindex">
 {% endblock %}
 {% block content %}
-    <section class="bg-inverse text-inverse-foreground">
-        <div class="px-6 py-9 md:px-12 md:py-12 lg:px-20 lg:py-14">
-            <p class="eyebrow text-inverse-accent">Kept in this browser</p>
-            <h1 class="mt-4 font-display text-6xl leading-display lg:text-7xl">
-                Saved <em class="text-inverse-accent">pieces.</em>
-            </h1>
-            <p class="mt-5 max-w-md leading-relaxed text-inverse-muted-foreground md:text-lg">
-                The pieces you saved and the ones you looked at last, with today’s price and stock. They stay on this device only.
-            </p>
-        </div>
-    </section>
+    <div class="px-gutter pt-6 pb-2 md:pt-8">
+        <p class="eyebrow text-accent">Kept in this browser</p>
+        <h1 class="list-name mt-2">
+            Saved <em>pieces.</em>
+        </h1>
+        <p class="list-line xl:mt-2">
+            The pieces you saved and the ones you looked at last, with today’s price and stock. They stay on this device only.
+        </p>
+    </div>
     <div data-saved-lists
          data-url="{% url 'shop:saved' %}"
-         class="min-h-96 px-6 pb-16 md:px-12 md:pb-24 lg:px-20">
+         class="min-h-96 px-gutter pb-16 md:pb-24">
         {% partialdef lists inline %}
             {% if is_loaded %}
                 <section aria-labelledby="saved-title"
                          data-saved-missing="{{ saved_missing|join:',' }}"
-                         class="pt-10 md:pt-14">
+                         class="pt-6 md:pt-8">
                     <h2 id="saved-title"
                         data-saved-title
                         tabindex="-1"
-                        class="scroll-mt-[calc(var(--spacing-header)+1.5rem)] font-display text-3xl leading-none md:text-4xl">
+                        class="scroll-mt-[calc(var(--spacing-header)+1.5rem)] heading-section max-md:text-2xl">
                         Saved
                         {% if saved %}<span class="ml-1 font-body text-sm tabular-nums text-muted-foreground">{{ saved|length }}</span>{% endif %}
                     </h2>
@@ -40,7 +38,7 @@
                                             data-save-text="Save"
                                             data-saved-text="Remove"
                                             aria-pressed="true"
-                                            class="relative link mt-2 text-xs text-muted-foreground after:absolute after:-inset-x-2 after:-top-2 after:-bottom-5">
+                                            class="relative link mt-2 text-sm text-muted-foreground after:absolute after:-inset-x-2 after:-top-2 after:-bottom-5">
                                         <span data-save-label>Remove</span>
                                         <span class="sr-only">{{ product.name }}</span>
                                     </button>
@@ -48,7 +46,7 @@
                             {% endfor %}
                         </ul>
                     {% else %}
-                        <p class="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
+                        <p class="mt-4 max-w-md text-sm leading-relaxed text-prose">
                             Nothing saved yet. Tap Save on a piece to keep it here while you decide.
                         </p>
                         <a href="{% url 'shop:catalog' %}" class="btn btn-outline btn-wrap mt-6">Browse all pieces</a>
@@ -58,11 +56,10 @@
                     <section aria-labelledby="viewed-title"
                              class="mt-16 border-t pt-10 md:mt-20 md:pt-14">
                         <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-4">
-                            <h2 id="viewed-title"
-                                class="font-display text-3xl leading-none md:text-4xl">Recently viewed</h2>
+                            <h2 id="viewed-title" class="heading-section max-md:text-2xl">Recently viewed</h2>
                             <button type="button"
                                     data-viewed-clear
-                                    class="relative link text-xs text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-3.5">Clear</button>
+                                    class="relative link text-sm text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-3.5">Clear</button>
                         </div>
                         <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4">
                             {% for product in viewed %}

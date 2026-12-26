@@ -4,7 +4,7 @@
     {% include "accounts/partials/switch.html" with current="sign-in" %}
     <div class="mt-9">
         {% include "accounts/partials/heading.html" with lead="Welcome" tail="back." %}
-        <p class="mt-4 text-sm leading-relaxed text-muted-foreground">Follow your orders and check out faster.</p>
+        <p class="mt-4 text-base leading-relaxed text-prose">Follow your orders and check out faster.</p>
     </div>
     <div id="account-flow">
         {% partialdef flow inline %}
@@ -42,7 +42,7 @@
                 <div class="relative">
                     {% include "common/partials/field.html" with name="password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
                     <a href="{% url 'accounts:password-forgot' %}"
-                       class="link absolute top-0.5 right-0 text-xs text-muted-foreground">Forgot your password?</a>
+                       class="link absolute top-0 right-0 text-sm text-muted-foreground">Forgot your password?</a>
                 </div>
                 <div class="pt-2">{% include "common/partials/action.html" with label="Sign in" %}</div>
             </form>

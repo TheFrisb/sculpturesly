@@ -5,7 +5,7 @@
   --t-body: 1rem;
   --t-large: 1.125rem;
   --t-sub: 1.625rem;
-  --t-head: 2.125rem;
+  --t-head: 1.875rem;
   --t-title: 3rem;
   --bg-stage: var(--color-showroom-light);
 }
@@ -15,7 +15,7 @@
     --t-body: 1.0625rem;
     --t-large: 1.25rem;
     --t-sub: 2rem;
-    --t-head: 2.75rem;
+    --t-head: 2.25rem;
     --t-title: 4rem;
   }
 }
@@ -104,6 +104,25 @@ main .help-opener {
 .help-body .help-opener + p {
   margin-top: 0.875rem;
 }
+@media (width>=64rem) {
+  main .help-railed .help-opener {
+    font-size: 1.125rem;
+  }
+}
+.help-railed h2 + .help-opener:last-child {
+  font-size: var(--t-body);
+  color: var(--color-prose);
+}
+.help-notes h2,
+.help-doors h2,
+.help-switches h2,
+.help-card > div > :is(h2, h3),
+main .help-group {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
 .help-label {
   font-size: var(--t-small);
   font-weight: 600;
@@ -148,6 +167,9 @@ main .help-after {
   margin-top: 0.75rem;
   font-size: var(--t-large);
   line-height: 1.5;
+}
+.help-title p:not(.help-small) {
+  color: var(--color-prose);
 }
 .help-title .help-small {
   margin-top: 0.5rem;
@@ -577,8 +599,6 @@ main .help-mid {
   gap: 3rem;
 }
 .help-notes h2 {
-  font-size: var(--t-sub);
-  line-height: 1.1;
   margin-bottom: 0.75rem;
 }
 .help-notes section {
@@ -595,9 +615,6 @@ main .help-mid {
   .help-notes {
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     gap: 4rem;
-  }
-  .help-notes h2 {
-    font-size: var(--t-sub);
   }
 }
 
@@ -622,7 +639,7 @@ main summary::-webkit-details-marker {
   display: none;
 }
 main summary h3 {
-  font-size: var(--t-body);
+  font-size: var(--t-large);
 }
 main summary .help-icon {
   transition: rotate 0.2s;
@@ -666,11 +683,15 @@ main details[open] > summary .help-icon {
   white-space: nowrap;
 }
 .help-rates thead th {
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
   font-size: var(--t-small);
   line-height: 1.3;
   border-bottom: var(--rule);
   vertical-align: bottom;
+}
+.help-rates tbody th {
+  font-weight: 500;
 }
 .help-rates tr.help-chosen > * {
   background: var(--bg-stage);
@@ -747,10 +768,6 @@ main details[open] > summary .help-icon {
 .help-doors li:last-child {
   padding-bottom: 0;
 }
-.help-doors h2 {
-  font-size: var(--t-sub);
-  line-height: 1.15;
-}
 .help-doors p {
   margin: 0.35rem 0 1rem;
 }
@@ -805,9 +822,6 @@ main details[open] > summary .help-icon {
     align-self: end;
     justify-self: end;
   }
-  .help-doors h2 {
-    font-size: var(--t-sub);
-  }
 }
 
 .help-split {
@@ -819,6 +833,10 @@ main details[open] > summary .help-icon {
 .help-arrived {
   max-width: none !important;
   margin-bottom: 2rem;
+}
+.help-arrived .help-label {
+  font-size: var(--t-body);
+  color: var(--color-foreground);
 }
 .help-arrived .input {
   display: block;
@@ -862,8 +880,13 @@ main .help-field .hint {
 .help-field .input {
   margin-top: 0.5rem;
 }
+.help-field .help-optional {
+  font-weight: 400;
+  color: var(--color-muted-foreground);
+}
 main .help-field .field-error {
   font-size: var(--t-small);
+  font-weight: 500;
   color: var(--color-destructive);
 }
 .help-card .btn {
@@ -877,10 +900,6 @@ main .help-field .field-error {
   outline: none;
 }
 .help-card > div > h3 {
-  font-family: var(--font-display);
-  font-size: var(--t-sub);
-  font-weight: 500;
-  line-height: 1.1;
   margin-bottom: 1rem;
 }
 .help-actions {
@@ -978,11 +997,14 @@ main .help-field .field-error {
   gap: 0.75rem;
   min-height: 3.5rem;
   border-top: var(--rule);
+  font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--t-body);
+  font-size: 1.25rem;
+  line-height: 1.25;
 }
 .help-topics .help-icon {
   color: var(--color-accent);
+  rotate: 90deg;
 }
 @media (hover: hover) {
   .help-topics a:hover {
@@ -1039,7 +1061,7 @@ main .help-field .field-error {
   }
   .help-topics a {
     min-height: 4.25rem;
-    font-size: var(--t-large);
+    font-size: 1.5rem;
   }
 }
 .help-subject > h2 {
@@ -1065,9 +1087,6 @@ main .help-field .field-error {
   }
   .help-subject summary {
     min-height: 4.5rem;
-  }
-  .help-subject summary h3 {
-    font-size: var(--t-large);
   }
 }
 
@@ -1168,9 +1187,13 @@ main .help-field .field-error {
 .help-about-name {
   margin-block: 0.2rem;
   font-family: var(--font-display);
-  font-size: var(--t-sub);
-  line-height: 1.15;
+  font-weight: 500;
+  font-size: 1.25rem;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+}
+main .help-about-name + .help-small {
+  font-size: 0.8125rem;
 }
 .help-stage-contact textarea {
   display: block;
@@ -1182,16 +1205,13 @@ main .help-field .field-error {
 .help-stage-contact button + .help-small {
   margin-top: 0.875rem;
 }
-.help-sent h2 {
-  font-size: var(--t-sub);
-}
 .help-sent p {
   margin-block: 0.75rem 1.5rem;
 }
 .help-direct a {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 600;
-  font-size: var(--t-sub);
+  font-size: var(--t-large);
   line-height: 1.3;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -1304,7 +1324,7 @@ main .help-field .field-error {
   display: inline-block;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--t-sub);
+  font-size: 1.5rem;
   line-height: 1.2;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -1342,9 +1362,6 @@ main .help-field .field-error {
     border-left: 0;
     border-top: 2px solid var(--color-foreground);
   }
-  .help-life a {
-    font-size: var(--t-sub);
-  }
 }
 
 .help-plain {
@@ -1357,6 +1374,11 @@ main .help-field .field-error {
 .help-plain > div:last-child {
   border-bottom: 0;
   padding-bottom: 0;
+}
+.help-result .help-label,
+.help-plain dt {
+  font-weight: 400;
+  color: var(--color-muted-foreground);
 }
 .help-plain dt {
   font-size: var(--t-small);
@@ -1398,10 +1420,6 @@ main .help-field .field-error {
   align-items: center;
   padding: 1rem 0;
   border-bottom: var(--rule);
-}
-.help-switches h2 {
-  font-size: var(--t-sub);
-  line-height: 1.15;
 }
 .help-switches p {
   grid-column: 1/-1;
@@ -1456,9 +1474,6 @@ main .help-field .field-error {
   margin-top: 1rem;
 }
 @media (width>=64rem) {
-  .help-switches h2 {
-    font-size: var(--t-sub);
-  }
   .help-switches li {
     padding: 1.5rem 0;
   }
@@ -1582,21 +1597,23 @@ main .help-field .field-error {
     display: none;
   }
   .help-contents-label {
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+  }
+  .help-contents nav a {
+    font-size: 0.9375rem;
+    color: var(--color-prose);
+    padding-left: 0.875rem;
+    border-left: 2px solid transparent;
   }
   .help-contents li {
     border-top: 1px solid var(--color-line);
   }
-  .help-contents [aria-current] {
+  .help-contents nav a[aria-current] {
+    color: var(--color-foreground);
     font-weight: 600;
-  }
-  .help-contents [aria-current]::after {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    background: var(--color-accent);
-    margin-left: auto;
-    flex: none;
+    border-left-color: var(--color-accent);
   }
   .help-railed {
     --gap-sec: 5rem;
@@ -1634,6 +1651,14 @@ main .help-field .field-error {
 .help-card .help-rows > div {
   display: block;
 }
+.help-card .help-rows dt {
+  font-weight: 400;
+  color: var(--color-muted-foreground);
+}
+.help-card .help-rows dd {
+  font-weight: 500;
+  color: var(--color-foreground);
+}
 .help-trio {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1645,6 +1670,7 @@ main .help-field .field-error {
   line-height: 1.4;
 }
 .help-trio dd {
+  font-weight: 500;
   color: var(--color-foreground);
 }
 @media (width>=48rem) {
@@ -1678,7 +1704,7 @@ main .help-field .field-error {
 }
 .help-bar {
   grid-column: 1/-1;
-  height: 0.625rem;
+  height: 0.375rem;
   background: color-mix(in oklab, var(--color-foreground) 8%, transparent);
 }
 .help-bar i {
@@ -1707,10 +1733,16 @@ main .help-field .field-error {
 }
 .help-cookie-list p {
   grid-column: 1/-1;
-  font-size: var(--t-small);
+  grid-row: 2;
+  font-size: var(--t-body);
   line-height: 1.5;
 }
+.help-cookie-list .help-bar {
+  grid-row: 3;
+  margin-top: 0.25rem;
+}
 .help-cookie-name {
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 .help-cookie-list[data-consent-group]:not([data-consent-allowed]) .help-bar i {
@@ -1754,6 +1786,12 @@ main .help-field .field-error {
 .help-more nav .help-icon {
   grid-area: 1/2/3/3;
   color: var(--color-accent);
+}
+@media (width<64rem) {
+  .help-more nav span {
+    font-size: var(--t-small);
+    color: var(--color-muted-foreground);
+  }
 }
 @media (hover: hover) {
   .help-more nav a:hover b {

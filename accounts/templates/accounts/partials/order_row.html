@@ -1,40 +1,40 @@
 {% load formats %}
-<li class="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 py-5 lg:grid-cols-[4.5rem_minmax(0,1fr)_10.5rem_6.5rem_13rem] lg:gap-x-8">
+<li class="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 py-5 xl:grid-cols-[4.5rem_minmax(0,1fr)_10rem_7rem_11rem] xl:gap-x-6">
     {% include "common/partials/tile.html" with image=detail.lines.0.variant.product.images.all.0 %}
     <div class="min-w-0">
-        <p class="font-display text-2xl leading-tight">
+        <p class="font-display text-xl leading-snug font-medium">
             <a href="{% url 'accounts:order' detail.order.pk %}" class="link-draw">
                 {% include "accounts/partials/order_summary.html" %}
             </a>
         </p>
-        <p class="mt-1 text-sm text-muted-foreground">
+        <p class="mt-1 text-[0.8125rem] text-muted-foreground">
             #{{ detail.order.pk }} · {{ detail.order.created_at|date:"j F Y" }}
         </p>
         {% if detail.stage == "awaiting_payment" %}
-            <p class="mt-1 text-sm text-muted-foreground">{% include "accounts/partials/held.html" %}</p>
+            <p class="mt-1 text-sm font-medium text-foreground">{% include "accounts/partials/held.html" %}</p>
         {% endif %}
-        <p class="mt-3 flex items-center justify-between gap-4 lg:hidden">
+        <p class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 xl:hidden">
             {% include "accounts/partials/stage_chip.html" %}
-            <span class="text-sm tabular-nums">{{ detail.order.total|money }}</span>
+            <span class="text-base font-medium tabular-nums">{{ detail.order.total|money }}</span>
         </p>
     </div>
-    <p class="max-lg:hidden">{% include "accounts/partials/stage_chip.html" %}</p>
-    <p class="text-right text-sm tabular-nums max-lg:hidden">{{ detail.order.total|money }}</p>
-    <div class="max-lg:col-span-2 lg:justify-self-end">
-        {% with parcel=detail.parcels.0 %}
+    <p class="max-xl:hidden">{% include "accounts/partials/stage_chip.html" %}</p>
+    <p class="text-right text-base font-medium tabular-nums max-xl:hidden">{{ detail.order.total|money }}</p>
+    {% with parcel=detail.parcels.0 %}
+        <div class="{% if detail.stage == "awaiting_payment" or detail.stage == "shipped" and detail.parcels|length == 1 and parcel.fulfillment.tracking_url %}max-xl:col-span-2{% else %}max-xl:col-start-2{% endif %} xl:justify-self-end">
             {% if detail.stage == "awaiting_payment" %}
                 <form method="post" action="{% url 'checkout:resume' detail.order.token %}">
                     {% csrf_token %}
                     <button type="submit"
-                            class="btn btn-sm btn-action max-lg:flex max-lg:w-full">Complete payment</button>
+                            class="btn btn-sm btn-action max-xl:flex max-xl:w-full">Complete payment</button>
                 </form>
             {% elif detail.stage == "shipped" and detail.parcels|length == 1 and parcel.fulfillment.tracking_url %}
                 <a href="{{ parcel.fulfillment.tracking_url }}"
-                   class="btn btn-sm btn-action max-lg:flex">Track parcel</a>
+                   class="btn btn-sm btn-action max-xl:flex">Track parcel</a>
             {% else %}
                 <a href="{% url 'accounts:order' detail.order.pk %}"
                    class="link text-sm">View order</a>
             {% endif %}
-        {% endwith %}
-    </div>
+        </div>
+    {% endwith %}
 </li>

@@ -36,7 +36,7 @@
                         </p>
                     {% endif %}
                     <a href="{% url 'shop:product' piece.slug %}" class="choose-name">{{ piece.name }}</a>
-                    <span class="mt-1.5 text-sm whitespace-nowrap tabular-nums">{{ piece|price }}</span>
+                    <span class="price-tag mt-1.5 whitespace-nowrap">{{ piece|price }}</span>
                 </div>
             </div>
         {% endwith %}

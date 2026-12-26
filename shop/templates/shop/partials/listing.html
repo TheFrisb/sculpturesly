@@ -17,7 +17,7 @@
 {% endpartialdef %}
 {% partialdef close_to_this %}
     <li id="close-to-this" class="col-span-full max-w-2xl pt-5">
-        <h3 class="font-display text-3xl leading-tight">Close to this</h3>
+        <h3 class="subtitle">Close to this</h3>
         {% partial ways_out %}
     </li>
 {% endpartialdef %}
@@ -97,7 +97,7 @@
                 {% endif %}
                 {% if not total %}
                     <div id="nothing" class="max-w-2xl pt-6 pb-12">
-                        <h3 class="font-display text-3xl leading-tight">
+                        <h3 class="subtitle">
                             {% if is_filtered %}
                                 No piece in stock fits {% if chips|length > 1 %}all your filters{% else %}this filter{% endif %}.
                             {% elif sold_out %}
@@ -134,7 +134,7 @@
                                     {% endif %}
                                     <li id="sold-out"
                                         class="col-span-full flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-5">
-                                        <h3 class="font-display text-3xl leading-tight">Sold out</h3>
+                                        <h3 class="subtitle">Sold out</h3>
                                         <p class="text-sm text-muted-foreground">Open a piece to be told when it is back.</p>
                                     </li>
                                 {% endif %}
@@ -147,10 +147,10 @@
                                                 <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent via-45% to-transparent">
                                                 </div>
                                                 <div class="absolute inset-x-5 bottom-5 md:inset-x-7 md:bottom-7">
-                                                    <h3 class="font-display text-4xl leading-none text-balance wrap-break-word md:text-5xl">
+                                                    <h3 class="font-display text-3xl leading-none text-balance wrap-break-word md:text-4xl">
                                                         {{ lead.name }}
                                                         <span aria-hidden="true"
-                                                              class="ml-1 inline-block text-3xl transition-transform duration-300 group-hover:translate-x-1">→</span>
+                                                              class="ml-1 inline-block text-2xl md:text-3xl transition-transform duration-300 group-hover:translate-x-1">→</span>
                                                     </h3>
                                                     <p class="mt-2.5 text-sm text-inverse-muted-foreground">{{ lead|specs }} · {{ lead|price }}</p>
                                                 </div>
@@ -160,7 +160,7 @@
                                 {% endif %}
                                 {% if is_curated and category.note_title and forloop.counter == 13 %}
                                     <li id="note" class="listing-note">
-                                        <h3 class="font-display text-4xl leading-none md:text-5xl [&_em]:text-inverse-accent">
+                                        <h3 class="heading-section max-md:text-2xl [&_em]:text-inverse-accent">
                                             {{ category.note_title|accent }}
                                         </h3>
                                         <p class="max-w-md text-sm leading-relaxed text-inverse-muted-foreground">{{ category.note_text }}</p>
@@ -181,7 +181,8 @@
                     </ul>
                     <div id="pager" class="flex flex-col items-center gap-4 pt-10 text-center">
                         {% partialdef pager inline %}
-                            <p id="shown" class="text-sm text-balance md:text-base">
+                            <p id="shown"
+                               class="text-sm text-balance text-muted-foreground tabular-nums">
                                 {% if shown < total %}
                                     Showing {{ shown|intcomma }} of {{ total|intcomma }} pieces
                                 {% elif not sold_out %}

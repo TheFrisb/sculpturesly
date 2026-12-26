@@ -9,7 +9,7 @@
             {% if confirmed %}
                 <div data-account-focus tabindex="-1" class="focus:outline-none">
                     {% include "accounts/partials/heading.html" with lead="Email" tail="confirmed." %}
-                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    <p class="mt-4 text-base leading-relaxed text-prose">
                         Thank you, you're signed in. Orders placed with <span class="ph-no-capture">{{ confirmed.email }}</span> now appear in your account.
                     </p>
                 </div>
@@ -18,7 +18,7 @@
                 {% include "accounts/partials/back.html" %}
                 <div data-account-focus tabindex="-1" class="mt-9 focus:outline-none">
                     {% include "accounts/partials/heading.html" with lead="This link has" tail="expired." %}
-                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    <p class="mt-4 text-base leading-relaxed text-prose">
                         Confirmation links work for a limited time. We can send a new one to the same address.
                     </p>
                 </div>
@@ -29,7 +29,7 @@
                 {% include "accounts/partials/back.html" %}
                 <div data-account-focus tabindex="-1" class="mt-9 focus:outline-none">
                     {% include "accounts/partials/heading.html" with lead="This link can't be" tail="used." %}
-                    <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    <p class="mt-4 text-base leading-relaxed text-prose">
                         {{ problem }} Sign in to see where your account stands.
                     </p>
                 </div>
@@ -39,7 +39,7 @@
                 </div>
             {% else %}
                 {% include "accounts/partials/heading.html" with lead="Confirm your" tail="email." %}
-                <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                <p class="mt-4 text-base leading-relaxed text-prose">
                     One more step: enter your account's password to confirm that this email address is yours.
                 </p>
                 <form method="post"
@@ -56,7 +56,7 @@
                     {% include "accounts/partials/notice.html" with notice="" %}
                     {% include "common/partials/field.html" with name="current_password" type="password" label="Password" autocomplete="current-password" missing="Enter your password" %}
                     <div class="pt-2">{% include "common/partials/action.html" with label="Confirm email" %}</div>
-                    <p class="text-xs leading-relaxed text-muted-foreground">
+                    <p class="text-sm leading-relaxed text-muted-foreground">
                         Forgot it, or didn't create this account yourself?
                         <a href="{% url 'accounts:password-forgot' %}" class="link">Choose a new password</a>
                         and the old one stops working.

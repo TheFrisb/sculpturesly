@@ -4,15 +4,23 @@
 {% block bar_label %}Delivery price{% endblock %}
 {% block content %}
     <div data-account
-         class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,34rem)_minmax(0,1fr)]">
+         class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,34rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <header class="px-6 pt-10 pb-8 md:px-12 lg:col-start-2 lg:row-start-1 lg:pt-14 lg:pb-0">
+            <h1 class="font-display text-5xl leading-none font-medium text-balance lg:text-6xl">
+                Ask for a <em class="text-accent">delivery price.</em>
+            </h1>
+            <p class="mt-5 max-w-xl leading-relaxed text-prose">
+                We email you the price and the days it takes by <span class="font-medium text-foreground">{{ due|date:"l j F" }}</span>. Asking is free and orders nothing.
+            </p>
+        </header>
         <aside aria-label="The pieces"
-               class="border-b border-line-strong bg-muted lg:col-span-2 lg:col-start-3 lg:row-start-1 lg:border-b-0 lg:border-l">
+               class="border-b border-line-strong bg-muted lg:col-span-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-b-0 lg:border-l">
             <div class="px-6 py-8 md:px-12 lg:sticky lg:top-0 lg:max-w-[34rem] lg:py-14">
                 <div class="flex items-baseline justify-between gap-4">
-                    <h2 class="font-display text-3xl leading-none">The pieces</h2>
+                    <h2 class="subtitle">The pieces</h2>
                     <button type="button"
                             data-cart-open
-                            class="link text-xs text-muted-foreground">Change your cart</button>
+                            class="link -my-2 inline-block py-2 text-sm text-foreground">Change your cart</button>
                 </div>
                 <div id="quote-pieces"
                      hx-get="{% if is_whole_cart %}{{ whole_url }}{% else %}{{ request_url }}{% endif %}"
@@ -35,13 +43,13 @@
                         <dl class="mt-5 space-y-2.5 text-sm">
                             <div class="flex justify-between gap-4">
                                 <dt class="text-muted-foreground">Pieces, VAT included</dt>
-                                <dd class="tabular-nums">
+                                <dd class="font-medium tabular-nums">
                                     {{ subtotal|money }}
                                 </dd>
                             </div>
                             <div class="flex justify-between gap-4">
                                 <dt class="text-muted-foreground">Delivery</dt>
-                                <dd class="tabular-nums">
+                                <dd class="font-medium tabular-nums">
                                     {% if totals %}
                                         {% if totals.shipping.price %}
                                             {{ totals.shipping.price|money }}
@@ -77,18 +85,12 @@
               hx-target="this"
               hx-swap="innerMorph"
               hx-sync="this:drop"
-              class="px-6 pt-10 pb-12 md:px-12 lg:col-start-2 lg:row-start-1 lg:py-14">
+              class="px-6 pt-6 pb-12 md:px-12 lg:col-start-2 lg:row-start-2 lg:pb-14">
             {% partialdef form inline %}
                 {% csrf_token %}
                 {% if is_whole_cart %}<input type="hidden" name="pieces" value="all">{% endif %}
                 {% include "accounts/partials/notice.html" with notice=error failure="Something went wrong and nothing was sent. What you typed is still here: try again in a moment." %}
-                <h1 class="font-display text-5xl leading-none lg:text-6xl">
-                    Ask for a <em class="text-accent">delivery price.</em>
-                </h1>
-                <p class="mt-5 max-w-xl leading-relaxed text-muted-foreground">
-                    We email you the price and the days it takes by <span class="text-foreground">{{ due|date:"l j F" }}</span>. Asking is free and orders nothing.
-                </p>
-                <div class="mt-10 space-y-6">
+                <div class="mt-4 space-y-6">
                     <div class="grid gap-x-4 gap-y-6 sm:grid-cols-2">
                         {% if is_whole_cart %}
                             {% include "common/partials/country.html" with name="country" refresh=whole_url target="#quote-pieces" %}

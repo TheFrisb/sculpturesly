@@ -1,14 +1,16 @@
 {% load shop %}
 {% with variant=priced.line.variant product=priced.line.variant.product %}
-    <li class="flex items-center gap-4 border-b border-line-strong py-4">
+    <li class="flex items-start gap-4 border-b border-line-strong py-4">
         <div class="relative w-18 shrink-0">
-            {% include "common/partials/tile.html" with image=product.images.all.0 tone="bg-card" sizes="4.5rem" %}
-            <span class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-3xs font-medium tabular-nums text-primary-foreground">{{ priced.line.quantity }}</span>
+            {% include "common/partials/tile.html" with image=product.images.all.0 tone=tone|default:"bg-card" sizes="4.5rem" %}
+            <span class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-semibold tabular-nums text-primary-foreground">{{ priced.line.quantity }}</span>
         </div>
-        <div class="min-w-0 flex-1">
-            <p class="font-display text-xl leading-snug">{{ product.name|without_article }}</p>
-            <p class="mt-0.5 text-xs text-muted-foreground">{{ variant|variant_specs }}</p>
+        <div class="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4">
+            <div class="min-w-0">
+                <p class="font-display text-lg leading-snug font-medium md:text-xl">{{ product.name|without_article }}</p>
+                <p class="mt-0.5 text-[0.8125rem] text-muted-foreground">{{ variant|variant_specs }}</p>
+            </div>
+            <p class="mt-1.5 shrink-0 text-sm font-medium tabular-nums sm:mt-1 sm:text-right">{{ priced.total|money }}</p>
         </div>
-        <p class="shrink-0 text-sm tabular-nums">{{ priced.total|money }}</p>
     </li>
 {% endwith %}

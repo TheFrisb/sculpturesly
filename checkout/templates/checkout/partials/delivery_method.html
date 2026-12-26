@@ -42,7 +42,7 @@
                 </span>
             </span>
         </p>
-        <p class="shrink-0 text-sm tabular-nums">
+        <p class="shrink-0 text-sm font-semibold tabular-nums">
             {% if totals.shipping.price %}
                 {{ totals.shipping.price|money }}
             {% else %}
@@ -51,5 +51,5 @@
         </p>
     </div>
 {% else %}
-    <p class="text-xs text-muted-foreground">Insured, tracked delivery. The price shows once you choose a country.</p>
+    <p class="text-sm text-muted-foreground">Insured, tracked delivery. The price shows once you choose a country.</p>
 {% endif %}

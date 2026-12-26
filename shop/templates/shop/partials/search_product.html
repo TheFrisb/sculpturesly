@@ -8,12 +8,12 @@
             <span class="min-w-0">
                 <span class="block font-display text-lg leading-tight">{{ product.name|without_article }}</span>
                 {% with detail=product|specs %}
-                    {% if detail %}<span class="mt-0.5 block text-xs text-inverse-muted-foreground">{{ detail }}</span>{% endif %}
+                    {% if detail %}<span class="mt-0.5 block text-[0.8125rem] text-inverse-muted-foreground">{{ detail }}</span>{% endif %}
                 {% endwith %}
             </span>
-            <span class="shrink-0 text-sm tabular-nums">
+            <span class="price-tag shrink-0">
                 {% if product.is_sold_out %}
-                    <span class="text-inverse-muted-foreground">Sold out</span>
+                    <span class="text-sm font-normal text-inverse-muted-foreground">Sold out</span>
                 {% else %}
                     {{ product|price }}
                 {% endif %}
