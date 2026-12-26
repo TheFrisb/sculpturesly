@@ -28,7 +28,6 @@ from catalog.selectors import (
 from catalog.templatetags.pieces import centimetres, names
 from common.countries import EU_COUNTRIES
 from common.htmx import redirect_page, render_page, wants_fragment
-from common.images import get_aspect
 from common.requests import read_id
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
 from common.templatetags.formats import without_article
@@ -62,14 +61,7 @@ from shop import markup
 from shop.copy import story
 from shop.forms import DeliveryCountryForm
 from shop.journal import get_named_story, get_piece_questions
-from shop.scale import (
-    get_close_view,
-    get_ruler,
-    get_size_drawing,
-    get_stance,
-    is_hanging,
-    shows_height,
-)
+from shop.scale import get_size_outline, get_stance, shows_height
 from suppliers.selectors import (
     get_allocation_plan,
     get_available_quantities,
@@ -150,16 +142,13 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         path = get_active_category_path(category=product.category)
     stance = get_stance(image=detail.cutout) if detail.cutout else None
     namesakes = list_namesakes(detail=detail)
-    hangs = is_hanging(detail=detail)
-    ruler = drawing = None
-    lies_flat = False
-    if variant is not None and stance is not None and variant.height_mm:
-        lies_flat = not shows_height(variant=variant, stance=stance)
-        if not lies_flat:
-            ruler = get_ruler(variant=variant)
-            drawing = get_size_drawing(variant=variant, stance=stance, hangs=hangs)
-    photos = [photo for photo in detail.images if photo != detail.cutout]
-    close_view = get_close_view(image=detail.cutout) if detail.cutout else None
+    lies_flat = (
+        variant is not None
+        and stance is not None
+        and bool(variant.height_mm)
+        and not shows_height(variant=variant, stance=stance)
+    )
+    photos = sorted(detail.images, key=lambda photo: photo != detail.cutout)
     is_available = variant is not None and _is_in_stock(variant, quantities)
     name = without_article(product.name)
     material = names(detail.materials)
@@ -202,15 +191,8 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "path": path,
         "section_url": get_page_url(page=path[0]) if path else "",
         "links": links,
-        "photos": [
-            (photo, get_aspect(name=photo.picture.smallest) or 1) for photo in photos
-        ],
-        "photo_count": len(photos) + bool(detail.cutout) + bool(close_view),
-        "close_view": close_view,
-        "hangs": hangs,
-        "stance": stance,
-        "ruler": ruler,
-        "drawing": drawing,
+        "photos": photos,
+        "outline": get_size_outline(variant=variant) if variant is not None else None,
         "lies_flat": lies_flat,
         "namesakes": namesakes,
         "namesake_heights": _height_range(

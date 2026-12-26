@@ -16,106 +16,55 @@
         <section data-viewed="{{ product.pk }}" class="lead">
             <div class="lead-wall">
                 <div class="lead-view">
-                    <div class="px-6 md:px-12 lg:px-20 lg:pt-3">
+                    <div class="px-6 max-md:pr-32 md:px-12 lg:px-20 lg:pt-3">
                         {% include "shop/partials/breadcrumb.html" with trail=path|crumbs is_short=True %}
                     </div>
                     <div data-slider
                          role="group"
                          aria-label="Photographs"
-                         class="slider {% if photo_count > 1 %}slider-many{% endif %}">
-                        <div data-slider-track class="slider-track">
-                            {% if detail.cutout %}
-                                <div id="photo-1" class="slide slide-whole">
-                                    <div class="slide-plot {% if ruler %}slide-ruled{% if not hangs %} slide-floor{% endif %}{% endif %}" style="--tall: {{ drawing.height|default:1|unlocalize }}; --top: {{ ruler.top|default:1 }}; --step: {{ ruler.step|default:1 }}; --shape: {{ stance.aspect|default:1|unlocalize }}">
-                                        {% if ruler %}
-                                            <div class="slide-marks" aria-hidden="true">
-                                                {% for mark in ruler.figures %}<span style="--at: {{ mark }}">{{ mark }}</span>{% endfor %}
-                                                <div class="slide-height"
-                                                     style="--at: {{ ruler.height|unlocalize }}"><span>{{ variant.height_mm|exact_centimetres }} cm</span></div>
-                                            </div>
+                         class="slider {% if photos|length > 1 %}slider-many{% endif %}">
+                        <div class="slider-stage">
+                            <div data-slider-track class="slider-track">
+                                {% for image in photos %}
+                                    <div id="photo-{{ forloop.counter }}" class="slide">
+                                        {% if forloop.first %}
+                                            {% include "shop/partials/gallery_image.html" with lay=image|stance eager=True %}
+                                        {% else %}
+                                            {% include "shop/partials/gallery_image.html" with lay=image|stance %}
                                         {% endif %}
-                                        {% include "shop/partials/gallery_image.html" with image=detail.cutout eager=True %}
                                     </div>
-                                </div>
-                            {% endif %}
-                            {% if close_view %}
-                                <div id="photo-2"
-                                     class="slide"
-                                     style="--shape: {{ close_view.aspect|unlocalize }}">
-                                    {% include "shop/partials/gallery_image.html" with image=detail.cutout close=close_view stance=None %}
-                                </div>
-                            {% endif %}
-                            {% for image, aspect in photos %}
-                                <div id="photo-{% if close_view %}{{ forloop.counter|add:2 }}{% elif detail.cutout %}{{ forloop.counter|add:1 }}{% else %}{{ forloop.counter }}{% endif %}"
-                                     class="slide"
-                                     style="--shape: {{ aspect|unlocalize }}">
-                                    {% if forloop.first and not detail.cutout %}
-                                        {% include "shop/partials/gallery_image.html" with stance=None eager=True %}
-                                    {% else %}
-                                        {% include "shop/partials/gallery_image.html" with stance=None %}
-                                    {% endif %}
-                                </div>
-                            {% endfor %}
-                        </div>
-                        <div data-slider-controls hidden class="slider-controls">
+                                {% endfor %}
+                            </div>
                             <button type="button"
+                                    hidden
+                                    data-slider-controls
                                     data-slider-step="-1"
                                     aria-label="Previous photograph"
-                                    class="slider-step">{% icon 'chevron-down' class="size-5 rotate-90" %}</button>
-                            <p data-slider-count
-                               aria-hidden="true"
-                               class="min-w-10 text-center text-sm tabular-nums"></p>
+                                    class="slider-arrow left-3">{% icon 'chevron-down' class="size-5.5 rotate-90" %}</button>
                             <button type="button"
+                                    hidden
+                                    data-slider-controls
                                     data-slider-step="1"
                                     aria-label="Next photograph"
-                                    class="slider-step">{% icon 'chevron-down' class="size-5 -rotate-90" %}</button>
+                                    class="slider-arrow right-3">{% icon 'chevron-down' class="size-5.5 -rotate-90" %}</button>
+                            {% if photos %}
+                                <div class="slider-tools">
+                                    <p hidden
+                                       data-slider-controls
+                                       data-slider-count
+                                       aria-hidden="true"
+                                       class="pl-3.5 tabular-nums"></p>
+                                    <button type="button"
+                                            data-slider-zoom
+                                            tabindex="-1"
+                                            aria-hidden="true"
+                                            class="slider-zoom">{% icon "zoom" class="size-4.5" %} Zoom</button>
+                                </div>
+                            {% endif %}
                         </div>
                         <p data-slider-status role="status" class="sr-only"></p>
-                        {% if photo_count > 1 %}
-                            <ul class="slider-picks">
-                                {% if detail.cutout %}
-                                    <li>
-                                        <a href="#photo-1"
-                                           data-slider-pick
-                                           aria-label="Photograph 1"
-                                           class="slider-pick">
-                                            <img src="{{ detail.cutout.picture.thumbnail }}"
-                                                 alt=""
-                                                 loading="lazy"
-                                                 class="mix-blend-multiply">
-                                        </a>
-                                    </li>
-                                {% endif %}
-                                {% if close_view %}
-                                    <li>
-                                        <a href="#photo-2"
-                                           data-slider-pick
-                                           aria-label="Photograph 2, close view"
-                                           class="slider-pick">
-                                            <span class="slide-crop"
-                                                  style="--aspect: 1;
-                                                         --left: {{ close_view.left|unlocalize }}%;
-                                                         --top-share: 0%;
-                                                         --width: {{ close_view.width|unlocalize }}%">
-                                                <img src="{{ detail.cutout.picture.thumbnail }}" alt="" loading="lazy">
-                                            </span>
-                                        </a>
-                                    </li>
-                                {% endif %}
-                                {% for image, aspect in photos %}
-                                    <li>
-                                        <a href="#photo-{% if close_view %}{{ forloop.counter|add:2 }}{% elif detail.cutout %}{{ forloop.counter|add:1 }}{% else %}{{ forloop.counter }}{% endif %}"
-                                           data-slider-pick
-                                           aria-label="Photograph {% if close_view %}{{ forloop.counter|add:2 }}{% elif detail.cutout %}{{ forloop.counter|add:1 }}{% else %}{{ forloop.counter }}{% endif %}"
-                                           class="slider-pick">
-                                            <img src="{{ image.picture.thumbnail }}"
-                                                 alt=""
-                                                 loading="lazy"
-                                                 class="{% if image.is_styled %}object-cover{% else %}mix-blend-multiply{% endif %}">
-                                        </a>
-                                    </li>
-                                {% endfor %}
-                            </ul>
+                        {% if photos|length > 1 %}
+                            {% include "shop/partials/photo_picks.html" with class="slider-picks" %}
                         {% endif %}
                     </div>
                 </div>
@@ -146,21 +95,8 @@
                 </ul>
             </section>
         {% endif %}
-        {% if drawing %}
-            <section id="size"
-                     class="scroll-mt-header border-line-strong bg-muted px-6 py-14 lg:border-t md:px-12 md:py-20 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[1fr_auto_1fr] lg:gap-x-16 lg:px-20">
-                <div class="lg:row-start-2">
-                    <h2 class="font-display text-3xl leading-none text-balance xl:text-4xl">How big is <em class="text-accent">it?</em></h2>
-                    <p class="mt-4 max-w-prose leading-relaxed text-pretty text-prose">
-                        Heights are to scale beside {% for thing in drawing.things %}{% if not forloop.first %} and {% endif %}{{ thing.phrase }}{% endfor %}. The width shown depends on the photo. {% if variant.width_mm and variant.depth_mm %}The piece is {{ variant.width_mm|exact_centimetres }} cm wide and {{ variant.depth_mm|exact_centimetres }} cm deep.{% elif variant.width_mm %}The piece is {{ variant.width_mm|exact_centimetres }} cm wide.{% endif %}
-                        {% if drawing.eye_level %}It is shown hung, with its middle {{ drawing.eye_level }} cm from the floor.{% endif %}
-                    </p>
-                    {% if story.size_text %}
-                        <div class="mt-4 max-w-prose space-y-4 leading-relaxed text-pretty text-prose">{{ story.size_text|linebreaks }}</div>
-                    {% endif %}
-                </div>
-                {% include "shop/partials/size_drawing.html" %}
-            </section>
+        {% if variant and variant|sizes and not lies_flat %}
+            {% include "shop/partials/size_section.html" %}
         {% endif %}
         {% if variant %}
             <section class="px-6 py-12 md:px-12 md:py-20 lg:px-20">
@@ -328,7 +264,7 @@
                 {% endif %}
             </div>
         {% endif %}
-        {% include "shop/partials/viewer.html" %}
+        {% include "shop/partials/viewer.html" with is_piece=True %}
     {% endwith %}
 {% endblock %}
 {% block footer %}
@@ -439,9 +375,6 @@
                 {% endwith %}
                 <dd class="mt-0.5">
                     {{ variant|sizes|default:"Not on file yet" }}
-                    {% if drawing %}
-                        <a href="#size" class="link block w-fit py-1 text-sm">See it to scale</a>
-                    {% endif %}
                     {% include "shop/partials/piece_questions.html" with rows=questions.size %}
                 </dd>
             {% endif %}

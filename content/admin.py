@@ -148,7 +148,6 @@ class StoryAdmin(admin.ModelAdmin):
                 "fields": ["aside_title", "aside_lead", "aside_text"],
             },
         ),
-        ("Size", {"fields": ["size_text"]}),
     ]
 
 

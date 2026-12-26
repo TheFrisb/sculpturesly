@@ -1,12 +1,15 @@
+import { picks } from "../core/picks.js";
+
 const SETTLE_MS = 400;
 
 export function slider(root, { signal }) {
   const track = root.querySelector("[data-slider-track]");
-  const controls = root.querySelector("[data-slider-controls]");
+  const controls = [...root.querySelectorAll("[data-slider-controls]")];
   const count = root.querySelector("[data-slider-count]");
   const status = root.querySelector("[data-slider-status]");
   const steps = [...root.querySelectorAll("[data-slider-step]")];
-  const picks = [...root.querySelectorAll("[data-slider-pick]")];
+  const zoom = root.querySelector("[data-slider-zoom]");
+  const list = root.querySelector("[data-picks]");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const slides = [...track.children];
   const openers = slides.map((slide) =>
@@ -42,7 +45,7 @@ export function slider(root, { signal }) {
     const before = current;
 
     current = nearest();
-    controls.hidden = end < 2;
+    for (const control of controls) control.hidden = end < 2;
     if (count) count.textContent = `${current + 1} / ${slides.length}`;
     for (const step of steps) {
       const isBack = Number(step.dataset.sliderStep) < 0;
@@ -51,11 +54,7 @@ export function slider(root, { signal }) {
         String(isBack ? track.scrollLeft < 2 : track.scrollLeft >= end - 2),
       );
     }
-    picks.forEach((pick, index) => {
-      if (index === current) pick.setAttribute("aria-current", "true");
-      else pick.removeAttribute("aria-current");
-      pick.tabIndex = index === current ? 0 : -1;
-    });
+    thumbnails?.mark(current);
     openers.forEach((opener, index) => {
       if (opener) opener.tabIndex = index === current ? 0 : -1;
     });
@@ -64,14 +63,22 @@ export function slider(root, { signal }) {
     settled = setTimeout(announce, SETTLE_MS);
   };
 
-  const show = (index) => {
+  const show = (index, behavior = "smooth") => {
     wanted = Math.max(0, Math.min(index, slides.length - 1));
     track.scrollTo({
       left: leftOf(wanted),
-      behavior: calm.matches ? "instant" : "smooth",
+      behavior: calm.matches ? "instant" : behavior,
     });
     render();
   };
+
+  const thumbnails = list
+    ? picks(list, {
+        signal,
+        onPick: (index) =>
+          show(index, Math.abs(index - current) > 1 ? "instant" : "smooth"),
+      })
+    : null;
 
   for (const step of steps) {
     step.addEventListener(
@@ -93,29 +100,27 @@ export function slider(root, { signal }) {
     );
   }
 
-  picks.forEach((pick, index) => {
-    pick.addEventListener(
-      "click",
-      (event) => {
-        event.preventDefault();
-        show(index);
-      },
-      { signal },
-    );
-    pick.addEventListener(
+  zoom?.addEventListener("click", () => openers[current].click(), { signal });
+
+  if (thumbnails) {
+    track.addEventListener(
       "keydown",
       (event) => {
-        const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-        const next = picks[index + move];
+        const next = {
+          ArrowLeft: current - 1,
+          ArrowRight: current + 1,
+          Home: 0,
+          End: slides.length - 1,
+        }[event.key];
 
-        if (!next) return;
+        if (!openers[next]) return;
         event.preventDefault();
-        show(index + move);
-        next.focus({ preventScroll: true });
+        show(next, "instant");
+        openers[current].focus({ preventScroll: true });
       },
       { signal },
     );
-  });
+  }
 
   track.addEventListener("scroll", render, { passive: true, signal });
   for (const gesture of ["pointerdown", "wheel", "touchstart", "keydown"]) {

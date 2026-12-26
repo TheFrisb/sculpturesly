@@ -1,7 +1,8 @@
+{% load icons %}
 <dialog data-viewer
         aria-label="Photographs of {{ name }}"
-        class="group/viewer fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-inverse p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out open:flex open:opacity-100 starting:open:opacity-0">
-    <div class="flex h-header shrink-0 items-stretch border-b border-inverse-line xl:h-16">
+        class="group/viewer fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 {% if is_piece %}bg-muted{% else %}bg-inverse{% endif %} p-0 text-inverse-foreground opacity-0 transition-[opacity,overlay,display] transition-discrete duration-300 ease-out open:flex open:opacity-100 starting:open:opacity-0">
+    <div class="flex h-header shrink-0 items-stretch border-b border-inverse-line bg-inverse xl:h-16">
         <p class="flex min-w-0 flex-1 items-center px-6 font-display text-xl leading-none sm:text-2xl md:px-12 lg:px-20 lg:text-3xl">
             <span class="truncate">{{ name }}</span>
         </p>
@@ -9,41 +10,71 @@
            aria-live="polite"
            class="flex items-center border-l [&[hidden]]:hidden border-inverse-line px-[min(1.25rem,5vw)] font-display text-xl whitespace-nowrap text-inverse-accent tabular-nums lining-nums xl:px-7">
         </p>
-        <button type="button"
-                data-viewer-zoom
-                aria-pressed="false"
-                class="bar-cell border-r-0 border-l pointer-coarse:hidden">Zoom</button>
-        <button type="button"
-                data-viewer-close
-                class="bar-cell border-r-0 border-l pr-6 md:pr-12 lg:pr-20">Close</button>
+        {% if is_piece %}
+            <button type="button"
+                    data-viewer-scale="-1"
+                    aria-label="Zoom out"
+                    class="bar-cell border-r-0 border-l px-3.5">{% icon 'minus' class="size-5" %}</button>
+            <button type="button"
+                    data-viewer-scale="1"
+                    aria-label="Zoom in"
+                    class="bar-cell border-r-0 border-l px-3.5">{% icon 'plus' class="size-5" %}</button>
+            <button type="button"
+                    data-viewer-close
+                    aria-label="Close"
+                    class="bar-cell border-r-0 border-l px-3.5">{% icon 'close' class="size-5" %}</button>
+        {% else %}
+            <button type="button"
+                    data-viewer-zoom
+                    aria-pressed="false"
+                    class="bar-cell border-r-0 border-l pointer-coarse:hidden">Zoom</button>
+            <button type="button"
+                    data-viewer-close
+                    class="bar-cell border-r-0 border-l pr-6 md:pr-12 lg:pr-20">Close</button>
+        {% endif %}
     </div>
-    <div data-viewer-track
-         role="group"
-         aria-label="Photograph"
-         tabindex="-1"
-         class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-inverse-accent [scrollbar-width:none] group-data-zoomed/viewer:overflow-hidden">
+    <div class="relative flex min-h-0 flex-1">
+        <div data-viewer-track
+             role="group"
+             aria-label="Photograph"
+             tabindex="-1"
+             class="flex min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 {% if is_piece %}focus-visible:outline-foreground{% else %}focus-visible:outline-inverse-accent{% endif %} [scrollbar-width:none] group-data-zoomed/viewer:overflow-hidden">
+        </div>
+        {% if is_piece and photos|length > 1 %}
+            <button type="button"
+                    data-viewer-step="-1"
+                    aria-label="Previous photograph"
+                    class="slider-arrow left-3 text-foreground group-data-zoomed/viewer:hidden">{% icon 'chevron-down' class="size-5.5 rotate-90" %}</button>
+            <button type="button"
+                    data-viewer-step="1"
+                    aria-label="Next photograph"
+                    class="slider-arrow right-3 text-foreground group-data-zoomed/viewer:hidden">{% icon 'chevron-down' class="size-5.5 -rotate-90" %}</button>
+        {% endif %}
     </div>
-    <div class="flex min-h-14 shrink-0 items-stretch border-t border-inverse-line">
-        <button type="button"
-                data-viewer-step="-1"
-                aria-label="Previous photograph"
-                class="bar-cell gap-2.5 aria-disabled:opacity-40 [&[hidden]]:hidden pl-6 md:pl-12 lg:pl-20 xl:pl-20">
-            <span aria-hidden="true">←</span>
-            <span class="max-sm:hidden">Previous</span>
-        </button>
-        <p data-viewer-caption
-           class="flex min-w-0 flex-1 items-center justify-center px-4 py-2 text-center text-xs leading-snug text-inverse-muted-foreground sm:text-sm">
-        </p>
-        <button type="button"
-                data-viewer-step="1"
-                aria-label="Next photograph"
-                class="bar-cell gap-2.5 aria-disabled:opacity-40 [&[hidden]]:hidden border-r-0 border-l pr-6 md:pr-12 lg:pr-20 xl:pr-20">
-            <span class="max-sm:hidden">Next</span>
-            <span aria-hidden="true">→</span>
-        </button>
-    </div>
+    {% if not is_piece %}
+        <div class="flex min-h-14 shrink-0 items-stretch border-t border-inverse-line">
+            <button type="button"
+                    data-viewer-step="-1"
+                    aria-label="Previous photograph"
+                    class="bar-cell gap-2.5 aria-disabled:opacity-40 [&[hidden]]:hidden pl-6 md:pl-12 lg:pl-20 xl:pl-20">
+                <span aria-hidden="true">←</span>
+                <span class="max-sm:hidden">Previous</span>
+            </button>
+            <p data-viewer-caption
+               class="flex min-w-0 flex-1 items-center justify-center px-4 py-2 text-center text-xs leading-snug text-inverse-muted-foreground sm:text-sm">
+            </p>
+            <button type="button"
+                    data-viewer-step="1"
+                    aria-label="Next photograph"
+                    class="bar-cell gap-2.5 aria-disabled:opacity-40 [&[hidden]]:hidden border-r-0 border-l pr-6 md:pr-12 lg:pr-20 xl:pr-20">
+                <span class="max-sm:hidden">Next</span>
+                <span aria-hidden="true">→</span>
+            </button>
+        </div>
+    {% elif photos|length > 1 %}
+        {% include "shop/partials/photo_picks.html" with class="viewer-picks" %}
+    {% endif %}
     <template data-viewer-slide
-              data-crop-class="viewer-crop absolute inset-0 origin-top-left transition-transform duration-200 ease-out select-none group-data-moving/viewer:transition-none"
               data-image-class="absolute inset-0 size-full origin-top-left object-contain p-4 transition-transform duration-200 ease-out select-none group-data-cutout/slide:mix-blend-multiply group-data-moving/viewer:transition-none md:p-8">
         <div class="group/slide relative h-full w-full shrink-0 cursor-zoom-in snap-center overflow-hidden data-cutout:bg-muted group-data-zoomed/viewer:cursor-zoom-out">
         </div>

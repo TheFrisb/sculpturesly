@@ -1,0 +1,48 @@
+{% load l10n shop %}
+<section id="size" aria-labelledby="size-heading" class="size">
+    <div>
+        <h2 id="size-heading"
+            class="font-display text-3xl leading-none xl:text-4xl">Size</h2>
+        <dl class="mt-5 divide-y divide-line-strong border-y border-line-strong">
+            {% if variant.height_mm %}
+                <div class="size-row">
+                    <dt>Height</dt>
+                    <dd>
+                        {{ variant.height_mm|exact_centimetres }} cm
+                    </dd>
+                </div>
+            {% endif %}
+            {% if variant.width_mm %}
+                <div class="size-row">
+                    <dt>Width</dt>
+                    <dd>
+                        {{ variant.width_mm|exact_centimetres }} cm
+                    </dd>
+                </div>
+            {% endif %}
+            {% if variant.depth_mm %}
+                <div class="size-row">
+                    <dt>Depth</dt>
+                    <dd>
+                        {{ variant.depth_mm|exact_centimetres }} cm
+                    </dd>
+                </div>
+            {% endif %}
+        </dl>
+    </div>
+    {% if outline %}
+        {% localize off %}
+            <svg width="{{ outline.width }}"
+                 height="{{ outline.height }}"
+                 viewBox="{{ outline.left }} -1 {{ outline.width }} {{ outline.height }}"
+                 aria-hidden="true"
+                 class="size-outline">
+                {% if outline.back %}<path d="{{ outline.back }}" />{% endif %}
+                <path d="{{ outline.front }}" class="size-front" />
+                {% for label in outline.labels %}
+                    <text x="{{ label.x }}" y="{{ label.y }}" text-anchor="{{ label.anchor }}">{{ label.text }}</text>
+                {% endfor %}
+            </svg>
+        {% endlocalize %}
+    {% endif %}
+</section>

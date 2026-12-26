@@ -1,0 +1,12 @@
+<ul data-picks class="picks {{ class }}">
+    {% for image in photos %}
+        <li>
+            <a href="#photo-{{ forloop.counter }}"
+               data-pick
+               aria-label="Photograph {{ forloop.counter }} of {{ photos|length }}"
+               class="pick {% if not image.is_styled %}pick-cutout{% endif %}">
+                <img src="{{ image.picture.thumbnail }}" alt="" loading="lazy">
+            </a>
+        </li>
+    {% endfor %}
+</ul>

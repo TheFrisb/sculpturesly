@@ -1,79 +1,17 @@
 from dataclasses import dataclass
-from math import ceil
 
 from catalog.models import ProductImage, ProductVariant
-from catalog.selectors import KIND_SLUG, ProductDetail
-from common.images import get_outline, get_size
+from common.images import get_outline
 
-EYE_LEVEL = 150
-HEADROOM = 1.02
 LYING_RATIO = 0.5
-CLOSE_ASPECT = 1.1
-CLOSE_MARGIN = 0.12
-CLOSE_PIXELS = 600
-MARK_CLEARANCE = 0.05
-SMALL_HEIGHT = 45
-MIDDLE_HEIGHT = 130
-TALLEST_HUNG = 165
-HANGING_KINDS = frozenset(
-    {
-        "candle-sconces",
-        "coat-hooks",
-        "door-knockers",
-        "hanging-lamps",
-        "holy-water-fonts",
-        "mirrors",
-        "pot-racks",
-        "ships-wheels",
-        "towel-rings-roll-holders",
-        "wall-crosses",
-        "wall-lamps",
-        "wall-panels-plaques",
-        "wall-shelves-brackets",
-    }
-)
-
-
-@dataclass(frozen=True, slots=True)
-class Thing:
-    """Something everybody knows the size of, in centimetres.
-
-    key names its drawing in size_drawing.html, phrase is the name within a sentence.
-    """
-
-    key: str
-    name: str
-    phrase: str
-    width: float
-    height: float
-
-
-MUG = Thing(key="mug", name="Coffee mug", phrase="a coffee mug", width=12, height=9.5)
-BOTTLE = Thing(
-    key="bottle", name="Wine bottle", phrase="a wine bottle", width=7.5, height=30
-)
-CHAIR = Thing(
-    key="chair", name="Dining chair", phrase="a dining chair", width=43, height=90
-)
-DOOR = Thing(key="door", name="Room door", phrase="a room door", width=83, height=203)
-
-
-@dataclass(frozen=True, slots=True)
-class SizeDrawing:
-    """A piece beside things of a known size, in centimetres for the stylesheet.
-
-    bottom is the height above the floor at which the piece begins, top the height that
-    the drawing reaches and span the width of all that stands in it. eye_level is the
-    height of the middle of a hung piece, None for one that stands.
-    """
-
-    things: list[Thing]
-    width: float
-    height: float
-    bottom: float
-    top: float
-    span: float
-    eye_level: int | None
+BOX_WIDTH = 210
+BOX_HEIGHT = 190
+DEPTH_ACROSS = 0.42
+DEPTH_UP = 0.3
+LABEL_LEFT = 62
+LABEL_RIGHT = 52
+LABEL_BELOW = 30
+LABEL_GAP = 28
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,44 +28,29 @@ class Stance:
 
 
 @dataclass(frozen=True, slots=True)
-class CloseView:
-    """The upper part of a cut-out photo, and how the photo is laid in that frame.
+class Label:
+    """A word beside a line of a drawing; anchor is the SVG text-anchor."""
 
-    aspect is the width of the frame divided by its height; left and width are
-    percentages of its width, top of its height.
-    """
-
-    aspect: float
-    left: float
-    top: float
-    width: float
+    text: str
+    x: float
+    y: float
+    anchor: str
 
 
 @dataclass(frozen=True, slots=True)
-class Ruler:
-    """A ruler beside a piece, in centimetres.
+class SizeOutline:
+    """A box in the proportions of a piece, in the units of its SVG.
 
-    figures are the marks that carry a number. One that the height of the piece would
-    cover carries none.
+    front is the path of the face, back that of the lines behind it, empty for a piece
+    without a depth. left is negative: the labels begin left of the face.
     """
 
+    left: float
+    width: float
     height: float
-    step: int
-    top: int
-    figures: list[int]
-
-
-def is_hanging(*, detail: ProductDetail) -> bool:
-    """Return whether a piece hangs, by its kind; the tallest ones lean or stand."""
-    height = detail.variant.height_mm if detail.variant else None
-    if height and height / 10 > TALLEST_HUNG:
-        return False
-    return any(
-        value.slug in HANGING_KINDS
-        for row in detail.attributes
-        if row.attribute.slug == KIND_SLUG
-        for value in row.values
-    )
+    front: str
+    back: str
+    labels: list[Label]
 
 
 def get_stance(*, image: ProductImage) -> Stance | None:
@@ -140,31 +63,6 @@ def get_stance(*, image: ProductImage) -> Stance | None:
         left=round(-outline.left / outline.width * 100, 2),
         top=round(-outline.top / outline.height * 100, 2),
         width=round(100 / outline.width, 2),
-    )
-
-
-def get_close_view(*, image: ProductImage) -> CloseView | None:
-    """Return a closer look at the upper part of a piece, from its cut-out photo.
-
-    None for a wide piece, which the whole photo shows as large already, and for a photo
-    that came with fewer than CLOSE_PIXELS there: an enlarged copy adds no detail.
-    """
-    outline = get_outline(name=image.picture.smallest) if image.image else None
-    if outline is None or outline.aspect > CLOSE_ASPECT:
-        return None
-    size = get_size(name=str(image.original or image.image))
-    share = outline.height * min(max(1.25 * outline.aspect, 0.4), 0.55)
-    if size is None or size[1] * share < CLOSE_PIXELS:
-        return None
-    width = outline.width * (1 + 2 * CLOSE_MARGIN)
-    left = outline.left - outline.width * CLOSE_MARGIN
-    top = outline.top - share * CLOSE_MARGIN
-    photo_aspect = outline.aspect * outline.height / outline.width
-    return CloseView(
-        aspect=round(width * photo_aspect / share, 4),
-        left=round(-left / width * 100, 2),
-        top=round(-top / share * 100, 2),
-        width=round(100 / width, 2),
     )
 
 
@@ -183,55 +81,47 @@ def shows_height(*, variant: ProductVariant, stance: Stance) -> bool:
     return shown >= max(others) * LYING_RATIO
 
 
-def get_ruler(*, variant: ProductVariant) -> Ruler | None:
-    """Return a ruler as tall as a piece, or None for a piece without a height."""
-    if not variant.height_mm:
-        return None
-    height = variant.height_mm / 10
-    step = next((step for step in (5, 10, 20, 50) if height <= step * 8), 100)
-    top = ceil(height * HEADROOM / step) * step
-    return Ruler(
-        height=height,
-        step=step,
-        top=top,
-        figures=[
-            mark
-            for mark in range(0, top + 1, step)
-            if abs(mark - height) >= top * MARK_CLEARANCE
-        ],
-    )
+def get_size_outline(*, variant: ProductVariant) -> SizeOutline | None:
+    """Draw a box from the recorded sizes, or None without a height and a width.
 
-
-def get_size_drawing(
-    *, variant: ProductVariant, stance: Stance, hangs: bool
-) -> SizeDrawing | None:
-    """Draw a piece beside things that are about as tall, or None without a height.
-
-    Args:
-        stance: How the cut-out photo is laid; its aspect gives the width.
-        hangs: Whether the piece hangs. One taller than SMALL_HEIGHT then hangs at eye
-            level.
+    The photo is left out of it, because a piece photographed at an angle is not as
+    wide there as its record says.
     """
-    if not variant.height_mm:
+    if not variant.height_mm or not variant.width_mm:
         return None
-    height = variant.height_mm / 10
-    if height <= SMALL_HEIGHT:
-        things = [BOTTLE, MUG]
-    elif height <= MIDDLE_HEIGHT and not hangs:
-        things = [CHAIR]
-    else:
-        things = [DOOR, CHAIR]
-    bottom = 0.0
-    is_hung = hangs and height > SMALL_HEIGHT
-    if is_hung:
-        bottom = round(max(EYE_LEVEL - height / 2, 0), 1)
-    width = round(height * stance.aspect, 1)
-    return SizeDrawing(
-        things=things,
-        width=width,
-        height=height,
-        bottom=bottom,
-        top=max(bottom + height, *(thing.height for thing in things)),
-        span=round(width + sum(thing.width for thing in things), 1),
-        eye_level=EYE_LEVEL if is_hung else None,
+    depth = variant.depth_mm or 0
+    unit = min(
+        BOX_WIDTH / (variant.width_mm + depth * DEPTH_ACROSS),
+        BOX_HEIGHT / (variant.height_mm + depth * DEPTH_UP),
+    )
+    width = round(variant.width_mm * unit, 1)
+    tall = round(variant.height_mm * unit, 1)
+    across = round(depth * DEPTH_ACROSS * unit, 1)
+    up = round(depth * DEPTH_UP * unit, 1)
+    foot = round(up + tall, 1)
+    labels = [
+        Label(text="Height", x=-10, y=round(up + tall / 2 + 5, 1), anchor="end"),
+        Label(text="Width", x=round(width / 2, 1), y=foot + 22, anchor="middle"),
+    ]
+    back = ""
+    if depth:
+        right = round(width + across, 1)
+        edges = f"M0 {up}L{across} 0H{right}V{tall}L{width} {foot}"
+        back = f"{edges}M{width} {up}L{right} 0"
+        beside = max(width + across / 2 + 10, width / 2 + LABEL_GAP)
+        labels.append(
+            Label(
+                text="Depth",
+                x=round(beside, 1),
+                y=round(foot - up / 2 + 14, 1),
+                anchor="start",
+            )
+        )
+    return SizeOutline(
+        left=-LABEL_LEFT,
+        width=round(LABEL_LEFT + width + across + LABEL_RIGHT, 1),
+        height=round(foot + LABEL_BELOW, 1),
+        front=f"M0 {up}H{width}V{foot}H0Z",
+        back=back,
+        labels=labels,
     )

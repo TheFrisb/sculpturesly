@@ -2501,131 +2501,65 @@
   }
 
   .slider {
-    --stage: clamp(13rem, calc(100svh - 21rem), 28rem);
+    --stage: clamp(13rem, calc(100svh - 21rem), 32rem);
+    --inset: 1rem;
+    --beside: 1.5rem;
+    --tallest: 42rem;
 
     @apply relative min-w-0;
 
     @variant md {
-      --stage: clamp(24rem, calc(100svh - 26rem), 38rem);
+      --stage: clamp(22rem, calc(100svh - 27rem), 44rem);
+      --inset: 1.5rem;
+      --beside: 5rem;
     }
 
     @variant lg {
-      --stage: clamp(24rem, calc(100svh - 13rem), 46rem);
+      --stage: clamp(20rem, calc(100svh - 11rem), 58rem);
+      --inset: 2rem;
+      --beside: 4.5rem;
+
+      @apply pt-2;
     }
   }
 
   .slider-many {
     @variant lg {
-      --stage: clamp(22rem, calc(100svh - 19.5rem), 40rem);
+      --stage: clamp(18rem, calc(100svh - 16.75rem), 54rem);
     }
+
+    @variant xl {
+      --stage: clamp(20rem, calc(100svh - 11rem), 58rem);
+
+      @apply grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-4 pl-20;
+    }
+  }
+
+  .slider-stage {
+    @apply relative min-w-0 xl:order-2;
   }
 
   .slider-track {
-    @apply relative flex snap-x snap-mandatory justify-center-safe gap-2 overflow-x-auto [scrollbar-width:none];
+    @apply relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none];
+
+    height: var(--stage);
   }
 
   .slide {
-    @apply @container relative max-w-full shrink-0 snap-start overflow-clip bg-muted;
-
-    height: var(--stage);
-    aspect-ratio: var(--shape);
-  }
-
-  .slide-whole {
-    @apply aspect-auto w-full;
-  }
-
-  .slide-plot {
-    --edge: 1.5rem;
-    --spine: 0rem;
-    --sides: calc(var(--edge) * 2);
-    --foot: 2rem;
-    --unit: min(
-      (var(--stage) - var(--foot) - 1.25rem) / var(--top),
-      (100cqw - var(--spine) - var(--sides)) / (var(--tall) * var(--shape))
-    );
-
-    @apply absolute inset-0;
-
-    background: radial-gradient(
-      ellipse 60% 75% at 55% 45%,
-      var(--color-showroom-light),
-      transparent
-    );
-
-    @variant md {
-      --edge: 3rem;
-    }
-
-    @variant lg {
-      --edge: 5rem;
-      --foot: 3rem;
-    }
-  }
-
-  .slider-many .slide-plot {
-    --foot: 4rem;
-  }
-
-  .slide-ruled {
-    --spine: calc(var(--edge) + 3rem);
-    --sides: 2rem;
-  }
-
-  .slide-floor {
-    background:
-      linear-gradient(
-        to top,
-        var(--color-showroom-floor) calc(var(--foot) + 0.75rem),
-        transparent 0
-      ),
-      radial-gradient(
-        ellipse 60% 75% at 55% 45%,
-        var(--color-showroom-light),
-        transparent
-      );
+    @apply @container relative h-full w-full shrink-0 snap-start snap-always overflow-clip bg-muted;
   }
 
   .slide-photo {
-    @apply absolute inset-0 flex cursor-zoom-in items-end justify-center focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-1 focus-visible:after:border-2 focus-visible:after:border-foreground;
-  }
-
-  .slide-zoom {
-    @apply absolute top-3 right-3 flex items-center gap-1.5 bg-background px-2.5 py-1.5 text-xs leading-none;
-  }
-
-  .slide-crop {
-    @apply relative block w-full self-center overflow-clip bg-muted;
-
-    aspect-ratio: var(--aspect);
-
-    img {
-      @apply absolute min-h-full max-w-none mix-blend-multiply;
-
-      left: var(--left);
-      top: var(--top-share);
-      width: var(--width);
-    }
-  }
-
-  .viewer-crop {
-    @apply grid place-items-center p-4 md:p-8;
-
-    .slide-crop {
-      width: auto;
-      height: min(100%, calc((100vw - 2rem) / var(--aspect)));
-    }
-  }
-
-  .slide-ruled > .slide-photo {
-    padding-left: var(--spine);
+    @apply absolute inset-0 flex cursor-zoom-in items-center justify-center focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-1 focus-visible:after:border-2 focus-visible:after:border-foreground;
   }
 
   .slide-piece {
     @apply relative block;
 
-    width: calc(var(--unit) * var(--tall) * var(--aspect));
-    margin-bottom: var(--foot);
+    width: min(
+      100cqw - var(--beside) * 2,
+      min(var(--stage) - var(--inset) * 2, var(--tallest)) * var(--aspect)
+    );
     aspect-ratio: var(--aspect);
 
     img {
@@ -2637,105 +2571,95 @@
     }
   }
 
-  .slide-marks {
-    --clear: calc(var(--unit) * var(--tall) * var(--shape) / 2);
-    --mark: calc(var(--unit) * var(--step));
-
-    @apply absolute right-0;
-
-    left: var(--spine);
-    bottom: var(--foot);
-    height: calc(var(--unit) * var(--top) + 1px);
-
-    > span {
-      @apply absolute text-xs leading-none text-muted-foreground tabular-nums;
-
-      left: -3rem;
-      bottom: calc(var(--unit) * var(--at));
-      translate: 0 50%;
-    }
-
-    &::before {
-      @apply absolute inset-0;
-
-      content: "";
-      background: repeating-linear-gradient(
-        to top,
-        var(--color-line-strong) 0 1px,
-        transparent 1px var(--mark)
-      );
-      mask-image: linear-gradient(
-        to right,
-        black calc(50% - var(--clear) - 7rem),
-        transparent calc(50% - var(--clear) - 1rem),
-        transparent calc(50% + var(--clear) + 1rem),
-        black calc(50% + var(--clear) + 7rem)
-      );
-    }
-
-    &::after {
-      @apply absolute inset-y-0 left-0 w-3 border-l border-muted-foreground;
-
-      content: "";
-      background:
-        repeating-linear-gradient(
-            to top,
-            var(--color-muted-foreground) 0 1px,
-            transparent 1px var(--mark)
-          )
-          left / 100% 100% no-repeat,
-        repeating-linear-gradient(
-            to top,
-            var(--color-muted-foreground) 0 1px,
-            transparent 1px calc(var(--mark) / 5)
-          )
-          left / 50% 100% no-repeat;
-    }
+  .slider-tools {
+    @apply absolute right-3 bottom-full flex items-center text-sm md:bottom-3 md:bg-background;
   }
 
-  .slide-height {
-    @apply absolute left-0 min-w-5 border-t border-accent;
-
-    right: calc(50% + var(--clear));
-    bottom: calc(var(--unit) * var(--at));
-
-    span {
-      @apply absolute right-full mr-1.5 -translate-y-1/2 text-xs leading-none font-medium whitespace-nowrap text-accent tabular-nums;
-    }
+  .slider-zoom {
+    @apply flex min-h-11 cursor-pointer items-center gap-2 px-3.5 transition-colors hover:text-accent;
   }
 
-  .slider-controls {
-    @apply absolute right-3 flex items-center bg-background;
-
-    top: calc(var(--stage) - 3.25rem);
+  .slider-arrow {
+    @apply absolute top-1/2 flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center bg-background transition-[color,opacity] hover:text-accent focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:opacity-0 aria-disabled:focus-visible:opacity-35 max-md:hidden [&[hidden]]:hidden;
   }
 
   .slider-step {
     @apply flex size-11 cursor-pointer items-center justify-center transition-colors hover:text-accent aria-disabled:cursor-default aria-disabled:opacity-35 aria-disabled:hover:text-inherit;
   }
 
-  .slider-picks {
-    @apply flex gap-3 py-4 pl-20 max-lg:hidden;
+  .picks {
+    --way: to right;
+    --fade-start: 0rem;
+    --fade-end: 0rem;
+
+    @apply flex gap-2 overflow-auto overscroll-contain [scrollbar-width:none];
+
+    mask-image: linear-gradient(
+      var(--way),
+      transparent,
+      black var(--fade-start),
+      black calc(100% - var(--fade-end)),
+      transparent
+    );
+
+    &[data-before] {
+      --fade-start: 2.5rem;
+    }
+
+    &[data-after] {
+      --fade-end: 2.5rem;
+    }
+
+    > li {
+      @apply shrink-0;
+    }
   }
 
-  .slider-pick {
-    @apply block size-18 cursor-pointer bg-background ring-offset-2 ring-offset-muted transition-shadow hover:ring-1 hover:ring-foreground aria-[current]:ring-2 aria-[current]:ring-accent;
+  .pick {
+    @apply block size-13 cursor-pointer bg-background ring-offset-2 ring-offset-muted transition-shadow hover:ring-1 hover:ring-foreground focus-visible:outline-offset-4 aria-[current]:ring-2 aria-[current]:ring-accent;
 
     img {
-      @apply size-full;
+      @apply size-full object-cover;
+    }
+  }
+
+  .pick-cutout img {
+    @apply object-contain p-1;
+  }
+
+  .slider-picks {
+    @apply px-6 py-2 md:gap-3 md:px-12 md:pt-3 md:pb-4 lg:pr-3 lg:pl-20;
+
+    @variant md {
+      .pick {
+        @apply size-16;
+      }
     }
 
-    > img:not(.object-cover) {
-      @apply object-contain p-1.5;
+    @variant lg {
+      .pick {
+        @apply size-18;
+      }
     }
 
-    .slide-crop,
-    .slide-crop img {
-      @apply h-auto bg-background;
-    }
+    @variant xl {
+      --way: to bottom;
 
-    .slide-crop img {
-      width: var(--width);
+      @apply -m-1 flex-col p-1;
+
+      height: calc(var(--stage) + 0.5rem);
+
+      .pick {
+        @apply size-19;
+      }
+    }
+  }
+
+  .viewer-picks {
+    @apply shrink-0 bg-muted px-6 py-3 before:m-auto after:m-auto;
+
+    .pick {
+      @apply size-14;
     }
   }
 
@@ -3003,101 +2927,35 @@
     @apply flex items-center gap-4 border-b border-line-strong py-3 transition-colors hover:text-accent;
   }
 
-  .sizing {
-    --room: 15rem;
+  .size {
+    @apply scroll-mt-header border-t border-line-strong bg-muted px-6 py-8 md:px-12 md:py-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-20 lg:px-20 lg:py-12;
+  }
 
-    @apply @container mt-10 min-w-0 lg:col-start-2 lg:row-span-full lg:mt-0;
+  .size-row {
+    @apply flex justify-between gap-6 py-3.5 lining-nums tabular-nums;
 
-    @variant md {
-      --room: 24rem;
-    }
-
-    @variant lg {
-      --room: 28rem;
+    dt {
+      @apply text-muted-foreground;
     }
   }
 
-  .sizing-lay {
-    @apply @2xl:flex @2xl:items-center @2xl:gap-6;
-  }
-
-  .sizing-figure {
-    @apply font-display text-5xl leading-none lining-nums @max-2xl:mb-4 @2xl:text-7xl @2xl:whitespace-nowrap;
-
-    span {
-      @apply text-3xl @2xl:text-4xl;
-    }
-  }
-
-  .sizing-stage {
-    @apply @container min-w-0 flex-1 bg-muted;
-  }
-
-  .sizing-row {
-    --gap: min(1.5rem, 6cqw);
-    --unit: min(
-      var(--room) / var(--top),
-      (100cqw - min(9rem, 37cqw)) / var(--span)
-    );
-
-    @variant md {
-      --gap: min(3rem, 6cqw);
-    }
-
-    @apply relative grid grid-flow-col justify-start;
-
-    column-gap: var(--gap);
-
-    grid-template-rows: auto auto;
-  }
-
-  .sizing-item {
-    @apply row-span-2 grid grid-rows-subgrid justify-items-center;
-
-    min-width: min(4rem, 24cqw);
-    width: calc(var(--unit) * var(--broad));
-  }
-
-  .sizing-current {
-    @apply ml-6;
-  }
-
-  .sizing-spot {
-    @apply relative block self-end text-muted-foreground;
-
-    width: calc(var(--unit) * var(--broad));
-    height: calc(var(--unit) * var(--tall));
-    margin-bottom: calc(var(--unit) * var(--foot));
-  }
-
-  .sizing-piece {
-    @apply block size-full max-w-none overflow-visible;
+  .size-outline {
+    @apply mx-auto h-auto max-w-full max-lg:mt-7;
 
     path {
-      @apply fill-none stroke-current;
+      @apply fill-none stroke-muted-foreground;
 
-      stroke-width: 1px;
       stroke-linejoin: round;
-      vector-effect: non-scaling-stroke;
     }
-  }
 
-  img.sizing-piece {
-    @apply mix-blend-multiply;
-  }
+    .size-front {
+      @apply stroke-foreground;
 
-  .sizing-height {
-    @apply absolute inset-y-0 -left-5 w-2.5 border-y border-l border-accent;
-  }
+      stroke-width: 1.5px;
+    }
 
-  .sizing-text {
-    @apply relative flex w-full flex-col pt-3 text-center text-sm leading-snug hyphens-auto wrap-break-word;
-
-    &::before {
-      @apply absolute top-0 border-t border-muted-foreground;
-
-      inset-inline: calc(var(--gap) / -2);
-      content: "";
+    text {
+      @apply fill-foreground text-sm;
     }
   }
 

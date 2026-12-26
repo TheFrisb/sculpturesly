@@ -1,30 +1,20 @@
-{% load icons l10n %}
+{% load l10n %}
 <button type="button"
         data-viewer-open
         {% if not image.is_styled %}data-viewer-cutout{% endif %}
-        aria-label="Zoom: {% if close %}close view of {% endif %}{{ image.alt|default:name }}"
+        aria-label="Zoom: {{ image.alt|default:name }}"
         class="slide-photo">
-    {% if stance %}
+    {% if lay %}
         <span class="slide-piece"
-              style="--aspect: {{ stance.aspect|unlocalize }};
-                     --left: {{ stance.left|unlocalize }}%;
-                     --top-share: {{ stance.top|unlocalize }}%;
-                     --width: {{ stance.width|unlocalize }}%">
+              style="--aspect: {{ lay.aspect|unlocalize }};
+                     --left: {{ lay.left|unlocalize }}%;
+                     --top-share: {{ lay.top|unlocalize }}%;
+                     --width: {{ lay.width|unlocalize }}%">
             {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 1024px) 46rem, 100vw" alt=image.alt|default:name %}
-        </span>
-    {% elif close %}
-        <span data-viewer-crop
-              class="slide-crop"
-              style="--aspect: {{ close.aspect|unlocalize }};
-                     --left: {{ close.left|unlocalize }}%;
-                     --top-share: {{ close.top|unlocalize }}%;
-                     --width: {{ close.width|unlocalize }}%">
-            {% include "common/partials/picture.html" with picture=image.picture sizes="1600px" alt="Close view of "|add:name %}
         </span>
     {% elif image.is_styled %}
         {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 1024px) 60vw, 100vw" alt=image.alt|default:name class="absolute inset-0 size-full object-contain" %}
     {% else %}
         {% include "common/partials/picture.html" with picture=image.picture sizes="(min-width: 1024px) 46rem, 100vw" alt=image.alt|default:name class="absolute inset-0 size-full object-contain p-6 mix-blend-multiply md:p-10" %}
     {% endif %}
-    <span class="slide-zoom" aria-hidden="true">{% icon "zoom" class="size-4" %} Zoom</span>
 </button>

@@ -5,7 +5,6 @@ from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 from html import unescape
-from io import BytesIO
 from typing import Any, ClassVar
 from unittest.mock import patch
 
@@ -16,7 +15,6 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
-from PIL import Image
 
 from accounts.models import Address, User
 from cart.models import Cart, CartLine
@@ -85,14 +83,7 @@ from shipping.session import get_visitor_country
 from shop.copy.story import CASTING_STORY
 from shop.markup import product_data
 from shop.picture_row import IN_VIEW, PictureRow, get_picture_row
-from shop.scale import (
-    SizeDrawing,
-    Stance,
-    get_ruler,
-    get_size_drawing,
-    is_hanging,
-    shows_height,
-)
+from shop.scale import Stance, shows_height
 from shop.templatetags.shop import headline, unbroken
 from shop.views.listing import GRID_TARGET
 from suppliers.models import Supplier, SupplierStock
@@ -1067,35 +1058,7 @@ class PieceLinksPageTests(ListPagesTestCase):
         self.assertEqual(found[0], alike.slug)
 
 
-class SizeDrawingTests(SimpleTestCase):
-    def draw(self, height: int, *, hangs: bool = False) -> SizeDrawing:
-        """Return the drawing of a piece of this height in millimetres."""
-        drawing = get_size_drawing(
-            variant=ProductVariant(height_mm=height),
-            stance=Stance(aspect=0.5, left=0, top=0, width=100),
-            hangs=hangs,
-        )
-        assert drawing is not None
-        return drawing
-
-    def test_a_piece_stands_beside_things_of_about_its_height(self) -> None:
-        for height, keys in (
-            (210, ["bottle", "mug"]),
-            (900, ["chair"]),
-            (1930, ["door", "chair"]),
-        ):
-            with self.subTest(height=height):
-                drawing = self.draw(height)
-                self.assertEqual([thing.key for thing in drawing.things], keys)
-                self.assertEqual(drawing.bottom, 0)
-                self.assertEqual(drawing.width, height / 20)
-
-    def test_a_large_piece_for_the_wall_hangs_at_eye_level(self) -> None:
-        self.assertEqual(self.draw(600, hangs=True).bottom, 120)
-        self.assertEqual(self.draw(600, hangs=True).eye_level, 150)
-        self.assertEqual(self.draw(200, hangs=True).bottom, 0)
-        self.assertIsNone(self.draw(200, hangs=True).eye_level)
-
+class ShownHeightTests(SimpleTestCase):
     def test_a_piece_that_lies_flat_shows_no_height(self) -> None:
         for sizes, aspect, expected in (
             ((400, 120, 130), 0.4, True),
@@ -1111,17 +1074,6 @@ class SizeDrawingTests(SimpleTestCase):
                 )
                 stance = Stance(aspect=aspect, left=0, top=0, width=100)
                 self.assertEqual(shows_height(variant=variant, stance=stance), expected)
-
-    def test_the_ruler_reaches_over_the_piece(self) -> None:
-        for height, top, figures in (
-            (400, 45, [0, 5, 10, 15, 20, 25, 30, 35, 45]),
-            (1930, 200, [0, 50, 100, 150]),
-        ):
-            with self.subTest(height=height):
-                ruler = get_ruler(variant=ProductVariant(height_mm=height))
-                assert ruler is not None
-                self.assertEqual((ruler.top, ruler.figures), (top, figures))
-        self.assertIsNone(get_ruler(variant=ProductVariant()))
 
 
 @page_settings
@@ -1179,15 +1131,6 @@ class ProductPageTests(TestCase):
         html = self.client.get(self.path).content.decode()
         self.assertEqual(html.count('href="/product/heron-24/"'), 1)
 
-    def test_a_piece_hangs_by_its_kind_unless_it_is_very_tall(self) -> None:
-        kind = make_filter("Kind", "Mirrors")["mirrors"]
-        for size, expected in ((80, True), (190, False)):
-            with self.subTest(size=size):
-                mirror = make_piece("Mirror", kind, size_cm=size, slug=f"mirror-{size}")
-                detail = get_product_detail(product=mirror)
-                self.assertEqual(is_hanging(detail=detail), expected)
-        self.assertFalse(is_hanging(detail=get_product_detail(product=self.piece)))
-
     def test_every_photo_is_a_slide_and_the_cut_out_leads(self) -> None:
         ProductImage.objects.bulk_create(
             ProductImage(
@@ -1206,36 +1149,7 @@ class ProductPageTests(TestCase):
             re.findall(r'aria-label="Zoom: ([^"]+)"', html),
             ["Cut out", "In a hall", "Back"],
         )
-        self.assertEqual(html.count("data-slider-pick"), 3)
-
-    def add_cut_out(self, size: tuple[int, int]) -> None:
-        """Give the piece a white photo of this size with a tall figure on it."""
-        image = Image.new("RGB", size, "white")
-        width, height = size
-        image.paste(
-            (40, 30, 20),
-            (width * 2 // 5, height // 20, width * 3 // 5, height * 19 // 20),
-        )
-        content = BytesIO()
-        image.save(content, "PNG")
-        ProductImage.objects.filter(product=self.piece).delete()
-        ProductImage.objects.create(
-            product=self.piece,
-            image=ContentFile(content.getvalue(), f"heron-{height}.png"),
-            alt="Heron",
-        )
-
-    def test_a_sharp_cut_out_is_shown_closer_as_well(self) -> None:
-        for size, labels in (
-            ((2048, 2048), ["Heron", "close view of Heron"]),
-            ((800, 800), ["Heron"]),
-        ):
-            with self.subTest(size=size):
-                self.add_cut_out(size)
-                html = self.client.get(self.path).content.decode()
-                found = re.findall(r'aria-label="Zoom: ([^"]+)"', html)
-                self.assertEqual(found, labels)
-                self.assertIn('class="slide-height"', html)
+        self.assertEqual(html.count('href="#photo-'), 6)
 
     def test_the_page_says_when_the_piece_is_in_the_cart(self) -> None:
         shipped, _ = ProductType.objects.get_or_create(name="S", slug="s")

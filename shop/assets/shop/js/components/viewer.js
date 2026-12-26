@@ -1,10 +1,14 @@
 import { lockPage, unlockPage } from "../core/page-lock.js";
+import { picks } from "../core/picks.js";
 
 const TAP_SCALE = 2.5;
 const MAX_SCALE = 4;
 const DOUBLE_TAP_MS = 300;
 const TOUCH_CLICK_MS = 800;
 const KEY_PAN = 0.1;
+const SCALE_STEP = 1.6;
+const WHEEL_PIXELS = 400;
+const DRAG_FROM = 4;
 
 export function viewer(dialog, { signal }) {
   const openers = [...document.querySelectorAll("[data-viewer-open]")];
@@ -14,29 +18,20 @@ export function viewer(dialog, { signal }) {
   const template = dialog.querySelector("[data-viewer-slide]");
   const steps = [...dialog.querySelectorAll("[data-viewer-step]")];
   const zoomButton = dialog.querySelector("[data-viewer-zoom]");
+  const scales = [...dialog.querySelectorAll("[data-viewer-scale]")];
+  const list = dialog.querySelector("[data-picks]");
+  const isDragged = scales.length > 0;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let current = 0;
   let zoom = { scale: 1, x: 0, y: 0 };
   let gesture = null;
   let lastTap = null;
   let lastTouch = 0;
+  let drag = null;
+  let hasDragged = false;
 
   const slides = openers.map((opener) => {
     const slide = template.content.firstElementChild.cloneNode(true);
-    const crop = opener.querySelector("[data-viewer-crop]");
-
-    if (crop) {
-      const layer = document.createElement("div");
-
-      layer.className = template.dataset.cropClass;
-      layer.dataset.viewerLayer = "";
-      layer.append(crop.cloneNode(true));
-      layer.querySelector("img").draggable = false;
-      slide.toggleAttribute("data-cutout", true);
-      slide.append(layer);
-      track.append(slide);
-      return slide;
-    }
     const picture = opener.querySelector("picture").cloneNode(true);
     const image = picture.querySelector("img");
 
@@ -59,7 +54,6 @@ export function viewer(dialog, { signal }) {
 
   const sharpen = () => {
     const slide = slides[current];
-    if (!layerOf(slide).matches("img")) return;
     const width = Math.ceil(slide.clientWidth * zoom.scale);
     for (const element of slide.querySelectorAll("source, img")) {
       element.sizes = `${width}px`;
@@ -72,7 +66,14 @@ export function viewer(dialog, { signal }) {
       ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`
       : "";
     dialog.toggleAttribute("data-zoomed", zoomed);
-    zoomButton.setAttribute("aria-pressed", String(zoomed));
+    zoomButton?.setAttribute("aria-pressed", String(zoomed));
+    for (const button of scales) {
+      const isAtEnd =
+        Number(button.dataset.viewerScale) < 0
+          ? !zoomed
+          : zoom.scale >= MAX_SCALE;
+      button.setAttribute("aria-disabled", String(isAtEnd));
+    }
   };
 
   const clamp = () => {
@@ -102,6 +103,13 @@ export function viewer(dialog, { signal }) {
   const toggleAt = (x, y) =>
     zoom.scale > 1 ? zoomAt(1, x, y) : zoomAt(TAP_SCALE, x, y);
 
+  const zoomBy = (factor) => {
+    const { clientWidth, clientHeight } = slides[current];
+    const scale = zoom.scale * factor;
+
+    zoomAt(scale < 1.1 ? 1 : scale, clientWidth / 2, clientHeight / 2);
+  };
+
   const point = (slide, clientX, clientY) => {
     const box = slide.getBoundingClientRect();
     return [clientX - box.left, clientY - box.top];
@@ -110,9 +118,12 @@ export function viewer(dialog, { signal }) {
   const render = () => {
     count.hidden = slides.length < 2;
     count.textContent = `${current + 1} / ${slides.length}`;
-    const mark = openers[current].querySelector("[data-viewer-mark]");
-    const { alt } = slides[current].querySelector("img");
-    caption.textContent = mark ? `${mark.textContent}. ${alt}` : alt;
+    if (caption) {
+      const mark = openers[current].querySelector("[data-viewer-mark]");
+      const { alt } = slides[current].querySelector("img");
+      caption.textContent = mark ? `${mark.textContent}. ${alt}` : alt;
+    }
+    thumbnails?.mark(current);
     for (const step of steps) {
       const next = current + Number(step.dataset.viewerStep);
       step.hidden = slides.length < 2;
@@ -133,6 +144,14 @@ export function viewer(dialog, { signal }) {
     render();
   };
 
+  const thumbnails = list
+    ? picks(list, {
+        signal,
+        onPick: (index) =>
+          show(index, Math.abs(index - current) > 1 ? "instant" : "smooth"),
+      })
+    : null;
+
   openers.forEach((opener, index) => {
     opener.addEventListener(
       "click",
@@ -140,6 +159,7 @@ export function viewer(dialog, { signal }) {
         lockPage(dialog, { signal });
         dialog.showModal();
         show(index, "instant");
+        apply();
         track.focus();
       },
       { signal },
@@ -157,7 +177,7 @@ export function viewer(dialog, { signal }) {
     );
   }
 
-  zoomButton.addEventListener(
+  zoomButton?.addEventListener(
     "click",
     () => {
       const slide = slides[current];
@@ -183,6 +203,7 @@ export function viewer(dialog, { signal }) {
     (event) => {
       const slide = event.target.closest("[data-viewer-track] > *");
       if (!slide || Date.now() - lastTouch < TOUCH_CLICK_MS) return;
+      if (hasDragged) return;
       toggleAt(...point(slide, event.clientX, event.clientY));
     },
     { signal },
@@ -191,7 +212,8 @@ export function viewer(dialog, { signal }) {
   track.addEventListener(
     "mousemove",
     (event) => {
-      if (zoom.scale === 1 || Date.now() - lastTouch < TOUCH_CLICK_MS) return;
+      if (isDragged || zoom.scale === 1) return;
+      if (Date.now() - lastTouch < TOUCH_CLICK_MS) return;
       const slide = slides[current];
       const [x, y] = point(slide, event.clientX, event.clientY);
       zoom.x = -(x / slide.clientWidth) * slide.clientWidth * (zoom.scale - 1);
@@ -201,6 +223,68 @@ export function viewer(dialog, { signal }) {
     },
     { signal },
   );
+
+  if (isDragged) {
+    for (const button of scales) {
+      button.addEventListener(
+        "click",
+        () => zoomBy(SCALE_STEP ** Number(button.dataset.viewerScale)),
+        { signal },
+      );
+    }
+
+    track.addEventListener(
+      "wheel",
+      (event) => {
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        event.preventDefault();
+        zoomAt(
+          zoom.scale * Math.exp(-event.deltaY / WHEEL_PIXELS),
+          ...point(slides[current], event.clientX, event.clientY),
+        );
+      },
+      { passive: false, signal },
+    );
+
+    track.addEventListener(
+      "mousedown",
+      (event) => {
+        hasDragged = false;
+        if (event.button !== 0 || zoom.scale === 1) return;
+        event.preventDefault();
+        track.focus({ preventScroll: true });
+        drag = { x: event.clientX, y: event.clientY, start: { ...zoom } };
+      },
+      { signal },
+    );
+
+    window.addEventListener(
+      "mousemove",
+      (event) => {
+        if (!drag) return;
+        const x = event.clientX - drag.x;
+        const y = event.clientY - drag.y;
+
+        if (!hasDragged && Math.hypot(x, y) < DRAG_FROM) return;
+        hasDragged = true;
+        dialog.toggleAttribute("data-moving", true);
+        zoom = { ...drag.start, x: drag.start.x + x, y: drag.start.y + y };
+        clamp();
+        apply();
+      },
+      { signal },
+    );
+
+    window.addEventListener(
+      "mouseup",
+      () => {
+        if (!drag) return;
+        drag = null;
+        dialog.removeAttribute("data-moving");
+      },
+      { signal },
+    );
+  }
 
   const touchPoints = (touches) =>
     [...touches].map((touch) =>
@@ -319,6 +403,11 @@ export function viewer(dialog, { signal }) {
   dialog.addEventListener(
     "keydown",
     (event) => {
+      if (isDragged && ["+", "=", "-"].includes(event.key)) {
+        event.preventDefault();
+        zoomBy(event.key === "-" ? 1 / SCALE_STEP : SCALE_STEP);
+        return;
+      }
       const moves = {
         ArrowLeft: [1, 0],
         ArrowRight: [-1, 0],
@@ -350,6 +439,8 @@ export function viewer(dialog, { signal }) {
   dialog.addEventListener(
     "close",
     () => {
+      drag = null;
+      dialog.removeAttribute("data-moving");
       reset();
       unlockPage(dialog);
       openers[current].scrollIntoView({
