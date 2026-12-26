@@ -66,7 +66,7 @@ What belongs where is written beside the lists. A category, an attribute and an 
 
 The model sees the photo from before any enlarging, at most 1,024 px, because an enlarged photo costs about six times as many tokens and shows nothing more. So `make describe` runs before or after `make upscale`.
 
-`TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-haiku-5-5`). There are three:
+`TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-opus-5-6`). There are three:
 
 - `ai.providers.anthropic.AnthropicProvider` (the default) calls Anthropic's API with `ANTHROPIC_API_KEY`.
 - `ai.providers.claude_code.ClaudeCodeProvider` asks the same model through the Claude Code command line, for a machine where `claude` is installed and logged in. It needs no key and never uses one: `ANTHROPIC_API_KEY` is kept from the command, so a run is counted against the login's plan and its usage limits. Each product is one `claude -p` call that loads no tools, settings or MCP servers and stores no session; the answer comes back in the same shape, so every command works unchanged and `Product.writer` records the same model. A run that reaches the plan's limit fails product by product and stops after five; run it again later to carry on.

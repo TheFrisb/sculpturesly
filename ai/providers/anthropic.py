@@ -10,7 +10,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 
-MAX_TOKENS = 4000
+MAX_TOKENS = 16000
 EFFORT = "low"
 TIMEOUT_SECONDS = 120
 
@@ -43,8 +43,8 @@ class AnthropicProvider:
 
         Raises:
             TextRefusalError: when the model declines; the message is the reason.
-            TextProviderError: when the API fails, the answer is cut off or it is
-                not a JSON object.
+            TextProviderError: when the API fails, the answer is cut off, does not fit
+                the schema or is not a JSON object.
         """
         content: list[ImageBlockParam | TextBlockParam] = [
             *(image_block(image) for image in images),
@@ -76,6 +76,8 @@ class AnthropicProvider:
             raise TextRefusalError((details and details.category) or "refused")
         if message.stop_reason == "max_tokens":
             raise TextProviderError("The answer was cut off.")
+        if message.stop_reason == "schema_enforcement_failed":
+            raise TextProviderError("The answer does not fit the schema.")
         text = next(
             (block.text for block in message.content if block.type == "text"), ""
         )

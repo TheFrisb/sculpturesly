@@ -277,7 +277,7 @@ UPSCALE_LONG_EDGE = 2000
 TEXT_PROVIDER = config(
     "TEXT_PROVIDER", default="ai.providers.anthropic.AnthropicProvider"
 )
-TEXT_MODEL = config("TEXT_MODEL", default="claude-haiku-5-5")
+TEXT_MODEL = config("TEXT_MODEL", default="claude-opus-5-6")
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
 
 TRANSFER_TOKEN = config("TRANSFER_TOKEN", default="")
