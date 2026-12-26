@@ -123,7 +123,7 @@ class Room(TimestampedModel, SortableModel):
         help_text="The room of the home page that shows the photo, such as Living "
         "room. Without one the photo is not shown.",
     )
-    picture = Renditions(source="image", widths=(600, 1000, 1600))
+    picture = Renditions(source="image", widths=(320, 600, 1000, 1600))
 
     class Meta:
         ordering = ["sortable_order", "pk"]

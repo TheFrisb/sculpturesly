@@ -146,7 +146,7 @@
             <ul class="places">
                 {% for room in rooms %}
                     <li>
-                        {% include "common/partials/picture.html" with picture=room.photo.picture sizes="(min-width: 64rem) 34vw, 62vw" alt=room.photo.alt class="" %}
+                        {% include "common/partials/picture.html" with picture=room.photo.picture sizes="(min-width: 64rem) 20vw, 50vw" alt=room.photo.alt class="" %}
                         <div class="places-words">
                             <a href="{{ room.url }}" class="places-room">{{ room.photo.title }}</a>
                             {% if room.piece and not room.piece.is_sold_out %}
