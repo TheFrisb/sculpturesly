@@ -151,7 +151,6 @@ from content.testing import (
     text,
 )
 from shop.copy.help import QUESTIONS
-from shop.copy.story import CASTING_STORY
 
 BOLD = {"type": "bold"}
 
@@ -3148,7 +3147,7 @@ class SeedJournalTests(TestCase):
         rows = [row for section in QUESTIONS for row in section["questions"]]
         named = {row["post"] for row in rows if "post" in row}
         self.assertTrue(named)
-        self.assertLessEqual({CASTING_STORY, *named}, set(STORIES))
+        self.assertLessEqual(named, set(STORIES))
 
     def test_every_file_is_a_whole_story_at_its_own_address(self) -> None:
         folder = seed_journal.SEED / "journal"

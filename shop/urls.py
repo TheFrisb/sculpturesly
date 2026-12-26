@@ -8,6 +8,7 @@ from shop.views import (
     listing,
     newsletter,
     pages,
+    pairs,
     reviews,
     saved,
 )
@@ -16,6 +17,7 @@ app_name = "shop"
 
 urlpatterns = [
     path("", catalog.home, name="home"),
+    path("home/choose/", pairs.choose, name="choose"),
     path("category/", listing.category, name="catalog"),
     path("category/<slug:slug>/", listing.category, name="category"),
     path("product/<slug:slug>/", catalog.product, name="product"),

@@ -11,7 +11,14 @@ from django.db.migrations.recorder import MigrationRecorder
 from django.db.models import Q, QuerySet
 
 from catalog.models import Category, Product, ProductVariant
-from content.models import Hero, Room, SelectedPiece, Spotlight
+from content.models import (
+    CompanyPiece,
+    Hero,
+    PiecePair,
+    Room,
+    SelectedPiece,
+    Spotlight,
+)
 from suppliers.models import SupplierItem
 
 Status = SupplierItem.Status
@@ -41,6 +48,8 @@ CONTENT_MODELS = (
     "content.Spotlight",
     "content.SelectedPiece",
     "content.Room",
+    "content.PiecePair",
+    "content.CompanyPiece",
     "content.Story",
     "content.Craft",
     "content.CraftStep",
@@ -121,6 +130,18 @@ HIGHLIGHT_SHAPES = {
         "pin_top": "percent",
         "category": "slug?",
         "collection": "slug?",
+        "sortable_order": "order",
+    },
+    "pairs": {
+        "question": "key",
+        "left_sku": "sku",
+        "right_sku": "sku",
+        "sortable_order": "order",
+    },
+    "company": {
+        "sku": "sku",
+        "line": "text",
+        "height": "percent",
         "sortable_order": "order",
     },
 }
@@ -310,10 +331,10 @@ def get_highlights_bundle() -> dict[str, Any]:
     """Return what the category pages and the home page highlight, as JSON-ready data.
 
     Covers every category's headline, texts, menu texts, photos and lead piece, the
-    active heroes and piece in focus, the selected pieces and the rooms. Rows are
-    identified by slug, SKU, title and file name, never by id, so bundles are
-    comparable between installations. A piece is named by the SKU of its default
-    variant.
+    active heroes and piece in focus, the selected pieces, the rooms, the active pairs
+    and the pieces of Good company. Rows are identified by slug, SKU, title, question
+    and file name, never by id, so bundles are comparable between installations. A
+    piece is named by the SKU of its default variant. The votes for a pair stay out.
 
     Returns:
         The bundle; heroes is empty and spotlight is None while there is no active
@@ -326,11 +347,16 @@ def get_highlights_bundle() -> dict[str, Any]:
     rooms = list(
         Room.objects.select_related("category", "collection").order_by("title", "pk")
     )
-    rows = [*heroes, *selected, *rooms, *([] if spotlight is None else [spotlight])]
+    pairs = list(PiecePair.objects.filter(is_active=True).order_by("question", "pk"))
+    company = list(CompanyPiece.objects.all())
+    spotlights = [] if spotlight is None else [spotlight]
+    rows = [*heroes, *selected, *rooms, *company, *spotlights]
     skus = get_product_skus(
         product_ids=[
             *(row.product_id for row in rows),
             *(category.lead_product_id for category in categories),
+            *(pair.left_id for pair in pairs),
+            *(pair.right_id for pair in pairs),
         ]
     )
     return {
@@ -407,6 +433,26 @@ def get_highlights_bundle() -> dict[str, Any]:
             }
             for room in rooms
         ],
+        "pairs": [
+            {
+                "question": pair.question,
+                "left_sku": skus.get(pair.left_id),
+                "right_sku": skus.get(pair.right_id),
+                "sortable_order": pair.sortable_order,
+            }
+            for pair in pairs
+        ],
+        "company": [
+            {
+                "sku": skus.get(piece.product_id),
+                "line": piece.line,
+                "height": piece.height,
+                "sortable_order": piece.sortable_order,
+            }
+            for piece in sorted(
+                company, key=lambda piece: skus.get(piece.product_id, "")
+            )
+        ],
     }
 
 
@@ -451,9 +497,9 @@ def get_highlight_differences(
     """Return what a push of source would change in target, one line per row.
 
     A category only target has is left out, as are the heroes or the piece in focus
-    while source has none: a push leaves those alone. A hero, selected piece or room
-    only target has is listed, because a push switches the hero off and removes the
-    other two.
+    while source has none: a push leaves those alone. Any other row only target has is
+    listed, because a push switches a hero or a pair off and removes a selected piece, a
+    room or a piece of Good company.
 
     Args:
         source: Bundle of the sending side, from get_highlights_bundle.
@@ -479,12 +525,14 @@ def get_highlight_differences(
         lines.extend(
             _row_difference("piece in focus", source["spotlight"], target["spotlight"])
         )
-    for section, label, key in (
-        ("selected", "selected piece", "sku"),
-        ("rooms", "room", "title"),
+    for section, label, key, fate in (
+        ("selected", "selected piece", "sku", "removed"),
+        ("rooms", "room", "title", "removed"),
+        ("pairs", "pair", "question", "switched off"),
+        ("company", "piece of Good company", "sku", "removed"),
     ):
         lines.extend(
-            _list_difference(label, key, source[section], target[section], "removed")
+            _list_difference(label, key, source[section], target[section], fate)
         )
     return lines
 

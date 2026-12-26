@@ -97,7 +97,8 @@ class ContentModelsTests(SimpleTestCase):
         self,
     ) -> None:
         held = apps.get_app_config("content").get_models()
-        self.assertLessEqual(set(held), set(get_content_models()))
+        left_behind = set(held) - set(get_content_models())
+        self.assertEqual({model.__name__ for model in left_behind}, {"PairVote"})
 
     def test_tables_with_customer_or_account_data_are_not_listed(self) -> None:
         for prefix in (

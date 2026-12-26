@@ -66,27 +66,3 @@ INSTEAD: list[dict[str, Any]] = [
         ],
     },
 ]
-CASTING_STORY = "how-a-bronze-is-cast"
-CASTING_STEPS: list[dict[str, str]] = [
-    {
-        "title": "Wax",
-        "text": (
-            "A wax copy of the figure is coated in a ceramic shell, then fired "
-            "until the wax runs out and leaves a hollow mould."
-        ),
-    },
-    {
-        "title": "Bronze",
-        "text": (
-            "Molten bronze is poured into the shell. Once it cools the shell "
-            "is broken away and the seams are chased by hand."
-        ),
-    },
-    {
-        "title": "Patina",
-        "text": (
-            "The surface is coloured with heat and chemicals, then rubbed back "
-            "on the high points and sealed with wax."
-        ),
-    },
-]

@@ -1,75 +1,107 @@
-{% load icons %}
-{% partialdef home %}
-    {% csrf_token %}
-    {% if newsletter_sent %}
-        <p role="status"
-           tabindex="-1"
-           autofocus
-           class="flex items-center gap-3 border-b border-current/60 py-3 text-base focus:outline-none">
-            {% icon 'check' class="size-5 shrink-0" %}
-            <span class="min-w-0 wrap-anywhere">Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.</span>
-        </p>
-    {% else %}
-        <div data-field>
-            <div class="flex flex-wrap items-end gap-3">
-                <label for="newsletter-home-email" class="min-w-[min(9rem,100%)] flex-1">
-                    <span class="sr-only">Email address</span>
-                    <input id="newsletter-home-email"
-                           type="email"
-                           name="email"
-                           required
-                           autocomplete="email"
-                           placeholder="Email address"
-                           {% if newsletter_form.email.value %}value="{{ newsletter_form.email.value }}"{% endif %}
-                           aria-describedby="newsletter-home-email-error"
-                           {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
-                           data-missing="Enter your email address"
-                           data-invalid="That email address doesn't look right. It should read like name@example.com."
-                           class="input-line border-current/60 py-3 text-base text-accent-foreground placeholder:text-current/85 focus:border-current aria-invalid:border-current">
-                </label>
-                <button class="btn btn-light">Sign up</button>
-            </div>
-            <p data-error
-               {% if not newsletter_form.email.errors %}hidden{% endif %}
-               id="newsletter-home-email-error"
-               class="field-error text-accent-foreground">{{ newsletter_form.email.errors.0 }}</p>
+{% load static %}
+<section class="postcard-band" aria-labelledby="newsletter-title">
+    <div class="postcard">
+        <div class="postcard-message">
+            <h2 id="newsletter-title" class="postcard-title">
+                Wish you were <em class="text-accent">here.</em>
+            </h2>
+            <p class="mt-4 max-w-prose leading-relaxed text-pretty">
+                New pieces and the occasional offer, a few times a month.
+                {% if welcome_percent %}
+                    Join and get <strong class="font-semibold">{{ welcome_percent }}% off your next order.</strong>
+                {% endif %}
+            </p>
         </div>
-    {% endif %}
-{% endpartialdef %}
-{% partialdef footer %}
-    {% csrf_token %}
-    {% if newsletter_sent %}
-        <p role="status"
-           tabindex="-1"
-           autofocus
-           class="flex items-center gap-2.5 border-b border-current/40 py-2.5 text-sm focus:outline-none">
-            {% icon 'check' class="size-4 shrink-0 text-inverse-accent" %}
-            <span class="min-w-0 wrap-anywhere">Almost there. Open the link we sent to <span class="ph-no-capture">{{ newsletter_form.cleaned_data.email }}</span>.</span>
-        </p>
-    {% else %}
-        <div data-field>
-            <div class="flex flex-wrap items-end gap-3">
-                <label for="newsletter-footer-email"
-                       class="min-w-[min(12rem,100%)] flex-1 text-sm font-medium text-inverse-foreground">
-                    Email address
-                    <input id="newsletter-footer-email"
-                           type="email"
-                           name="email"
-                           required
-                           autocomplete="email"
-                           {% if newsletter_form.email.value %}value="{{ newsletter_form.email.value }}"{% endif %}
-                           aria-describedby="newsletter-footer-email-error"
-                           {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
-                           data-missing="Enter your email address"
-                           data-invalid="That email address doesn't look right. It should read like name@example.com."
-                           class="footer-field">
-                </label>
-                <button class="btn btn-action btn-plain">Sign up</button>
+        <div class="postcard-address">
+            <div class="postcard-corner" aria-hidden="true">
+                <svg class="postcard-mark" viewBox="0 0 230 120">
+                    <defs>
+                    <path id="postmark-ring" d="M60 60m-41 0a41 41 0 1 1 82 0a41 41 0 1 1-82 0" />
+                    </defs>
+                    <g fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="60" cy="60" r="56" />
+                    <circle cx="60" cy="60" r="34" />
+                    <path d="M118 34q14-10 28 0t28 0 28 0 28 0M121 51q14-10 28 0t28 0 28 0 25 0M121 68q14-10 28 0t28 0 28 0 25 0M118 85q14-10 28 0t28 0 28 0 28 0" />
+                    </g>
+                    <text class="postcard-mark-ring">
+                    <textPath href="#postmark-ring" textLength="250">SCULPTURESLY · BULGARIA ·</textPath>
+                    </text>
+                    <text class="postcard-mark-day" x="60" y="67" text-anchor="middle">{% now "j M" %}</text>
+                </svg>
+                <span class="postcard-stamp">
+                    <span class="postcard-stamp-face">
+                        <img src="{% static 'shop/images/newsletter/parrot.webp' %}"
+                             alt=""
+                             width="116"
+                             height="320"
+                             loading="lazy"
+                             class="h-full w-auto">
+                        {% if welcome_percent %}
+                            <span class="postcard-stamp-value">{{ welcome_percent }}%<em class="block">off</em></span>
+                        {% endif %}
+                    </span>
+                </span>
             </div>
-            <p data-error
-               {% if not newsletter_form.email.errors %}hidden{% endif %}
-               id="newsletter-footer-email-error"
-               class="field-error text-sm text-inverse-accent">{{ newsletter_form.email.errors.0 }}</p>
+            <form id="newsletter"
+                  method="post"
+                  action="{% url 'shop:newsletter' %}"
+                  novalidate
+                  data-validate
+                  data-human="newsletter"
+                  hx-post="{% url 'shop:newsletter' %}"
+                  hx-target="this"
+                  hx-swap="innerMorph"
+                  hx-sync="this:drop"
+                  class="postcard-form">
+                {% partialdef form inline %}
+                    {% csrf_token %}
+                    {% if newsletter_sent %}
+                        <div role="status"
+                             tabindex="-1"
+                             autofocus
+                             class="postcard-sent focus:outline-none">
+                            <p class="text-sm font-medium">To</p>
+                            <p class="postcard-line ph-no-capture">{{ newsletter_form.cleaned_data.email }}</p>
+                            <p class="mt-3.5 leading-normal">
+                                <strong class="font-semibold">Stamped and posted.</strong>
+                                Open the link in the email{% if welcome_percent %}, and your {{ welcome_percent }}% code follows{% endif %}.
+                            </p>
+                            <button type="button"
+                                    hx-get="{% url 'shop:newsletter' %}"
+                                    hx-target="closest form"
+                                    hx-swap="innerMorph"
+                                    class="link min-h-11 text-sm">Use another address</button>
+                        </div>
+                    {% else %}
+                        <div data-field>
+                            <label for="newsletter-email" class="text-sm font-medium">To (your email address)</label>
+                            <div class="flex items-end gap-3">
+                                <input id="newsletter-email"
+                                       type="email"
+                                       name="email"
+                                       required
+                                       autocomplete="email"
+                                       {% if newsletter_again %}autofocus{% endif %}
+                                       {% if newsletter_form.email.value %}value="{{ newsletter_form.email.value }}"{% endif %}
+                                       aria-describedby="newsletter-email-error"
+                                       {% if newsletter_form.email.errors %}aria-invalid="true"{% endif %}
+                                       data-missing="Enter your email address."
+                                       data-invalid="That email address doesn't look right. It should read like name@example.com."
+                                       class="postcard-input">
+                                <button class="btn btn-primary btn-plain">Sign up</button>
+                            </div>
+                            <p data-error
+                               {% if not newsletter_form.email.errors %}hidden{% endif %}
+                               id="newsletter-email-error"
+                               class="field-error">{{ newsletter_form.email.errors.0 }}</p>
+                        </div>
+                        <p class="mt-3.5 text-[0.8125rem] leading-normal text-muted-foreground">
+                            We email you a link to confirm first. Every email has a link to leave.
+                            <a href="{% url 'shop:privacy' %}" class="link">Privacy</a>
+                        </p>
+                    {% endif %}
+                {% endpartialdef %}
+            </form>
         </div>
-    {% endif %}
-{% endpartialdef %}
+    </div>
+</section>

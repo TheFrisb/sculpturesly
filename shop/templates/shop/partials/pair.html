@@ -1,0 +1,37 @@
+{% load shop %}
+<h3 tabindex="-1" class="choose-question">{{ shown.pair.question }}</h3>
+<div class="choose-duel" {% if result %}style="--split: {{ result.split }}%"{% endif %} {% if kept %}data-said="{% if not result %}Your vote is counted. There are too few to show a result yet.{% elif kept == 'left' %}{{ result.left }}% of {{ result.votes }} votes, yours included.{% if result.left < 50 %} Stand your ground.{% endif %}{% elif kept == 'right' %}{{ result.right }}% of {{ result.votes }} votes, yours included.{% if result.right < 50 %} Stand your ground.{% endif %}{% endif %}"{% endif %} {% if result %}data-left="{{ result.left }}" data-right="{{ result.right }}"{% endif %}>
+    {% for side in shown.sides %}
+        {% with piece=side.figure.product cutout=side.figure.cutout %}
+            <div class="choose-half" data-side="{{ side.choice }}">
+                <button type="button"
+                        data-choose-pick="{{ side.choice }}"
+                        data-piece="{{ piece.pk }}"
+                        aria-pressed="{% if kept == side.choice %}true{% else %}false{% endif %}"
+                        aria-label="Keep the {{ piece.name }}, {{ piece|price }}"
+                        class="choose-pick">
+                    <span class="choose-stand">
+                        <img src="{{ cutout.small.url }}"
+                             alt=""
+                             width="{{ cutout.width }}"
+                             height="{{ cutout.height }}"
+                             loading="lazy"
+                             class="choose-figure {% if cutout.is_rough %}mix-blend-multiply{% endif %}">
+                    </span>
+                </button>
+                <div class="choose-caption">
+                    <p class="choose-share">
+                        {% if result %}
+                            {% if side.choice == "left" %}{{ result.left }}{% else %}{{ result.right }}{% endif %}%
+                        {% elif kept == side.choice %}
+                            Yours
+                        {% endif %}
+                    </p>
+                    <a href="{% url 'shop:product' piece.slug %}" class="choose-name">{{ piece.name }}</a>
+                    <span class="mt-1.5 text-sm whitespace-nowrap tabular-nums">{{ piece|price }}</span>
+                </div>
+            </div>
+        {% endwith %}
+    {% endfor %}
+    <span class="choose-or" aria-hidden="true">or</span>
+</div>

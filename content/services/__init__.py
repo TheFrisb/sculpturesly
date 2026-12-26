@@ -10,6 +10,7 @@ from content.services.drafts import (
     start_story,
 )
 from content.services.exchange import Arrival, bring_in_draft
+from content.services.pairs import cut_figure, prepare_figures, record_vote
 from content.services.photos import (
     describe_photo,
     keep_photo,
@@ -35,6 +36,7 @@ __all__ = [
     "Arrival",
     "bring_in_draft",
     "confirm_story",
+    "cut_figure",
     "cut_piece",
     "delete_story",
     "delete_unwritten_stories",
@@ -44,10 +46,12 @@ __all__ = [
     "keep_photo",
     "keep_stories_ready",
     "make_share_pictures",
+    "prepare_figures",
     "prepare_photo",
     "publish_story",
     "purge_deleted_stories",
     "put_back_version",
+    "record_vote",
     "refresh_topics",
     "remember_post_slug",
     "remember_topic_slug",

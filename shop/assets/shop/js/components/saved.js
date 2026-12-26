@@ -22,6 +22,12 @@ const onChange = (handler, signal) => {
   );
 };
 
+export function savePieces(pieces) {
+  const others = readIds(SAVED_KEY).filter((id) => !pieces.includes(id));
+  writeList(SAVED_KEY, [...pieces, ...others].slice(0, SAVED_LIMIT));
+  announce();
+}
+
 export function saveButton(button, { signal }) {
   const id = () => Number(button.dataset.save);
   const label = button.querySelector("[data-save-label]");

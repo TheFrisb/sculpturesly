@@ -259,6 +259,14 @@ PRIVACY = [
                 ),
             },
             {
+                "term": "When you choose between two pieces",
+                "text": (
+                    "On the home page: the piece you kept, the time and a random "
+                    "number for that visit, without your name, address or account. "
+                    "We keep it, because it says nothing about you."
+                ),
+            },
+            {
                 "term": "When you visit",
                 "text": (
                     "Your IP address and your browser, as every website sees "

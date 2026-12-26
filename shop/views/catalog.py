@@ -1,5 +1,6 @@
 from collections.abc import Mapping, Sequence
 from typing import Any
+from uuid import uuid4
 
 from django.http import (
     Http404,
@@ -36,6 +37,8 @@ from content.selectors import (
     ProductEditorial,
     get_home_page,
     get_product_editorial,
+    list_company,
+    list_home_pairs,
 )
 from discovery.selectors import (
     PieceLinks,
@@ -58,9 +61,8 @@ from shipping.selectors import (
 )
 from shipping.session import get_visitor_country, remember_visitor_country
 from shop import markup
-from shop.copy import story
 from shop.forms import DeliveryCountryForm
-from shop.journal import get_named_story, get_piece_questions
+from shop.journal import get_piece_questions
 from shop.scale import get_size_outline, get_stance, shows_height
 from suppliers.selectors import (
     get_allocation_plan,
@@ -106,8 +108,9 @@ def home(request: HttpRequest) -> HttpResponse:
         "page": get_home_page(),
         "picker": picker,
         "links": get_home_links(menu=menu),
-        "casting_steps": story.CASTING_STEPS,
-        "casting_story": get_named_story(slug=story.CASTING_STORY),
+        "pairs": list_home_pairs(),
+        "round": uuid4(),
+        "company": list_company(),
         "structured_data": structured_data({"@graph": [site, store]}),
     }
     return render_page(request, "shop/pages/home.html", context, partial="picker")

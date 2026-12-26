@@ -79,7 +79,6 @@ from reviews.selectors import ProductReviews
 from shipping.models import ShippingMethod, ShippingRate
 from shipping.selectors import DeliveryDestination
 from shipping.session import get_visitor_country
-from shop.copy.story import CASTING_STORY
 from shop.markup import product_data
 from shop.picture_row import IN_VIEW, PictureRow, get_picture_row
 from shop.scale import Stance, shows_height
@@ -929,19 +928,17 @@ class MenuPageTests(ListPagesTestCase):
                 self.assertEqual(lists(), expected)
 
     def test_a_sign_up_moves_the_focus_to_its_confirmation(self) -> None:
-        for form in ("newsletter-home", "newsletter-footer"):
-            with self.subTest(form=form), patch("shop.views.newsletter.subscribe"):
-                html = self.client.post(
-                    reverse("shop:newsletter"),
-                    {"email": "ada@example.com"},
-                    headers={**FRAGMENT, "HX-Target": f"form#{form}"},
-                ).content.decode()
-                status = html.split('<p role="status"')[1].split(">")[0]
-                self.assertIn("autofocus", status)
-                self.assertIn('tabindex="-1"', status)
-                self.assertIn(
-                    "Open the link we sent to ada@example.com.", strip_tags(html)
-                )
+        with patch("shop.views.newsletter.subscribe"):
+            html = self.client.post(
+                reverse("shop:newsletter"),
+                {"email": "ada@example.com"},
+                headers={**FRAGMENT, "HX-Target": "form#newsletter"},
+            ).content.decode()
+        status = html.split('<div role="status"')[1].split(">")[0]
+        self.assertIn("autofocus", status)
+        self.assertIn('tabindex="-1"', status)
+        words = " ".join(strip_tags(html).split())
+        self.assertIn("ada@example.com Stamped and posted.", words)
 
     def test_the_summary_for_assistants_names_the_pages(self) -> None:
         text = self.html("/llms.txt")
@@ -2421,7 +2418,6 @@ class NamedStoryTests(ListPagesTestCase):
     """The places in the shop that link to one story each."""
 
     places: ClassVar[dict[str, str]] = {
-        "/": CASTING_STORY,
         "/questions/": "wax-twice-a-year",
     }
 
@@ -2451,18 +2447,17 @@ class NamedStoryTests(ListPagesTestCase):
 
     def test_a_place_follows_a_story_to_its_new_address(self) -> None:
         post = make_story("How a bronze statue is made", slug="how-it-is-made")
-        for slug in (CASTING_STORY, "wax-twice-a-year"):
-            JournalRedirect.objects.create(old_slug=slug, post=post)
+        JournalRedirect.objects.create(old_slug="wax-twice-a-year", post=post)
         for path in self.places:
             with self.subTest(path=path):
                 self.assertIn("/blog/how-it-is-made/", self.links(self.main(path)))
 
     def test_a_title_keeps_the_mark_at_its_end(self) -> None:
-        post = make_story("How is a bronze made?", slug=CASTING_STORY)
+        post = make_story("How is a bronze made?", slug="wax-twice-a-year")
         for title in ("How is a bronze made?", "How a bronze is made."):
             Post.objects.filter(pk=post.pk).update(title=title)
             with self.subTest(title=title):
-                words = " ".join(strip_tags(self.main("/")).split())
+                words = " ".join(strip_tags(self.main("/questions/")).split())
                 self.assertIn(f"{title} In the Journal", words)
 
 
@@ -2574,14 +2569,14 @@ class ContactStoryTests(TestCase):
 class NewsletterPlacementTests(TestCase):
     """Where the form stood that a visitor signed up with."""
 
-    def placement(self, address: str, form: str = "newsletter-footer") -> str:
+    def placement(self, address: str) -> str:
         with patch("shop.views.newsletter.subscribe"):
             response = self.client.post(
                 reverse("shop:newsletter"),
                 {"email": "ada@example.com"},
                 headers={
                     **FRAGMENT,
-                    "HX-Target": f"form#{form}",
+                    "HX-Target": "form#newsletter",
                     "HX-Current-URL": address,
                 },
             )
@@ -2603,12 +2598,11 @@ class NewsletterPlacementTests(TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.placement(f"https://shop.test{path}"), placement)
 
-    def test_another_page_and_a_missing_address_count_as_the_form(self) -> None:
+    def test_the_home_page_counts_apart_and_a_missing_address_as_the_foot(self) -> None:
         for address in ("", "//[", "https://shop.test"):
             with self.subTest(address=address):
                 self.assertEqual(self.placement(address), "footer")
-        home = self.placement("https://shop.test/", form="newsletter-home")
-        self.assertEqual(home, "home")
+        self.assertEqual(self.placement("https://shop.test/"), "home")
 
 
 @page_settings

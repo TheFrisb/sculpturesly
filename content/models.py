@@ -2,9 +2,9 @@ from typing import Any
 
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVector, SearchVectorField
-from django.core.validators import MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q, Value
+from django.db.models import F, Q, Value
 
 from common.images import Renditions
 from common.models import (
@@ -130,6 +130,88 @@ class Room(TimestampedModel, SortableModel):
 
     def __str__(self) -> str:
         return self.title
+
+
+class PiecePair(TimestampedModel, SortableModel):
+    """Two pieces the home page asks visitors to choose between."""
+
+    question = models.CharField(
+        max_length=255, help_text="Such as “Up at dawn, or up all night?”"
+    )
+    left = models.ForeignKey(
+        "catalog.Product", on_delete=models.CASCADE, related_name="+"
+    )
+    right = models.ForeignKey(
+        "catalog.Product", on_delete=models.CASCADE, related_name="+"
+    )
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(left=F("right")),
+                name="content_piecepair_two_pieces",
+                violation_error_message="Choose two different pieces.",
+            ),
+            models.UniqueConstraint(
+                fields=["question"],
+                condition=Q(is_active=True),
+                name="content_piecepair_unique_question",
+                violation_error_message="Another active pair asks this question.",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.question
+
+
+class PairVote(TimestampedModel):
+    """What one visitor chose of a pair, without anything about the visitor."""
+
+    class Choice(models.TextChoices):
+        LEFT = "left", "Left"
+        RIGHT = "right", "Right"
+        NEITHER = "neither", "Neither"
+
+    pair = models.ForeignKey(PiecePair, on_delete=models.CASCADE, related_name="votes")
+    choice = models.CharField(max_length=10, choices=Choice.choices)
+    round = models.UUIDField(
+        help_text="A random number for one visit to the home page, nothing else."
+    )
+
+    class Meta:
+        ordering = ["-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["round", "pair"], name="content_pairvote_unique"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.pair}: {self.get_choice_display()}"
+
+
+class CompanyPiece(TimestampedModel, SortableModel):
+    """A piece with character, for the row Good company of the home page."""
+
+    product = models.OneToOneField(
+        "catalog.Product", on_delete=models.CASCADE, related_name="+"
+    )
+    line = models.CharField(
+        max_length=255, help_text="What is said of it, such as “Still thinking.”"
+    )
+    height = models.PositiveSmallIntegerField(
+        default=85,
+        validators=[MinValueValidator(40), MaxValueValidator(100)],
+        help_text="How tall it stands in the row, in percent of the tallest.",
+    )
+
+    class Meta:
+        ordering = ["sortable_order", "pk"]
+
+    def __str__(self) -> str:
+        return str(self.product)
 
 
 class Story(TimestampedModel):

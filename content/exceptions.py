@@ -1,6 +1,11 @@
 from common.exceptions import BusinessError
 
 
+class PairClosedError(BusinessError):
+    code = "pair_closed"
+    message = "This pair is no longer on the home page."
+
+
 class BrokenStoryError(BusinessError):
     code = "broken_story"
     message = "This text is not in the form of a story: %(reason)s."

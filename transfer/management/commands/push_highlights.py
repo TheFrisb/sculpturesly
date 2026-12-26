@@ -14,10 +14,11 @@ class Command(BaseCommand):
     help = (
         "Make the installation at TRANSFER_REMOTE_URL highlight what this one does: "
         "every category's headline, texts, photos and lead piece, and the home "
-        "page's heroes, piece in focus, selected pieces and rooms. This side decides: "
-        "edits made there to those rows are replaced, heroes it lacks are switched "
-        "off there, and selected pieces and rooms it lacks are removed there. Sends "
-        "only the photos the other side lacks. Safe to run again."
+        "page's heroes, piece in focus, selected pieces, rooms, pairs and Good "
+        "company. This side decides: edits made there to those rows are replaced, "
+        "heroes and pairs it lacks are switched off there, and the other rows it "
+        "lacks are removed there. The votes there stay. Sends only the photos the "
+        "other side lacks. Safe to run again."
     )
 
     def add_arguments(self, parser: CommandParser) -> None:

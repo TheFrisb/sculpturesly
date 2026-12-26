@@ -32,7 +32,15 @@ from catalog.services import (
 from catalog.tasks import generate_product_image_renditions_task
 from common.images import generate_renditions
 from common.tasks import enqueue_on_commit
-from content.models import Hero, Room, SelectedPiece, Spotlight
+from content.models import (
+    CompanyPiece,
+    Hero,
+    PiecePair,
+    Room,
+    SelectedPiece,
+    Spotlight,
+)
+from content.services import prepare_figures
 from suppliers.models import (
     SupplierFeed,
     SupplierItem,
@@ -100,11 +108,14 @@ STORED_NAME = re.compile(
     r"(?P<folder>[a-z]+/[a-z]+)/[0-9a-f]{32}"
     rf"({'|'.join(map(re.escape, PHOTO_FORMATS))})"
 )
+PAIR_SIDES = ("left_sku", "right_sku")
 HIGHLIGHT_KEYS = {
     "categories": "slug",
     "heroes": "title",
     "selected": "sku",
     "rooms": "title",
+    "pairs": "question",
+    "company": "sku",
 }
 FEED_MAX_BYTES = 50 * 1024 * 1024
 BATCH_SIZE = 500
@@ -607,8 +618,9 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
 
     Pieces are renamed to this side's SKU for them. A category this side lacks is
     dropped. A lead piece or a hero's piece it lacks is cleared, the piece in
-    focus and a selected piece are dropped, and a room keeps the row this side has
-    under its title, if any. A room's unknown category or collection is cleared.
+    focus, a selected piece, a pair and a piece of Good company are dropped, and a room
+    keeps the row this side has under its title, if any. A room's unknown category or
+    collection is cleared.
     """
     notes: list[str] = []
     sections = [
@@ -616,9 +628,11 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
         bundle["heroes"],
         bundle["selected"],
         bundle["rooms"],
+        bundle["company"],
         [] if bundle["spotlight"] is None else [bundle["spotlight"]],
     ]
     named = {row.get("sku") or row.get("lead_sku") for rows in sections for row in rows}
+    named |= {row[side] for row in bundle["pairs"] for side in PAIR_SIDES}
     products = dict(
         ProductVariant.objects.filter(sku__in=named - {None}).values_list(
             "sku", "product_id"
@@ -676,12 +690,24 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
                 )
                 row = row | {name: None}
         rooms.append(row | {"sku": skus[row["sku"]]})
+    pairs = [
+        row | {side: skus[row[side]] for side in PAIR_SIDES}
+        for row in bundle["pairs"]
+        if not any(lacks(f"pair {row['question']}", row[side]) for side in PAIR_SIDES)
+    ]
+    company = [
+        row | {"sku": skus[row["sku"]]}
+        for row in bundle["company"]
+        if not lacks("piece of Good company", row["sku"])
+    ]
     return {
         "categories": categories,
         "heroes": heroes,
         "spotlight": spotlight,
         "selected": selected,
         "rooms": rooms,
+        "pairs": pairs,
+        "company": company,
     }, notes
 
 
@@ -692,7 +718,8 @@ def _write_highlights(rows: dict[str, Any]) -> None:
     on, or created when there is none. The active heroes that are not listed are
     switched off, unless none is listed. Updates the active piece in focus, or
     creates one when there is none. Deletes the selected pieces and rooms that are
-    not listed.
+    not listed. The pairs and Good company are left to _write_pairs and
+    _write_company.
     """
     now = timezone.now()
     products = dict(ProductVariant.objects.values_list("sku", "product_id"))
@@ -775,6 +802,59 @@ def _write_highlights(rows: dict[str, Any]) -> None:
             new.append(Room(**fields))
     Room.objects.exclude(pk__in=kept).delete()
     Room.objects.bulk_create(new)
+    _write_pairs(rows["pairs"], products=products)
+    _write_company(rows["company"], products=products)
+
+
+def _write_pairs(rows: list[dict[str, Any]], *, products: dict[str, int]) -> None:
+    """Make rows the active pairs, and queue the pictures of their pieces.
+
+    A pair that asks the same of the same two pieces is updated and switched on, so it
+    keeps its votes; an active one comes first. Any other active pair is switched off.
+    """
+    now = timezone.now()
+    known = {
+        (question, left, right): pk
+        for question, left, right, pk in PiecePair.objects.order_by(
+            "is_active", "pk"
+        ).values_list("question", "left_id", "right_id", "pk")
+    }
+    kept, new = {}, []
+    for row in rows:
+        left, right = (products[row[side]] for side in PAIR_SIDES)
+        pk = known.get((row["question"], left, right))
+        if pk is not None:
+            kept[pk] = row["sortable_order"]
+            continue
+        new.append(
+            PiecePair(
+                question=row["question"],
+                left_id=left,
+                right_id=right,
+                sortable_order=row["sortable_order"],
+            )
+        )
+    PiecePair.objects.filter(is_active=True).exclude(pk__in=kept).update(
+        is_active=False, last_updated_at=now
+    )
+    for pk, order in kept.items():
+        PiecePair.objects.filter(pk=pk).update(
+            is_active=True, sortable_order=order, last_updated_at=now
+        )
+    PiecePair.objects.bulk_create(new)
+    prepare_figures(
+        product_ids=[products[row[side]] for row in rows for side in PAIR_SIDES]
+    )
+
+
+def _write_company(rows: list[dict[str, Any]], *, products: dict[str, int]) -> None:
+    """Make rows the pieces of Good company, and queue their pictures."""
+    pieces = {products[row["sku"]]: row for row in rows}
+    CompanyPiece.objects.exclude(product__in=pieces).delete()
+    for product_id, row in pieces.items():
+        fields = {name: value for name, value in row.items() if name != "sku"}
+        CompanyPiece.objects.update_or_create(product_id=product_id, defaults=fields)
+    prepare_figures(product_ids=list(pieces))
 
 
 def _check_highlights(bundle: Any) -> None:
@@ -786,7 +866,8 @@ def _check_highlights(bundle: Any) -> None:
         rows = bundle[section]
         if key is None:
             rows = [] if rows is None else [rows]
-        folder = _folder(HIGHLIGHT_MODELS[section])
+        model = HIGHLIGHT_MODELS.get(section)
+        folder = _folder(model) if model else ""
         if not isinstance(rows, list) or not all(
             _is_row(row, shape=shape, folder=folder) for row in rows
         ):

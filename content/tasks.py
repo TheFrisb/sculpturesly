@@ -32,6 +32,16 @@ def cut_piece_task(product_id: int, cut: str) -> None:
         services.cut_piece(product=product, cut=cut)
 
 
+@task(priority=-5)
+def cut_figure_task(product_id: int) -> None:
+    """Run cut_figure for a product id, unless the piece is gone."""
+    product = Product.objects.filter(pk=product_id).first()
+    if product is None:
+        return
+    with error_note(product_id=product_id):
+        services.cut_figure(product=product)
+
+
 @task(priority=-10)
 def make_share_pictures_task(post_id: int) -> None:
     """Run make_share_pictures for a story id, unless the story is gone."""

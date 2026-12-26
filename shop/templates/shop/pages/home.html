@@ -366,100 +366,123 @@
             </div>
         </section>
     {% endif %}
-    <section class="bg-inverse text-inverse-foreground">
-        <div class="grid grid-cols-1 md:grid-cols-2">
-            <div class="relative aspect-4/3 md:aspect-auto md:min-h-[32rem]">
-                {% with slug="chosen" alt="A bronze horse, a glass owl and a stained glass lamp arranged on a dark oak shelf" height="750" %}
-                    {% partial feature_photo %}
-                {% endwith %}
-            </div>
-            <div class="flex items-center px-6 py-16 md:px-12 md:py-24 lg:px-20">
-                <div data-reveal class="w-full">
-                    <p class="eyebrow text-inverse-muted-foreground">About sculpturesly</p>
-                    <h2 class="mt-4 font-display text-5xl leading-none md:text-6xl xl:text-7xl">
-                        Chosen, not just <em class="text-inverse-accent">listed.</em>
-                    </h2>
-                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-muted-foreground md:text-lg">
-                        We keep one rule: a piece goes on the site only if we would give it room at home. Bronze, glass, brass, and the occasional bulldog in sunglasses.
-                    </p>
-                    <a href="{% url 'shop:our-story' %}" class="btn btn-light btn-wrap mt-8">Our story</a>
-                </div>
-            </div>
-        </div>
-        <div class="grid grid-cols-1 border-t border-inverse-line md:grid-cols-2">
-            <div class="px-6 py-16 md:px-12 md:py-24 lg:px-20">
-                <div data-reveal>
-                    <h3 class="font-display text-5xl leading-none md:text-6xl xl:text-7xl">
-                        Cast the old <em class="text-inverse-accent">way.</em>
-                    </h3>
-                    <p class="mt-6 max-w-prose text-base leading-relaxed text-inverse-muted-foreground md:text-lg">
-                        Lost-wax casting has barely changed in five thousand years. It is slow, and no two casts come out quite alike, which is the point.
-                    </p>
-                </div>
-                {% include "shop/partials/steps.html" with steps=casting_steps level=4 %}
-                {% if casting_story %}
-                    {% include "shop/partials/story_link.html" with post=casting_story class="link-inverse mt-6 inline-block py-3 md:py-1.5" %}
-                {% endif %}
-            </div>
-            <div class="relative aspect-4/5 md:aspect-auto">
-                {% with slug="pour" alt="Molten bronze poured from a crucible into a ceramic shell mould in a dark foundry" height="1250" %}
-                    {% partial feature_photo %}
-                {% endwith %}
-            </div>
-        </div>
-    </section>
-    <section class="bg-accent px-6 py-16 text-accent-foreground md:px-12 md:py-24 lg:px-20">
-        <div data-reveal
-             class="grid items-end gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-20">
-            <div>
-                <h2 class="font-display text-6xl leading-none md:text-7xl xl:text-8xl">
-                    New pieces, <em>first.</em>
+    {% if pairs %}
+        <section data-choose
+                 data-url="{% url 'shop:choose' %}"
+                 data-round="{{ round }}"
+                 aria-labelledby="choose-title">
+            <div class="wall-heading">
+                <h2 id="choose-title" class="wall-title">
+                    Now you <em class="text-accent">choose.</em>
                 </h2>
-                <p class="mt-5 max-w-prose leading-relaxed text-accent-foreground/85">
-                    New arrivals and the occasional offer, a few times a month. Nothing else.
-                    {% if welcome_percent %}Join and get {{ welcome_percent }}% off your next order.{% endif %}
+                <p class="max-w-prose leading-relaxed text-pretty">
+                    {{ pairs|length|apnumber|capfirst }} pairs. Keep the one you would give room at home, and see whether other visitors would do the same.
                 </p>
             </div>
-            <form id="newsletter-home"
-                  method="post"
-                  action="{% url 'shop:newsletter' %}"
-                  novalidate
-                  data-validate
-                  data-human="newsletter"
-                  hx-post="{% url 'shop:newsletter' %}"
-                  hx-target="this"
-                  hx-swap="innerMorph"
-                  hx-sync="this:drop">
-                {% include "shop/partials/newsletter.html#home" %}
-            </form>
-        </div>
-    </section>
+            <div data-choose-game class="mt-8 md:mt-12">
+                {% for shown in pairs %}
+                    <div id="pair-{{ shown.pair.pk }}"
+                         data-pair="{{ shown.pair.pk }}"
+                         {% if not forloop.first %}hidden{% endif %}>{% include "shop/partials/pair.html" %}</div>
+                {% endfor %}
+                <div class="choose-foot">
+                    <p role="status" data-choose-status class="choose-status">Pair 1 of {{ pairs|length }}</p>
+                    <ol data-choose-shelf aria-label="What you kept" class="choose-shelf">
+                        {% for shown in pairs %}
+                            <li {% if forloop.first %}data-now{% endif %}></li>
+                        {% endfor %}
+                    </ol>
+                    <button type="button" data-choose-next class="btn btn-outline btn-plain">Neither of them</button>
+                </div>
+            </div>
+            <div data-choose-end hidden class="choose-end">
+                <h3 tabindex="-1"
+                    data-choose-title
+                    class="font-display text-4xl leading-none text-balance focus:outline-none md:text-5xl"></h3>
+                <p data-choose-words class="mt-2.5"></p>
+                <ul class="choose-kept">
+                    {% for shown in pairs %}
+                        {% for side in shown.sides %}
+                            {% with piece=side.figure.product cutout=side.figure.cutout %}
+                                <li data-kept-piece="{{ piece.pk }}" hidden>
+                                    <a href="{% url 'shop:product' piece.slug %}" class="group block">
+                                        <span class="choose-stand choose-stand-kept">
+                                            <img src="{{ cutout.small.url }}"
+                                                 alt=""
+                                                 width="{{ cutout.width }}"
+                                                 height="{{ cutout.height }}"
+                                                 loading="lazy"
+                                                 class="choose-figure {% if cutout.is_rough %}mix-blend-multiply{% endif %}">
+                                        </span>
+                                        <span class="mt-3 block font-display text-xl leading-tight font-medium underline-offset-4 group-hover:underline">{{ piece.name }}</span>
+                                        <span class="mt-1 block text-sm tabular-nums">{{ piece|price }}</span>
+                                    </a>
+                                </li>
+                            {% endwith %}
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+                <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <button type="button" data-choose-save class="btn btn-primary btn-plain"></button>
+                    <a href="{% url 'shop:catalog' %}"
+                       data-choose-all
+                       hidden
+                       class="btn btn-primary btn-plain">See all pieces</a>
+                    <button type="button" data-choose-again class="link min-h-11 text-sm">Start again</button>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+    {% if company %}
+        <section class="company" aria-labelledby="company-title">
+            <div class="wall-heading">
+                <h2 id="company-title" class="wall-title">
+                    Good <em>company.</em>
+                </h2>
+                <div>
+                    <p class="max-w-prose leading-relaxed text-pretty">
+                        We keep one rule: a piece goes on the site only if we would give it room at home. Nobody had to argue for these {{ company|length|apnumber }}.
+                    </p>
+                    <a href="{% url 'shop:our-story' %}" class="company-link mt-1 lg:-mb-3">Our story →</a>
+                </div>
+            </div>
+            <ul class="company-row"
+                style="--columns:{% for companion in company %} minmax(0, {{ companion.room }}fr){% endfor %}">
+                {% for companion in company %}
+                    {% with piece=companion.figure.product cutout=companion.figure.cutout %}
+                        <li>
+                            <a href="{% url 'shop:product' piece.slug %}" class="company-piece">
+                                <span class="company-stand">
+                                    <span class="company-figure"
+                                          style="--tall: {{ companion.piece.height }};
+                                                 --wide: {{ cutout.width }};
+                                                 --high: {{ cutout.height }}">
+                                        <img src="{{ cutout.small.url }}"
+                                             alt=""
+                                             width="{{ cutout.width }}"
+                                             height="{{ cutout.height }}"
+                                             loading="lazy"
+                                             {% if cutout.is_rough %}class="mix-blend-multiply"{% endif %}>
+                                    </span>
+                                </span>
+                                <span class="company-line">{{ companion.piece.line }}</span>
+                                <span class="company-name">{{ piece.name }}</span>
+                                <span class="mt-1 text-sm tabular-nums">{{ piece|price }}</span>
+                            </a>
+                        </li>
+                    {% endwith %}
+                {% endfor %}
+            </ul>
+            {% for group in menu.groups %}
+                {% if group.slug == "subject" %}
+                    <p class="company-more">
+                        <a href="{{ group.link.url }}" class="company-link">More pieces by subject →</a>
+                    </p>
+                {% endif %}
+            {% endfor %}
+        </section>
+    {% endif %}
 {% endblock %}
-{% block footer %}
-    {% include "shop/partials/footer.html" with hide_newsletter=True %}
-{% endblock %}
-{% partialdef feature_photo %}
-    {% with base="shop/images/feature/"|add:slug %}
-        <picture>
-            <source type="image/avif"
-                    srcset="{% static base|add:'-800.avif' %} 800w,
-                            {% static base|add:'-1400.avif' %} 1400w"
-                    sizes="(min-width: 768px) 50vw,
-                           100vw">
-            <source type="image/webp"
-                    srcset="{% static base|add:'-800.webp' %} 800w,
-                            {% static base|add:'-1400.webp' %} 1400w"
-                    sizes="(min-width: 768px) 50vw,
-                           100vw">
-            <img src="{% static base|add:'-1000.jpg' %}"
-                 alt="{{ alt }}"
-                 width="1000"
-                 height="{{ height }}"
-                 loading="lazy"
-                 class="absolute inset-0 size-full object-cover">
-        </picture>
-    {% endwith %}
-{% endpartialdef %}
 {% partialdef choice %}
     <a href="{{ choice.link.url }}" {% if "?" in choice.link.url %}rel="nofollow"{% endif %} hx-get="{{ choice.url }}" data-pick="{{ choice.slug }}" {% if choice.is_picked %}{% if picker.is_asked %}aria-current="true"{% else %}data-stands-open{% endif %}{% endif %} class="link-tile picker-tile">
         {% if choice.link.photo %}

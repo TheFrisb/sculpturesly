@@ -1,27 +1,7 @@
-{% load icons %}
+{% if not hide_newsletter %}
+    {% include "shop/partials/newsletter.html" %}
+{% endif %}
 <footer class="flex flex-col border-t border-inverse-hairline bg-inverse text-inverse-foreground print:hidden">
-    {% if not hide_newsletter %}
-        <div class="footer-band">
-            <div>
-                <h2 class="font-display text-3xl leading-none md:text-4xl">New pieces, <em class="text-inverse-accent">first.</em></h2>
-                <p class="footer-text mt-2">
-                    New arrivals and the occasional offer, a few times a month. Nothing else.
-                </p>
-            </div>
-            <form id="newsletter-footer"
-                  method="post"
-                  action="{% url 'shop:newsletter' %}"
-                  novalidate
-                  data-validate
-                  data-human="newsletter"
-                  hx-post="{% url 'shop:newsletter' %}"
-                  hx-target="this"
-                  hx-swap="innerMorph"
-                  hx-sync="this:drop">
-                {% include "shop/partials/newsletter.html#footer" %}
-            </form>
-        </div>
-    {% endif %}
     <div class="footer-columns">
         <nav aria-label="Shop" class="max-md:order-4">
             <h2 class="footer-heading">Shop</h2>

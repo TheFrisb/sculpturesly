@@ -4,6 +4,7 @@ from django import forms
 
 from catalog.models import ProductVariant
 from common.countries import COUNTRIES
+from content.models import PairVote, PiecePair
 from reviews.models import MAX_RATING
 
 MAX_QUANTITY = 999
@@ -41,6 +42,14 @@ CONTACT_TOPICS = (
     ),
 )
 CONTACT_SUBJECTS = tuple((topic.key, topic.label) for topic in CONTACT_TOPICS)
+
+
+class PairVoteForm(forms.Form):
+    """What a visitor chose of a pair on the home page."""
+
+    pair = forms.ModelChoiceField(queryset=PiecePair.objects.all())
+    choice = forms.ChoiceField(choices=PairVote.Choice.choices)
+    round = forms.UUIDField()
 
 
 class AddToCartForm(forms.Form):

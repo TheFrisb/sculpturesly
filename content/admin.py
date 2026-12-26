@@ -33,9 +33,12 @@ from content.documents import get_attr
 from content.draft_file import WORD_PROCESSORS
 from content.exceptions import UnreadableDraftError
 from content.models import (
+    CompanyPiece,
     Craft,
     CraftStep,
     Hero,
+    PairVote,
+    PiecePair,
     Post,
     PostDraft,
     Room,
@@ -48,6 +51,7 @@ from content.selectors import (
     UNTITLED,
     StoryRow,
     StoryState,
+    annotate_pair_votes,
     count_finished_stories,
     get_draft_file,
     get_row_pictures,
@@ -129,6 +133,108 @@ class RoomAdmin(admin.ModelAdmin):
         "pin_top",
         "sortable_order",
     ]
+
+
+@admin.register(PiecePair)
+class PiecePairAdmin(admin.ModelAdmin):
+    list_display = [
+        "question",
+        "left",
+        "right",
+        "left_share",
+        "right_share",
+        "neither",
+        "votes",
+        "last_vote",
+        "is_active",
+        "sortable_order",
+    ]
+    list_editable = ["sortable_order"]
+    list_filter = ["is_active"]
+    list_select_related = ["left", "right"]
+    search_fields = ["question", "left__name", "right__name"]
+    autocomplete_fields = ["left", "right"]
+    fields = ["question", "left", "right", "is_active", "sortable_order"]
+
+    def get_queryset(self, request: HttpRequest) -> models.QuerySet:
+        return annotate_pair_votes(pairs=super().get_queryset(request))
+
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: PiecePair | None = None
+    ) -> list[str]:
+        """Lock the two pieces once a vote was given, because it was given for them."""
+        return (
+            ["left", "right"]
+            if obj and PairVote.objects.filter(pair=obj).exists()
+            else []
+        )
+
+    def save_model(
+        self, request: HttpRequest, obj: PiecePair, form: ModelForm, change: bool
+    ) -> None:
+        super().save_model(request, obj, form, change)
+        services.prepare_figures(product_ids=[obj.left_id, obj.right_id])
+
+    @admin.display(description="For left")
+    def left_share(self, obj) -> str:
+        return _share(obj.left_votes, obj.left_votes + obj.right_votes)
+
+    @admin.display(description="For right")
+    def right_share(self, obj) -> str:
+        return _share(obj.right_votes, obj.left_votes + obj.right_votes)
+
+    @admin.display(description="Neither", ordering="neither_votes")
+    def neither(self, obj) -> int:
+        return obj.neither_votes
+
+    @admin.display(description="Votes")
+    def votes(self, obj) -> int:
+        return obj.left_votes + obj.right_votes + obj.neither_votes
+
+    @admin.display(description="Last vote", ordering="last_vote_at")
+    def last_vote(self, obj):
+        return obj.last_vote_at
+
+
+def _share(votes: int, total: int) -> str:
+    return f"{votes / total:.0%} ({votes})" if total else ""
+
+
+@admin.register(PairVote)
+class PairVoteAdmin(admin.ModelAdmin):
+    list_display = ["last_updated_at", "pair", "kept"]
+    list_filter = ["choice", "pair"]
+    list_select_related = ["pair__left", "pair__right"]
+    date_hierarchy = "created_at"
+
+    @admin.display(description="Kept")
+    def kept(self, obj: PairVote) -> str:
+        if obj.choice == PairVote.Choice.NEITHER:
+            return obj.get_choice_display()
+        return str(getattr(obj.pair, obj.choice))
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: PairVote | None = None
+    ) -> bool:
+        return False
+
+
+@admin.register(CompanyPiece)
+class CompanyPieceAdmin(admin.ModelAdmin):
+    list_display = ["product", "line", "height", "sortable_order"]
+    list_editable = ["sortable_order"]
+    list_select_related = ["product"]
+    search_fields = ["product__name", "line"]
+    autocomplete_fields = ["product"]
+
+    def save_model(
+        self, request: HttpRequest, obj: CompanyPiece, form: ModelForm, change: bool
+    ) -> None:
+        super().save_model(request, obj, form, change)
+        services.prepare_figures(product_ids=[obj.product_id])
 
 
 @admin.register(Story)

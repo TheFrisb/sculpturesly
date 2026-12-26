@@ -281,6 +281,15 @@
   /* The sky behind the first words of Our story, until its photo is there */
   --color-wall-dawn: oklch(0.79 0.07 38);
 
+  /* Painted wall behind Good company on the home page */
+  --color-wall-patina: oklch(0.8 0.045 172);
+  /* Floor under Good company, darker than its wall */
+  --color-wall-patina-floor: oklch(0.735 0.05 172);
+  /* Painted wall behind the left piece of a pair, and the table under the postcard */
+  --color-wall-clay: oklch(0.8 0.062 48);
+  /* Card of the newsletter sign-up */
+  --color-postcard: oklch(0.985 0.012 88);
+
   /* Topics of the Journal: the tile that a story stands on and the name of its topic, in
      the colours of blog/css/topics.css */
   --color-topic-green: oklch(0.54 0.12 160);
@@ -364,6 +373,41 @@
 
     to {
       scale: 1.06;
+    }
+  }
+
+  /* Share of the votes that comes up under a piece of a pair */
+  --animate-choose-share: choose-share 600ms var(--ease-settle) 250ms backwards;
+
+  @keyframes choose-share {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  /* Postmark that lands on the stamp of the newsletter sign-up */
+  --animate-postmark: postmark 340ms cubic-bezier(0.3, 0, 0.2, 1) 250ms
+    backwards;
+
+  @keyframes postmark {
+    from {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+
+  @keyframes step-forward {
+    0%,
+    12%,
+    88%,
+    100% {
+      scale: 0.78;
+    }
+
+    38%,
+    62% {
+      scale: 1;
     }
   }
 
@@ -2044,14 +2088,6 @@
     }
   }
 
-  .footer-band {
-    @apply grid gap-x-16 gap-y-4 border-b border-inverse-hairline px-6 py-8 max-md:order-2 md:grid-cols-2 md:items-center md:px-12 md:py-9 xl:grid-cols-[1fr_minmax(0,28.75rem)] xl:px-20;
-  }
-
-  .footer-field {
-    @apply mt-1.5 block h-11 w-full rounded-xs border border-inverse-foreground/45 bg-transparent px-3.5 text-base font-normal text-inverse-foreground focus:border-inverse-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inverse-accent aria-invalid:border-inverse-accent;
-  }
-
   .footer-columns {
     @apply grid grid-cols-[repeat(auto-fit,minmax(min(max(7.75rem,34%),100%),1fr))] gap-x-5 gap-y-6 border-inverse-hairline px-6 py-8 max-md:border-b sm:grid-cols-4 md:gap-x-8 md:px-12 md:py-11 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.5fr)] xl:px-20;
   }
@@ -3162,7 +3198,347 @@
     @apply relative -mb-2 py-2 text-sm leading-snug underline-offset-4 hover:underline;
   }
 
+  .wall-heading {
+    @apply grid gap-4 px-6 pt-14 md:px-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-12 lg:px-20 lg:pt-24;
+  }
+
+  .wall-title {
+    @apply font-display text-5xl leading-none md:text-6xl xl:text-7xl;
+  }
+
+  .choose-question {
+    @apply px-6 pb-4 font-display text-display-md leading-tight text-balance italic focus:outline-none md:px-12 md:pb-6 md:text-center md:text-4xl;
+  }
+
+  .choose-duel {
+    --at: 50%;
+    display: grid;
+    position: relative;
+    grid-template-columns: var(--at) minmax(0, 1fr);
+
+    [data-chosen] & {
+      --at: clamp(36%, var(--split, 50%), 64%);
+
+      @variant md {
+        --at: var(--split, 50%);
+      }
+    }
+  }
+
+  .choose-half {
+    @apply flex min-w-0 flex-col overflow-hidden;
+
+    &[data-side="left"] {
+      @apply bg-wall-clay;
+    }
+
+    &[data-side="right"] {
+      @apply bg-showroom-light;
+    }
+  }
+
+  .choose-pick {
+    @apply block w-full px-2 pt-7 -outline-offset-4 md:px-6 md:pt-12;
+
+    @media (hover: hover) {
+      &:hover .choose-figure {
+        @apply motion-safe:scale-105;
+      }
+    }
+
+    &:active .choose-figure {
+      @apply motion-safe:scale-97;
+    }
+
+    @media (scripting: none) {
+      @apply pointer-events-none;
+    }
+
+    [data-chosen] &[aria-pressed="false"] .choose-figure {
+      @apply opacity-50;
+    }
+  }
+
+  .choose-stand {
+    @apply flex h-58 items-end justify-center md:h-88;
+  }
+
+  .choose-stand-kept {
+    @apply h-38 justify-start md:h-60;
+  }
+
+  .choose-figure {
+    @apply h-auto max-h-full w-auto max-w-9/10 object-contain object-bottom motion-safe:transition motion-safe:duration-500 motion-safe:ease-settle;
+  }
+
+  .choose-caption {
+    @apply flex min-h-43.5 grow flex-col items-center justify-end px-3 pt-4 pb-5 text-center md:min-h-50 md:pt-5 md:pb-8;
+  }
+
+  .choose-share {
+    @apply mb-2 hidden font-display text-[2.75rem] leading-none lining-nums tabular-nums md:text-7xl;
+
+    [data-chosen] & {
+      @apply block motion-safe:animate-choose-share;
+    }
+  }
+
+  .choose-name {
+    @apply py-1 font-display text-xl leading-tight font-medium text-balance decoration-1 underline-offset-3 hover:underline md:text-display-md;
+
+    [data-chosen] & {
+      @apply underline;
+    }
+  }
+
+  .choose-or {
+    @apply pointer-events-none absolute top-37 left-(--at) grid size-13 -translate-1/2 place-items-center rounded-full bg-background pb-0.5 font-display text-display-sm leading-none italic motion-safe:transition-[scale] md:top-56 md:size-20 md:text-3xl;
+
+    [data-chosen] & {
+      @apply scale-0;
+    }
+  }
+
+  .choose-foot {
+    @apply grid gap-3.5 px-6 pt-4 pb-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] md:items-end md:gap-8 md:px-12 md:pt-5 md:pb-20 lg:px-20;
+
+    .btn {
+      @apply md:min-w-44 md:justify-self-end;
+    }
+
+    @media (scripting: none) {
+      @apply hidden;
+    }
+  }
+
+  .choose-status {
+    @apply flex min-h-10.5 items-center text-[0.9375rem] leading-snug md:min-h-11;
+  }
+
+  .choose-shelf {
+    @apply grid auto-cols-fr grid-flow-col gap-2 max-md:order-last;
+
+    li {
+      @apply flex h-15 items-end justify-center border-b-2 border-line-strong text-[0.8125rem] text-muted-foreground md:h-20;
+    }
+
+    li[data-now] {
+      @apply border-foreground;
+    }
+
+    img {
+      @apply relative z-10 h-auto max-h-14 w-auto max-w-full md:max-h-19;
+    }
+
+    span {
+      @apply pb-1.5;
+    }
+  }
+
+  .choose-end {
+    @apply mt-8 bg-showroom-light px-6 pt-10 pb-12 md:mt-12 md:px-12 md:pt-14 md:pb-16 lg:px-20;
+  }
+
+  .choose-kept {
+    @apply mt-7 grid grid-cols-2 gap-x-5 gap-y-7 empty:hidden md:mt-10 md:max-w-[calc(var(--kept)*17rem)] md:grid-cols-[repeat(var(--kept),minmax(0,1fr))];
+  }
+
+  .company {
+    @apply overflow-clip bg-wall-patina;
+  }
+
+  .company-link {
+    @apply inline-flex min-h-11 items-center text-[0.9375rem] font-medium underline-offset-4 hover:underline;
+  }
+
+  .company-more {
+    @apply bg-wall-patina-floor px-6 pt-1 pb-9 md:px-12 lg:px-20 xl:pb-14;
+  }
+
+  .company-row {
+    --stage: 22rem;
+    --floor: 3rem;
+    @apply mt-2 flex snap-x snap-mandatory scroll-px-6 overflow-x-auto px-6 [scrollbar-width:none] md:mt-4 md:scroll-px-12 md:px-12 lg:scroll-px-20 lg:px-20 xl:mt-0 xl:grid xl:grid-rows-[repeat(4,auto)] xl:overflow-visible;
+    background: linear-gradient(
+      transparent calc(var(--stage) - var(--floor)),
+      var(--color-wall-patina-floor) 0
+    );
+
+    @variant md {
+      --stage: 26rem;
+      --floor: 3.5rem;
+    }
+
+    @variant xl {
+      --stage: min(34vw, 36rem);
+      --floor: 5rem;
+      grid-template-columns: var(--columns);
+    }
+
+    li {
+      @apply w-[74%] shrink-0 snap-start md:w-[34%] xl:row-span-4 xl:grid xl:w-auto xl:grid-cols-1 xl:grid-rows-subgrid xl:odd:relative xl:odd:z-1;
+    }
+
+    li:nth-child(even) .company-stand {
+      @variant xl {
+        padding-bottom: calc(var(--floor) * 0.62);
+      }
+    }
+  }
+
+  .company-piece {
+    @apply flex h-full flex-col pr-5 pb-5 -outline-offset-4 xl:row-span-4 xl:grid xl:h-auto xl:grid-cols-1 xl:grid-rows-subgrid xl:pr-4 xl:pb-6;
+  }
+
+  .company-stand {
+    @apply flex items-end;
+    height: var(--stage);
+    padding-bottom: calc(var(--floor) * 0.5);
+
+    @variant xl {
+      padding-bottom: calc(var(--floor) * 0.28);
+    }
+  }
+
+  .company-figure {
+    @apply relative block max-w-full shrink-0 origin-bottom motion-safe:transition-[translate] motion-safe:duration-500 motion-safe:ease-settle;
+    height: calc((var(--stage) - 3.5rem) * var(--tall) / 100);
+    aspect-ratio: var(--wide) / var(--high);
+
+    @variant xl {
+      max-width: none;
+    }
+
+    &::before {
+      content: "";
+      @apply absolute -inset-x-[4%] -bottom-[2.5%] h-[9%] rounded-full;
+      background: radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--color-foreground) 55%, transparent),
+        color-mix(in oklab, var(--color-foreground) 22%, transparent) 55%,
+        transparent
+      );
+    }
+
+    img {
+      @apply relative size-full object-contain object-bottom motion-safe:transition-[filter] motion-safe:duration-300;
+    }
+  }
+
+  .company-line {
+    @apply mt-5 min-h-[2.3em] font-display text-display-md leading-tight text-balance italic xl:mt-6 xl:min-h-0 xl:text-display-sm;
+  }
+
+  .company-name {
+    @apply mt-3.5 text-[0.9375rem] leading-snug font-medium underline-offset-4 xl:mt-4;
+  }
+
+  @media (hover: hover) {
+    .company-piece:hover .company-figure {
+      @apply motion-safe:-translate-y-3;
+    }
+
+    .company-row:has(.company-piece:hover) .company-piece:not(:hover) img {
+      filter: saturate(0.5) brightness(0.86);
+    }
+
+    .company-piece:hover .company-name {
+      @apply underline;
+    }
+  }
+
+  .postcard-band {
+    @apply bg-wall-clay px-4 py-8 md:px-12 md:py-14 lg:px-20 print:hidden;
+  }
+
+  .postcard {
+    @apply relative mx-auto max-w-280 bg-postcard px-5 pt-7 pb-6 md:grid md:min-h-104 md:grid-cols-2 md:p-10 lg:p-12;
+  }
+
+  .postcard-message {
+    @apply md:flex md:flex-col md:justify-between md:pr-10 lg:pr-12;
+  }
+
+  .postcard-title {
+    @apply min-h-29 pr-27 font-display text-[min(2.75rem,11vw)] leading-none text-balance md:min-h-0 md:pr-0 md:text-6xl lg:text-7xl;
+  }
+
+  .postcard-address {
+    @apply mt-5 border-t border-line-strong pt-5 md:mt-0 md:flex md:flex-col md:justify-end md:border-t-0 md:border-l md:pt-0 md:pl-10 lg:pl-12;
+  }
+
+  .postcard-form {
+    @apply md:min-h-38;
+  }
+
+  .postcard-input {
+    @apply h-11 min-w-0 flex-1 rounded-none border-b border-foreground bg-transparent text-base focus:border-b-3 focus:outline-none aria-invalid:border-b-3 aria-invalid:border-destructive;
+  }
+
+  .postcard-line {
+    @apply border-b border-foreground pt-2 pb-1.5 font-display text-display-md leading-tight font-medium wrap-anywhere italic;
+  }
+
+  .postcard-corner {
+    @apply absolute top-6 right-5 md:top-10 md:right-10 lg:top-12 lg:right-12;
+  }
+
+  .postcard-stamp {
+    --tooth: 0.5rem;
+    @apply block h-30 w-24 bg-showroom-light md:h-40 md:w-32;
+    padding: calc(var(--tooth) * 0.8);
+    mask:
+      conic-gradient(#000 0 0) content-box,
+      radial-gradient(circle, transparent 30%, #000 36%) calc(var(--tooth) / -2)
+        calc(var(--tooth) / -2) / var(--tooth) var(--tooth);
+  }
+
+  .postcard-stamp-face {
+    @apply relative flex h-full items-end justify-end overflow-hidden bg-accent pt-1.5 pr-1.5 text-accent-foreground;
+  }
+
+  .postcard-stamp-value {
+    @apply absolute top-1 left-1.5 font-display text-display-sm leading-none font-semibold lining-nums md:top-1.5 md:left-2 md:text-3xl;
+
+    em {
+      @apply text-base leading-none font-medium md:text-xl;
+    }
+  }
+
+  .postcard-mark {
+    @apply pointer-events-none invisible absolute top-11.5 -right-4 z-1 w-38 max-w-none -rotate-9 max-[22.5rem]:top-17 max-[22.5rem]:w-30 md:top-1 md:right-14 md:w-50 lg:top-2 lg:right-16 lg:w-64;
+
+    path:not([id]) {
+      @apply max-md:hidden;
+    }
+
+    .postcard:has(.postcard-sent) & {
+      @apply visible motion-safe:animate-postmark;
+    }
+  }
+
+  .postcard-mark-ring {
+    @apply fill-current font-body text-[0.6875rem] font-semibold;
+  }
+
+  .postcard-mark-day {
+    @apply fill-current font-display text-xl font-semibold lining-nums;
+  }
+
+  @media (width < 80rem) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view(inline)) {
+      .company-figure {
+        animation: step-forward linear both;
+        animation-timeline: view(inline);
+      }
+    }
+  }
+
   @media screen and (prefers-reduced-motion: no-preference) {
+    .choose-duel {
+      transition: grid-template-columns 950ms var(--ease-settle) 100ms;
+    }
+
     [data-reveal-ready] [data-reveal] {
       opacity: 0;
       translate: 0 1.5rem;

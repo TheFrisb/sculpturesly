@@ -27,11 +27,11 @@ from shop.forms import NewsletterForm, StockAlertForm
 from suppliers.selectors import get_sold_out_variant
 
 PAGE_TEMPLATE = "shop/pages/newsletter.html"
-FORM_PARTIALS = {
-    "form#newsletter-home": "home",
-    "form#newsletter-footer": "footer",
-}
-JOURNAL_PLACEMENTS = {
+FORM_TARGET = "form#newsletter"
+FORM_TEMPLATE = "shop/partials/newsletter.html#form"
+OTHER_PLACEMENT = "footer"
+PLACEMENTS = {
+    "shop:home": "home",
     "blog:post": "story",
     "blog:index": "journal",
     "blog:topic": "journal",
@@ -39,30 +39,33 @@ JOURNAL_PLACEMENTS = {
 }
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 @human_required
 def newsletter(request: HttpRequest) -> HttpResponse:
     """Subscribe the posted address to the newsletter, pending its confirmation.
 
     htmx receives the content of the form that posted, with status 200 even when the
     address is malformed, because htmx does not swap errors. A plain post receives the
-    newsletter page.
+    newsletter page. On GET htmx receives the empty form, to sign up another address.
     """
+    if request.method == "GET":
+        if not wants_fragment(request):
+            return redirect("shop:home")
+        return render(request, FORM_TEMPLATE, {"newsletter_again": True})
     form = NewsletterForm(request.POST)
     is_sent = form.is_valid()
     if is_sent:
         subscribe(email=form.cleaned_data["email"])
     context = {"newsletter_form": form, "newsletter_sent": is_sent}
-    partial = FORM_PARTIALS.get(fragment_target(request))
-    if partial is None:
+    if fragment_target(request) != FORM_TARGET:
         context["state"] = "sent" if is_sent else "malformed"
         return render(request, PAGE_TEMPLATE, context)
-    response = render(request, f"shop/partials/newsletter.html#{partial}", context)
+    response = render(request, FORM_TEMPLATE, context)
     if is_sent:
         track(
             response,
             Event.NEWSLETTER_SUBSCRIBED,
-            placement=_read_placement(request, partial=partial),
+            placement=_read_placement(request),
         )
         track_conversion(
             request, response, Conversion.LEAD, email=form.cleaned_data["email"]
@@ -70,17 +73,14 @@ def newsletter(request: HttpRequest) -> HttpResponse:
     return response
 
 
-def _read_placement(request: HttpRequest, *, partial: str) -> str:
-    """Return where the form that posted stands, for the statistics.
-
-    The form at the foot of a page of the Journal counts for the Journal.
-    """
+def _read_placement(request: HttpRequest) -> str:
+    """Return the kind of page the form that posted stands on, for the statistics."""
     path = split_url(request.headers.get("HX-Current-URL", "")).path
     try:
         page = resolve(path).view_name
     except Resolver404:
-        return partial
-    return JOURNAL_PLACEMENTS.get(page, partial)
+        return OTHER_PLACEMENT
+    return PLACEMENTS.get(page, OTHER_PLACEMENT)
 
 
 @require_http_methods(["GET", "POST"])

@@ -15,10 +15,18 @@ from django.db.models import (
 )
 from django.utils import timezone
 
-from catalog.models import ProductImage
-from content.models import PieceCutout, Post, PostPhoto, SharePicture
+from catalog.models import Product, ProductImage
+from content.models import (
+    CompanyPiece,
+    PieceCutout,
+    PiecePair,
+    Post,
+    PostPhoto,
+    SharePicture,
+)
 from content.selectors import public_condition
 from content.services.cutouts import cut_piece
+from content.services.pairs import cut_figure
 from content.services.photos import prepare_photo
 from content.services.shares import make_share_pictures
 from content.services.topics import refresh_topics
@@ -34,13 +42,15 @@ def keep_stories_ready() -> None:
     """Do what a lost task left undone, and follow what changed in the shop.
 
     The topics of stories now public are opened. Made are the copies of photos, the
-    cut-outs of pieces that have none or got a new photo, and the pictures for other
-    sites that are missing or older than what they show, of each kind AT_ONCE at a time.
+    cut-outs of pieces that have none or got a new photo, those of the home page
+    included, and the pictures for other sites that are missing or older than what they
+    show, of each kind AT_ONCE at a time.
     """
     refresh_topics()
     public = Post.objects.filter(public_condition())
     _make_up(_list_waiting_photos(), _prepare)
     _make_up(_list_uncut(public), _cut)
+    _make_up(_list_uncut_figures(), _cut_figure)
     _make_up(_list_old_cutouts(), _cut_again)
     _make_up(_list_undrawn(public), _draw)
 
@@ -74,6 +84,26 @@ def _list_uncut(posts: QuerySet[Post]) -> QuerySet[Post]:
     with_piece = posts.filter(opening=Post.Opening.PIECE, piece__isnull=False)
     uncut = with_piece.filter(~Exists(cut)).exclude(cut=Post.Cut.PHOTO)
     return uncut.select_related("piece")
+
+
+def _list_uncut_figures() -> QuerySet[Product]:
+    """Return the pieces of the home page's walls that still have to be cut out.
+
+    That is those never cut the usual way, and those that did not come out clean and
+    were not cut as a pale piece either.
+    """
+    cuts = PieceCutout.objects.filter(product=OuterRef("pk"))
+    usual = cuts.filter(cut=Post.Cut.USUAL)
+    pairs = PiecePair.objects.filter(is_active=True)
+    on_walls = (
+        Q(pk__in=pairs.values("left"))
+        | Q(pk__in=pairs.values("right"))
+        | Q(pk__in=CompanyPiece.objects.values("product"))
+    )
+    lacks_one = ~Exists(usual) | (
+        Exists(usual.filter(is_rough=True)) & ~Exists(cuts.filter(cut=Post.Cut.PALE))
+    )
+    return Product.objects.filter(on_walls).filter(lacks_one)
 
 
 def _list_old_cutouts() -> QuerySet[PieceCutout]:
@@ -118,6 +148,10 @@ def _prepare(photo: PostPhoto) -> bool:
 
 def _cut(post: Post) -> PieceCutout | None:
     return cut_piece(product=post.piece, cut=post.cut) if post.piece else None
+
+
+def _cut_figure(product: Product) -> PieceCutout | None:
+    return cut_figure(product=product)
 
 
 def _cut_again(cutout: PieceCutout) -> PieceCutout | None:
