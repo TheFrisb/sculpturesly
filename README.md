@@ -1,25 +1,72 @@
+<img src="shop/static/shop/favicon.svg" width="96" alt="The Sculpturesly logo: a red fox whose body and tail form the letter S">
+
 # Sculpturesly
 
 An online store for bronze, glass and brass sculptures, live at **[sculpturesly.com](https://sculpturesly.com/)**. Django renders every page on the server, and HTMX swaps the parts that change.
 
+## Screenshots
+
+### Desktop
+
+<p align="center">
+  <img src="docs/images/desktop-home.webp" width="100%" alt="The home page, with a bronze fairy in a forest as its opening photo">
+  <br><sub>Home page</sub>
+</p>
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/home.jpg" alt="The home page, with a bronze sculpture as its opening photo"></td>
-    <td width="50%"><img src="docs/images/product.png" alt="A product page with the photo, price, size and the add to cart button"></td>
+    <td width="50%"><img src="docs/images/desktop-category.webp" width="100%" alt="The Sculptures page, with a photo for each subcategory, the filters and the pieces"></td>
+    <td width="50%"><img src="docs/images/desktop-category-garden.webp" width="100%" alt="The Garden page, with fountains, furniture and planters as subcategories"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Category page: Sculptures</sub></td>
+    <td align="center"><sub>Category page: Garden</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/desktop-product.webp" width="100%" alt="A product page with a large photo, the price, the measurements and the add to cart button"></td>
+    <td width="50%"><img src="docs/images/desktop-checkout.webp" width="100%" alt="The checkout, with the contact and delivery form beside the order summary"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Product page</sub></td>
+    <td align="center"><sub>Checkout</sub></td>
+  </tr>
+</table>
+
+### Mobile
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/mobile-home.webp" width="100%" alt="The home page on a phone"></td>
+    <td width="25%"><img src="docs/images/mobile-menu.webp" width="100%" alt="The menu on a phone, with a photo for each category"></td>
+    <td width="25%"><img src="docs/images/mobile-category.webp" width="100%" alt="The Sculptures page on a phone, with the pieces in two columns"></td>
+    <td width="25%"><img src="docs/images/mobile-filters.webp" width="100%" alt="The filters on a phone: price, size, colour, subject, material and style"></td>
   </tr>
   <tr>
     <td align="center"><sub>Home page</sub></td>
+    <td align="center"><sub>Menu</sub></td>
+    <td align="center"><sub>Category page</sub></td>
+    <td align="center"><sub>Filters</sub></td>
+  </tr>
+  <tr>
+    <td width="25%"><img src="docs/images/mobile-subcategory.webp" width="100%" alt="The Bird sculptures page on a phone"></td>
+    <td width="25%"><img src="docs/images/mobile-product.webp" width="100%" alt="A product page on a phone, with the price and the add to cart button fixed at the bottom"></td>
+    <td width="25%"><img src="docs/images/mobile-cart.webp" width="100%" alt="The cart on a phone, just after a piece was added"></td>
+    <td width="25%"><img src="docs/images/mobile-checkout.webp" width="100%" alt="The checkout on a phone, with the total fixed at the bottom"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Subcategory page</sub></td>
     <td align="center"><sub>Product page</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/checkout.png" alt="The checkout, with the contact and delivery form beside the order summary"></td>
-    <td><img src="docs/images/pagespeed.png" alt="The PageSpeed Insights mobile report, with a performance score of 100"></td>
-  </tr>
-  <tr>
+    <td align="center"><sub>Cart</sub></td>
     <td align="center"><sub>Checkout</sub></td>
-    <td align="center"><sub>PageSpeed Insights on mobile: 100 for performance</sub></td>
   </tr>
 </table>
+
+### Speed
+
+<p align="center">
+  <img src="docs/images/pagespeed.png" width="75%" alt="The PageSpeed Insights mobile report, with a performance score of 100">
+  <br><sub>PageSpeed Insights on mobile: 100 for performance</sub>
+</p>
 
 ## Highlights
 
