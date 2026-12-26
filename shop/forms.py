@@ -11,35 +11,20 @@ MAX_QUANTITY = 999
 
 
 class ContactTopic(NamedTuple):
-    """What a contact message is about, as its card on the contact page shows it."""
+    """What a contact message is about, as the contact page lists it."""
 
     key: str
     label: str
-    hint: str
-    icon: str
 
 
 OTHER_TOPIC = "other"
 STORY_TOPIC = "story"
 CONTACT_TOPICS = (
-    ContactTopic(
-        "order", "An order I placed", "Status, a change, an invoice", "receipt"
-    ),
-    ContactTopic(
-        "piece", "A piece I'm considering", "Size, material, availability", "search"
-    ),
-    ContactTopic(
-        "delivery", "A delivery or a return", "Tracking, damage, sending back", "truck"
-    ),
-    ContactTopic(
-        STORY_TOPIC,
-        "A story in the Journal",
-        "A mistake, a source, a question",
-        "menu",
-    ),
-    ContactTopic(
-        OTHER_TOPIC, "Something else", "Anything that fits none of these", "mail"
-    ),
+    ContactTopic("order", "An order I placed"),
+    ContactTopic("piece", "A piece I'm considering"),
+    ContactTopic("delivery", "A delivery or a return"),
+    ContactTopic(STORY_TOPIC, "A story in the Journal"),
+    ContactTopic(OTHER_TOPIC, "Something else"),
 )
 CONTACT_SUBJECTS = tuple((topic.key, topic.label) for topic in CONTACT_TOPICS)
 

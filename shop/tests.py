@@ -2494,7 +2494,6 @@ class ContactStoryTests(TestCase):
         chosen = re.search(r'<input type="radio"[^>]*value="story"[^>]*>', page)
         self.assertRegex(chosen.group() if chosen else "", r"\schecked\s")
         self.assertIn("A story in the Journal", page)
-        self.assertIn("A mistake, a source, a question", page)
         self.assertNotIn("AI ", page)
 
     def test_a_picture_made_with_ai_says_so(self) -> None:

@@ -19,15 +19,6 @@ export function contact(form, { signal }) {
   );
 
   form.addEventListener(
-    "htmx:before:request",
-    (event) => {
-      if (event.detail.ctx.sourceElement !== form) return;
-      form.querySelector("[role=status]")?.remove();
-    },
-    { signal },
-  );
-
-  form.addEventListener(
     "htmx:after:swap",
     (event) => {
       const { ctx } = event.detail;

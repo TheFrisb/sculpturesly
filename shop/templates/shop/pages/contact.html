@@ -1,25 +1,35 @@
-{% extends "shop/base.html" %}
-{% load icons shop %}
-{% block title %}Write to us · sculpturesly{% endblock %}
-{% block description %}A question about a piece, an order or a delivery: tell us and we'll write back.{% endblock %}
-{% block content %}
-    <section class="relative isolate overflow-hidden bg-inverse text-inverse-foreground">
-        {% include "common/partials/masthead_photo.html" with slug="greyhound-night" tall=True %}
-        <div class="px-6 pt-6 pb-9 md:px-12 lg:ml-[40%] lg:py-20 lg:pr-20 lg:pl-0">
-            <p class="eyebrow text-inverse-accent">Write to us</p>
-            <h1 class="mt-4 font-display text-6xl leading-display lg:text-[5.5rem]">
-                We're <em class="text-inverse-accent">listening.</em>
-            </h1>
-            <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
-                A question about a piece, an order or a delivery: tell us and we'll write back.
-            </p>
-        </div>
-        {% url 'accounts:orders' as orders_url %}
-        {% include "shop/partials/help_links.html" with questions_label="Questions &amp; answers" last_label="Your orders" last_url=orders_url %}
-    </section>
-    <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-x-8 lg:px-20 lg:py-16">
-        <section class="panel p-6 lg:p-10">
-            {% include "common/partials/section_title.html" with lead="Your" tail="message" %}
+{% extends "shop/layouts/help.html" %}
+{% load icons shop static %}
+{% block help %}
+    <section class="help-stage help-stage-contact">
+        <div class="help-wrap">
+            <div class="help-title">
+                <h1>{{ title }}</h1>
+            </div>
+            <div class="help-bell">
+                <svg viewBox="0 0 200 60" aria-hidden="true">
+                    <path pathLength="1" d="M56 58 34 40" />
+                    <path pathLength="1" d="M76 42 64 16" />
+                    <path pathLength="1" d="M106 36V6" />
+                    <path pathLength="1" d="m136 42 12-26" />
+                    <path pathLength="1" d="m156 58 22-18" />
+                </svg>
+                <picture>
+                    <source type="image/avif"
+                            srcset="{% static 'shop/images/help/bell-350.avif' %} 350w,
+                                    {% static 'shop/images/help/bell-700.avif' %} 700w"
+                            sizes="(min-width: 64rem) 21rem,
+                                   7.25rem">
+                    <img src="{% static 'shop/images/help/bell-350.webp' %}"
+                         srcset="{% static 'shop/images/help/bell-350.webp' %} 350w,
+                                 {% static 'shop/images/help/bell-700.webp' %} 700w"
+                         sizes="(min-width: 64rem) 21rem,
+                                7.25rem"
+                         width="350"
+                         height="342"
+                         alt="Hotel desk bell with a pattern of flowers">
+                </picture>
+            </div>
             <form method="post"
                   action="{% url 'shop:contact' %}"
                   novalidate
@@ -30,139 +40,137 @@
                   hx-target="this"
                   hx-swap="innerMorph"
                   hx-sync="this:drop"
-                  class="mt-8 max-w-2xl space-y-5">
+                  aria-label="Write to us"
+                  class="help-card ph-no-capture">
                 {% partialdef form inline %}
                     {% csrf_token %}
-                    {% if piece %}
-                        {% with product=piece.product %}
-                            <div class="flex items-center gap-4 border border-line-strong p-3 pr-5">
-                                <input type="hidden" name="piece" value="{{ piece.pk }}">
-                                {% include "common/partials/tile.html" with image=product.images.all.0 sizes="4.5rem" class="w-18" %}
-                                <div class="min-w-0 flex-1">
-                                    <p class="eyebrow text-muted-foreground">Your question is about</p>
-                                    <p class="mt-1.5 font-display text-xl leading-snug">
-                                        <a href="{% url 'shop:product' product.slug %}?variant={{ piece.pk }}"
-                                           class="link">{{ product.name|without_article }}</a>
+                    {% if sent_to %}
+                        <div id="contact-sent" data-arrive tabindex="-1" class="help-sent">
+                            <h2>Message sent</h2>
+                            <p>
+                                One of the two <a class="link" href="{% url 'shop:our-story' %}">Aleksandars</a> answers within 24 hours, to <b class="wrap-anywhere">{{ sent_to }}</b>.
+                            </p>
+                            <a class="btn btn-outline btn-plain" href="{% url 'shop:contact' %}">Write another</a>
+                        </div>
+                    {% else %}
+                        <div id="contact-form">
+                            {% if piece %}
+                                {% with product=piece.product %}
+                                    <div class="help-about">
+                                        <input type="hidden" name="piece" value="{{ piece.pk }}">
+                                        {% include "common/partials/tile.html" with image=product.images.all.0 sizes="4.5rem" class="w-18" %}
+                                        <div>
+                                            <p class="help-small">Your question is about</p>
+                                            <p class="help-about-name">
+                                                <a href="{% url 'shop:product' product.slug %}?variant={{ piece.pk }}"
+                                                   class="link">{{ product.name|without_article }}</a>
+                                            </p>
+                                            <p class="help-small">{{ piece|variant_specs }}</p>
+                                        </div>
+                                    </div>
+                                {% endwith %}
+                            {% endif %}
+                            {% if story %}
+                                <div class="help-about">
+                                    <input type="hidden" name="story" value="{{ story.card.post.pk }}">
+                                    {% include "shop/partials/story_spot.html" with class="w-18" %}
+                                    <div>
+                                        <p class="help-small">Your message is about</p>
+                                        <p class="help-about-name">
+                                            <a href="{% url 'blog:post' story.card.post.slug %}"
+                                               class="link">{{ story.card.post.title }}</a>
+                                        </p>
+                                        {% if story.mark %}<p class="help-small">{{ story.mark }}</p>{% endif %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                            <fieldset data-field
+                                      role="radiogroup"
+                                      aria-labelledby="subject-label"
+                                      aria-required="true"
+                                      aria-describedby="subject-error"
+                                      {% if form.subject.errors %}aria-invalid="true"{% endif %}
+                                      class="help-field help-subjects">
+                                <legend id="subject-label">What is it about?</legend>
+                                <div>
+                                    {% for topic in topics %}
+                                        <label>
+                                            <input type="radio"
+                                                   name="subject"
+                                                   value="{{ topic.key }}"
+                                                   {% if form.subject.value == topic.key %}checked{% endif %}
+                                                   required
+                                                   data-contact-topic
+                                                   data-missing="Choose a subject">
+                                            {{ topic.label }}
+                                            {% icon "check" class="help-icon" %}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                <p data-error
+                                   {% if not form.subject.errors %}hidden{% endif %}
+                                   id="subject-error"
+                                   class="field-error">{{ form.subject.errors.0 }}</p>
+                            </fieldset>
+                            <div aria-live="polite">
+                                <div data-contact-for="order"
+                                     {% if form.subject.value != "order" %}hidden{% endif %}
+                                     class="help-answer">
+                                    <p>
+                                        <b>Where is it?</b> The tracking link is in the email we send when your order leaves.
                                     </p>
-                                    <p class="mt-0.5 text-xs text-muted-foreground">{{ piece|variant_specs }}</p>
+                                </div>
+                                <div data-contact-for="delivery"
+                                     {% if form.subject.value != "delivery" %}hidden{% endif %}
+                                     class="help-answer">
+                                    <p>
+                                        <b>Sending it back?</b> Use <a class="link" href="{% url 'shop:returns' %}#start">the form on Returns</a>. You get a receipt by email.
+                                    </p>
+                                    <p>
+                                        <b>Broken?</b> {{ "Send a photo of the piece and the box to {mail}."|help_text }}
+                                    </p>
                                 </div>
                             </div>
-                        {% endwith %}
-                    {% endif %}
-                    {% if story %}
-                        <div class="flex items-center gap-4 border border-line-strong p-3 pr-5">
-                            <input type="hidden" name="story" value="{{ story.card.post.pk }}">
-                            {% include "shop/partials/story_spot.html" with class="w-18" %}
-                            <div class="min-w-0 flex-1">
-                                <p class="eyebrow text-muted-foreground">Your message is about</p>
-                                <p class="mt-1.5 font-display text-xl leading-snug wrap-anywhere">
-                                    <a href="{% url 'blog:post' story.card.post.slug %}"
-                                       class="link">{{ story.card.post.title }}</a>
-                                </p>
-                                {% if story.mark %}<p class="mt-1 text-xs font-medium">{{ story.mark }}</p>{% endif %}
+                            <fieldset data-contact-for="other"
+                                      {% if form.subject.value != "other" %}hidden disabled{% endif %}
+                                      class="help-extra">
+                                {% include "shop/partials/help_field.html" with start="contact" name="other_subject" label="Subject" autocomplete="off" maxlength="120" missing="Tell us what it is about" %}
+                            </fieldset>
+                            <fieldset data-contact-for="order delivery"
+                                      {% if form.subject.value != "order" and form.subject.value != "delivery" %}hidden disabled{% endif %}
+                                      class="help-extra">
+                                {% include "shop/partials/help_field.html" with start="contact" name="order_number" label="Order number" optional=True hint="In the subject of every email about your order" autocomplete="off" maxlength="32" missing="Enter your order number" %}
+                            </fieldset>
+                            {% include "shop/partials/help_field.html" with start="contact" name="message" label="Your message" rows=5 maxlength="5000" missing="Write your message" %}
+                            <div class="help-pair">
+                                {% include "shop/partials/help_field.html" with start="contact" name="name" label="Your name" autocomplete="name" maxlength="255" missing="Enter your name" %}
+                                {% include "shop/partials/help_field.html" with start="contact" name="email" type="email" label="Email address" autocomplete="email" maxlength="254" missing="Enter your email address" invalid="Enter an email address like name@example.com" %}
                             </div>
+                            <button type="submit" class="btn btn-action btn-plain">
+                                <span class="in-[form.htmx-request]:hidden">Send message</span>
+                                <span class="hidden in-[form.htmx-request]:inline">One moment…</span>
+                            </button>
+                            <p class="help-small">We answer by email, within 24 hours.</p>
                         </div>
                     {% endif %}
-                    <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                        {% include "common/partials/field.html" with name="name" label="Your name" autocomplete="name" missing="Enter your name" %}
-                        {% include "common/partials/field.html" with name="email" type="email" label="Email address" autocomplete="email" inputmode="email" missing="Enter your email address" invalid="That email address doesn't look right" %}
-                    </div>
-                    <fieldset data-field
-                              role="radiogroup"
-                              aria-labelledby="subject-label"
-                              aria-required="true"
-                              aria-describedby="subject-error"
-                              {% if form.subject.errors %}aria-invalid="true"{% endif %}
-                              class="min-w-0">
-                        <legend id="subject-label" class="label">What is it about?</legend>
-                        <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:max-xl:grid-cols-1">
-                            {% for topic in topics %}
-                                <label class="choice group last:odd:col-span-full">
-                                    <input type="radio"
-                                           name="subject"
-                                           value="{{ topic.key }}"
-                                           required
-                                           data-contact-topic
-                                           data-missing="Choose a subject"
-                                           {% if form.subject.value == topic.key %}checked{% endif %}
-                                           class="sr-only scroll-mt-[calc(var(--spacing-header)+2.5rem)]">
-                                    {% icon topic.icon class="mt-0.5 size-5 shrink-0 text-accent" %}
-                                    <span class="min-w-0 flex-1 wrap-anywhere">
-                                        <span class="block text-sm leading-snug font-medium">{{ topic.label }}</span>
-                                        <span class="mt-1 block text-xs text-muted-foreground">{{ topic.hint }}</span>
-                                    </span>
-                                    {% icon 'check' class="invisible mt-0.5 size-4 shrink-0 text-accent group-has-checked:visible" %}
-                                </label>
-                            {% endfor %}
-                        </div>
-                        <p data-error
-                           {% if not form.subject.errors %}hidden{% endif %}
-                           id="subject-error"
-                           class="field-error">{{ form.subject.errors.0 }}</p>
-                    </fieldset>
-                    <fieldset data-contact-for="other"
-                              {% if form.subject.value != "other" %}hidden disabled{% endif %}
-                              class="min-w-0">
-                        {% include "common/partials/field.html" with name="other_subject" label="Subject" autocomplete="off" maxlength="120" missing="Tell us what it is about" %}
-                    </fieldset>
-                    <fieldset data-contact-for="order delivery"
-                              {% if form.subject.value != "order" and form.subject.value != "delivery" %}hidden disabled{% endif %}
-                              class="grid min-w-0 gap-x-4 sm:grid-cols-2">
-                        {% include "common/partials/field.html" with name="order_number" label="Order number" autocomplete="off" inputmode="numeric" optional=True %}
-                    </fieldset>
-                    {% include "common/partials/field.html" with name="message" label="Your message" rows=6 missing="Write your message" %}
-                    <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
-                        {% include "common/partials/action.html" with label="Send message" width="max-sm:w-full" %}
-                        {% if is_sent %}
-                            <p role="status" class="flex items-center gap-2 text-sm">
-                                {% icon 'check' class="size-4 text-success" %}
-                                Message sent. We'll reply by email
-                            </p>
-                        {% endif %}
-                    </div>
-                    <p class="text-xs leading-relaxed text-muted-foreground">We reply by email, to the address above.</p>
                 {% endpartialdef %}
             </form>
-        </section>
-        <aside class="mt-5 lg:mt-0">
-            <section class="bg-muted p-6 lg:p-8">
-                <h2 class="font-display text-3xl leading-none">
-                    Quick <em class="text-accent">answers</em>
-                </h2>
-                <dl class="mt-5 divide-y divide-line-strong border-t border-line-strong">
-                    <div class="py-4">
-                        <dt class="font-display text-xl leading-tight">Where is my order?</dt>
-                        <dd class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                            We email a tracking link the moment your parcel leaves. Pieces are dispatched within 1 to 2 working days.
-                        </dd>
-                    </div>
-                    <div class="py-4">
-                        <dt class="font-display text-xl leading-tight">Can I send a piece back?</dt>
-                        <dd class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                            Yes. Tell us within 14 days on the <a class="link"
-                                                                  href="{% url 'shop:returns' %}#start">returns page</a>.
-                        </dd>
-                    </div>
-                    <div class="py-4">
-                        <dt class="font-display text-xl leading-tight">It arrived damaged.</dt>
-                        <dd class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                            We replace damaged pieces. Send us a photo and your order number.
-                        </dd>
-                    </div>
-                    <div class="pt-4">
-                        <dt class="font-display text-xl leading-tight">Do prices include VAT?</dt>
-                        <dd class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                            Every price on the site includes VAT.
-                        </dd>
-                    </div>
-                </dl>
-            </section>
-            <section class="mt-5 bg-inverse p-6 text-inverse-foreground lg:p-8">
-                <h2 class="font-display text-3xl leading-none">
-                    Bought with <em class="text-inverse-accent">care.</em>
-                </h2>
-                {% include "common/partials/promises.html" with class="mt-5 text-inverse-muted-foreground" tick="size-4 shrink-0 text-inverse-accent" %}
-            </section>
-        </aside>
-    </div>
+            {% if contact_email %}
+                <div class="help-direct">
+                    <p class="help-label">Rather use your own email?</p>
+                    <p>
+                        <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>
+                    </p>
+                    {% if contact_phone %}
+                        <p>
+                            <a href="tel:{{ contact_phone|cut:' ' }}">{{ contact_phone }}</a>
+                        </p>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
+{% block help_ask %}
+    <h2>It may be answered here</h2>
 {% endblock %}

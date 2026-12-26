@@ -52,6 +52,14 @@ HELP_PAGES = [
     },
 ]
 
+CONTACT = {
+    "page": "contact",
+    "title": "Contact",
+    "description": (
+        "Write to us about a piece, an order or a delivery. We answer within 24 hours."
+    ),
+}
+
 QUESTIONS: list[dict[str, Any]] = [
     {
         "id": "pieces",

@@ -22,6 +22,7 @@ from notifications.services import notify_contact_message
 from shipping.selectors import list_delivery_destinations
 from shop import markup
 from shop.copy import story
+from shop.copy.help import CONTACT, HELP_PAGES
 from shop.forms import CONTACT_SUBJECTS, CONTACT_TOPICS, STORY_TOPIC, ContactForm
 from shop.journal import get_asked_story
 from suppliers.selectors import annotate_sold_out
@@ -122,12 +123,12 @@ def contact(request: HttpRequest) -> HttpResponse:
     "Something else". A sent message also notifies Discord, by the topic's label, the
     piece and the order number only, and the analytics event carries the topic's key;
     neither gets the typed subject. One about a story also asks for a look at it in the
-    admin. htmx receives the "form" fragment.
+    admin. Once a message is sent, the page says where the answer goes in place of the
+    form. htmx receives the "form" fragment.
     """
     piece = _asked_piece(pk=read_id(request, "piece"))
     asked_story = get_asked_story(pk=read_id(request, "story"))
-    is_sent = False
-    subject_key = sender = ""
+    subject_key = sent_to = ""
     if request.method == "POST":
         form = ContactForm(request.POST)
         is_valid = form.is_valid()
@@ -137,7 +138,7 @@ def contact(request: HttpRequest) -> HttpResponse:
             post = asked_story.card.post if asked_story is not None else None
             details = {**form.cleaned_data, "piece": piece, "story": post}
             subject_key = details["subject"]
-            sender = details["email"]
+            sent_to = details["email"]
             label = dict(CONTACT_SUBJECTS)[subject_key]
             details["subject"] = details.pop("other_subject") or label
             send_email(
@@ -150,9 +151,6 @@ def contact(request: HttpRequest) -> HttpResponse:
             )
             if subject_key == STORY_TOPIC and post is not None:
                 report_mistake(post=post)
-            form = ContactForm()
-            piece = asked_story = None
-            is_sent = True
     else:
         asks_photos = piece is not None and request.GET.get("ask") == "photos"
         form = ContactForm(
@@ -162,16 +160,18 @@ def contact(request: HttpRequest) -> HttpResponse:
             }
         )
     context = {
+        **CONTACT,
+        "help_pages": HELP_PAGES,
         "form": form,
         "topics": CONTACT_TOPICS,
         "piece": piece,
         "story": asked_story,
-        "is_sent": is_sent,
+        "sent_to": sent_to,
     }
     response = render_page(request, "shop/pages/contact.html", context, partial="form")
-    if is_sent:
+    if sent_to:
         track(response, Event.CONTACT_MESSAGE_SENT, subject=subject_key)
-        track_conversion(request, response, Conversion.CONTACT, email=sender)
+        track_conversion(request, response, Conversion.CONTACT, email=sent_to)
     return response
 
 

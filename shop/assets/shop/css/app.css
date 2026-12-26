@@ -1033,10 +1033,6 @@
     @apply size-4 accent-primary;
   }
 
-  .choice {
-    @apply flex cursor-pointer items-start gap-3 border border-input bg-card px-4 py-3.5 transition-colors hover:border-foreground has-checked:border-foreground has-checked:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring;
-  }
-
   .chip {
     @apply inline-block border px-3.5 py-2 text-sm transition-colors hover:border-foreground hover:text-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground;
   }

@@ -11,8 +11,10 @@
     <section class="help-more">
         <div class="help-wrap">
             <div class="help-ask">
-                <h2>Something not here?</h2>
-                <p>{{ "Write to {mail}."|help_text }}</p>
+                {% block help_ask %}
+                    <h2>Something not here?</h2>
+                    <p>{{ "Write to {mail}."|help_text }}</p>
+                {% endblock %}
             </div>
             <nav aria-label="Other help pages">
                 <ul>

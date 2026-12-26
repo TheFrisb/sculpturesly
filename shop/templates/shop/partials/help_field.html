@@ -1,27 +1,39 @@
 {% load forms %}
-{% with field=form|bound:name %}
+{% with field=form|bound:name start=start|default:"withdrawal" %}
     <div data-field class="help-field">
-        <label for="withdrawal-{{ name }}">
+        <label for="{{ start }}-{{ name }}">
             {{ label }}
             {% if optional %}(optional){% endif %}
         </label>
-        {% if hint %}<p id="withdrawal-{{ name }}-hint" class="hint">{{ hint }}</p>{% endif %}
-        <input id="withdrawal-{{ name }}"
-               name="{{ name }}"
-               type="{{ type|default:'text' }}"
-               value="{{ field.value|default_if_none:'' }}"
-               autocomplete="{{ autocomplete }}"
-               maxlength="{{ maxlength }}"
-               {% if not optional %}required{% endif %}
-               {% if arrives %}data-arrive{% endif %}
-               aria-describedby="{% if hint %}withdrawal-{{ name }}-hint {% endif %}withdrawal-{{ name }}-error"
-               {% if field.errors %}aria-invalid="true"{% endif %}
-               data-missing="{{ missing }}"
-               {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
-               class="input">
+        {% if hint %}<p id="{{ start }}-{{ name }}-hint" class="hint">{{ hint }}</p>{% endif %}
+        {% if rows %}
+            <textarea id="{{ start }}-{{ name }}"
+                      name="{{ name }}"
+                      rows="{{ rows }}"
+                      maxlength="{{ maxlength }}"
+                      {% if not optional %}required{% endif %}
+                      aria-describedby="{% if hint %}{{ start }}-{{ name }}-hint {% endif %}{{ start }}-{{ name }}-error"
+                      {% if field.errors %}aria-invalid="true"{% endif %}
+                      data-missing="{{ missing }}"
+                      class="input">{{ field.value|default_if_none:'' }}</textarea>
+        {% else %}
+            <input id="{{ start }}-{{ name }}"
+                   name="{{ name }}"
+                   type="{{ type|default:'text' }}"
+                   value="{{ field.value|default_if_none:'' }}"
+                   autocomplete="{{ autocomplete }}"
+                   maxlength="{{ maxlength }}"
+                   {% if not optional %}required{% endif %}
+                   {% if arrives %}data-arrive{% endif %}
+                   aria-describedby="{% if hint %}{{ start }}-{{ name }}-hint {% endif %}{{ start }}-{{ name }}-error"
+                   {% if field.errors %}aria-invalid="true"{% endif %}
+                   data-missing="{{ missing }}"
+                   {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
+                   class="input">
+        {% endif %}
         <p data-error
            {% if not field.errors %}hidden{% endif %}
-           id="withdrawal-{{ name }}-error"
+           id="{{ start }}-{{ name }}-error"
            class="field-error">{{ field.errors.0 }}</p>
     </div>
 {% endwith %}
