@@ -49,8 +49,8 @@ main h1 {
   line-height: 1;
 }
 main h2 {
-  font-weight: 600;
   font-size: var(--t-head);
+  line-height: 1.08;
 }
 main h3 {
   font-weight: 600;
