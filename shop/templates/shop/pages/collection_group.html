@@ -10,7 +10,7 @@
 {% endblock %}
 {% block content %}
     {% include "shop/partials/page_heading.html" %}
-    <div class="space-y-12 px-gutter {% if sections.0.name %}pt-6 md:pt-10{% else %}pt-2 md:pt-4{% endif %} pb-16 md:space-y-16 md:pb-24">
+    <div class="space-y-12 px-gutter {% if sections.0.name %}pt-6 md:pt-10{% else %}pt-2 md:pt-4{% endif %} pb-section md:space-y-16">
         {% for section in sections %}
             {% include "shop/partials/link_section.html" with class="" is_large=True %}
         {% endfor %}

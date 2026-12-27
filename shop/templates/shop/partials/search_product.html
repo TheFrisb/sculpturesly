@@ -6,9 +6,9 @@
         </span>
         <span class="flex min-w-0 flex-1 items-center justify-between gap-x-4 gap-y-1 @max-[22.5rem]/search:flex-col @max-[22.5rem]/search:items-start">
             <span class="min-w-0">
-                <span class="block font-display text-lg leading-tight">{{ product.name|without_article }}</span>
+                <span class="block font-display text-name">{{ product.name|without_article }}</span>
                 {% with detail=product|specs %}
-                    {% if detail %}<span class="mt-0.5 block text-[0.8125rem] text-inverse-muted-foreground">{{ detail }}</span>{% endif %}
+                    {% if detail %}<span class="mt-0.5 block text-caption text-inverse-muted-foreground">{{ detail }}</span>{% endif %}
                 {% endwith %}
             </span>
             <span class="price-tag shrink-0">

@@ -7,7 +7,7 @@
 {% block content %}
     <section class="mx-auto max-w-2xl px-6 py-14 md:px-12 lg:py-24">
         <p class="eyebrow text-accent">Order #{{ order.pk }}</p>
-        <h1 class="mt-4 font-display text-4xl leading-none font-medium lg:text-5xl">Finish approving your payment</h1>
+        <h1 class="mt-4 font-display text-title">Finish approving your payment</h1>
         <p class="mt-5 leading-relaxed text-prose">
             Your bank still needs your approval for <span class="font-medium text-foreground lining-nums">{{ order.total|money }}</span>. Nothing has been charged yet, and your pieces are held for you meanwhile.
         </p>

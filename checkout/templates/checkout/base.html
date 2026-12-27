@@ -12,9 +12,9 @@
             <a href="{% url 'shop:home' %}"
                aria-label="sculpturesly"
                class="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-inverse-accent">
-                {% include "common/partials/wordmark.html" with class="text-display-md sm:text-3xl lg:text-[2.125rem]" %}
+                {% include "common/partials/wordmark.html" with class="text-[1.625rem] sm:text-3xl lg:text-[2.125rem]" %}
             </a>
-            <p class="flex items-center gap-2.5 font-display text-lg tracking-display md:text-xl">
+            <p class="flex items-center gap-2.5 text-sm text-inverse-muted-foreground">
                 {% block bar_label %}
                     {% icon 'lock' class="size-4.5 text-inverse-accent" %}
                     Secure checkout

@@ -6,7 +6,7 @@
     </p>
     <div class="flex flex-1 flex-col justify-center px-6 pt-6 pb-10 md:px-12 lg:ml-[40%] lg:py-24 lg:pr-20 lg:pl-0">
         <p class="eyebrow text-inverse-accent lining-nums">Error {{ code }} · {{ label }}</p>
-        <h1 class="mt-4 font-display text-6xl leading-display font-normal lg:text-[6.5rem]">
+        <h1 class="mt-4 font-display text-6xl leading-display lg:text-[6.5rem]">
             {{ lead }} <em class="text-inverse-accent">{{ tail }}</em>
         </h1>
         <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">{{ text }}</p>
@@ -15,7 +15,7 @@
             {% include "common/partials/action.html" with label="Back to the shop" href=home_url width="max-sm:w-full" %}
             {% if link_url %}
                 <a href="{{ link_url }}"
-                   class="link-draw link-draw-inverse font-display text-xl leading-none">{{ link_label }} <span aria-hidden="true">→</span></a>
+                   class="link-draw link-draw-inverse text-row font-semibold">{{ link_label }} <span aria-hidden="true">→</span></a>
             {% endif %}
         </div>
     </div>

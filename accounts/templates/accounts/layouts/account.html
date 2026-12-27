@@ -2,14 +2,14 @@
 {% block content %}
     <div data-account>
         <section class="border-t border-inverse-line bg-inverse text-inverse-foreground">
-            <div class="mx-auto flex max-w-page flex-wrap items-baseline justify-between gap-x-10 gap-y-1 px-6 py-4 md:px-12 lg:px-20 lg:py-5">
-                <p class="font-display text-2xl leading-none lg:text-3xl">
+            <div class="mx-auto flex max-w-page flex-wrap items-baseline justify-between gap-x-10 gap-y-1 px-gutter py-4 lg:py-5">
+                <p class="font-display text-subheading">
                     Your <em class="text-inverse-accent">account</em>
                 </p>
                 <p class="ph-no-capture text-sm text-inverse-muted-foreground">{{ user.email }}</p>
             </div>
         </section>
-        <div class="mx-auto max-w-page px-6 pb-12 md:px-12 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16 lg:px-20 lg:py-14">
+        <div class="mx-auto max-w-page px-gutter pb-12 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16 lg:py-14">
             {% include "accounts/partials/nav.html" %}
             <div class="min-w-0 pt-8 lg:pt-0">
                 {% block account %}{% endblock %}

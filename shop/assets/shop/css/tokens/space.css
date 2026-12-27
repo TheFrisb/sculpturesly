@@ -1,0 +1,14 @@
+@theme static {
+  /* Widest the page content grows */
+  --container-page: 100rem;
+
+  /* Height of the header, under which bars stick and pages stop; the base layer raises
+     it on wide screens, where the menu is a row of its own */
+  --spacing-header: 4rem;
+  /* Space beside the content of every page; the base layer raises it on wider screens */
+  --spacing-gutter: 1.5rem;
+  /* Space above and below the content of a section; the base layer raises it on wider screens */
+  --spacing-section: 3rem;
+  /* Space between the heading of a section and its content, raised in the same way */
+  --spacing-head: 1.5rem;
+}

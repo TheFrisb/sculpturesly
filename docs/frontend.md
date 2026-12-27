@@ -6,20 +6,38 @@ Pages are rendered on the server. HTMX swaps parts of them, and JavaScript only 
 
 ## Styles
 
-Tailwind CSS 4, set up in `shop/assets/shop/css/app.css`: the `@theme` block holds the design tokens and `@layer components` the shared classes.
+Tailwind CSS 4, set up in `shop/assets/shop/css/app.css`. The design tokens are in `tokens/` beside it, one file per kind: `color.css`, `type.css`, `space.css` and `motion.css`. `@layer components` in `app.css` holds the shared classes, and the base layer there raises the type and space tokens on wider screens.
 
 - Use the tokens. Templates hold no hex or `oklch()` colours, and no arbitrary value such as `text-[0.6875rem]` for something a token names. A colour or size that two components share becomes a token, with a one-line comment saying what it is for.
 - Shades are tokens as well: `prose`, `line-strong`, `inverse-line`, `inverse-muted-foreground`, `inverse-wash` and `scrim`. Do not rebuild them with an opacity modifier such as `border-foreground/20`.
-- Serif text (`font-display`) is weight 500 unless a weight utility says otherwise; the largest display type (the hero and the dark bands) takes `font-normal`. A component class that applies `font-display` does not get the default and names the weight it wants.
+- The serif is for what has a name: a heading, a theme, a room, a piece, the wordmark. Everything that is read, pressed, priced or measured is in the sans-serif, so buttons, prices, totals, statuses and links never take `font-display`.
+- A text size is a role. The role carries its size, line height and weight, so do not add `leading-…` or `font-…` beside it:
+
+| Role | For |
+|---|---|
+| `text-title` | With `font-display`: the title of a page, and of a section on the home page and Our story. |
+| `text-piece` | With `font-display`: the name of a piece on its own page. |
+| `text-heading` | With `font-display`: the heading of a section (`heading-section`). |
+| `text-subheading` | With `font-display`: the heading of a group inside a section (`subtitle`), a theme in the phone menu. |
+| `text-name` | With `font-display`: a name on a tile or in a list, the heading of a group of links. |
+| `text-lede` | The opening paragraph under a heading, the title of a row that folds out. |
+| `text-figure` | The price or total that a page is about (`figure-total`). |
+| `text-button` | The label of the large buttons (`btn-lg`, `btn-xl`). |
+| `text-row` | A row of a list, a link in the menu or the footer, a price on a tile. |
+| `text-caption` | Facts under a name, hints, legal lines. |
+
+- Space around content comes from three tokens: `px-gutter` beside it, `py-section` above and below a section, `mt-head` between the heading of a section and its content.
+- On a phone, a link that leads on from a section (`link-more`) stands at the right edge, a button that is alone in its block fills the column, and a line that belongs to centred things is centred.
+- Two sections that follow each other never share a background. `band` is a section on the page colour and `band band-muted` one on the quiet fill; both set `--tile`, the colour that shows behind a photo there (`bg-(--tile)`). On the help pages `help-banded` alternates the sections by itself.
 - A component is its base class plus modifiers, as in `btn btn-lg btn-action`:
 
 | Class | For |
 |---|---|
-| `btn` | Every button and link that looks like one. Tone: `btn-action` (the gold call to action), `btn-primary`, `btn-light`, `btn-outline`, `btn-outline-inverse` for dark sections, `btn-destructive`. Size: `btn-sm`, `btn-lg` and `btn-xl`; the last two are the serif bars. `btn-plain` writes the label as a sentence, for the header and the footer, where it is the name of a page. `btn-wrap` lets a long label take a second line where the button would be wider than the screen. |
+| `btn` | Every button and link that looks like one. Tone: `btn-action` (the gold call to action), `btn-primary`, `btn-light`, `btn-outline`, `btn-outline-inverse` for dark sections, `btn-destructive`. Size: `btn-sm`, `btn-lg` and `btn-xl`; the last two carry the purchase, the sign-in and the forms. `btn-plain` writes the label as a sentence, for the header and the footer, where it is the name of a page. `btn-wrap` lets a long label take a second line where the button would be wider than the screen. |
 | `bar-item` | Anything clickable on a dark bar. `bar-cell` adds the header cell layout, `bar-item-action` the gold fill. |
 | `tab` | A cell of a segmented control on a light page. |
 | `link` | A text link. `link-quiet` underlines on hover only, `link-inverse` is for dark sections, `link-destructive` for removing. `link-draw` is the animated underline, with `link-draw-inverse` on dark sections. |
-| `eyebrow` | Small caps labels: a kicker over a page heading, and the labels over large facts. Not a section heading, a link or a sentence. Colour comes from a text utility. |
+| `eyebrow` | Small caps labels: a kicker over a page heading. The label over a fact is `text-sm text-muted-foreground`. Not a section heading, a link or a sentence. Colour comes from a text utility. |
 | `heading-section`, `subtitle` | The heading of a section; the heading of a block, a panel or a column of links. |
 | `price-tag`, `figure-total` | The price on a tile or in a row; an amount to pay. |
 | `link-more` | The link to more of something: a whole list, a category, the story. |
@@ -29,7 +47,7 @@ Tailwind CSS 4, set up in `shop/assets/shop/css/app.css`: the `@theme` block hol
 | `link-tiles`, `link-tile` | A ruled grid of links to other lists, each with a small photo (`link-tile-photo`), a name (`link-tile-text`) and perhaps a line (`link-tile-line`). `link-tiles` goes on the `<ul>`. The tile of the current page has a tick over the corner of its photo. `link-tile-inverse` is for dark sections. |
 | `stories`, `story` | Stories of the Journal in the shop. `stories` goes on the `<ul>`, with `stories-one` or `stories-three` by their number and `stories-short` over the pieces of a search. `story` is one of them, with the colour of its topic, such as `story-green`. Its `story-tile` holds the piece (`story-piece`), the photo (`story-print`) or the title itself (`story-tile-words`). `story-spot` is the small tile of the search panel and the contact page. |
 | `theme-wall` | The themes on the home page, on the `<ul>`: a photo (`theme-photo`), a name and a line each, two, three or six in a row. A cut-out is drawn on a wall, where it hangs (`theme-photo-hung`) or stands on a floor (`theme-photo-stood`). `theme-choices` is the row of buttons under them, for the links of the season, and `theme-others` the text links beside it, which do not belong to the season. |
-| `header-…`, `footer-…` | The parts of the header's first row and of the footer. `footer-link` is every link in the footer, 44 px high until 80rem. A phone gets the parts of the footer in another order, with contact and help first. |
+| `header-…`, `footer-…` | The parts of the header's first row and of the footer. `footer-link` is every link in the footer, 40 px high until 80rem. A phone gets the parts of the footer in another order, with contact and help first. |
 | `panel`, `notice` | A white bordered box; a message with a coloured left edge (`notice-warning`, `notice-destructive`). |
 
 - The header's menu and the filters have classes of their own, `menu-…` and `filter-…`, because each is one set of markup in several shapes. On a narrow screen the menu is a sheet of rows that lead to a second level, and on a wide one panels that hang from a bar; it changes at `xl`. The filters are a sheet on a phone, boxes under one bar on a tablet and a column at the left of the pieces from 80rem, each with a variant: `bar` for the tablet, `boxes` for the same while All filters is closed (open, it stands at the side with the groups as rows), `column` for the wide screen and `broad` for both. All of them need a height of 30rem: a phone held sideways keeps the sheet.
@@ -43,7 +61,7 @@ Tailwind CSS 4, set up in `shop/assets/shop/css/app.css`: the `@theme` block hol
 - In forced colours (Windows high contrast) backgrounds disappear, so `btn` gets a border. A new control that shows its state with a background needs the same. In the Journal the tabs, the cards and the ledges get a line instead (`motion.css`).
 - Layout goes beside the class as utilities (`btn btn-primary mt-8 w-full`). A utility always wins over a class from the components layer, also over its hover and focus rules. That is why the `link` family, `link-draw` aside, is defined with `@utility` instead: its hover colour has to win over a text colour on the same element.
 - HTML emails cannot use the stylesheet. Their inline hex values are the same tokens; change both together.
-- **The Journal** has a stylesheet of its own beside `app.css`, for what stands between the header and the footer. It is plain CSS in `blog/assets/blog/css/`, bundled by esbuild into `blog/css/journal.css`, and its classes begin with `j-`. Its typefaces, Alegreya and Alegreya Sans, are in `blog/static/blog/fonts/`. `topics.css` holds its colours, inks and typefaces as variables; a page takes the colour of a topic with a class such as `t-green`. The shop's own tiles for stories (`story-…` classes) use the same colours as `--color-topic-…` tokens in `app.css`, so change both together.
+- **The Journal** has a stylesheet of its own beside `app.css`, for what stands between the header and the footer. It is plain CSS in `blog/assets/blog/css/`, bundled by esbuild into `blog/css/journal.css`, and its classes begin with `j-`. Its typefaces, Alegreya and Alegreya Sans, are in `blog/static/blog/fonts/`. `topics.css` holds its colours, inks and typefaces as variables; a page takes the colour of a topic with a class such as `t-green`. The shop's own tiles for stories (`story-…` classes) use the same colours as `--color-topic-…` tokens in `tokens/color.css`, so change both together.
 - **The help and legal pages** (Delivery, Returns, Questions, Contact, Terms, Privacy, Cookies) also have a stylesheet of their own beside `app.css`: `shop/assets/shop/css/help.css`, plain CSS built from the shop's tokens, bundled by esbuild into `shop/css/help.css`, with classes that begin with `help-`. `shop/layouts/help.html` loads it. Six text sizes (`--t-…`) serve every page.
 - A piece on a wall of the Journal (`j-up`) throws a shadow: its outline as a mask, laid down with a transform. The shadow falls when a page opens and moves with the scroll (`motion.css`), in browsers that have `animation-timeline`, without a script and not with reduced motion.
 - The letters of a title on a wall are taller than its line, so its box reaches over what stands above it. The tabs and the link back to the Journal lie on top of it (`.j-topics`, `.j-home`), or they could not be pressed there. A new link near such a title needs the same.

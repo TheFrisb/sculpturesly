@@ -9,7 +9,7 @@
                 {% for quote in quotes %}
                     <li class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 py-4">
                         <div class="min-w-0">
-                            <p class="font-display text-xl leading-snug">
+                            <p class="font-display text-name">
                                 {% for line in quote.lines.all %}{{ line.variant.product.name|without_article }}{% if not forloop.last %}, {% endif %}{% endfor %}
                             </p>
                             <p class="mt-1 text-sm {% if quote.status == "priced" %}font-medium text-foreground{% else %}text-muted-foreground{% endif %}">
@@ -21,7 +21,7 @@
                             </p>
                         </div>
                         <a href="{% url 'checkout:quote' quote.token %}"
-                           class="{% if quote.status == "priced" %}btn btn-sm btn-action{% else %}link text-sm{% endif %}">
+                           class="{% if quote.status == "priced" %}btn btn-sm btn-action max-sm:w-full{% else %}link ml-auto text-sm{% endif %}">
                             {% if quote.status == "priced" %}
                                 See the price
                             {% else %}
@@ -43,7 +43,7 @@
     {% else %}
         {% include "accounts/partials/title.html" with title="Orders" %}
         <div class="mt-6 border-y border-line-strong py-10">
-            <p class="font-display text-3xl leading-tight">You haven't ordered anything yet.</p>
+            <p class="font-display text-heading">You haven't ordered anything yet.</p>
             <p class="mt-3 max-w-md leading-relaxed text-prose">
                 Once you order a piece, it shows up here with its parcel and tracking link.
             </p>

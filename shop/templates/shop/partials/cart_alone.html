@@ -13,10 +13,10 @@
                 </a>
             {% endif %}
             <div class="shrink-0 px-6 pt-4 pb-2 sm:px-8 {% if not image %}my-auto{% endif %}">
-                <div class="cart-pair font-display">
+                <div class="cart-pair">
                     <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
-                       class="text-display-md leading-tight font-medium wrap-break-word sm:text-3xl underline-offset-4 hover:underline">{{ name }}</a>
-                    <p class="text-display-md leading-none font-medium lining-nums">{{ priced.total|amount }}</p>
+                       class="font-display text-subheading wrap-break-word underline-offset-4 hover:underline">{{ name }}</a>
+                    <p class="text-lede font-semibold tabular-nums">{{ priced.total|amount }}</p>
                 </div>
                 {% include "shop/partials/cart_line_details.html" %}
             </div>

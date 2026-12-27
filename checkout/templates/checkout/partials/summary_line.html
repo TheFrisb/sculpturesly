@@ -7,8 +7,8 @@
         </div>
         <div class="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4">
             <div class="min-w-0">
-                <p class="font-display text-lg leading-snug font-medium md:text-xl">{{ product.name|without_article }}</p>
-                <p class="mt-0.5 text-[0.8125rem] text-muted-foreground">{{ variant|variant_specs }}</p>
+                <p class="font-display text-name">{{ product.name|without_article }}</p>
+                <p class="mt-0.5 text-caption text-muted-foreground">{{ variant|variant_specs }}</p>
             </div>
             <p class="mt-1.5 shrink-0 text-sm font-medium tabular-nums sm:mt-1 sm:text-right">{{ priced.total|money }}</p>
         </div>

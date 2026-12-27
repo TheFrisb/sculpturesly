@@ -1,11 +1,12 @@
 {% extends "shop/base.html" %}
+{% load icons %}
 {% block title %}Pick up where you left off · sculpturesly{% endblock %}
 {% block content %}
     <section class="relative isolate flex flex-col overflow-hidden bg-inverse text-inverse-foreground lg:min-h-[calc(100svh-var(--spacing-header))]">
         {% include "common/partials/masthead_photo.html" with slug="heron-night" tall=True %}
         <div class="flex flex-1 flex-col justify-center px-6 pt-6 pb-10 md:px-12 lg:ml-[40%] lg:py-24 lg:pr-20 lg:pl-0">
             <p class="eyebrow text-inverse-accent">Order {{ order }}</p>
-            <h1 class="mt-4 font-display text-6xl leading-display font-normal lg:text-7xl">
+            <h1 class="mt-4 font-display text-title">
                 Pick up where you <em class="text-inverse-accent">left off.</em>
             </h1>
             <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
@@ -17,7 +18,7 @@
                     {% include "common/partials/action.html" with label="Back to checkout" width="max-sm:w-full" %}
                 </form>
                 <a href="{% url 'shop:catalog' %}"
-                   class="link-more text-inverse-accent hover:text-inverse-foreground">See the pieces <span aria-hidden="true">→</span></a>
+                   class="link-more max-sm:w-full max-sm:justify-center text-inverse-accent hover:text-inverse-foreground">See the pieces {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
             </div>
         </div>
     </section>

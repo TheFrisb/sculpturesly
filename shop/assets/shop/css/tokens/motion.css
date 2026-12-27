@@ -1,0 +1,87 @@
+@theme {
+  /* Quick start and long settling: the header's menu, the zoom of a photo */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Slow zoom on large photographs: the home hero */
+  --animate-drift: drift 24s ease-in-out infinite alternate;
+
+  @keyframes drift {
+    from {
+      scale: 1;
+    }
+
+    to {
+      scale: 1.06;
+    }
+  }
+
+  /* Share of the votes that comes up under a piece of a pair */
+  --animate-choose-share: choose-share 600ms var(--ease-settle) 250ms backwards;
+
+  @keyframes choose-share {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  /* Postmark that lands on the stamp of the newsletter sign-up */
+  --animate-postmark: postmark 340ms cubic-bezier(0.3, 0, 0.2, 1) 250ms
+    backwards;
+
+  @keyframes postmark {
+    from {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+
+  @keyframes step-forward {
+    0%,
+    12%,
+    88%,
+    100% {
+      scale: 0.78;
+    }
+
+    38%,
+    62% {
+      scale: 1;
+    }
+  }
+
+  /* Brush stroke pulled through a word of the list on Our story */
+  --animate-strike: strike 480ms var(--ease-settle) 250ms backwards;
+
+  @keyframes strike {
+    from {
+      clip-path: inset(-50% 100% -50% 0);
+    }
+
+    to {
+      clip-path: inset(-50% 0 -50% 0);
+    }
+  }
+
+  /* Brief swell of the heart when a piece is saved */
+  --animate-pop: pop 450ms ease-out;
+
+  @keyframes pop {
+    40% {
+      scale: 1.35;
+    }
+  }
+
+  /* Bar that fills while a hero slide is on show; the hero sets --hero-delay */
+  --animate-fill: fill var(--hero-delay, 7s) linear forwards;
+
+  @keyframes fill {
+    from {
+      scale: 0 1;
+    }
+
+    to {
+      scale: 1 1;
+    }
+  }
+}

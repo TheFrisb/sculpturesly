@@ -399,6 +399,13 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 0.24em;
 }
+@media (width<43.75rem) {
+  .j-prose .j-go {
+    display: flex;
+    width: fit-content;
+    margin-left: auto;
+  }
+}
 
 .j-go svg {
   flex: none;

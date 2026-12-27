@@ -13,10 +13,10 @@
         {% if first_stories %}
             {% include "shop/partials/stories.html" with stories=first_stories is_first=True %}
         {% endif %}
-        <div class="@container space-y-12 px-gutter {% if first_stories or nearest_pages or nearest_products %}pt-2 md:pt-4{% else %}pt-6 md:pt-10{% endif %} pb-16 md:space-y-16 md:pb-24">
+        <div class="@container space-y-12 px-gutter {% if first_stories or nearest_pages or nearest_products %}pt-2 md:pt-4{% else %}pt-6 md:pt-10{% endif %} pb-section md:space-y-16">
             {% if nearest_pages or nearest_products %}
                 <section class="space-y-8 md:space-y-10">
-                    <h2 class="{% if first_stories %}mb-5 heading-section max-md:text-2xl md:mb-6{% else %}sr-only{% endif %}">
+                    <h2 class="{% if first_stories %}mb-5 heading-section max-md:text-subheading md:mb-6{% else %}sr-only{% endif %}">
                         Closest to your search
                     </h2>
                     {% if nearest_pages %}
@@ -27,7 +27,7 @@
                         </ul>
                     {% endif %}
                     {% if nearest_products %}
-                        <ul class="grid grid-cols-2 gap-x-4 gap-y-10 @max-[15rem]:grid-cols-1 md:grid-cols-4 md:gap-x-8">
+                        <ul class="grid grid-cols-2 gap-x-4 gap-y-8 @max-[15rem]:grid-cols-1 md:grid-cols-4 md:gap-x-8">
                             {% for product in nearest_products %}
                                 <li>
                                     {% include "shop/partials/product_card.html" with upfront=True sizes="(min-width: 1024px) 22vw, (min-width: 768px) 20vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
@@ -38,7 +38,7 @@
                 </section>
             {% endif %}
             <section>
-                <h2 class="heading-section max-md:text-2xl">Themes</h2>
+                <h2 class="heading-section max-md:text-subheading">Themes</h2>
                 <ul class="link-tiles mt-5 {% if entries.0.line %}max-md:grid-cols-1{% endif %} md:mt-6">
                     {% for link in entries %}
                         <li>{% include "shop/partials/link_tile.html" with line=link.line class="" %}</li>
@@ -47,7 +47,7 @@
             </section>
             <section>
                 {% if has_journal %}
-                    <h2 class="heading-section max-md:text-2xl">Looking for advice?</h2>
+                    <h2 class="heading-section max-md:text-subheading">Looking for advice?</h2>
                     <ul class="link-tiles mt-5 max-md:grid-cols-1 md:mt-6">
                         <li>
                             <a href="{% url 'blog:index' %}" class="link-tile">
@@ -67,11 +67,12 @@
                         </li>
                     </ul>
                 {% else %}
-                    <h2 class="heading-section max-md:text-2xl">Still looking?</h2>
+                    <h2 class="heading-section max-md:text-subheading">Still looking?</h2>
                     <p class="mt-3 text-sm leading-relaxed text-prose md:text-base">
                         Tell us what you are looking for.
                     </p>
-                    <a href="{% url 'shop:contact' %}" class="btn btn-outline btn-wrap mt-6">Write to us</a>
+                    <a href="{% url 'shop:contact' %}"
+                       class="btn btn-outline btn-wrap mt-6 max-sm:w-full">Write to us</a>
                 {% endif %}
             </section>
         </div>

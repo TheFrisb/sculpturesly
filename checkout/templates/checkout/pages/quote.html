@@ -5,10 +5,10 @@
     <meta name="robots" content="noindex">
 {% endblock %}
 {% block content %}
-    <section class="bg-inverse px-6 pt-12 pb-10 text-inverse-foreground md:px-12 lg:px-20 lg:pt-20 lg:pb-14">
+    <section class="bg-inverse px-gutter pt-section pb-10 text-inverse-foreground lg:pb-14">
         <div class="mx-auto max-w-page">
             <p class="eyebrow text-inverse-accent">Delivery to {{ quote.postal_code }}, {{ quote.country|country_name }}</p>
-            <h1 class="mt-4 font-display text-6xl leading-display font-normal lining-nums lg:text-7xl">
+            <h1 class="mt-4 font-display text-title lining-nums">
                 {% if state == "requested" %}
                     We're on <em class="text-inverse-accent">it.</em>
                 {% elif state == "priced" or state == "paying" %}
@@ -48,7 +48,7 @@
             </p>
         </div>
     </section>
-    <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:px-20 lg:py-16">
+    <div class="mx-auto max-w-page px-gutter py-10 lg:py-16">
         {% if error %}
             <p role="alert" class="notice notice-warning mb-8 font-medium">{{ error }}</p>
         {% elif is_unpaid %}
@@ -253,7 +253,7 @@
                 <h2 class="heading-section">
                     Ready to <em class="text-accent">order.</em>
                 </h2>
-                <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-x-8">
+                <ul class="mt-head grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-x-8">
                     {% for piece in suggestions %}
                         <li>
                             {% include "shop/partials/product_card.html" with product=piece sizes="(min-width: 768px) 22vw, 45vw" %}

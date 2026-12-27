@@ -68,11 +68,11 @@
     {% endwith %}
     {% include "shop/partials/trust_line.html" %}
     {% if links.themes %}
-        <section class="px-6 pt-11 pb-12 md:px-12 md:py-20 lg:px-20">
+        <section class="px-gutter py-section">
             <div data-reveal
                  class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-                <h2 class="font-display text-5xl leading-none text-balance md:text-6xl">What are you <em class="text-accent">looking for?</em></h2>
-                <a href="{% url 'shop:catalog' %}" class="group link-more">
+                <h2 class="font-display text-title text-balance">What are you <em class="text-accent">looking for?</em></h2>
+                <a href="{% url 'shop:catalog' %}" class="group link-more ml-auto">
                     All {{ links.total|intcomma }} pieces
                     {% icon "arrow-right" class="size-4.5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" %}
                 </a>
@@ -133,7 +133,7 @@
     {% if picker %}
         <section id="places"
                  data-picker
-                 class="group/places scroll-mt-header bg-muted py-16 md:py-28"
+                 class="group/places scroll-mt-header bg-muted py-section"
                  hx-target:inherited="#places"
                  hx-swap:inherited="innerMorph show:none"
                  hx-sync:inherited="#places:replace"
@@ -142,10 +142,10 @@
                 {% with pick=picker.pick %}
                     <div id="picker"
                          {% if picker.is_asked %}data-folded{% endif %}
-                         class="group/picker mx-auto max-w-page px-6 md:px-12 lg:px-20">
+                         class="group/picker mx-auto max-w-page px-gutter">
                         <div data-reveal
-                             class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                            <h2 class="font-display text-5xl leading-none text-balance md:text-6xl">
+                             class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                            <h2 class="font-display text-title text-balance">
                                 <span class="group-has-[#by-subject:checked]/picker:hidden">Where will it <em class="text-accent">live?</em></span>
                                 <span class="hidden group-has-[#by-subject:checked]/picker:inline">What will it <em class="text-accent">be?</em></span>
                             </h2>
@@ -154,11 +154,11 @@
                                 <span class="hidden group-has-[#by-subject:checked]/picker:inline">Start from a horse, an owl or a goblin, not the catalogue. Pick a subject and a budget, and meet the pieces.</span>
                             </p>
                         </div>
-                        <div data-reveal class="picker mt-7 md:mt-10 lg:mt-12">
+                        <div data-reveal class="picker mt-head">
                             <div>
                                 {% if picker.rooms and picker.subjects %}
                                     <fieldset data-picker-tabs
-                                              class="grid scroll-mt-[calc(var(--spacing-header)+1rem)] grid-cols-2 border border-line-strong bg-background font-display text-lg leading-none tracking-display sm:text-xl">
+                                              class="grid scroll-mt-[calc(var(--spacing-header)+1rem)] grid-cols-2 border border-line-strong bg-background">
                                         <legend class="sr-only">Pick by</legend>
                                         <label class="tab relative flex h-12 cursor-pointer items-center justify-center px-2">
                                             <input type="radio"
@@ -219,7 +219,7 @@
                                             <h3 id="picked"
                                                 tabindex="-1"
                                                 class="subtitle focus:outline-none focus-visible:outline-2">{{ pick.link.name }}</h3>
-                                            {% if pick.link.line %}<p class="text-[0.8125rem] leading-snug text-muted-foreground">{{ pick.link.line }}</p>{% endif %}
+                                            {% if pick.link.line %}<p class="text-caption text-muted-foreground">{{ pick.link.line }}</p>{% endif %}
                                         </div>
                                         <button type="button"
                                                 data-picker-change
@@ -300,50 +300,50 @@
                             {% include "common/partials/picture.html" with picture=spotlight.detail_picture sizes="11rem" alt=spotlight.detail_alt class="absolute right-0 bottom-16 hidden w-36 translate-x-1/2 shadow-2xl ring-8 ring-background lg:block xl:w-44" %}
                         {% endif %}
                     </div>
-                    <div class="flex items-center px-6 py-16 md:px-12 md:py-20 lg:pr-20 lg:pl-32 2xl:pl-40">
+                    <div class="flex items-center px-gutter py-section lg:pl-32 2xl:pl-40">
                         <div data-reveal class="w-full">
                             <p class="eyebrow text-accent">In focus · {{ spotlight.product.name }}</p>
-                            <h2 class="mt-5 font-display text-5xl leading-display text-balance md:text-6xl xl:text-7xl xl:font-normal 2xl:text-8xl [&_em]:text-accent">
+                            <h2 class="mt-3 font-display text-title text-balance xl:text-7xl xl:leading-display xl:font-normal 2xl:text-8xl [&_em]:text-accent">
                                 {{ spotlight.title|accent }}
                             </h2>
                             {% if spotlight.text %}
-                                <p class="mt-8 max-w-prose leading-relaxed text-prose">{{ spotlight.text }}</p>
+                                <p class="mt-4 max-w-prose leading-relaxed text-prose md:mt-6">{{ spotlight.text }}</p>
                             {% endif %}
-                            <div class="mt-10 max-w-prose overflow-hidden border-y border-line-strong py-5">
+                            <div class="mt-6 max-w-prose overflow-hidden border-y border-line-strong py-4 md:mt-8">
                                 <dl class="-ml-4 flex flex-wrap gap-x-4 gap-y-5 lining-nums">
                                     {% if variant.height_mm %}
                                         <div class="-ml-px flex-1 border-l border-line-strong pl-4">
-                                            <dt class="eyebrow text-muted-foreground">Height</dt>
-                                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                            <dt class="text-sm text-muted-foreground">Height</dt>
+                                            <dd class="mt-0.5 font-medium">
                                                 {{ variant.height_mm|centimetres }} cm
                                             </dd>
                                         </div>
                                     {% endif %}
                                     {% if variant.weight_grams %}
                                         <div class="-ml-px flex-1 border-l border-line-strong pl-4">
-                                            <dt class="eyebrow text-muted-foreground">Weight</dt>
-                                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                            <dt class="text-sm text-muted-foreground">Weight</dt>
+                                            <dd class="mt-0.5 font-medium">
                                                 {{ variant.weight_grams|kilograms }} kg
                                             </dd>
                                         </div>
                                     {% endif %}
                                     {% if spotlight.product.materials %}
                                         <div class="-ml-px flex-1 border-l border-line-strong pl-4">
-                                            <dt class="eyebrow text-muted-foreground">Material</dt>
-                                            <dd class="mt-1.5 font-display text-2xl leading-none">
+                                            <dt class="text-sm text-muted-foreground">Material</dt>
+                                            <dd class="mt-0.5 font-medium">
                                                 {{ spotlight.product.materials|names }}
                                             </dd>
                                         </div>
                                     {% endif %}
                                 </dl>
                             </div>
-                            <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-5">
+                            <div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 md:mt-8">
                                 <p class="flex flex-wrap items-baseline gap-x-3">
-                                    <span class="font-display text-3xl font-medium lining-nums">{{ spotlight.product|price }}</span>
+                                    <span class="text-figure tabular-nums">{{ spotlight.product|price }}</span>
                                     <span class="text-xs text-muted-foreground">VAT included</span>
                                 </p>
                                 <a href="{% url 'shop:product' spotlight.product.slug %}"
-                                   class="btn btn-action btn-wrap">{{ spotlight.button_label }}</a>
+                                   class="btn btn-action btn-wrap max-md:w-full">{{ spotlight.button_label }}</a>
                             </div>
                         </div>
                     </div>
@@ -352,14 +352,14 @@
         {% endif %}
     {% endwith %}
     {% if page.selected %}
-        <section class="px-6 pt-20 pb-10 md:px-12 md:pt-28 md:pb-12 lg:px-20">
+        <section class="band band-muted py-section">
             {% url 'shop:catalog' as catalog_url %}
             {% include "shop/partials/section_heading.html" with lead="Four we would" tail="keep." label="View all" href=catalog_url %}
             <div data-reveal
-                 class="-mx-6 mt-10 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
+                 class="-mx-6 mt-head flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
                 {% for piece in page.selected %}
                     <div class="w-[62%] shrink-0 snap-start md:w-auto">
-                        {% include "shop/partials/product_card.html" with product=piece.product cover=piece sizes="(min-width: 768px) 22vw, 62vw" %}
+                        {% include "shop/partials/product_card.html" with product=piece.product cover=piece tile="bg-(--tile)" sizes="(min-width: 768px) 22vw, 62vw" %}
                     </div>
                 {% endfor %}
             </div>
@@ -378,7 +378,7 @@
                     {{ pairs|length|apnumber|capfirst }} pairs. Keep the one you would give room at home, and see whether other visitors would do the same.
                 </p>
             </div>
-            <div data-choose-game class="mt-8 md:mt-12">
+            <div data-choose-game class="mt-head">
                 {% for shown in pairs %}
                     <div id="pair-{{ shown.pair.pk }}"
                          data-pair="{{ shown.pair.pk }}"
@@ -397,7 +397,7 @@
             <div data-choose-end hidden class="choose-end">
                 <h3 tabindex="-1"
                     data-choose-title
-                    class="font-display text-4xl leading-none text-balance focus:outline-none md:text-5xl"></h3>
+                    class="font-display text-heading text-balance focus:outline-none"></h3>
                 <p data-choose-words class="mt-2.5"></p>
                 <ul class="choose-kept">
                     {% for shown in pairs %}
@@ -413,7 +413,7 @@
                                                  loading="lazy"
                                                  class="choose-figure {% if cutout.is_rough %}mix-blend-multiply{% endif %}">
                                         </span>
-                                        <span class="mt-3 block font-display text-xl leading-tight font-medium underline-offset-4 group-hover:underline">{{ piece.name }}</span>
+                                        <span class="mt-3 block font-display text-name underline-offset-4 group-hover:underline">{{ piece.name }}</span>
                                         <span class="price-tag mt-1 block">{{ piece|price }}</span>
                                     </a>
                                 </li>
@@ -421,12 +421,14 @@
                         {% endfor %}
                     {% endfor %}
                 </ul>
-                <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-                    <button type="button" data-choose-save class="btn btn-primary btn-plain"></button>
+                <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 max-md:flex-col">
+                    <button type="button"
+                            data-choose-save
+                            class="btn btn-primary btn-plain max-md:w-full"></button>
                     <a href="{% url 'shop:catalog' %}"
                        data-choose-all
                        hidden
-                       class="btn btn-primary btn-plain">See all pieces</a>
+                       class="btn btn-primary btn-plain max-md:w-full">See all pieces</a>
                     <button type="button" data-choose-again class="link min-h-11 text-sm">Start again</button>
                 </div>
             </div>
@@ -443,7 +445,7 @@
                         We keep one rule: a piece goes on the site only if we would give it room at home. Nobody had to argue for these {{ company|length|apnumber }}.
                     </p>
                     <a href="{% url 'shop:our-story' %}"
-                       class="company-link mt-1 lg:-mb-3">Our story {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
+                       class="company-link mt-1 max-md:ml-auto max-md:flex max-md:w-fit lg:-mb-3">Our story {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                 </div>
             </div>
             <ul class="company-row"
@@ -521,7 +523,7 @@
             {% if piece %}
                 <a href="{% url 'shop:product' piece.slug %}"
                    class="group/piece flex items-baseline justify-between gap-4 bg-card px-5 py-4 text-card-foreground transition-colors hover:text-accent">
-                    <span class="font-display text-2xl leading-tight">{{ piece.name|without_article }}</span>
+                    <span class="font-display text-name">{{ piece.name|without_article }}</span>
                     <span class="price-tag shrink-0">
                         {% if piece.is_sold_out %}
                             Sold out
@@ -537,10 +539,10 @@
 {% partialdef outcome %}
     {% with limit=pick.limit wider=pick.wider %}
         {% if not limit.total %}
-            <p class="font-display text-2xl leading-tight">Every piece here is sold out for now.</p>
+            <p class="font-display text-subheading">Every piece here is sold out for now.</p>
             <a href="{{ pick.link.url }}" class="btn btn-primary mt-4">See them all</a>
         {% elif wider %}
-            <p class="font-display text-2xl leading-tight lining-nums">
+            <p class="font-display text-subheading lining-nums">
                 {% if limit.total == 1 %}
                     One piece is
                 {% else %}

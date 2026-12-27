@@ -24,7 +24,7 @@
                         Confirming your payment
                     {% endif %}
                 </p>
-                <h1 class="mt-4 font-display text-6xl leading-display font-normal lg:text-7xl">
+                <h1 class="mt-4 font-display text-6xl leading-display lg:text-7xl">
                     Thank you{% if order.shipping_address %}, <em class="ph-no-capture text-inverse-accent">{{ order.shipping_address.first_name }}.</em>{% else %}.{% endif %}
                 </h1>
                 <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
@@ -44,28 +44,28 @@
                     {% include "common/partials/action.html" with label="Back to the collection" href=home_url width="max-sm:w-full" %}
                     {% if is_own %}
                         <a href="{% url 'accounts:orders' %}"
-                           class="link-more text-inverse-accent hover:text-inverse-foreground">Follow this order <span aria-hidden="true">→</span></a>
+                           class="link-more max-sm:w-full max-sm:justify-center text-inverse-accent hover:text-inverse-foreground">Follow this order {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                     {% else %}
                         <a href="#order"
-                           class="link-more text-inverse-accent hover:text-inverse-foreground">Order details <span aria-hidden="true">↓</span></a>
+                           class="link-more max-sm:w-full max-sm:justify-center text-inverse-accent hover:text-inverse-foreground">Order details <span aria-hidden="true">↓</span></a>
                     {% endif %}
                 </div>
             </div>
-            <dl class="grid grid-cols-2 border-t border-inverse-line bg-inverse lg:flex lg:px-20">
-                <div class="border-r border-b border-inverse-line px-4 py-4 lg:border-b-0 lg:border-l lg:px-8 lg:py-5">
-                    <dt class="eyebrow text-inverse-accent">Order</dt>
-                    <dd class="mt-2 font-display text-xl leading-tight font-medium lining-nums lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+            <dl class="grid grid-cols-2 border-t border-inverse-line bg-inverse lg:flex lg:px-gutter">
+                <div class="border-r border-b border-inverse-line py-4 pr-4 pl-gutter lg:border-b-0 lg:border-l lg:px-8 lg:py-5">
+                    <dt class="text-sm text-inverse-muted-foreground">Order</dt>
+                    <dd class="mt-0.5 font-medium tabular-nums lg:whitespace-nowrap">
                         #{{ order.pk }}
                     </dd>
                 </div>
                 <div class="border-b border-inverse-line px-4 py-4 lg:border-r lg:border-b-0 lg:px-8 lg:py-5">
-                    <dt class="eyebrow text-inverse-accent">Placed</dt>
-                    <dd class="mt-2 font-display text-xl leading-tight font-medium lining-nums lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                    <dt class="text-sm text-inverse-muted-foreground">Placed</dt>
+                    <dd class="mt-0.5 font-medium tabular-nums lg:whitespace-nowrap">
                         {{ order.created_at|date:"j F Y" }}
                     </dd>
                 </div>
-                <div class="border-r border-inverse-line px-4 py-4 lg:px-8 lg:py-5">
-                    <dt class="eyebrow text-inverse-accent">
+                <div class="border-r border-inverse-line py-4 pr-4 pl-gutter lg:px-8 lg:py-5">
+                    <dt class="text-sm text-inverse-muted-foreground">
                         {% if is_paid %}
                             Paid
                         {% elif is_refunded %}
@@ -76,20 +76,20 @@
                             Payment being confirmed
                         {% endif %}
                     </dt>
-                    <dd class="mt-2 font-display text-xl leading-tight font-medium lining-nums lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                    <dd class="mt-0.5 font-medium tabular-nums lg:whitespace-nowrap">
                         {{ order.total|money }}
                     </dd>
                 </div>
                 {% if is_paid or is_confirming %}
                     <div class="border-inverse-line px-4 py-4 lg:border-r lg:px-8 lg:py-5">
                         {% if detail.is_agreed %}
-                            <dt class="eyebrow text-inverse-accent">Delivered</dt>
-                            <dd class="mt-2 font-display text-xl leading-tight font-medium lining-nums lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                            <dt class="text-sm text-inverse-muted-foreground">Delivered</dt>
+                            <dd class="mt-0.5 font-medium tabular-nums lg:whitespace-nowrap">
                                 Within {{ quote_days }} working days
                             </dd>
                         {% else %}
-                            <dt class="eyebrow text-inverse-accent">Leaves the workshop</dt>
-                            <dd class="mt-2 font-display text-xl leading-tight font-medium lining-nums lg:text-2xl lg:leading-none lg:whitespace-nowrap">
+                            <dt class="text-sm text-inverse-muted-foreground">Leaves the workshop</dt>
+                            <dd class="mt-0.5 font-medium tabular-nums lg:whitespace-nowrap">
                                 Within 1 to 2 working days
                             </dd>
                         {% endif %}
@@ -97,12 +97,12 @@
                 {% endif %}
             </dl>
         </section>
-        <div class="mx-auto max-w-page px-6 py-10 md:px-12 lg:px-20 lg:py-16">
+        <div class="mx-auto max-w-page px-gutter py-10 lg:py-16">
             {% if is_paid or is_confirming %}
                 {% include "common/partials/section_title.html" with lead="What happens" tail="next" %}
-                <ol class="mt-8 grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+                <ol class="mt-head grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
                     <li class="border-t-3 pt-4 {% if is_paid %}border-accent{% else %}border-line-strong{% endif %}">
-                        <p class="font-display text-2xl leading-none font-medium">Confirmed</p>
+                        <p class="font-semibold">Confirmed</p>
                         <p class="mt-2 text-sm font-medium">
                             {% if is_paid %}
                                 {{ order.created_at|date:"j F" }}
@@ -119,7 +119,7 @@
                         </p>
                     </li>
                     <li class="border-t-3 border-line-strong pt-4">
-                        <p class="font-display text-2xl leading-none font-medium text-muted-foreground">Prepared</p>
+                        <p class="font-semibold text-muted-foreground">Prepared</p>
                         <p class="mt-2 text-sm font-medium">
                             {% if detail.is_agreed %}
                                 Before the carrier comes
@@ -130,14 +130,14 @@
                         <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">We check and pack each piece by hand.</p>
                     </li>
                     <li class="border-t-3 border-line-strong pt-4">
-                        <p class="font-display text-2xl leading-none font-medium text-muted-foreground">Shipped</p>
+                        <p class="font-semibold text-muted-foreground">Shipped</p>
                         <p class="mt-2 text-sm font-medium">Tracking by email</p>
                         <p class="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
                             The link arrives the moment the parcel leaves.
                         </p>
                     </li>
                     <li class="border-t-3 border-line-strong pt-4">
-                        <p class="font-display text-2xl leading-none font-medium text-muted-foreground">Delivered</p>
+                        <p class="font-semibold text-muted-foreground">Delivered</p>
                         <p class="mt-2 text-sm font-medium">
                             {% if detail.is_agreed %}
                                 {{ quote_days }} working days after payment
@@ -158,7 +158,7 @@
                  class="mt-14 scroll-mt-[calc(var(--spacing-header)+2.5rem)] lg:mt-20">
                 {% include "common/partials/section_title.html" with lead="Your" tail="order" %}
             </div>
-            <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start">
+            <div class="mt-head grid gap-5 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start">
                 <ul class="panel divide-y divide-line-strong">
                     {% for line in detail.lines %}
                         {% include "orders/partials/line_row.html" with quantity=line.quantity total=line.total_price %}
@@ -193,9 +193,9 @@
                         <p class="mt-3 max-w-md text-sm leading-relaxed text-prose">
                             Order #{{ order.pk }} sits with your other orders, where you can follow each parcel.
                         </p>
-                        <p class="mt-3">
+                        <p class="mt-3 max-sm:text-right">
                             <a href="{% url 'accounts:orders' %}"
-                               class="link-more text-accent">Go to your orders <span aria-hidden="true">→</span></a>
+                               class="link-more">Go to your orders {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                         </p>
                     </section>
                 {% elif shows_account %}
@@ -246,9 +246,9 @@
                                 <p class="mt-3 max-w-md text-sm leading-relaxed text-prose">
                                     You already have an account under <span class="ph-no-capture">{{ order.email }}</span>. Sign in to follow order #{{ order.pk }} with your other orders.
                                 </p>
-                                <p class="mt-3">
+                                <p class="mt-3 max-sm:text-right">
                                     <a href="{% url 'accounts:sign-in' %}?next={% url 'accounts:orders' %}"
-                                       class="link-more text-accent">Sign in <span aria-hidden="true">→</span></a>
+                                       class="link-more">Sign in {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                                 </p>
                             {% endif %}
                         {% endpartialdef %}
@@ -259,9 +259,9 @@
                         Bought with <em class="text-inverse-accent">care.</em>
                     </h3>
                     {% include "common/partials/promises.html" with class="mt-5 text-inverse-muted-foreground" tick="size-4 shrink-0 text-inverse-accent" %}
-                    <p class="mt-3">
+                    <p class="mt-3 max-sm:text-right">
                         <a href="{% url 'shop:contact' %}"
-                           class="link-more text-inverse-accent hover:text-inverse-foreground">Write to us about this order <span aria-hidden="true">→</span></a>
+                           class="link-more text-inverse-accent hover:text-inverse-foreground">Write to us about this order {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                     </p>
                 </section>
             </div>
@@ -269,9 +269,9 @@
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     {% include "common/partials/section_title.html" with lead="Sits well beside" tail="yours." %}
                     <a href="{% url 'shop:home' %}"
-                       class="link-more text-accent">Browse the collection <span aria-hidden="true">→</span></a>
+                       class="link-more ml-auto">Browse the collection {% icon "arrow-right" class="size-4.5 shrink-0" %}</a>
                 </div>
-                <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+                <ul class="mt-head grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
                     {% for product in suggestions %}
                         <li>{% include "shop/partials/product_card.html" %}</li>
                     {% endfor %}

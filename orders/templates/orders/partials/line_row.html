@@ -2,8 +2,8 @@
 <li class="flex items-center gap-5 px-5 py-5 lg:gap-7 lg:px-8">
     {% include "common/partials/tile.html" with image=line.variant.product.images.all.0 class="w-20 lg:w-28" %}
     <div class="min-w-0 flex-1">
-        <p class="font-display text-lg leading-snug font-medium md:text-xl">{{ line.product_name|without_article }}</p>
-        <p class="mt-1 text-[0.8125rem] text-muted-foreground">
+        <p class="font-display text-name">{{ line.product_name|without_article }}</p>
+        <p class="mt-1 text-caption text-muted-foreground">
             {% if line.variant %}{{ line.variant|variant_specs }} ·{% endif %}
             Quantity {{ quantity }}
         </p>

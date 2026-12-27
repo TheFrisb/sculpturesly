@@ -2,12 +2,12 @@
 <li class="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 py-5 xl:grid-cols-[4.5rem_minmax(0,1fr)_10rem_7rem_11rem] xl:gap-x-6">
     {% include "common/partials/tile.html" with image=detail.lines.0.variant.product.images.all.0 %}
     <div class="min-w-0">
-        <p class="font-display text-xl leading-snug font-medium">
+        <p class="font-semibold">
             <a href="{% url 'accounts:order' detail.order.pk %}" class="link-draw">
                 {% include "accounts/partials/order_summary.html" %}
             </a>
         </p>
-        <p class="mt-1 text-[0.8125rem] text-muted-foreground">
+        <p class="mt-1 text-caption text-muted-foreground">
             #{{ detail.order.pk }} · {{ detail.order.created_at|date:"j F Y" }}
         </p>
         {% if detail.stage == "awaiting_payment" %}
@@ -21,7 +21,7 @@
     <p class="max-xl:hidden">{% include "accounts/partials/stage_chip.html" %}</p>
     <p class="text-right text-base font-medium tabular-nums max-xl:hidden">{{ detail.order.total|money }}</p>
     {% with parcel=detail.parcels.0 %}
-        <div class="{% if detail.stage == "awaiting_payment" or detail.stage == "shipped" and detail.parcels|length == 1 and parcel.fulfillment.tracking_url %}max-xl:col-span-2{% else %}max-xl:col-start-2{% endif %} xl:justify-self-end">
+        <div class="{% if detail.stage == "awaiting_payment" or detail.stage == "shipped" and detail.parcels|length == 1 and parcel.fulfillment.tracking_url %}max-xl:col-span-2{% else %}max-xl:col-start-2 max-xl:justify-self-end{% endif %} xl:justify-self-end">
             {% if detail.stage == "awaiting_payment" %}
                 <form method="post" action="{% url 'checkout:resume' detail.order.token %}">
                     {% csrf_token %}

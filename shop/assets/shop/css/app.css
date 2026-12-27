@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "./tokens/color.css";
+@import "./tokens/type.css";
+@import "./tokens/space.css";
+@import "./tokens/motion.css";
 
 @source not "../../../../content/assets/content/editor";
 
@@ -147,293 +151,6 @@
 
 @custom-variant column (@media (width >= 80rem) and (height >= 30rem));
 
-@theme {
-  /* Page background */
-  --color-background: oklch(0.985 0.003 85);
-  /* Default text on the page background */
-  --color-foreground: oklch(0.21 0.01 60);
-
-  /* Raised surfaces: cards, modals, dropdowns, drawers */
-  --color-card: oklch(1 0 0);
-  /* Text on raised surfaces */
-  --color-card-foreground: oklch(0.21 0.01 60);
-
-  /* Quiet fill: behind photos, quiet sections, skeletons, disabled inputs */
-  --color-muted: oklch(0.94 0.01 85);
-  /* Subdued text: captions, placeholders, secondary details */
-  --color-muted-foreground: oklch(0.5 0.015 60);
-  /* Long reading text: softer than headlines, stronger than captions */
-  --color-prose: color-mix(in oklab, var(--color-foreground) 80%, transparent);
-
-  /* Borders and dividers */
-  --color-line: oklch(0.9 0.012 80);
-  /* Stronger rule that also shows on muted and white surfaces: panel outlines, list dividers */
-  --color-line-strong: color-mix(
-    in oklab,
-    var(--color-foreground) 20%,
-    transparent
-  );
-  /* Form field outlines: at least 3:1 against cards and the page */
-  --color-input: oklch(0.64 0.012 80);
-  /* Focus outline on interactive elements */
-  --color-ring: oklch(0.5 0.09 65);
-
-  /* Dark button fill and selected state: show results, load more, the chosen chip or tab */
-  --color-primary: oklch(0.27 0.015 60);
-  /* Text and icons on the primary fill */
-  --color-primary-foreground: oklch(0.985 0.003 85);
-
-  /* Highlights: links, small labels, hover states */
-  --color-accent: oklch(0.5 0.09 65);
-  /* Text and icons on the accent fill */
-  --color-accent-foreground: oklch(0.985 0.003 85);
-
-  /* Dark sections: header, hero, feature bands, footer */
-  --color-inverse: oklch(0.2 0.012 60);
-  /* Text and icons on dark sections */
-  --color-inverse-foreground: oklch(0.945 0.02 85);
-  /* Highlights on dark sections, where the accent is too dark to read */
-  --color-inverse-accent: oklch(0.78 0.09 78);
-  /* Subdued text on dark sections: intros, captions, legal links */
-  --color-inverse-muted-foreground: color-mix(
-    in oklab,
-    var(--color-inverse-foreground) 75%,
-    transparent
-  );
-  /* Borders and dividers on dark sections */
-  --color-inverse-line: color-mix(
-    in oklab,
-    var(--color-inverse-accent) 40%,
-    transparent
-  );
-  /* Quiet rule that divides the header and the footer */
-  --color-inverse-hairline: color-mix(
-    in oklab,
-    var(--color-inverse-foreground) 16%,
-    transparent
-  );
-  /* Hover and current-item wash on dark sections: bar cells, drawer rows */
-  --color-inverse-wash: color-mix(
-    in oklab,
-    var(--color-inverse-accent) 15%,
-    transparent
-  );
-
-  /* Main call-to-action fill: add to cart, checkout, sign in, save */
-  --color-action: var(--color-inverse-accent);
-  /* Text and icons on the call-to-action fill */
-  --color-action-foreground: var(--color-foreground);
-
-  /* Veil over the page behind drawers and dialogs */
-  --color-scrim: color-mix(in oklab, var(--color-foreground) 50%, transparent);
-
-  /* Errors and destructive actions: form errors, failed requests, remove */
-  --color-destructive: oklch(0.5 0.15 30);
-  /* Text and icons on the destructive fill */
-  --color-destructive-foreground: oklch(0.985 0.003 85);
-
-  /* Filled heart of a saved piece */
-  --color-saved: oklch(0.58 0.2 25);
-
-  /* Positive states: in stock, shipped, changes saved */
-  --color-success: oklch(0.56 0.06 175);
-  /* Cautionary states: low stock, payment pending */
-  --color-warning: oklch(0.75 0.12 75);
-
-  /* Pool of light behind the piece on a product page, wall behind a cut-out on the home page */
-  --color-showroom-light: oklch(0.93 0.026 84);
-  /* Floor under the piece, lighter than the wall behind it */
-  --color-showroom-floor: oklch(0.968 0.01 85);
-
-  /* Swatches of the filter Colour, by what they show: brown and bronze */
-  --color-swatch-bronze: oklch(0.485 0.068 61);
-  /* Gold and brass */
-  --color-swatch-gold: oklch(0.728 0.115 85);
-  /* Silver */
-  --color-swatch-silver: oklch(0.826 0.005 258);
-  /* Black */
-  --color-swatch-black: oklch(0.224 0.005 68);
-  /* White and cream */
-  --color-swatch-cream: oklch(0.962 0.017 88);
-  /* Grey and stone */
-  --color-swatch-stone: oklch(0.674 0.016 85);
-  /* Rust */
-  --color-swatch-rust: oklch(0.531 0.119 44);
-  /* Green */
-  --color-swatch-green: oklch(0.537 0.073 151);
-  /* Blue */
-  --color-swatch-blue: oklch(0.514 0.092 255);
-  /* Red, beside pink and purple */
-  --color-swatch-red: oklch(0.519 0.154 24);
-  /* Pink */
-  --color-swatch-pink: oklch(0.724 0.1 359);
-  /* Purple */
-  --color-swatch-purple: oklch(0.495 0.101 311);
-  /* Yellow, beside orange */
-  --color-swatch-yellow: oklch(0.801 0.145 90);
-  /* Orange */
-  --color-swatch-orange: oklch(0.682 0.141 57);
-
-  /* Floor under a cut-out on the home page */
-  --color-wall-entrance: oklch(0.794 0.03 79);
-  /* Painted cover of a book on the Our story page */
-  --color-wall-story: oklch(0.474 0.129 37);
-  /* The sky behind the first words of Our story, until its photo is there */
-  --color-wall-dawn: oklch(0.79 0.07 38);
-
-  /* Painted wall behind Good company on the home page */
-  --color-wall-patina: oklch(0.8 0.045 172);
-  /* Floor under Good company, darker than its wall */
-  --color-wall-patina-floor: oklch(0.735 0.05 172);
-  /* Painted wall behind the left piece of a pair, and the table under the postcard */
-  --color-wall-clay: oklch(0.8 0.062 48);
-  /* Card of the newsletter sign-up */
-  --color-postcard: oklch(0.985 0.012 88);
-
-  /* Topics of the Journal: the tile that a story stands on and the name of its topic, in
-     the colours of blog/css/topics.css */
-  --color-topic-green: oklch(0.54 0.12 160);
-  /* Blue topic of the Journal */
-  --color-topic-blue: oklch(0.555 0.13 250);
-  /* Red topic of the Journal */
-  --color-topic-red: oklch(0.58 0.2 33);
-  /* Pink topic of the Journal */
-  --color-topic-pink: oklch(0.57 0.17 350);
-  /* Violet topic of the Journal */
-  --color-topic-violet: oklch(0.52 0.16 300);
-  /* Yellow topic of the Journal: the tile, which takes the default text colour */
-  --color-topic-yellow: oklch(0.82 0.15 84);
-  /* Name of the yellow topic, dark enough to read on the page background */
-  --color-topic-yellow-text: oklch(0.5 0.1 70);
-  /* Text on the tile of a story */
-  --color-topic-foreground: oklch(1 0 0);
-
-  /* Serif for headlines, the wordmark and product names */
-  --font-display:
-    "Cormorant Garamond", "Cormorant Garamond Times", "Cormorant Garamond Noto",
-    ui-serif, Georgia, serif;
-  /* Sans-serif for everything else: body text, prices, buttons, forms */
-  --font-body: "Inter", "Inter Arial", ui-sans-serif, system-ui, sans-serif;
-
-  /* Smallest print: badges on product tiles */
-  --text-3xs: 0.625rem;
-  /* Serif step between xl and 2xl: action buttons, search terms */
-  --text-display-sm: 1.375rem;
-  /* Serif step between 2xl and 3xl: buy buttons, the wordmark, cart lines */
-  --text-display-md: 1.625rem;
-  /* Section headings; the screen is their limit when a visitor enlarges the text */
-  --text-5xl: min(3rem, 20vw);
-  /* Page headings, with the same limit */
-  --text-6xl: min(3.75rem, 20vw);
-
-  /* Letter-spacing of small caps labels and buttons */
-  --tracking-caps: 0.2em;
-  /* Slight opening of serif text on bars and buttons */
-  --tracking-display: 0.012em;
-
-  /* Tight line height of large serif headlines */
-  --leading-display: 0.95;
-
-  /* Shadow cast upward by a bar fixed to the foot of the screen: the cookie banner */
-  --shadow-rise: 0 -1.5rem 4rem -1rem
-    color-mix(in oklab, var(--color-foreground) 70%, transparent);
-
-  /* Widest the page content grows */
-  --container-page: 100rem;
-
-  /* Height of the header, under which bars stick and pages stop; the base layer raises
-     it on wide screens, where the menu is a row of its own */
-  --spacing-header: 4rem;
-  /* Space beside the content of a list page; the base layer raises it on wider screens */
-  --spacing-gutter: 1.5rem;
-
-  /* Quick start and long settling: the header's menu, the zoom of a photo */
-  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* Slow zoom on large photographs: the home hero */
-  --animate-drift: drift 24s ease-in-out infinite alternate;
-
-  @keyframes drift {
-    from {
-      scale: 1;
-    }
-
-    to {
-      scale: 1.06;
-    }
-  }
-
-  /* Share of the votes that comes up under a piece of a pair */
-  --animate-choose-share: choose-share 600ms var(--ease-settle) 250ms backwards;
-
-  @keyframes choose-share {
-    from {
-      opacity: 0;
-      transform: translateY(0.75rem);
-    }
-  }
-
-  /* Postmark that lands on the stamp of the newsletter sign-up */
-  --animate-postmark: postmark 340ms cubic-bezier(0.3, 0, 0.2, 1) 250ms
-    backwards;
-
-  @keyframes postmark {
-    from {
-      transform: scale(1.8);
-      opacity: 0;
-    }
-  }
-
-  @keyframes step-forward {
-    0%,
-    12%,
-    88%,
-    100% {
-      scale: 0.78;
-    }
-
-    38%,
-    62% {
-      scale: 1;
-    }
-  }
-
-  /* Brush stroke pulled through a word of the list on Our story */
-  --animate-strike: strike 480ms var(--ease-settle) 250ms backwards;
-
-  @keyframes strike {
-    from {
-      clip-path: inset(-50% 100% -50% 0);
-    }
-
-    to {
-      clip-path: inset(-50% 0 -50% 0);
-    }
-  }
-
-  /* Brief swell of the heart when a piece is saved */
-  --animate-pop: pop 450ms ease-out;
-
-  @keyframes pop {
-    40% {
-      scale: 1.35;
-    }
-  }
-
-  /* Bar that fills while a hero slide is on show; the hero sets --hero-delay */
-  --animate-fill: fill var(--hero-delay, 7s) linear forwards;
-
-  @keyframes fill {
-    from {
-      scale: 0 1;
-    }
-
-    to {
-      scale: 1 1;
-    }
-  }
-}
-
 @layer base {
   * {
     @apply border-line;
@@ -441,12 +158,22 @@
 
   :root {
     @variant md {
+      --text-title: 3.25rem;
+      --text-piece: 2.5rem;
+      --text-heading: 2.25rem;
+      --text-name: 1.25rem;
       --spacing-gutter: 3rem;
+      --spacing-section: 4.5rem;
+      --spacing-head: 2.25rem;
     }
 
     @variant lg {
+      --text-title: 3.75rem;
+      --text-piece: 3rem;
       --spacing-header: 4.5rem;
       --spacing-gutter: 5rem;
+      --spacing-section: 6rem;
+      --spacing-head: 2.75rem;
     }
 
     @variant xl {
@@ -523,23 +250,23 @@
 
 @layer components {
   .eyebrow {
-    @apply text-xs font-medium tracking-caps uppercase;
+    @apply text-xs font-semibold tracking-caps uppercase;
   }
 
   .subtitle {
-    @apply font-display text-2xl leading-tight font-semibold text-balance;
+    @apply font-display text-subheading text-balance;
   }
 
   .heading-section {
-    @apply font-display text-3xl leading-none font-medium text-balance lg:text-4xl;
+    @apply font-display text-heading text-balance;
   }
 
   .figure-total {
-    @apply font-display text-4xl leading-none font-semibold whitespace-nowrap lining-nums;
+    @apply text-figure whitespace-nowrap tabular-nums;
   }
 
   .price-tag {
-    @apply text-[0.9375rem] font-semibold tabular-nums;
+    @apply text-row font-medium tabular-nums;
   }
 
   .link-more {
@@ -556,6 +283,16 @@
     dd {
       @apply font-medium;
     }
+  }
+
+  .band {
+    --tile: var(--color-muted);
+    @apply bg-background px-gutter;
+  }
+
+  .band-muted {
+    --tile: var(--color-background);
+    @apply bg-muted;
   }
 
   .btn {
@@ -581,11 +318,11 @@
 
   .btn-lg,
   .btn-xl {
-    @apply h-14 gap-2.5 rounded-none px-6 py-0 font-display text-display-sm leading-none font-semibold tracking-display normal-case;
+    @apply h-14 gap-2.5 px-6 py-0 text-button;
   }
 
   .btn-xl {
-    @apply h-17 gap-4 text-display-md;
+    @apply h-15 gap-4;
   }
 
   .btn-action {
@@ -605,11 +342,11 @@
   }
 
   .btn-outline {
-    @apply border border-line-strong bg-transparent text-foreground hover:bg-foreground/5 active:bg-foreground/10;
+    @apply inset-ring inset-ring-line-strong bg-transparent text-foreground hover:bg-foreground/5 active:bg-foreground/10;
   }
 
   .btn-outline-inverse {
-    @apply border border-inverse-foreground/35 text-inverse-foreground hover:bg-inverse-wash active:bg-inverse-wash;
+    @apply inset-ring inset-ring-inverse-foreground/35 text-inverse-foreground hover:bg-inverse-wash active:bg-inverse-wash;
   }
 
   .btn-plain {
@@ -626,7 +363,7 @@
   }
 
   .bar-cell {
-    @apply flex items-center border-r border-inverse-line px-5 font-display text-xl font-medium tracking-display xl:px-7;
+    @apply flex items-center border-r border-inverse-line px-5 text-row font-medium xl:px-7;
   }
 
   .bar-item-action {
@@ -741,14 +478,14 @@
   }
 
   .menu-heading {
-    @apply mt-9 mb-1 font-display text-2xl leading-tight font-semibold xl:hidden;
+    @apply mt-6 border-t border-line-strong pt-5 pb-1 font-display text-name text-accent xl:hidden;
   }
 
   .menu-entry {
-    @apply flex w-full items-center gap-3.5 border-b py-2 text-left font-display text-display-sm leading-tight focus-visible:-outline-offset-2 active:bg-muted aria-[current]:text-accent;
+    @apply flex w-full items-center gap-3.5 border-b py-2 text-left font-display text-subheading focus-visible:-outline-offset-2 active:bg-muted aria-[current]:text-accent;
 
     @variant xl {
-      @apply relative h-full border-b-0 px-(--menu-gap) py-0 text-xl leading-none tracking-display whitespace-nowrap transition-colors after:absolute after:inset-x-(--menu-gap) after:bottom-0 after:h-0.5 after:bg-inverse-accent after:opacity-0 after:transition-opacity hover:text-inverse-accent focus-visible:outline-inverse-accent active:bg-transparent aria-expanded:text-inverse-accent aria-[current]:text-inherit aria-[current]:after:opacity-100 aria-[current]:hover:text-inverse-accent aria-[current]:aria-expanded:text-inverse-accent;
+      @apply relative h-full border-b-0 px-(--menu-gap) py-0 text-name leading-none tracking-display whitespace-nowrap transition-colors after:absolute after:inset-x-(--menu-gap) after:bottom-0 after:h-0.5 after:bg-inverse-accent after:opacity-0 after:transition-opacity hover:text-inverse-accent focus-visible:outline-inverse-accent active:bg-transparent aria-expanded:text-inverse-accent aria-[current]:text-inherit aria-[current]:after:opacity-100 aria-[current]:hover:text-inverse-accent aria-[current]:aria-expanded:text-inverse-accent;
 
       [data-menu-open] & {
         @apply after:opacity-0;
@@ -764,7 +501,7 @@
   }
 
   .menu-entry-name {
-    @apply block font-semibold text-balance;
+    @apply block text-balance;
 
     [aria-current] > * > & {
       @apply max-xl:underline max-xl:decoration-1 max-xl:underline-offset-4;
@@ -776,7 +513,7 @@
   }
 
   .menu-line {
-    @apply mt-0.5 block font-body text-[0.8125rem] leading-snug text-balance text-muted-foreground xl:hidden;
+    @apply mt-0.5 block font-body text-caption font-normal text-balance text-muted-foreground xl:hidden;
   }
 
   .menu-arrow {
@@ -788,10 +525,10 @@
   }
 
   .menu-entry-way {
-    @apply min-h-12 justify-between gap-2 font-body text-[0.9375rem] font-medium max-xl:underline-offset-4 max-xl:aria-[current]:underline;
+    @apply min-h-11 justify-between gap-2 border-b-0 py-1 font-body text-row font-normal max-xl:text-prose max-xl:underline-offset-4 max-xl:aria-[current]:underline;
 
     @variant xl {
-      @apply min-h-0 text-sm font-medium tracking-normal text-inverse-foreground;
+      @apply min-h-0 text-sm font-normal tracking-normal text-inverse-muted-foreground;
     }
 
     > .menu-arrow {
@@ -922,14 +659,14 @@
   }
 
   .menu-back {
-    @apply -ml-1 flex min-h-11 items-center gap-2 pr-3 text-[0.9375rem] text-muted-foreground active:bg-muted xl:hidden noscript:hidden;
+    @apply -ml-1 flex min-h-11 items-center gap-2 pr-3 text-row text-muted-foreground active:bg-muted xl:hidden noscript:hidden;
   }
 
   .menu-intro {
     @apply sm:max-xl:grid sm:max-xl:grid-cols-[minmax(0,1fr)_auto] sm:max-xl:gap-x-8;
 
     h2 {
-      @apply mt-1 font-display text-[min(2.25rem,19vw)] leading-none text-balance xl:mt-0;
+      @apply mt-1 font-display text-heading text-balance xl:mt-0;
     }
 
     p {
@@ -997,7 +734,7 @@
     @apply grid grid-cols-[repeat(auto-fit,minmax(min(7.75rem,100%),1fr))] gap-x-5 sm:max-xl:grid-cols-3 xl:block;
 
     a {
-      @apply flex min-h-11 items-center py-1 text-[0.9375rem] leading-snug text-balance underline-offset-4 hover:underline active:bg-muted aria-[current=page]:text-accent aria-[current=page]:underline xl:min-h-0 xl:text-sm xl:text-prose xl:hover:text-foreground xl:active:bg-transparent;
+      @apply flex min-h-11 items-center py-1 text-row text-balance text-prose underline-offset-4 hover:underline active:bg-muted aria-[current=page]:text-accent aria-[current=page]:underline xl:min-h-0 xl:text-sm xl:hover:text-foreground xl:active:bg-transparent;
     }
   }
 
@@ -1007,7 +744,7 @@
     }
 
     h3 {
-      @apply mt-8 mb-1 font-display text-2xl leading-tight font-semibold xl:mt-0 xl:mb-2 xl:font-body xl:text-sm xl:leading-snug xl:font-semibold;
+      @apply mt-6 mb-1 border-t border-line-strong pt-5 font-display text-name text-accent xl:mt-0 xl:mb-2 xl:border-t-0 xl:pt-0 xl:text-[1.0625rem] xl:whitespace-nowrap;
     }
 
     @variant xl {
@@ -1028,7 +765,7 @@
   }
 
   .tab {
-    @apply transition-colors hover:bg-muted focus-visible:-outline-offset-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:text-muted-foreground aria-disabled:opacity-50;
+    @apply text-row font-medium transition-colors hover:bg-muted focus-visible:-outline-offset-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:text-muted-foreground aria-disabled:opacity-50;
 
     &:is([aria-current], :has(:checked)) {
       @apply bg-primary text-primary-foreground focus-visible:outline-inverse-accent has-focus-visible:outline-inverse-accent;
@@ -1054,7 +791,7 @@
   }
 
   .input {
-    @apply w-full scroll-mt-[calc(var(--spacing-header)+2.5rem)] rounded-xs border border-input bg-card px-4 py-3.5 text-base transition-colors placeholder:text-muted-foreground focus:border-foreground focus:ring-1 focus:ring-foreground focus:outline-none disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive;
+    @apply w-full scroll-mt-[calc(var(--spacing-header)+2.5rem)] rounded-xs border border-input bg-card px-4 py-3.5 text-base transition-colors placeholder:text-muted-foreground focus:border-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive;
   }
 
   .input-line {
@@ -1062,7 +799,7 @@
   }
 
   .hint {
-    @apply mt-2 text-[0.8125rem] leading-normal text-muted-foreground;
+    @apply mt-2 text-caption text-muted-foreground;
   }
 
   .field-error {
@@ -1070,11 +807,11 @@
   }
 
   .check {
-    @apply size-4 accent-primary;
+    @apply size-5 shrink-0 accent-primary;
   }
 
   .chip {
-    @apply inline-block border px-3.5 py-2 text-sm transition-colors hover:border-foreground hover:text-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground;
+    @apply inline-block rounded-xs border px-3.5 py-2.5 text-sm font-medium transition-colors hover:border-foreground hover:text-accent aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground;
   }
 
   .chip-inverse {
@@ -1090,7 +827,7 @@
   }
 
   .link-tile {
-    @apply relative -mt-px -ml-px flex min-h-14 min-w-0 flex-1 border text-left font-display text-lg leading-tight font-semibold lining-nums transition-colors hover:text-accent focus-visible:z-10 aria-[current=page]:bg-muted max-[24.375rem]:text-base;
+    @apply relative -mt-px -ml-px flex min-h-14 min-w-0 flex-1 border text-left font-display text-name lining-nums transition-colors hover:text-accent focus-visible:z-10 aria-[current=page]:bg-muted max-[24.375rem]:text-[1.0625rem];
   }
 
   .link-tile-photo {
@@ -1102,14 +839,14 @@
   }
 
   .link-tile-line {
-    @apply mt-0.5 block font-body text-[0.8125rem] leading-snug font-normal text-muted-foreground;
+    @apply mt-0.5 block font-body text-caption font-normal text-muted-foreground;
   }
 
   .link-tiles-lead {
     @apply md:grid-cols-2 lg:grid-cols-3;
 
     .link-tile {
-      @apply min-h-18 text-xl md:min-h-24 md:text-[1.375rem];
+      @apply text-name min-h-18 md:min-h-24;
     }
 
     .link-tile-photo {
@@ -1147,7 +884,7 @@
   }
 
   .list-line {
-    @apply mt-1 max-w-152 text-[0.8125rem] leading-snug md:mt-1.5 text-pretty text-muted-foreground md:text-[0.9375rem] xl:mt-0 xl:max-w-240 [&_.link]:inline-block [&_.link]:py-1 [&_.link]:font-medium [&_.link]:text-accent md:[&_.link]:py-0;
+    @apply mt-1 max-w-152 text-caption md:mt-1.5 text-pretty text-muted-foreground md:text-row xl:mt-0 xl:max-w-240 [&_.link]:inline-block [&_.link]:py-1 [&_.link]:font-medium [&_.link]:text-accent md:[&_.link]:py-0;
   }
 
   .picture-row {
@@ -1348,7 +1085,7 @@
 
   .filter-button {
     min-height: var(--bar);
-    @apply flex min-w-0 flex-1 basis-1/2 list-none items-center justify-center gap-1.75 px-3 text-[0.9375rem] font-medium whitespace-nowrap transition-colors hover:text-accent focus-visible:-outline-offset-4 [&::-webkit-details-marker]:hidden;
+    @apply flex min-w-0 flex-1 basis-1/2 list-none items-center justify-center gap-1.75 px-3 text-row font-medium whitespace-nowrap transition-colors hover:text-accent focus-visible:-outline-offset-4 [&::-webkit-details-marker]:hidden;
 
     @media (height < 26rem) {
       @apply scroll-mt-header;
@@ -1477,7 +1214,7 @@
   }
 
   .filter-title {
-    @apply font-display font-medium text-display-md leading-none;
+    @apply font-display text-subheading;
   }
 
   .filter-close {
@@ -1525,7 +1262,7 @@
   }
 
   .filter-foot .btn {
-    @apply min-h-12 text-[0.9375rem] low:min-h-11;
+    @apply min-h-12 text-row low:min-h-11;
   }
 
   .filter-foot .btn,
@@ -1675,13 +1412,13 @@
     }
 
     @variant column {
-      @apply min-h-12.5 text-[0.9375rem] in-open:static;
+      @apply min-h-12.5 text-row in-open:static;
     }
   }
 
   .filter-choice {
     display: var(--choice, block);
-    @apply mt-0.5 truncate text-[0.8125rem] leading-snug font-normal text-muted-foreground;
+    @apply mt-0.5 truncate text-caption font-normal text-muted-foreground;
 
     @variant boxes {
       @apply hidden;
@@ -1839,16 +1576,16 @@
     @apply hidden;
 
     [data-revealed] & {
-      @apply col-span-full block pt-3 pb-0.5 text-[0.8125rem] font-semibold;
+      @apply col-span-full block pt-3 pb-0.5 text-caption font-semibold;
     }
 
     @media (scripting: none) {
-      @apply block pt-3 text-[0.8125rem] font-semibold;
+      @apply block pt-3 text-caption font-semibold;
     }
   }
 
   .filter-option {
-    @apply relative -mx-2 flex min-h-11 cursor-pointer items-center gap-3 px-2 py-1 text-[0.9375rem] leading-tight transition-colors hover:bg-muted;
+    @apply relative -mx-2 flex min-h-11 cursor-pointer items-center gap-3 px-2 py-1 text-row leading-tight transition-colors hover:bg-muted;
 
     .check {
       @apply size-5 shrink-0;
@@ -1890,7 +1627,7 @@
   }
 
   .filter-option-count {
-    @apply ml-auto min-w-7 text-right text-[0.8125rem] whitespace-nowrap text-muted-foreground tabular-nums;
+    @apply ml-auto min-w-7 text-right text-caption whitespace-nowrap text-muted-foreground tabular-nums;
   }
 
   .filter-option-photo {
@@ -1921,7 +1658,7 @@
     }
 
     > p {
-      @apply col-span-full text-[0.8125rem] leading-snug text-muted-foreground;
+      @apply col-span-full text-caption text-muted-foreground;
     }
   }
 
@@ -2006,7 +1743,7 @@
   }
 
   .filter-chip {
-    @apply relative flex min-h-9 max-w-full items-center gap-1.75 border border-input bg-card px-2 text-sm leading-tight transition-colors after:absolute after:inset-x-0 after:-inset-y-1 hover:border-foreground hover:text-accent md:pr-2.5 md:pl-3;
+    @apply relative flex min-h-9 max-w-full items-center gap-1.75 rounded-xs border border-input bg-card px-2 text-sm leading-tight transition-colors after:absolute after:inset-x-0 after:-inset-y-1 hover:border-foreground hover:text-accent md:pr-2.5 md:pl-3;
   }
 
   .filter-chip-link {
@@ -2014,7 +1751,7 @@
   }
 
   .listing-results {
-    @apply @container px-gutter pt-2.5 pb-16 transition-opacity duration-200 focus:outline-none md:pt-4 md:pb-24;
+    @apply @container px-gutter pt-2.5 pb-section transition-opacity duration-200 focus:outline-none md:pt-4;
 
     &,
     & :is(a, button) {
@@ -2035,7 +1772,7 @@
   }
 
   .listing-grid {
-    @apply grid grid-cols-2 gap-x-4 gap-y-10 @max-[15rem]:grid-cols-1 md:grid-cols-3 md:gap-x-8 md:gap-y-14 lg:grid-cols-4;
+    @apply grid grid-cols-2 gap-x-4 gap-y-8 @max-[15rem]:grid-cols-1 md:grid-cols-3 md:gap-x-8 md:gap-y-12 lg:grid-cols-4;
 
     .listing-filtered & {
       @variant column {
@@ -2060,7 +1797,7 @@
   }
 
   .theme-wall {
-    @apply mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(7.75rem,100%),1fr))] gap-x-3 gap-y-5.5 min-[35rem]:grid-cols-3 sm:mt-6 md:mt-8 md:gap-x-5 md:gap-y-8 xl:grid-cols-6 xl:gap-x-4;
+    @apply mt-head grid grid-cols-[repeat(auto-fit,minmax(min(7.75rem,100%),1fr))] gap-x-3 gap-y-5.5 min-[35rem]:grid-cols-3 md:gap-x-5 md:gap-y-8 xl:grid-cols-6 xl:gap-x-4;
 
     > li,
     a {
@@ -2097,7 +1834,7 @@
   }
 
   .theme-name {
-    @apply mt-2.5 block font-display text-display-sm leading-tight font-semibold text-balance underline-offset-4 md:mt-3.5 md:text-2xl xl:text-xl min-[85rem]:text-display-sm 2xl:text-2xl;
+    @apply mt-2.5 block font-display text-name text-balance underline-offset-4 md:mt-3.5;
 
     a:hover > & {
       @apply underline decoration-1;
@@ -2105,7 +1842,7 @@
   }
 
   .theme-line {
-    @apply mt-0.5 block text-[0.8125rem] leading-snug text-balance text-muted-foreground md:mt-1 md:text-sm;
+    @apply mt-0.5 block text-caption text-balance text-muted-foreground md:mt-1 md:text-sm;
   }
 
   .theme-choices {
@@ -2123,25 +1860,29 @@
   .theme-others {
     @apply mt-2 flex flex-wrap gap-x-6 xl:mt-0 xl:ml-auto xl:shrink-0;
 
+    > li:last-child {
+      @apply max-md:ml-auto;
+    }
+
     a {
       @apply flex min-h-11 items-center gap-2 text-sm font-semibold transition-colors hover:text-accent active:text-accent;
     }
   }
 
   .footer-columns {
-    @apply grid grid-cols-[repeat(auto-fit,minmax(min(max(7.75rem,34%),100%),1fr))] gap-x-5 gap-y-10 border-inverse-hairline px-6 py-8 max-md:border-b sm:grid-cols-4 md:gap-x-8 md:gap-y-8 md:px-12 md:py-11 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.5fr)] xl:px-20;
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(max(7.75rem,34%),100%),1fr))] gap-x-5 gap-y-7 border-inverse-hairline px-6 py-8 max-md:border-b sm:grid-cols-4 md:gap-x-8 md:gap-y-8 md:px-12 md:py-11 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.5fr)] xl:px-20;
   }
 
   .footer-heading {
-    @apply mb-2 font-display text-2xl leading-tight font-semibold text-inverse-accent xl:mb-3;
+    @apply mb-1.5 font-display text-name text-inverse-accent xl:mb-2.5;
   }
 
   .footer-link {
-    @apply inline-flex min-h-11 items-center py-1 text-left text-[0.9375rem] leading-snug text-inverse-muted-foreground underline-offset-4 transition-colors hover:text-inverse-foreground hover:underline active:text-inverse-foreground active:underline xl:min-h-0 xl:py-1.25;
+    @apply inline-flex min-h-10 items-center py-1 text-left text-row text-inverse-muted-foreground underline-offset-4 transition-colors hover:text-inverse-foreground hover:underline active:text-inverse-foreground active:underline xl:min-h-0 xl:py-1.25;
   }
 
   .footer-text {
-    @apply text-[0.9375rem] leading-normal text-pretty text-inverse-muted-foreground;
+    @apply text-row text-pretty text-inverse-muted-foreground;
   }
 
   .footer-ask {
@@ -2157,14 +1898,14 @@
   }
 
   .footer-legal {
-    @apply flex flex-col gap-x-10 gap-y-3 px-6 pt-6 pb-8 text-[0.8125rem] leading-normal text-inverse-muted-foreground max-md:order-3 md:flex-row md:flex-wrap md:items-center md:border-t md:border-inverse-hairline md:px-12 xl:px-20;
+    @apply flex flex-col gap-x-10 gap-y-3 px-6 pt-6 pb-8 text-caption text-inverse-muted-foreground max-md:order-3 md:flex-row md:flex-wrap md:items-center md:border-t md:border-inverse-hairline md:px-12 xl:px-20;
 
     p {
       @apply max-w-[80ch] text-pretty;
     }
 
     .footer-link {
-      @apply text-[0.8125rem];
+      @apply text-caption;
     }
   }
 
@@ -2192,7 +1933,7 @@
     }
 
     .link-tile-text {
-      @apply md:max-lg:self-start md:max-lg:py-3 lg:py-3 lg:pl-0 lg:text-xl lg:font-medium xl:text-2xl;
+      @apply md:max-lg:self-start md:max-lg:py-3 lg:py-3 lg:pl-0;
     }
 
     .link-tile-line {
@@ -2200,7 +1941,7 @@
     }
 
     &[aria-current] {
-      @apply max-lg:bg-muted lg:text-accent lg:italic lg:before:absolute lg:before:inset-y-0 lg:before:-left-4 lg:before:w-0.5 lg:before:bg-accent;
+      @apply max-lg:bg-muted lg:font-medium lg:text-accent lg:italic lg:before:absolute lg:before:inset-y-0 lg:before:-left-4 lg:before:w-0.5 lg:before:bg-accent;
     }
   }
 
@@ -2415,7 +2156,7 @@
   }
 
   .story-title {
-    @apply font-display text-xl leading-tight font-semibold text-balance wrap-break-word lg:text-3xl lg:font-medium;
+    @apply font-display text-name text-balance wrap-break-word lg:text-subheading;
 
     a {
       @apply underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ring;
@@ -2557,7 +2298,7 @@
   }
 
   .lead-label {
-    @apply px-6 pt-5 pb-8 md:px-12 md:pt-8 lg:pt-10 lg:pr-20 lg:pb-14;
+    @apply px-gutter pt-5 pb-8 md:pt-8 lg:pt-10 lg:pb-14 lg:pl-12;
   }
 
   .slider {
@@ -2724,7 +2465,7 @@
   }
 
   .namesakes {
-    @apply -mx-6 mt-6 flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 pb-1 [scrollbar-width:none] md:-mx-12 md:mt-8 md:scroll-px-12 md:gap-6 md:px-12 lg:mx-0 lg:scroll-px-0 lg:px-0;
+    @apply -mx-gutter mt-6 flex snap-x scroll-px-gutter gap-4 overflow-x-auto px-gutter pb-1 [scrollbar-width:none] md:mt-8 md:gap-6 lg:mx-0 lg:scroll-px-0 lg:px-0;
 
     > li {
       @apply relative w-40 shrink-0 snap-start md:w-48 lg:w-[calc((100%-6rem)/5)];
@@ -2760,7 +2501,7 @@
   }
 
   .namesake-photo {
-    @apply block aspect-4/5 overflow-hidden bg-muted p-4 md:p-5;
+    @apply block aspect-4/5 overflow-hidden bg-(--tile) p-4 md:p-5;
   }
 
   .country-pick {
@@ -2784,7 +2525,7 @@
   }
 
   .cart-title {
-    @apply flex min-w-0 flex-[1_1_8rem] items-center gap-2 font-display text-display-sm leading-none font-semibold sm:text-3xl;
+    @apply flex min-w-0 flex-[1_1_8rem] items-center gap-2 font-display text-subheading leading-none;
 
     padding-block: 10px;
   }
@@ -2850,7 +2591,7 @@
   }
 
   .cart-name {
-    @apply font-display text-display-sm leading-tight font-medium wrap-break-word underline-offset-4 hover:underline;
+    @apply font-display text-name wrap-break-word underline-offset-4 hover:underline;
   }
 
   .cart-photo,
@@ -2960,7 +2701,7 @@
   }
 
   .cart-total {
-    @apply font-display text-4xl leading-none font-semibold whitespace-nowrap lining-nums;
+    @apply text-figure whitespace-nowrap tabular-nums;
 
     .cart-bill & {
       @apply text-inverse-accent;
@@ -2968,19 +2709,19 @@
   }
 
   .cart-go {
-    @apply flex min-h-16 w-full items-center justify-between gap-4 bg-action px-6 py-3 text-left font-display text-display-md leading-none font-semibold tracking-display text-action-foreground transition-colors hover:bg-action/90 focus-visible:-outline-offset-4 focus-visible:outline-foreground sm:min-h-18 sm:px-8;
+    @apply flex min-h-16 w-full items-center justify-between gap-4 bg-action px-6 py-3 text-left text-button text-action-foreground transition-colors hover:bg-action/90 focus-visible:-outline-offset-4 focus-visible:outline-foreground sm:min-h-18 sm:px-8;
 
     &[aria-disabled="true"] {
       @apply pointer-events-none bg-muted text-muted-foreground;
     }
 
     .cart-group & {
-      @apply min-h-14 px-4.5 text-display-sm sm:min-h-14 sm:px-4.5;
+      @apply min-h-14 px-4.5 sm:min-h-14 sm:px-4.5;
     }
   }
 
   .cart-quiet {
-    @apply flex min-h-13 w-full items-center justify-center border border-foreground px-4 py-3 text-center font-display text-display-sm leading-none font-semibold tracking-display transition-colors hover:bg-foreground hover:text-background;
+    @apply flex min-h-13 w-full items-center justify-center rounded-xs border border-line-strong px-4 py-3 text-center text-button transition-colors hover:bg-foreground/5 active:bg-foreground/10;
   }
 
   .cart-start {
@@ -2988,7 +2729,7 @@
   }
 
   .size {
-    @apply scroll-mt-header border-t border-line-strong bg-muted px-6 py-8 md:px-12 md:py-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-20 lg:px-20 lg:py-12;
+    @apply scroll-mt-header border-t border-line-strong bg-muted px-gutter py-8 md:py-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-20 lg:py-12;
   }
 
   .size-outline {
@@ -3036,23 +2777,23 @@
   }
 
   .buy-bar-name {
-    @apply hidden font-display text-xl font-medium tracking-display lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:pl-20;
+    @apply hidden font-display text-name tracking-display lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:pl-20;
   }
 
   .buy-bar-price {
-    @apply flex flex-col justify-center font-display text-xl leading-tight font-semibold tracking-display lining-nums max-lg:grow-9999 max-lg:py-2 max-lg:pr-3 max-lg:pl-6 md:max-lg:pl-12 lg:border-l lg:border-inverse-line lg:px-5 xl:px-7;
+    @apply flex flex-col justify-center text-button tabular-nums max-lg:grow-9999 max-lg:py-2 max-lg:pr-3 max-lg:pl-6 md:max-lg:pl-12 lg:border-l lg:border-inverse-line lg:px-5 xl:px-7;
   }
 
   .buy-bar-note {
-    @apply font-body text-xs font-normal tracking-normal text-inverse-muted-foreground lg:hidden;
+    @apply text-xs font-normal text-inverse-muted-foreground lg:hidden;
   }
 
   .buy-bar-action {
-    @apply flex grow items-center justify-center px-6 py-2 text-center font-display text-xl leading-tight tracking-display lg:pr-20 lg:pl-5 xl:pl-7;
+    @apply flex grow items-center justify-center px-6 py-2 text-center text-button lg:pr-20 lg:pl-5 xl:pl-7;
   }
 
   .need {
-    @apply relative isolate flex min-h-[calc(100svh-var(--spacing-header))] flex-col overflow-clip bg-wall-dawn px-6 pt-8 pb-8 md:min-h-[min(calc(100svh-var(--spacing-header)),44rem)] md:justify-center md:px-12 md:py-12 lg:min-h-[min(calc(100svh-var(--spacing-header)-5rem),64rem,62vw)] lg:px-20;
+    @apply relative isolate flex min-h-[calc(100svh-var(--spacing-header))] flex-col overflow-clip bg-wall-dawn px-6 pt-8 pb-8 md:min-h-[min(calc(100svh-var(--spacing-header)),44rem)] md:justify-center md:px-gutter md:py-12 lg:min-h-[min(calc(100svh-var(--spacing-header)-5rem),64rem,62vw)];
 
     --need: min(14.6vw, 5.5rem);
 
@@ -3125,7 +2866,7 @@
   }
 
   .founders {
-    @apply grid gap-y-10 overflow-x-clip bg-showroom-floor pt-14 pb-14 md:pt-20 md:pb-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-x-16 lg:py-28 lg:pr-20;
+    @apply grid gap-y-head overflow-x-clip bg-showroom-floor py-section lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-x-16 lg:pr-gutter;
 
     --shelf: min(40vw, 20rem);
 
@@ -3162,11 +2903,11 @@
   }
 
   .founders-words {
-    @apply px-6 md:px-12 lg:px-0;
+    @apply px-gutter lg:px-0;
   }
 
   .answer {
-    @apply relative isolate flex min-h-[max(36rem,178vw)] flex-col items-start overflow-clip bg-inverse px-6 py-16 text-inverse-foreground md:min-h-[min(56vw,54rem)] md:justify-center md:px-12 md:py-10 lg:px-20;
+    @apply relative isolate flex min-h-[max(36rem,178vw)] flex-col items-start overflow-clip bg-inverse px-gutter py-section text-inverse-foreground md:min-h-[min(56vw,54rem)] md:justify-center;
 
     .scene {
       @apply md:object-[100%_65%];
@@ -3186,15 +2927,15 @@
   }
 
   .table-lines {
-    @apply md:grid md:grid-cols-2 md:gap-x-10 md:gap-y-12 md:px-12 md:pt-10 lg:grid-cols-4 lg:gap-x-8 lg:px-20 xl:gap-x-10;
+    @apply md:grid md:grid-cols-2 md:gap-x-10 md:gap-y-12 md:px-gutter md:pt-10 md:pb-section lg:grid-cols-4 lg:gap-x-8 xl:gap-x-10;
   }
 
   .table-line {
-    @apply max-md:px-6 max-md:pt-8 max-md:last:pb-14 md:pb-0;
+    @apply max-md:px-gutter max-md:pt-6 max-md:last:pb-section md:pb-0;
   }
 
   .places {
-    @apply mt-8 grid grid-cols-2 bg-inverse text-inverse-foreground md:mt-12 lg:grid-cols-4 lg:has-[>:nth-child(5)]:grid-cols-5;
+    @apply mt-head grid grid-cols-2 lg:grid-cols-4 lg:has-[>:nth-child(5)]:grid-cols-5;
 
     > li {
       @apply relative;
@@ -3222,23 +2963,23 @@
   }
 
   .places-room {
-    @apply font-display text-2xl leading-none font-semibold underline-offset-4 before:absolute before:inset-0 hover:underline 2xl:text-3xl;
+    @apply font-display text-name underline-offset-4 before:absolute before:inset-0 hover:underline;
   }
 
   .places-piece {
-    @apply relative py-2 text-sm leading-snug underline-offset-4 hover:underline;
+    @apply relative py-1.5 text-caption text-muted-foreground underline-offset-4 hover:underline;
   }
 
   .wall-heading {
-    @apply grid gap-4 px-6 pt-14 md:px-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-12 lg:px-20 lg:pt-24;
+    @apply grid gap-3 px-gutter pt-section lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-12;
   }
 
   .wall-title {
-    @apply font-display text-5xl leading-none font-medium text-balance md:text-6xl;
+    @apply font-display text-title text-balance;
   }
 
   .choose-question {
-    @apply px-6 pb-4 font-display text-display-md leading-tight text-balance italic focus:outline-none md:px-12 md:pb-6 md:text-center md:text-4xl;
+    @apply px-6 pb-4 text-center font-display text-subheading font-medium text-balance italic focus:outline-none md:px-12 md:pb-6 md:text-3xl;
   }
 
   .choose-duel {
@@ -3338,7 +3079,7 @@
   }
 
   .choose-share {
-    @apply mb-2 hidden font-display text-[2.75rem] leading-none lining-nums tabular-nums md:text-7xl;
+    @apply mb-2 hidden text-4xl leading-none font-semibold tabular-nums md:text-6xl;
 
     [data-chosen] & {
       @apply block motion-safe:animate-choose-share;
@@ -3350,7 +3091,7 @@
   }
 
   .choose-name {
-    @apply py-1 font-display text-xl leading-tight font-medium text-balance decoration-1 underline-offset-3 hover:underline md:text-display-md;
+    @apply py-1 font-display text-name text-balance decoration-1 underline-offset-3 hover:underline md:text-subheading;
 
     [data-chosen] & {
       @apply underline;
@@ -3358,7 +3099,7 @@
   }
 
   .choose-or {
-    @apply pointer-events-none absolute top-37 left-(--at) grid size-13 -translate-1/2 place-items-center rounded-full bg-background pb-0.5 font-display text-display-sm leading-none italic motion-safe:transition-[scale] md:top-56 md:size-20 md:text-3xl;
+    @apply pointer-events-none absolute top-37 left-(--at) grid size-13 -translate-1/2 place-items-center rounded-full bg-background pb-0.5 font-display text-subheading leading-none font-medium italic motion-safe:transition-[scale] md:top-56 md:size-20 md:text-3xl;
 
     .choose-half:has(.choose-view) ~ & {
       @apply top-56 md:top-[18vw];
@@ -3370,7 +3111,7 @@
   }
 
   .choose-foot {
-    @apply grid gap-3.5 px-6 pt-4 pb-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] md:items-end md:gap-8 md:px-12 md:pt-5 md:pb-20 lg:px-20;
+    @apply grid gap-3.5 px-gutter pt-4 pb-section md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] md:items-end md:gap-8 md:pt-5;
 
     .btn {
       @apply md:min-w-44 md:justify-self-end;
@@ -3382,14 +3123,14 @@
   }
 
   .choose-status {
-    @apply flex min-h-10.5 items-center text-[0.9375rem] leading-snug md:min-h-11;
+    @apply flex min-h-10.5 items-center text-row max-md:justify-center max-md:text-center md:min-h-11;
   }
 
   .choose-shelf {
     @apply grid auto-cols-fr grid-flow-col gap-2 max-md:order-last;
 
     li {
-      @apply flex h-15 items-end justify-center border-b-2 border-line-strong text-[0.8125rem] text-muted-foreground md:h-20;
+      @apply flex h-15 items-end justify-center border-b-2 border-line-strong text-caption text-muted-foreground md:h-20;
     }
 
     li[data-now] {
@@ -3406,7 +3147,7 @@
   }
 
   .choose-end {
-    @apply mt-8 bg-showroom-light px-6 pt-10 pb-12 md:mt-12 md:px-12 md:pt-14 md:pb-16 lg:px-20;
+    @apply mt-head bg-showroom-light px-gutter py-section;
   }
 
   .choose-kept {
@@ -3422,13 +3163,13 @@
   }
 
   .company-more {
-    @apply bg-wall-patina-floor px-6 pt-1 pb-9 md:px-12 lg:px-20 xl:pb-14;
+    @apply bg-wall-patina-floor px-gutter pt-1 pb-8 max-md:text-right xl:pb-12;
   }
 
   .company-row {
     --stage: 22rem;
     --floor: 3rem;
-    @apply mt-2 flex snap-x snap-mandatory scroll-px-6 overflow-x-auto px-6 [scrollbar-width:none] md:mt-4 md:scroll-px-12 md:px-12 lg:scroll-px-20 lg:px-20 xl:mt-0 xl:grid xl:grid-rows-[repeat(4,auto)] xl:overflow-visible;
+    @apply mt-2 flex snap-x snap-mandatory scroll-px-gutter overflow-x-auto px-gutter [scrollbar-width:none] md:mt-4 xl:mt-0 xl:grid xl:grid-rows-[repeat(4,auto)] xl:overflow-visible;
     background: linear-gradient(
       transparent calc(var(--stage) - var(--floor)),
       var(--color-wall-patina-floor) 0
@@ -3496,11 +3237,11 @@
   }
 
   .company-line {
-    @apply mt-5 min-h-[2.3em] font-display text-display-md leading-tight text-balance italic xl:mt-6 xl:min-h-0 xl:text-display-sm;
+    @apply mt-5 min-h-[2.3em] font-display text-subheading font-medium text-balance italic xl:mt-6 xl:min-h-0 xl:text-name xl:font-medium;
   }
 
   .company-name {
-    @apply mt-3.5 font-display text-lg leading-snug font-medium underline-offset-4 xl:mt-4 xl:text-xl;
+    @apply mt-3 font-display text-name underline-offset-4;
   }
 
   @media (hover: hover) {
@@ -3518,7 +3259,7 @@
   }
 
   .postcard-band {
-    @apply bg-wall-clay px-4 py-8 md:px-12 md:py-14 lg:px-20 print:hidden;
+    @apply bg-wall-clay px-4 py-8 md:px-gutter md:py-14 print:hidden;
   }
 
   .postcard {
@@ -3530,7 +3271,7 @@
   }
 
   .postcard-title {
-    @apply min-h-29 pr-27 font-display text-[min(2.75rem,11vw)] leading-none font-medium text-balance md:min-h-0 md:pr-0 md:text-5xl lg:text-6xl;
+    @apply min-h-29 pr-27 font-display text-[min(var(--text-title),11vw)] leading-none font-medium text-balance md:min-h-0 md:pr-0;
   }
 
   .postcard-address {
@@ -3546,7 +3287,7 @@
   }
 
   .postcard-line {
-    @apply border-b border-foreground pt-2 pb-1.5 font-display text-display-md leading-tight font-medium wrap-anywhere italic;
+    @apply border-b border-foreground pt-2 pb-1.5 font-display text-subheading font-medium wrap-anywhere italic;
   }
 
   .postcard-corner {
@@ -3568,7 +3309,7 @@
   }
 
   .postcard-stamp-value {
-    @apply absolute top-1 left-1.5 font-display text-display-sm leading-none font-semibold lining-nums md:top-1.5 md:left-2 md:text-3xl;
+    @apply absolute top-1 left-1.5 font-display text-subheading leading-none lining-nums md:top-1.5 md:left-2 md:text-3xl;
 
     em {
       @apply text-base leading-none font-medium md:text-xl;

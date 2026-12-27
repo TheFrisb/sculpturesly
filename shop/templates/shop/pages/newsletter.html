@@ -14,7 +14,7 @@
                     Newsletter
                 {% endif %}
             </p>
-            <h1 class="mt-4 font-display text-6xl leading-display font-normal lg:text-[6.5rem]">
+            <h1 class="mt-4 font-display text-6xl leading-display lg:text-[6.5rem]">
                 {% if state == "sent" or state == "alert_sent" %}
                     Check your <em class="text-inverse-accent">inbox.</em>
                 {% elif state == "alert_closed" %}
@@ -77,7 +77,7 @@
                         {% include "common/partials/action.html" with label="Unsubscribe" width="max-sm:w-full" %}
                     </form>
                     <a href="{% url 'shop:home' %}"
-                       class="link-draw link-draw-inverse font-display text-xl leading-none">Keep me on the list <span aria-hidden="true">→</span></a>
+                       class="link-draw link-draw-inverse text-row font-semibold">Keep me on the list <span aria-hidden="true">→</span></a>
                 {% else %}
                     {% url 'shop:catalog' as catalog_url %}
                     {% include "common/partials/action.html" with label="See the pieces" href=catalog_url width="max-sm:w-full" %}

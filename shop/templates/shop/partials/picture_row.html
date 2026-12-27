@@ -19,7 +19,7 @@
                     <span class="picture-tile-photo">
                         {% if picture.is_whole %}
                             <span aria-hidden="true"
-                                  class="font-display text-[1.75rem] leading-none lining-nums">{{ picture.total|intcomma }}</span>
+                                  class="text-lede font-semibold tabular-nums">{{ picture.total|intcomma }}</span>
                         {% else %}
                             {% include "common/partials/thumbnail.html" with photo=picture.photo %}
                         {% endif %}

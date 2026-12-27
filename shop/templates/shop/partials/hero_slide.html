@@ -44,7 +44,7 @@
             <a href="{% url 'shop:product' hero.product.slug %}"
                class="group flex flex-col border-l border-inverse-foreground/40 pl-4 text-sm text-inverse-foreground">
                 <span class="eyebrow text-inverse-foreground">Pictured</span>
-                <span class="mt-1.5 font-display text-3xl leading-none text-inverse-foreground">{{ hero.product.name }}</span>
+                <span class="mt-1 font-display text-subheading text-inverse-foreground">{{ hero.product.name }}</span>
                 <span class="mt-2">{{ hero.product|specs }}</span>
                 <span class="mt-0.5 font-semibold">
                     {{ hero.product|price }}

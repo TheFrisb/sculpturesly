@@ -6,7 +6,7 @@
     <div data-account
          class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,34rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <header class="px-6 pt-10 pb-8 md:px-12 lg:col-start-2 lg:row-start-1 lg:pt-14 lg:pb-0">
-            <h1 class="font-display text-5xl leading-none font-medium text-balance lg:text-6xl">
+            <h1 class="font-display text-title text-balance">
                 Ask for a <em class="text-accent">delivery price.</em>
             </h1>
             <p class="mt-5 max-w-xl leading-relaxed text-prose">
@@ -111,7 +111,7 @@
                                     You can order these online: delivery to {{ country }} is
                                     {% if totals.shipping.price %}
                                         {{ totals.shipping.price|money }}{% else %}free{% endif %}{% if delivery %},
-                                        arrives {{ delivery|arrival }}
+                                    arrives {{ delivery|arrival }}
                                     {% endif %}.
                                 </p>
                                 {% url 'checkout:checkout' as checkout_url %}
@@ -127,7 +127,7 @@
                             {% endif %}
                         {% endpartialdef %}
                     </div>
-                    <p class="text-center text-xs leading-relaxed text-muted-foreground">
+                    <p class="text-center text-caption leading-relaxed text-muted-foreground">
                         We use your details to work out the price and answer you. Our
                         <a href="{% url 'shop:privacy' %}" target="_blank" class="link">privacy notice</a>
                         says more.

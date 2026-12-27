@@ -20,7 +20,7 @@
                 <li>
                     <h2>You changed your mind</h2>
                     <p>Tell us within 14 days. You pay the way back.</p>
-                    <a class="btn btn-action btn-plain" href="#start">Withdraw from contract here</a>
+                    <a class="btn btn-action btn-lg" href="#start">Withdraw from contract here</a>
                 </li>
                 <li>
                     <h2>It arrived broken</h2>
@@ -39,7 +39,7 @@
             </ul>
         </div>
     </section>
-    <div class="help-wrap help-body">
+    <div class="help-wrap help-body help-banded">
         <section id="start" class="help-section">
             <h2>Send a piece back</h2>
             <div class="help-split">
@@ -128,11 +128,11 @@
                                     <button type="submit"
                                             name="step"
                                             value="confirm"
-                                            class="btn btn-action btn-plain">Confirm withdrawal</button>
+                                            class="btn btn-action btn-lg">Confirm withdrawal</button>
                                     <button type="submit"
                                             name="step"
                                             value="edit"
-                                            class="btn btn-outline btn-plain">Change something</button>
+                                            class="btn btn-outline btn-lg">Change something</button>
                                 </div>
                             </div>
                         {% else %}
@@ -141,8 +141,7 @@
                                 {% include "shop/partials/help_field.html" with name="name" label="Your name" autocomplete="name" maxlength="100" missing="Enter your name" %}
                                 {% include "shop/partials/help_field.html" with name="email" type="email" label="Email address" hint="The receipt goes here" autocomplete="email" maxlength="254" missing="Enter your email address" invalid="Enter an email address like name@example.com" %}
                                 {% include "shop/partials/help_field.html" with name="pieces" label="Which piece?" optional=True hint="Leave empty to send back the whole order" autocomplete="off" maxlength="300" missing="Name the piece" %}
-                                <button type="submit"
-                                        class="btn btn-action btn-plain">Withdraw from contract here</button>
+                                <button type="submit" class="btn btn-action btn-lg">Withdraw from contract here</button>
                             </div>
                         {% endif %}
                     {% endpartialdef %}

@@ -1,0 +1,165 @@
+@theme {
+  /* Page background */
+  --color-background: oklch(0.985 0.003 85);
+  /* Default text on the page background */
+  --color-foreground: oklch(0.21 0.01 60);
+
+  /* Raised surfaces: cards, modals, dropdowns, drawers */
+  --color-card: oklch(1 0 0);
+  /* Text on raised surfaces */
+  --color-card-foreground: oklch(0.21 0.01 60);
+
+  /* Quiet fill: behind photos, quiet sections, skeletons, disabled inputs */
+  --color-muted: oklch(0.94 0.01 85);
+  /* Subdued text: captions, placeholders, secondary details */
+  --color-muted-foreground: oklch(0.5 0.015 60);
+  /* Long reading text: softer than headlines, stronger than captions */
+  --color-prose: color-mix(in oklab, var(--color-foreground) 80%, transparent);
+
+  /* Borders and dividers */
+  --color-line: oklch(0.9 0.012 80);
+  /* Stronger rule that also shows on muted and white surfaces: panel outlines, list dividers */
+  --color-line-strong: color-mix(
+    in oklab,
+    var(--color-foreground) 20%,
+    transparent
+  );
+  /* Form field outlines: at least 3:1 against cards and the page */
+  --color-input: oklch(0.64 0.012 80);
+  /* Focus outline on interactive elements */
+  --color-ring: oklch(0.5 0.09 65);
+
+  /* Dark button fill and selected state: show results, load more, the chosen chip or tab */
+  --color-primary: oklch(0.27 0.015 60);
+  /* Text and icons on the primary fill */
+  --color-primary-foreground: oklch(0.985 0.003 85);
+
+  /* Highlights: links, small labels, hover states */
+  --color-accent: oklch(0.5 0.09 65);
+  /* Text and icons on the accent fill */
+  --color-accent-foreground: oklch(0.985 0.003 85);
+
+  /* Dark sections: header, hero, feature bands, footer */
+  --color-inverse: oklch(0.2 0.012 60);
+  /* Text and icons on dark sections */
+  --color-inverse-foreground: oklch(0.945 0.02 85);
+  /* Highlights on dark sections, where the accent is too dark to read */
+  --color-inverse-accent: oklch(0.78 0.09 78);
+  /* Subdued text on dark sections: intros, captions, legal links */
+  --color-inverse-muted-foreground: color-mix(
+    in oklab,
+    var(--color-inverse-foreground) 75%,
+    transparent
+  );
+  /* Borders and dividers on dark sections */
+  --color-inverse-line: color-mix(
+    in oklab,
+    var(--color-inverse-accent) 40%,
+    transparent
+  );
+  /* Quiet rule that divides the header and the footer */
+  --color-inverse-hairline: color-mix(
+    in oklab,
+    var(--color-inverse-foreground) 16%,
+    transparent
+  );
+  /* Hover and current-item wash on dark sections: bar cells, drawer rows */
+  --color-inverse-wash: color-mix(
+    in oklab,
+    var(--color-inverse-accent) 15%,
+    transparent
+  );
+
+  /* Main call-to-action fill: add to cart, checkout, sign in, save */
+  --color-action: var(--color-inverse-accent);
+  /* Text and icons on the call-to-action fill */
+  --color-action-foreground: var(--color-foreground);
+
+  /* Veil over the page behind drawers and dialogs */
+  --color-scrim: color-mix(in oklab, var(--color-foreground) 50%, transparent);
+
+  /* Errors and destructive actions: form errors, failed requests, remove */
+  --color-destructive: oklch(0.5 0.15 30);
+  /* Text and icons on the destructive fill */
+  --color-destructive-foreground: oklch(0.985 0.003 85);
+
+  /* Filled heart of a saved piece */
+  --color-saved: oklch(0.58 0.2 25);
+
+  /* Positive states: in stock, shipped, changes saved */
+  --color-success: oklch(0.56 0.06 175);
+  /* Cautionary states: low stock, payment pending */
+  --color-warning: oklch(0.75 0.12 75);
+
+  /* Pool of light behind the piece on a product page, wall behind a cut-out on the home page */
+  --color-showroom-light: oklch(0.93 0.026 84);
+  /* Floor under the piece, lighter than the wall behind it */
+  --color-showroom-floor: oklch(0.968 0.01 85);
+
+  /* Swatches of the filter Colour, by what they show: brown and bronze */
+  --color-swatch-bronze: oklch(0.485 0.068 61);
+  /* Gold and brass */
+  --color-swatch-gold: oklch(0.728 0.115 85);
+  /* Silver */
+  --color-swatch-silver: oklch(0.826 0.005 258);
+  /* Black */
+  --color-swatch-black: oklch(0.224 0.005 68);
+  /* White and cream */
+  --color-swatch-cream: oklch(0.962 0.017 88);
+  /* Grey and stone */
+  --color-swatch-stone: oklch(0.674 0.016 85);
+  /* Rust */
+  --color-swatch-rust: oklch(0.531 0.119 44);
+  /* Green */
+  --color-swatch-green: oklch(0.537 0.073 151);
+  /* Blue */
+  --color-swatch-blue: oklch(0.514 0.092 255);
+  /* Red, beside pink and purple */
+  --color-swatch-red: oklch(0.519 0.154 24);
+  /* Pink */
+  --color-swatch-pink: oklch(0.724 0.1 359);
+  /* Purple */
+  --color-swatch-purple: oklch(0.495 0.101 311);
+  /* Yellow, beside orange */
+  --color-swatch-yellow: oklch(0.801 0.145 90);
+  /* Orange */
+  --color-swatch-orange: oklch(0.682 0.141 57);
+
+  /* Floor under a cut-out on the home page */
+  --color-wall-entrance: oklch(0.794 0.03 79);
+  /* Painted cover of a book on the Our story page */
+  --color-wall-story: oklch(0.474 0.129 37);
+  /* The sky behind the first words of Our story, until its photo is there */
+  --color-wall-dawn: oklch(0.79 0.07 38);
+
+  /* Painted wall behind Good company on the home page */
+  --color-wall-patina: oklch(0.8 0.045 172);
+  /* Floor under Good company, darker than its wall */
+  --color-wall-patina-floor: oklch(0.735 0.05 172);
+  /* Painted wall behind the left piece of a pair, and the table under the postcard */
+  --color-wall-clay: oklch(0.8 0.062 48);
+  /* Card of the newsletter sign-up */
+  --color-postcard: oklch(0.985 0.012 88);
+
+  /* Topics of the Journal: the tile that a story stands on and the name of its topic, in
+     the colours of blog/css/topics.css */
+  --color-topic-green: oklch(0.54 0.12 160);
+  /* Blue topic of the Journal */
+  --color-topic-blue: oklch(0.555 0.13 250);
+  /* Red topic of the Journal */
+  --color-topic-red: oklch(0.58 0.2 33);
+  /* Pink topic of the Journal */
+  --color-topic-pink: oklch(0.57 0.17 350);
+  /* Violet topic of the Journal */
+  --color-topic-violet: oklch(0.52 0.16 300);
+  /* Yellow topic of the Journal: the tile, which takes the default text colour */
+  --color-topic-yellow: oklch(0.82 0.15 84);
+  /* Name of the yellow topic, dark enough to read on the page background */
+  --color-topic-yellow-text: oklch(0.5 0.1 70);
+  /* Text on the tile of a story */
+  --color-topic-foreground: oklch(1 0 0);
+
+  /* Shadow cast upward by a bar fixed to the foot of the screen: the cookie banner */
+  --shadow-rise: 0 -1.5rem 4rem -1rem
+    color-mix(in oklab, var(--color-foreground) 70%, transparent);
+}

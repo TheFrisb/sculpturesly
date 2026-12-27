@@ -1,0 +1,62 @@
+@theme static {
+  /* Serif for what has a name: headings, themes, pieces, the wordmark */
+  --font-display:
+    "Cormorant Garamond", "Cormorant Garamond Times", "Cormorant Garamond Noto",
+    ui-serif, Georgia, serif;
+  /* Sans-serif for what is read, pressed, priced or measured */
+  --font-body: "Inter", "Inter Arial", ui-sans-serif, system-ui, sans-serif;
+
+  /* Serif: title of a page and of a section on the home page; the screen is its limit when
+     a visitor enlarges the text, and the base layer raises it on wider screens */
+  --text-title: min(2.625rem, 20vw);
+  --text-title--line-height: 1;
+  --text-title--font-weight: 500;
+  /* Serif: name of a piece on its own page, above every other heading there */
+  --text-piece: min(2.25rem, 20vw);
+  --text-piece--line-height: 1.05;
+  --text-piece--font-weight: 600;
+  /* Serif: heading of a section below the title */
+  --text-heading: min(2rem, 20vw);
+  --text-heading--line-height: 1.08;
+  --text-heading--font-weight: 500;
+  /* Serif: heading of a group inside a section */
+  --text-subheading: 1.5rem;
+  --text-subheading--line-height: 1.2;
+  --text-subheading--font-weight: 600;
+  /* Serif: name in a list or on a tile, heading of a group of links */
+  --text-name: 1.1875rem;
+  --text-name--line-height: 1.25;
+  --text-name--font-weight: 600;
+
+  /* Sans: opening paragraph under a heading */
+  --text-lede: 1.125rem;
+  --text-lede--line-height: 1.55;
+  --text-lede--font-weight: 400;
+  /* Sans: the price or total a page is about */
+  --text-figure: 1.5rem;
+  --text-figure--line-height: 1.2;
+  --text-figure--font-weight: 600;
+  /* Sans: label of the large buttons that move a purchase forward */
+  --text-button: 1.0625rem;
+  --text-button--line-height: 1.25;
+  --text-button--font-weight: 600;
+  /* Sans: a row in a list, a link in a menu, a price on a tile */
+  --text-row: 0.9375rem;
+  --text-row--line-height: 1.4;
+  /* Sans: facts under a name, hints, legal lines */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+
+  /* Largest serif, for the openings of a few pages, with the same limit as a title */
+  --text-5xl: min(3rem, 20vw);
+  /* The step above it */
+  --text-6xl: min(3.75rem, 20vw);
+
+  /* Letter-spacing of small caps labels */
+  --tracking-caps: 0.14em;
+  /* Slight opening of serif text on dark bars */
+  --tracking-display: 0.012em;
+
+  /* Tight line height of the largest serif */
+  --leading-display: 0.95;
+}

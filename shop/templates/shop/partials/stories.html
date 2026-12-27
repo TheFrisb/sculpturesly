@@ -1,6 +1,6 @@
 <section id="stories"
-         class="px-gutter {% if is_first %}pt-6 pb-8 md:pt-8 md:pb-10{% else %}pb-16 md:pb-24{% endif %}">
-    <h2 class="{% if is_first and not is_empty %}font-display text-2xl leading-none md:text-3xl{% else %}heading-section max-md:text-2xl{% endif %}">
+         class="px-gutter {% if is_first %}pt-6 pb-8 md:pt-8 md:pb-10{% else %}pb-section{% endif %}">
+    <h2 class="{% if is_first and not is_empty %}font-display text-subheading{% else %}heading-section max-md:text-subheading{% endif %}">
         From the Journal
     </h2>
     <ul class="stories {% if is_first and not is_empty %}stories-short{% elif stories|length == 1 %}stories-one{% elif stories|length == 3 %}stories-three{% endif %} mt-5 md:mt-6">
