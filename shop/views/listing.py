@@ -28,8 +28,8 @@ from catalog.models import (
 )
 from catalog.selectors import DEFAULT_SORT, FEATURED, SORTS, list_products
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
-from common.requests import MIN_QUERY_LENGTH, read_page, read_query
-from common.seo import breadcrumbs, moved_permanently, structured_data
+from common.requests import MIN_QUERY_LENGTH, read_id, read_page, read_query
+from common.seo import absolute_url, breadcrumbs, moved_permanently, structured_data
 from content.selectors import list_posts
 from discovery.selectors import (
     CATEGORY_KEY,
@@ -69,7 +69,9 @@ PAGE_SIZE = 24
 MAX_RESTORED_PAGES = 10
 GRID_TARGET = "ul#grid"
 LISTING_TEMPLATE = "shop/partials/listing.html"
-CONTROL_KEYS = frozenset({"q", "all", "sort", "page"}).union(*RANGE_FIELDS.values())
+CONTROL_KEYS = frozenset({"q", "all", "sort", "page", "from"}).union(
+    *RANGE_FIELDS.values()
+)
 PLACE_HEADER = "X-List-Place"
 PLACES = frozenset({"picture", "column", "box", "sheet", "chip", "list"})
 OTHER_SORT_LABELS = {
@@ -85,10 +87,11 @@ SEARCH_SORT_LABELS = {SEARCH_DEFAULT_SORT: "Best match", **OTHER_SORT_LABELS}
 def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     """Render the pieces of a category, or all pieces without a slug.
 
-    Reads ?sort=, ?page=, the filters, and ?q= on a page that a search opened. A full
-    page n contains pages 1 to n, up to MAX_RESTORED_PAGES. htmx receives the listing
-    fragment, or only page n's cards when it targets the grid. A former slug redirects
-    permanently to the current one.
+    Reads ?sort=, ?page=, ?from=, the filters, and ?q= on a page that a search opened.
+    Page n holds its own pieces, and with ?from= those from that page to n, up to
+    MAX_RESTORED_PAGES of them. htmx receives the listing fragment, or only page n's
+    cards when it targets the grid. A former slug redirects permanently to the current
+    one.
 
     Raises:
         Http404: when no active category has or had the slug.
@@ -110,6 +113,7 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
         and category.parent_id is None
         and not context["is_filtered"]
         and context["sort"] == DEFAULT_SORT
+        and context["shown_from"] == 1
     )
     lead = None
     if category is not None and is_curated:
@@ -436,8 +440,9 @@ def _listing(
     is_more = _wants_more(request)
     everything = listing.total + listing.sold_out
     number = read_page(request, last=max(-(-everything // PAGE_SIZE), 1))
-    first = number if is_more else 1
-    number = number if is_more else min(number, MAX_RESTORED_PAGES)
+    opened = min(max(read_id(request, "from") or number, 1), number)
+    first = number if is_more else opened
+    number = number if is_more else min(number, opened + MAX_RESTORED_PAGES - 1)
     start = (first - 1) * PAGE_SIZE
     shown = min(number * PAGE_SIZE, everything)
     ordering = list(sorts[sort])
@@ -448,11 +453,15 @@ def _listing(
     url = partial(
         _listing_url, request.path, sort=sort, default_sort=default_sort, kept=kept
     )
+    is_whole = sort == default_sort and not listing.selected and not kept
+    is_own_page = is_whole and opened == number
     context = {
         "products": products.order_by("is_sold_out", *ordering)[start:shown],
         "total": listing.total,
         "sold_out": listing.sold_out,
         "shown": shown,
+        "shown_from": (opened - 1) * PAGE_SIZE + 1,
+        "everything": everything,
         "sold_out_shown": max(shown - listing.total, 0),
         "sold_out_from": (
             listing.total - start if start <= listing.total < shown else None
@@ -462,11 +471,17 @@ def _listing(
             if shown < everything
             else ""
         ),
+        "more_url": url(selected=listing.selected, page=number + 1, first=opened),
+        "first_url": url(selected=listing.selected),
+        "is_whole": is_whole,
+        "canonical": absolute_url(
+            url(selected={}, page=number) if is_own_page else request.path
+        ),
         "is_filtered": bool(listing.selected),
         "is_empty": not everything and not listing.selected,
         "is_more": is_more,
         "is_plain": number == 1 and sort == default_sort and not listing.selected,
-        "url": url(selected=listing.selected, page=number),
+        "url": url(selected=listing.selected, page=number, first=opened),
         "filter_keys": listing.labels.keys(),
     }
     if is_more:
@@ -597,8 +612,13 @@ def _listing_url(
     default_sort: str,
     kept: Mapping[str, str],
     page: int = 1,
+    first: int | None = None,
 ) -> str:
-    """Return path with the selection as its query string, omitting defaults."""
+    """Return path with the selection as its query string, omitting defaults.
+
+    Args:
+        first: The page that the list starts from, when it holds more than page.
+    """
     query = QueryDict(mutable=True)
     for key, value in kept.items():
         query[key] = value
@@ -608,4 +628,6 @@ def _listing_url(
         query["sort"] = sort
     if page > 1:
         query["page"] = str(page)
+        if first is not None and first < page:
+            query["from"] = str(first)
     return f"{path}?{query.urlencode()}" if query else path

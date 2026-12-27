@@ -50,10 +50,11 @@ def _visitor_cart(request: HttpRequest) -> Cart | None:
 def site(request: HttpRequest) -> dict[str, str | int]:
     """Expose site-wide settings and the page's canonical URL to templates.
 
-    canonical omits the query string, so filtered, sorted and paged listings share one
-    URL; a view's own context overrides it. welcome_percent is 0 when there is no
-    welcome discount, turnstile_site_key is "" while the human check is off, and
-    contact_phone and contact_email are "" until they are set.
+    canonical omits the query string, so filtered and sorted listings share one URL; a
+    view's own context overrides it, as the later pages of a listing do.
+    welcome_percent is 0 when there is no welcome discount, turnstile_site_key is ""
+    while the human check is off, and contact_phone and contact_email are "" until they
+    are set.
     """
     return {
         "site_url": settings.SITE_URL,

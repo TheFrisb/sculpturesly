@@ -187,7 +187,9 @@
                         {% partialdef pager inline %}
                             <p id="shown"
                                class="text-sm text-balance text-muted-foreground tabular-nums">
-                                {% if shown < total %}
+                                {% if shown_from > 1 %}
+                                    Showing {{ shown_from|intcomma }} to {{ shown|intcomma }} of {% if shown < total %}{{ total|intcomma }} pieces{% else %}{{ everything|intcomma }} pieces{% if sold_out %}, {{ sold_out|intcomma }} of them sold out{% endif %}{% endif %}
+                                {% elif shown < total %}
                                     Showing {{ shown|intcomma }} of {{ total|intcomma }} pieces
                                 {% elif not sold_out %}
                                     {{ total|intcomma }} piece{{ total|pluralize }}
@@ -200,8 +202,8 @@
                             {% if next_url %}
                                 <a id="show-more"
                                    href="{{ next_url }}"
-                                   rel="nofollow"
-                                   hx-get="{{ next_url }}"
+                                   {% if not is_whole %}rel="nofollow"{% endif %}
+                                   hx-get="{{ more_url }}"
                                    hx-target="#grid"
                                    hx-swap="beforeend"
                                    hx-sync="#listing:drop"
@@ -215,6 +217,11 @@
                                         Show sold-out pieces
                                     {% endif %}
                                 </a>
+                            {% endif %}
+                            {% if shown_from > 1 %}
+                                <a href="{{ first_url }}"
+                                   {% if not is_whole %}rel="nofollow"{% endif %}
+                                   class="link py-3 text-sm font-medium">Back to the first pieces</a>
                             {% endif %}
                         {% endpartialdef %}
                     </div>
