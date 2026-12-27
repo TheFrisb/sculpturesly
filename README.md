@@ -6,7 +6,7 @@
 
 # Sculpturesly
 
-An online store for bronze, glass and brass sculptures, live at **[sculpturesly.com](https://sculpturesly.com/)**. Django renders every page on the server, and HTMX swaps the parts that change.
+An online store for sculpture and decorative objects in bronze, iron and glass, live at **[sculpturesly.com](https://sculpturesly.com/)**. Django renders every page on the server, and HTMX swaps the parts that change.
 
 ## Screenshots
 

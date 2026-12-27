@@ -22,7 +22,19 @@ from shipping.selectors import (
 )
 from suppliers.selectors import is_sellable
 
-BRAND = SITE_NAME
+LEGAL_NAME = "Affluent-AA"
+VAT_NUMBER = "BG208099602"
+ADDRESS = {
+    "@type": "PostalAddress",
+    "streetAddress": "Knyaz Boris 15",
+    "postalCode": "2850",
+    "addressLocality": "Petrich",
+    "addressCountry": "BG",
+}
+DESCRIPTION = (
+    "An online shop for sculpture and decorative objects in bronze, iron, glass and "
+    "resin, run from Petrich, Bulgaria, that delivers across the European Union."
+)
 RETURN_DAYS = 14
 RETURN_COUNTRY = "NL"
 LOGO = "shop/favicon.svg"
@@ -34,18 +46,34 @@ def store_id() -> str:
 
 
 def store(*, countries: Sequence[str]) -> dict[str, Any]:
-    """Return the shop as a schema.org OnlineStore with its return policy.
+    """Return the shop as a schema.org OnlineStore: the company and its return policy.
+
+    The email address and the phone number are left out until they are set. The company
+    must match the footer and the terms.
 
     Args:
         countries: Codes of the countries delivered to.
     """
+    contact = {"email": settings.CONTACT_EMAIL, "telephone": settings.CONTACT_PHONE}
+    return {
+        **seller(),
+        "legalName": LEGAL_NAME,
+        "description": DESCRIPTION,
+        "logo": absolute_url(static(LOGO)),
+        "address": ADDRESS,
+        "vatID": VAT_NUMBER,
+        **{key: value for key, value in contact.items() if value},
+        "hasMerchantReturnPolicy": return_policy(countries=countries),
+    }
+
+
+def seller() -> dict[str, Any]:
+    """Return the shop's OnlineStore node by name and address only."""
     return {
         "@type": "OnlineStore",
         "@id": store_id(),
         "name": SITE_NAME,
         "url": absolute_url(reverse("shop:home")),
-        "logo": absolute_url(static(LOGO)),
-        "hasMerchantReturnPolicy": return_policy(countries=countries),
     }
 
 
@@ -172,6 +200,7 @@ def product_data(
 ) -> SafeString:
     """Return the product, its offers and its breadcrumb trail as schema.org JSON.
 
+    It names no brand, because the shop does not make the pieces.
     Every variant is listed as an offer with the return policy and, when it has a
     weight and is not freight-only, its delivery rates and times per country.
 
@@ -196,7 +225,6 @@ def product_data(
         "image": [absolute_url(image.picture.src) for image in detail.gallery],
         "description": description,
         "sku": variant.sku,
-        "brand": {"@type": "Brand", "name": BRAND},
         "offers": [
             _offer(
                 product=product,
@@ -264,7 +292,7 @@ def _offer(
         if is_in_stock
         else "https://schema.org/OutOfStock",
         "itemCondition": "https://schema.org/NewCondition",
-        "seller": {"@id": store_id()},
+        "seller": seller(),
         "hasMerchantReturnPolicy": return_policy(countries=countries),
     }
     if destinations:

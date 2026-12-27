@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from catalog.models import Category, Collection, CollectionGroup, Product
 from common.seo import SiteSitemap
+from content.selectors import list_posts
 from discovery.selectors import (
     get_final_page,
     get_page_url,
@@ -31,8 +32,12 @@ PAGES = [
 
 
 class PageSitemap(SiteSitemap):
+    """Sitemap of the fixed pages; the Journal joins with its first public story."""
+
     def items(self) -> list[str]:
-        return PAGES
+        if list_posts().exists():
+            return PAGES
+        return [page for page in PAGES if page != "blog:index"]
 
     def location(self, item: str) -> str:
         return reverse(item)

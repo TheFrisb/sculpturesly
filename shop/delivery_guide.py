@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from django.conf import settings
 from django.utils import timezone
 
 from common.countries import country_name
@@ -144,6 +145,40 @@ def get_delivery_guide(*, country: str, weight: str) -> DeliveryGuide:
         apart=shared_place.price * SHARED_PIECES if shared_place else None,
         shared_country=_with_article(shared),
     )
+
+
+def get_rates_sentence() -> str:
+    """Return what a parcel costs across all countries, and its days, in words.
+
+    Empty when the shop has no rates.
+    """
+    bands = _list_bands(limits=(limits := list_rate_weight_limits()))
+    costs = []
+    days: list[int] = []
+    for band, limit in zip(bands, limits, strict=False):
+        places = list_delivery_destinations(weight_grams=limit)
+        if not places:
+            continue
+        prices = [place.price for place in places]
+        least, most = (f"{price:.2f}".removesuffix(".00") for price in _ends(prices))
+        costs.append(
+            f"{band.words.lower()} {band.kilograms} kg costs {least} to {most} "
+            f"{settings.STORE_CURRENCY}"
+        )
+        days += [HANDLING_DAYS[0] + place.min_delivery_days for place in places]
+        days += [HANDLING_DAYS[1] + place.max_delivery_days for place in places]
+    if not costs:
+        return ""
+    first, last = _ends(days)
+    return (
+        f"Depending on the country, a parcel of {', and one of '.join(costs)}, VAT "
+        f"included. It arrives {first} to {last} working days after you pay."
+    )
+
+
+def _ends[Number: (int, Decimal)](values: list[Number]) -> tuple[Number, Number]:
+    """Return the lowest and the highest value."""
+    return min(values), max(values)
 
 
 def _estimate(place: DeliveryDestination | None) -> DeliveryEstimate | None:

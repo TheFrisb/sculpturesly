@@ -3,6 +3,7 @@ from django.urls import path
 from shop.views import (
     cart,
     catalog,
+    former,
     help,
     legal,
     listing,
@@ -64,6 +65,10 @@ urlpatterns = [
     path("terms/", legal.terms, name="terms"),
     path("privacy/", legal.privacy, name="privacy"),
     path("cookies/", legal.cookies, name="cookies"),
+    path("shop/", former.catalog, name="former-catalog"),
+    path("products/", former.catalog, name="former-products"),
+    path("products/<slug:slug>/", former.product, name="former-product"),
+    path("pages/<slug:slug>/", former.page, name="former-page"),
     path("cart/", cart.cart_drawer, name="cart"),
     path("cart/add/", cart.cart_add, name="cart-add"),
     path("cart/line/<int:pk>/", cart.cart_line_update, name="cart-line"),

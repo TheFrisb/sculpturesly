@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.conf import settings
+from django.db.models import Count, Max, Min
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
@@ -14,19 +15,21 @@ from common.htmx import render_page
 from common.requests import read_id
 from common.seo import structured_data
 from common.turnstile import human_required
-from content.selectors import get_room_photos
+from content.selectors import get_room_photos, list_posts
 from content.services import report_mistake
 from discovery.selectors import get_page_url
 from mailer.services import send_email
 from notifications.services import notify_contact_message
-from shipping.selectors import list_delivery_destinations
+from shipping.selectors import get_delivery_choices, list_delivery_destinations
 from shop import markup
 from shop.copy import story
 from shop.copy.help import CONTACT, HELP_PAGES
+from shop.delivery_guide import get_rates_sentence
 from shop.forms import CONTACT_SUBJECTS, CONTACT_TOPICS, STORY_TOPIC, ContactForm
 from shop.journal import get_asked_story
 from suppliers.selectors import annotate_sold_out
 
+LISTED_STORIES = 50
 PHOTO_REQUEST = (
     "Could you send me more photos of this piece? I would like to see the back and "
     "the base."
@@ -102,11 +105,29 @@ def robots(request: HttpRequest) -> HttpResponse:
 
 
 def llms(request: HttpRequest) -> HttpResponse:
-    """Render llms.txt, a plain-text guide to the shop for language models."""
+    """Render llms.txt, a plain-text guide to the shop for language models.
+
+    It names the newest public stories, and leaves the Journal out without any.
+    """
+    in_stock = annotate_sold_out(products=list_products()).filter(is_sold_out=False)
+    context = {
+        "currency": settings.STORE_CURRENCY,
+        "stock": in_stock.aggregate(
+            total=Count("pk", distinct=True),
+            lowest=Min("min_price"),
+            highest=Max("min_price"),
+        ),
+        "shop": markup.DESCRIPTION,
+        "legal_name": markup.LEGAL_NAME,
+        "return_days": markup.RETURN_DAYS,
+        "rates_sentence": get_rates_sentence(),
+        "asked": get_delivery_choices().asked,
+        "posts": list_posts()[:LISTED_STORIES],
+    }
     return render(
         request,
         "shop/llms.txt",
-        {"currency": settings.STORE_CURRENCY},
+        context,
         content_type="text/plain; charset=utf-8",
     )
 

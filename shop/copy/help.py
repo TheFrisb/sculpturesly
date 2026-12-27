@@ -157,8 +157,8 @@ QUESTIONS: list[dict[str, Any]] = [
             {
                 "question": "What does delivery cost, and when does it arrive?",
                 "answer": (
-                    "It depends on the country and the weight of the "
-                    "parcel. [See yours on Delivery](shop:delivery)"
+                    "{rates} [See the price and the day for your country on "
+                    "Delivery](shop:delivery)"
                 ),
             },
             {

@@ -349,7 +349,7 @@ def _summary(*, name: str, material: str, variant: ProductVariant | None) -> str
     if variant is not None and variant.height_mm:
         facts += f", {centimetres(variant.height_mm)} cm tall"
     return (
-        f"{facts}. Delivered insured across the European Union, with "
+        f"{facts}. Delivered across the European Union, with "
         f"{markup.RETURN_DAYS} days to change your mind."
     )
 

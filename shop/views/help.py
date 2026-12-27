@@ -10,7 +10,7 @@ from common.turnstile import human_required
 from orders.services import receive_withdrawal
 from shipping.session import get_visitor_country
 from shop.copy.help import HELP_PAGES, QUESTIONS
-from shop.delivery_guide import get_delivery_guide
+from shop.delivery_guide import get_delivery_guide, get_rates_sentence
 from shop.forms import WithdrawalForm
 from shop.journal import get_named_story
 
@@ -55,6 +55,7 @@ def delivery(request: HttpRequest) -> HttpResponse:
         partial="guide",
         guide=guide,
         halves=[guide.rows[:half], guide.rows[half:]],
+        rates_sentence=get_rates_sentence(),
     )
 
 
@@ -98,10 +99,19 @@ def returns(request: HttpRequest) -> HttpResponse:
 def questions(request: HttpRequest) -> HttpResponse:
     """Render the questions and answers page.
 
-    An answer loses its link to a Journal story that is not public.
+    {rates} in an answer stands for what a parcel costs, and an answer loses its link
+    to a Journal story that is not public.
     """
+    rates = get_rates_sentence()
     groups = [
-        {**group, "questions": [_find_post(item) for item in group["questions"]]}
+        {
+            **group,
+            "questions": [
+                _find_post(item)
+                | {"answer": item["answer"].replace("{rates}", rates).strip()}
+                for item in group["questions"]
+            ],
+        }
         for group in QUESTIONS
     ]
     return render_help(request, "questions", groups=groups)

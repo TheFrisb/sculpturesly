@@ -5,13 +5,16 @@ from dataclasses import dataclass
 from django.db.models import (
     CharField,
     F,
+    Func,
     Max,
     Min,
     Prefetch,
     Q,
     QuerySet,
+    TextField,
+    Value,
 )
-from django.db.models.functions import MD5, Cast, Greatest
+from django.db.models.functions import MD5, Cast, Greatest, Length, Lower
 from django.utils.text import capfirst
 
 from catalog.models import (
@@ -39,6 +42,7 @@ SORTS = {
 }
 MATERIAL_SLUG = "material"
 KIND_SLUG = "kind"
+SKU_PARTS = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,6 +361,32 @@ def get_category_branch_ids(
             found.add(pk)
             pending.extend(children.get(pk, ()))
     return sorted(found)
+
+
+def find_product_by_sku_ending(*, slug: str) -> Product | None:
+    """Return the product whose SKU ends an address such as lady-justice-tbe-88.
+
+    Punctuation and capitals do not count, so bb-3233 finds BB-32/33. The longest SKU
+    wins. The product may be unpublished.
+    """
+    parts = slug.lower().split("-")
+    endings = ["".join(parts[-size:]) for size in range(1, SKU_PARTS + 1)]
+    plain = Func(
+        Lower("sku"),
+        Value("[^a-z0-9]"),
+        Value(""),
+        Value("g"),
+        function="regexp_replace",
+        output_field=TextField(),
+    )
+    variant = (
+        ProductVariant.objects.annotate(plain_sku=plain)
+        .filter(plain_sku__in=endings)
+        .select_related("product")
+        .order_by(Length("plain_sku").desc())
+        .first()
+    )
+    return variant.product if variant is not None else None
 
 
 def get_default_variant(*, product: Product) -> ProductVariant | None:

@@ -40,6 +40,7 @@ def story_data(*, post: Post, pictures: Sequence[str]) -> SafeString:
         "dateModified": (post.updated_at or post.published_at).isoformat(),
         "author": {
             "@type": "Organization",
+            "@id": absolute_url("/#store"),
             "name": SITE_NAME,
             "url": absolute_url(reverse("blog:how")),
         },
