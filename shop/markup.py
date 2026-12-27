@@ -9,8 +9,7 @@ from django.urls import reverse
 from django.utils.safestring import SafeString
 
 from catalog.models import Category, Product, ProductVariant
-from catalog.selectors import ProductDetail
-from catalog.templatetags.pieces import names
+from catalog.selectors import ProductDetail, get_exact_names
 from common.seo import SITE_NAME, absolute_url, breadcrumbs, structured_data
 from common.templatetags.formats import without_article
 from reviews.models import MAX_RATING
@@ -38,6 +37,8 @@ DESCRIPTION = (
 RETURN_DAYS = 14
 RETURN_COUNTRY = "NL"
 LOGO = "shop/favicon.svg"
+COLOUR_SLUG = "colour"
+ADULT = "https://schema.org/SexualContentConsideration"
 
 
 def store_id() -> str:
@@ -81,7 +82,8 @@ def return_policy(*, countries: Sequence[str]) -> dict[str, Any]:
     """Return the return policy as a schema.org MerchantReturnPolicy.
 
     Returns are accepted within RETURN_DAYS of delivery, by post to RETURN_COUNTRY at
-    the customer's cost, for a full refund. Must match the returns page.
+    the customer's cost, for a full refund; a broken or faulty piece goes back free of
+    charge. Must match the returns page.
 
     Args:
         countries: Codes of the countries delivered to.
@@ -94,6 +96,7 @@ def return_policy(*, countries: Sequence[str]) -> dict[str, Any]:
         "merchantReturnDays": RETURN_DAYS,
         "returnMethod": "https://schema.org/ReturnByMail",
         "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility",
+        "itemDefectReturnFees": "https://schema.org/FreeReturn",
         "refundType": "https://schema.org/FullRefund",
         "merchantReturnLink": absolute_url(reverse("shop:returns")),
     }
@@ -200,7 +203,9 @@ def product_data(
 ) -> SafeString:
     """Return the product, its offers and its breadcrumb trail as schema.org JSON.
 
-    It names no brand, because the shop does not make the pieces.
+    It names no brand, because the shop does not make the pieces. Several materials or
+    colours are joined with a slash, the form Google documents, and what is not on file
+    is left out.
     Every variant is listed as an offer with the return policy and, when it has a
     weight and is not freight-only, its delivery rates and times per country.
 
@@ -222,7 +227,6 @@ def product_data(
         "@type": "Product",
         "name": name,
         "url": url,
-        "image": [absolute_url(image.picture.src) for image in detail.gallery],
         "description": description,
         "sku": variant.sku,
         "offers": [
@@ -247,10 +251,18 @@ def product_data(
     }
     piece.update({key: value for key, value in measures.items() if value})
     piece.update(ratings(reviews=reviews))
-    if detail.materials:
-        piece["material"] = names(detail.materials)
-    if product.category is not None:
-        piece["category"] = product.category.name
+    colours = next(
+        (row.values for row in detail.attributes if row.attribute.slug == COLOUR_SLUG),
+        [],
+    )
+    facts = {
+        "image": [absolute_url(image.picture.src) for image in detail.gallery],
+        "material": "/".join(get_exact_names(values=detail.materials)),
+        "color": "/".join(get_exact_names(values=colours)),
+        "category": " > ".join(category.name for category in path),
+        "hasAdultConsideration": ADULT if product.is_adult else "",
+    }
+    piece.update({key: value for key, value in facts.items() if value})
     trail = breadcrumbs(
         crumbs=[
             *category_crumbs(path=path),
