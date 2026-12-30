@@ -38,6 +38,13 @@ class ListingPage(models.Model):
         'as "Everything here is 80 cm or more." A phone shows it under the headline, '
         "where the description gives way to the pieces.",
     )
+    long_text = models.TextField(
+        blank=True,
+        db_default="",
+        help_text="Stands under the pieces, on the first page of the list while no "
+        "filter is set: 80 to 200 words. Leave an empty line between paragraphs. "
+        "[a link](/collection/…) leads to a related page. Empty shows nothing.",
+    )
     all_label = models.CharField(
         "label for all of it",
         max_length=100,
@@ -923,7 +930,7 @@ class ProductImage(ImageModel):
 
 
 class SlugRedirect(TimestampedModel):
-    """Former slug of a product or category, redirected to its current URL."""
+    """Former slug of a product, category or collection, redirected to its page."""
 
     old_slug = models.SlugField(max_length=255)
     product = models.ForeignKey(
@@ -940,12 +947,32 @@ class SlugRedirect(TimestampedModel):
         on_delete=models.CASCADE,
         related_name="old_slugs",
     )
+    collection = models.ForeignKey(
+        Collection,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="old_slugs",
+    )
 
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(product__isnull=False, category__isnull=True)
-                | Q(product__isnull=True, category__isnull=False),
+                condition=Q(
+                    product__isnull=False,
+                    category__isnull=True,
+                    collection__isnull=True,
+                )
+                | Q(
+                    product__isnull=True,
+                    category__isnull=False,
+                    collection__isnull=True,
+                )
+                | Q(
+                    product__isnull=True,
+                    category__isnull=True,
+                    collection__isnull=False,
+                ),
                 name="catalog_slugredirect_one_target",
             ),
             models.UniqueConstraint(
@@ -957,6 +984,11 @@ class SlugRedirect(TimestampedModel):
                 fields=["old_slug"],
                 condition=Q(category__isnull=False),
                 name="catalog_slugredirect_unique_category_slug",
+            ),
+            models.UniqueConstraint(
+                fields=["old_slug"],
+                condition=Q(collection__isnull=False),
+                name="catalog_slugredirect_unique_collection_slug",
             ),
         ]
 

@@ -26,6 +26,7 @@ from catalog.services import (
     check_collection_target,
     check_search_words,
     make_value_collections,
+    remember_collection_slug,
     set_search_words,
     update_search_vectors_of,
 )
@@ -171,6 +172,7 @@ class CollectionAdmin(admin.ModelAdmin):
                     "heading",
                     "description",
                     "short_line",
+                    "long_text",
                     "image",
                     "alt",
                     "link_attribute",
@@ -215,6 +217,13 @@ class CollectionAdmin(admin.ModelAdmin):
         ),
     ]
     view_on_site = staticmethod(_get_address)
+
+    def save_model(
+        self, request: HttpRequest, obj: Collection, form: ModelForm, change: bool
+    ) -> None:
+        super().save_model(request, obj, form, change)
+        if change and "slug" in form.changed_data:
+            remember_collection_slug(collection=obj, old_slug=form.initial["slug"])
 
     def save_related(
         self,

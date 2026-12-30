@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils.safestring import SafeString
 
 from catalog.models import Category, Product, ProductVariant
-from catalog.selectors import ProductDetail, get_exact_names
+from catalog.selectors import COLOUR_SLUG, ProductDetail, get_exact_names
 from common.seo import SITE_NAME, absolute_url, breadcrumbs, structured_data
 from common.templatetags.formats import without_article
 from reviews.models import MAX_RATING
@@ -37,7 +37,6 @@ DESCRIPTION = (
 RETURN_DAYS = 14
 RETURN_COUNTRY = "NL"
 LOGO = "shop/favicon.svg"
-COLOUR_SLUG = "colour"
 ADULT = "https://schema.org/SexualContentConsideration"
 
 

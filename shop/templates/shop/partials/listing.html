@@ -172,7 +172,7 @@
                                 {% endif %}
                                 <li id="product-{{ product.pk }}">
                                     {% if forloop.counter <= 4 and not is_more %}
-                                        {% include "shop/partials/product_card.html" with upfront=True sizes="(min-width: 1600px) 18vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
+                                        {% include "shop/partials/product_card.html" with upfront=True eager=forloop.first sizes="(min-width: 1600px) 18vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
                                     {% else %}
                                         {% include "shop/partials/product_card.html" with sizes="(min-width: 1600px) 18vw, (min-width: 768px) 23vw, (min-resolution: 2.5dppx) 30vw, 40vw" %}
                                     {% endif %}
@@ -228,6 +228,13 @@
                 {% endif %}
             </section>
         </div>
+        {% if long_text %}
+            <div id="long-text" class="px-gutter pb-section">
+                <div class="max-w-prose space-y-4 text-sm leading-relaxed text-pretty text-prose md:text-base [&_a]:link [&_ul]:list-disc [&_ul]:pl-5">
+                    {{ long_text }}
+                </div>
+            </div>
+        {% endif %}
         {% if stories %}
             {% include "shop/partials/stories.html" %}
         {% endif %}
@@ -241,7 +248,7 @@
     {% endpartialdef %}
 </div>
 {% partialdef fragment %}
-    <title>{{ title }} · sculpturesly</title>
+    <title>{{ title|page_title }}</title>
     {% partial listing %}
 {% endpartialdef %}
 {% partialdef more %}

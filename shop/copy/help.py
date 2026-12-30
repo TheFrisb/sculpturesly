@@ -4,6 +4,7 @@ HELP_PAGES = [
     {
         "page": "delivery",
         "title": "Delivery",
+        "search_title": "Delivery costs & times in the EU, by country",
         "line": "What it costs and when it arrives",
         "description": (
             "What delivery costs to each country of the EU we serve, and the day "

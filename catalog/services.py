@@ -309,6 +309,18 @@ def remember_category_slug(*, category: Category, old_slug: str) -> None:
     _remember_slug(target={"category": category}, old_slug=old_slug, slug=category.slug)
 
 
+def remember_collection_slug(*, collection: Collection, old_slug: str) -> None:
+    """Redirect the collection's previous slug to the collection.
+
+    Args:
+        collection: Collection with its new slug saved.
+        old_slug: Previous slug; ignored when empty or unchanged.
+    """
+    _remember_slug(
+        target={"collection": collection}, old_slug=old_slug, slug=collection.slug
+    )
+
+
 def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
     """Make the variant its product's only default."""
     with transaction.atomic():
@@ -819,7 +831,7 @@ def replace_product_copy(
 
 
 def _remember_slug(
-    *, target: dict[str, Product | Category], old_slug: str, slug: str
+    *, target: dict[str, Product | Category | Collection], old_slug: str, slug: str
 ) -> None:
     """Redirect old_slug to target and delete any redirect from slug."""
     if not old_slug or old_slug == slug:

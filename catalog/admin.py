@@ -129,6 +129,7 @@ class CategoryAdmin(admin.ModelAdmin):
                     "heading",
                     "description",
                     "short_line",
+                    "long_text",
                     "image",
                     "alt",
                     "link_attribute",
@@ -586,9 +587,14 @@ class ProductVariantAdmin(admin.ModelAdmin):
 
 @admin.register(SlugRedirect)
 class SlugRedirectAdmin(admin.ModelAdmin):
-    list_display = ["old_slug", "product", "category", "created_at"]
-    search_fields = ["old_slug", "product__name", "category__name"]
-    autocomplete_fields = ["product", "category"]
+    list_display = ["old_slug", "product", "category", "collection", "created_at"]
+    search_fields = [
+        "old_slug",
+        "product__name",
+        "category__name",
+        "collection__name",
+    ]
+    autocomplete_fields = ["product", "category", "collection"]
 
 
 def _category_children() -> dict[int | None, list[Category]]:

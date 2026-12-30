@@ -8,7 +8,7 @@
                     {% include "common/partials/picture.html" with picture=cover.picture sizes=card_sizes alt=cover.alt|default:product.name class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-104" %}
                     {% if image %}
                         <span class="absolute inset-0 block p-3 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100 pointer-coarse:hidden md:p-4 {{ tile|default:'bg-muted' }} {% if product.is_sold_out %}[&_img]:opacity-50{% endif %}">
-                            {% include "common/partials/picture.html" with picture=image.picture sizes=card_sizes alt="" upfront=False class="size-full object-contain mix-blend-multiply" %}
+                            {% include "common/partials/picture.html" with picture=image.picture sizes=card_sizes alt="" upfront=False eager=False class="size-full object-contain mix-blend-multiply" %}
                         </span>
                     {% endif %}
                 {% elif image %}

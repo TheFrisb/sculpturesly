@@ -41,6 +41,7 @@ SORTS = {
     "-price": (F("min_price").desc(nulls_last=True), "-pk"),
 }
 MATERIAL_SLUG = "material"
+COLOUR_SLUG = "colour"
 KIND_SLUG = "kind"
 SKU_PARTS = 3
 
@@ -254,6 +255,93 @@ def get_product_title(
     noun = next((row.noun.lower() for row in reversed(path) if row.noun), "")
     kind = " ".join(part for part in (material, noun) if part and part not in words)
     return f"{name} · {capfirst(kind)}" if kind else name
+
+
+def get_distinct_title(*, title: str, name: str, detail: ProductDetail) -> str:
+    """Return title with what tells the piece from the others that share it.
+
+    "Standing Bull · Bronze sculpture" becomes "…, 22 cm" beside one of another height.
+    The others are the published products with the same name and material, sold out or
+    not, so that a title does not change with the stock.
+
+    Args:
+        title: The answer of get_product_title.
+        name: The product's name without its article.
+    """
+    if detail.variant is None:
+        return title
+    others = (
+        ProductVariant.objects.filter(
+            Q(product__name__iexact=name)
+            | Q(product__name__iexact=f"a {name}")
+            | Q(product__name__iexact=f"an {name}"),
+            is_default=True,
+            product__is_published=True,
+        )
+        .exclude(product=detail.product)
+        .select_related("product")
+        .prefetch_related(
+            Prefetch(
+                "product__attribute_values",
+                queryset=AttributeValue.objects.filter(
+                    attribute__slug__in=(MATERIAL_SLUG, COLOUR_SLUG)
+                ).select_related("attribute"),
+                to_attr="title_values",
+            )
+        )
+    )
+    short_title = get_product_title(name=name, materials=detail.materials, path=[])
+    rivals = []
+    for other in others:
+        values = defaultdict(list)
+        for value in getattr(other.product, "title_values", []):
+            values[value.attribute.slug].append(value)
+        if short_title == get_product_title(
+            name=name, materials=values[MATERIAL_SLUG], path=[]
+        ):
+            rivals.append(list_title_parts(variant=other, colours=values[COLOUR_SLUG]))
+    colours = [
+        value
+        for row in detail.attributes
+        if row.attribute.slug == COLOUR_SLUG
+        for value in row.values
+    ]
+    own = list_title_parts(variant=detail.variant, colours=colours)
+    return ", ".join([title, *pick_telling_parts(own=own, others=rivals)])
+
+
+def list_title_parts(
+    *, variant: ProductVariant, colours: Sequence[AttributeValue]
+) -> tuple[str, str, str]:
+    """Return a variant's height, width and colours as a title says them.
+
+    Such as "68 cm", "40 cm wide" and "black, blue"; what is not on file is empty.
+    """
+    height, width = variant.height_mm, variant.width_mm
+    return (
+        f"{round(height / 10)} cm" if height else "",
+        f"{round(width / 10)} cm wide" if width else "",
+        ", ".join(get_exact_names(values=colours)).lower(),
+    )
+
+
+def pick_telling_parts(
+    *, own: Sequence[str], others: Iterable[Sequence[str]]
+) -> list[str]:
+    """Return the first parts of own that tell it from others, as few as it takes.
+
+    Args:
+        own: The answer of list_title_parts for a piece.
+        others: Those of the pieces that share its title.
+    """
+    alike = list(others)
+    picked = []
+    for place, part in enumerate(own):
+        if any(other[place] != part for other in alike):
+            alike = [other for other in alike if other[place] == part]
+            if part:
+                picked.append(part)
+    return picked
 
 
 def get_category_path(*, category: Category) -> list[Category]:

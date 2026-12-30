@@ -1,3 +1,4 @@
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 from uuid import uuid4
@@ -22,7 +23,9 @@ from catalog.models import (
     SlugRedirect,
 )
 from catalog.selectors import (
+    find_product_by_sku_ending,
     get_active_category_path,
+    get_distinct_title,
     get_product_detail,
     get_product_title,
 )
@@ -71,6 +74,8 @@ from suppliers.selectors import (
 )
 
 LOW_STOCK_UNITS = 3
+SHORT_SKU = re.compile(r"[a-z]-?\d$")
+TELLING_WORD_LENGTH = 5
 
 
 def home(request: HttpRequest) -> HttpResponse:
@@ -175,12 +180,13 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             facts=_list_facts(links=links, editorial=editorial),
             traits=traits,
         )
+    title = get_product_title(name=name, materials=detail.materials, path=path)
     context = {
         "product": product,
         "description": description,
         "detail": detail,
         "variant": variant,
-        "title": get_product_title(name=name, materials=detail.materials, path=path),
+        "title": get_distinct_title(title=title, name=name, detail=detail),
         "is_available": is_available,
         "units_left": _units_left(variant, quantities),
         **_delivery_context(request, product=product, variant=variant),
@@ -298,9 +304,9 @@ def _moved_product(
 ) -> HttpResponse:
     """Redirect from a product URL that has no published product.
 
-    A former slug redirects permanently, keeping the query string. An unpublished
-    product redirects temporarily to its nearest active category, since it may be
-    published again.
+    A former slug redirects permanently, keeping the query string, and so does an
+    address of an earlier shop that ends in a SKU. An unpublished product redirects
+    temporarily to its nearest active category, since it may be published again.
 
     Raises:
         Http404: when there is no redirect target.
@@ -311,9 +317,9 @@ def _moved_product(
             .select_related("product__category")
             .first()
         )
-        if moved is None:
+        product = moved.product if moved else _find_by_sku(slug=slug)
+        if product is None:
             raise Http404
-        product = moved.product
         if product.is_published:
             return moved_permanently(
                 request, reverse("shop:product", args=[product.slug])
@@ -323,6 +329,21 @@ def _moved_product(
         if path:
             return redirect("shop:category", slug=path[-1].slug)
     raise Http404
+
+
+def _find_by_sku(*, slug: str) -> Product | None:
+    """Return the product whose SKU ends an address, or None when it may be a mistake.
+
+    An address that ends in a letter and one digit can be a mistyped name: the end of
+    goblin-with-legs-up-2 reads as the SKU UP-2. It counts only when it shares a word of
+    TELLING_WORD_LENGTH letters or more with the piece's own address.
+    """
+    product = find_product_by_sku_ending(slug=slug)
+    if product is None or not SHORT_SKU.search(slug.lower()):
+        return product
+    shared = set(slug.lower().split("-")) & set(product.slug.split("-"))
+    is_alike = any(len(word) >= TELLING_WORD_LENGTH for word in shared)
+    return product if is_alike else None
 
 
 def _list_facts(*, links: PieceLinks, editorial: ProductEditorial) -> set[str]:

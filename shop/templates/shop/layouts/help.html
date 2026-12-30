@@ -1,6 +1,6 @@
 {% extends "shop/base.html" %}
-{% load icons shop static %}
-{% block title %}{{ title }} · sculpturesly{% endblock %}
+{% load formats icons shop static %}
+{% block title %}{{ search_title|default:title|page_title }}{% endblock %}
 {% block description %}{{ description }}{% endblock %}
 {% block head %}
     <link rel="stylesheet" href="{% static 'shop/css/help.css' %}">

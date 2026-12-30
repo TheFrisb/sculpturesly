@@ -5,8 +5,11 @@ from django import template
 from django.utils.text import capfirst, get_text_list
 
 from common.money import format_money
+from common.seo import SITE_NAME
 
 register = template.Library()
+
+SEARCH_TITLE_LENGTH = 60
 
 
 @register.filter
@@ -31,3 +34,10 @@ def without_article(name: str) -> str:
 def name_list(names: Iterable[str]) -> str:
     """Join product names without their articles, such as "Heron, Owl and Fox"."""
     return get_text_list([without_article(name) for name in names], "and")
+
+
+@register.filter
+def page_title(title: str) -> str:
+    """Add the shop's name to a page's title, unless a search result would cut it."""
+    named = f"{title} · {SITE_NAME}"
+    return named if len(named) <= SEARCH_TITLE_LENGTH else title

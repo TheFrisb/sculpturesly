@@ -146,8 +146,6 @@ def _find_moved(step: str, slug: str) -> int | None:
             old.values_list("post", flat=True).first()
             or planned.values_list("post", flat=True).first()
         )
-    if step == "collection":
-        return None
     moved = SlugRedirect.objects.filter(old_slug=slug, **{f"{step}__isnull": False})
     return moved.values_list(step, flat=True).first()
 

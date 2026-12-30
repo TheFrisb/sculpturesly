@@ -26,6 +26,9 @@ def render_help(
 ) -> HttpResponse:
     """Render one of HELP_PAGES, with links to the others at its end.
 
+    A page with a search_title has that as its title for search engines, and its title
+    as headline and link text.
+
     Args:
         partial: The partialdef that htmx gets, on a page that has one.
     """

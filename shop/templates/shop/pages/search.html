@@ -1,5 +1,6 @@
 {% extends "shop/base.html" %}
-{% block title %}{{ title }} · sculpturesly{% endblock %}
+{% load formats %}
+{% block title %}{{ title|page_title }}{% endblock %}
 {% block indexing %}
     <meta name="robots" content="noindex">
 {% endblock %}

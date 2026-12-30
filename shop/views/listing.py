@@ -10,6 +10,7 @@ from django.http import (
     Http404,
     HttpRequest,
     HttpResponse,
+    HttpResponsePermanentRedirect,
     QueryDict,
 )
 from django.shortcuts import get_object_or_404, redirect, render
@@ -30,6 +31,7 @@ from catalog.selectors import DEFAULT_SORT, FEATURED, SORTS, list_products
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.requests import MIN_QUERY_LENGTH, read_id, read_page, read_query
 from common.seo import absolute_url, breadcrumbs, moved_permanently, structured_data
+from content.prose import to_html
 from content.selectors import list_posts
 from discovery.selectors import (
     CATEGORY_KEY,
@@ -127,28 +129,26 @@ def collection(request: HttpRequest, slug: str) -> HttpResponse:
     """Render the pieces of a published collection, the pinned ones first.
 
     Query parameters and htmx fragments are those of category. A collection that leads
-    elsewhere, or whose pieces stand on an index page, redirects there.
+    elsewhere, or whose pieces stand on an index page, redirects there permanently, and
+    so does a former slug to the collection's present page.
 
     Raises:
-        Http404: when no published collection has the slug.
+        Http404: when no published collection has or had the slug.
     """
-    collection = get_object_or_404(
-        Collection.objects.select_related(
-            "group__attribute",
-            "link_attribute",
-            "opens_category",
-            "opens_collection",
-            "parent__group",
-            "theme",
-        ),
-        slug=slug,
-        is_published=True,
+    collections = Collection.objects.filter(is_published=True).select_related(
+        "group__attribute",
+        "link_attribute",
+        "opens_category",
+        "opens_collection",
+        "parent__group",
+        "theme",
     )
-    if get_final_page(page=collection) is not collection:
-        return redirect(get_page_url(page=collection))
-    group = CollectionGroup.objects.filter(listed_collection=collection).first()
-    if group is not None:
-        return redirect(get_page_url(page=group))
+    collection = collections.filter(slug=slug).first()
+    if collection is None:
+        collection = get_object_or_404(collections, old_slugs__old_slug=slug)
+    url = _get_present_url(collection=collection)
+    if url != request.path:
+        return _moved_with_filters(request, url=url)
     context = _page_context(request, page=collection, sorts=COLLECTION_SORTS)
     return _render_listing(request, "shop/pages/listing.html", context)
 
@@ -288,6 +288,28 @@ def _moved_category(request: HttpRequest, *, slug: str) -> HttpResponse:
     )
 
 
+def _get_present_url(*, collection: Collection) -> str:
+    """Return the address where the pieces of a collection stand today."""
+    if get_final_page(page=collection) is not collection:
+        return get_page_url(page=collection)
+    group = CollectionGroup.objects.filter(listed_collection=collection).first()
+    return get_page_url(page=group or collection)
+
+
+def _moved_with_filters(request: HttpRequest, *, url: str) -> HttpResponse:
+    """Redirect permanently to url, keeping the request's query string.
+
+    A filter that url sets gives way to the same one of the query string.
+    """
+    path, _, filters = url.partition("?")
+    if not filters:
+        return moved_permanently(request, path)
+    query = QueryDict(filters, mutable=True)
+    for key, values in request.GET.lists():
+        query.setlist(key, values)
+    return HttpResponsePermanentRedirect(f"{path}?{query.urlencode()}")
+
+
 def _page_context(
     request: HttpRequest, *, page: Page | None, sorts: Mapping[str, Sequence[Any]]
 ) -> dict[str, Any]:
@@ -313,6 +335,8 @@ def _page_context(
         return context
     context |= _heading(page=page)
     context["stories"] = list_foot_stories(page=page) if context["is_plain"] else []
+    if context["is_plain"] and isinstance(page, Category | Collection):
+        context["long_text"] = to_html(page.long_text)
     if searched is not None:
         context["searched"] = {
             "query": searched.query,
@@ -480,6 +504,7 @@ def _listing(
         "is_filtered": bool(listing.selected),
         "is_empty": not everything and not listing.selected,
         "is_more": is_more,
+        "page_number": number if opened == number else 1,
         "is_plain": number == 1 and sort == default_sort and not listing.selected,
         "url": url(selected=listing.selected, page=number, first=opened),
         "filter_keys": listing.labels.keys(),
@@ -567,10 +592,13 @@ def _render_listing(
 ) -> HttpResponse:
     """Render a grid page, or for htmx its listing or next cards with a URL header.
 
-    A changed filter is reported with the place on the page where it was changed, which
+    A page that holds only the pieces of page n says so in its title. A changed filter
+    is reported with the place on the page where it was changed, which
     the browser names in PLACE_HEADER.
     """
     partial_name = "more" if context["is_more"] else "fragment"
+    if not context["is_more"] and context["page_number"] > 1:
+        context["title"] = f"{context['title']}, page {context['page_number']}"
     if not wants_fragment(request):
         return render_page(request, template_name, context, partial=partial_name)
     response = render_page(request, LISTING_TEMPLATE, context, partial=partial_name)

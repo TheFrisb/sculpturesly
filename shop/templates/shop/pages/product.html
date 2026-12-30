@@ -1,6 +1,6 @@
 {% extends "shop/base.html" %}
-{% load icons l10n shop %}
-{% block title %}{{ title }}{% if namesakes and variant.height_mm %}, {{ variant.height_mm|centimetres }} cm{% endif %} · sculpturesly{% endblock %}
+{% load formats icons l10n shop %}
+{% block title %}{{ title|page_title }}{% endblock %}
 {% block description %}{{ description|truncatechars:160 }}{% endblock %}
 {% block og_type %}product{% endblock %}
 {% block og_image %}{% if detail.gallery %}{{ site_url }}{{ detail.gallery.0.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
@@ -204,6 +204,9 @@
                         </div>
                         <p class="mt-2 text-sm text-muted-foreground">
                             {{ reviews.count }} review{{ reviews.count|pluralize }} from verified buyers
+                        </p>
+                        <p class="mt-4 max-w-sm text-sm leading-relaxed text-pretty text-muted-foreground">
+                            Each was written through a link we emailed to someone who ordered this piece here and had not returned it or been refunded, and we read it before it appeared.
                         </p>
                     </div>
                     <ul class="ph-no-capture divide-y border-y">

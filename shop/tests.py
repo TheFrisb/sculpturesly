@@ -990,7 +990,9 @@ class IndexPageTests(ListPagesTestCase):
         self.assertEqual(page.context["total"], 10)
         self.assertContains(page, 'id="filters"')
         self.assertRedirects(
-            self.client.get("/collection/small-gifts/"), "/collections/gifts/"
+            self.client.get("/collection/small-gifts/"),
+            "/collections/gifts/",
+            status_code=301,
         )
 
 
