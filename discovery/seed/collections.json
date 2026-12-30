@@ -51,13 +51,25 @@
       "name": "Dogs",
       "group": "subject",
       "section": "Animals",
-      "heading": "Dog *sculptures & decor.*",
-      "seo_title": "Dog sculptures & decor",
-      "description": "Bulldogs, greyhounds, pugs and hounds, as sculptures, bookends and bells.",
+      "heading": "Dog *statues, sculptures & ornaments.*",
+      "seo_title": "Dog statues & ornaments in bronze, iron & resin",
+      "description": "Greyhounds, pugs and bulldogs in sunglasses: gifts for dog lovers who already have the dog.",
       "home_order": 2,
       "listed_in": ["sculptures"],
       "lines": [
         {"subject": ["dogs"]}
+      ]
+    },
+    {
+      "slug": "bulldogs",
+      "name": "Bulldogs",
+      "group": "subject",
+      "section": "Animals",
+      "heading": "Bulldog *statues & ornaments.*",
+      "seo_title": "Bulldog statues & ornaments, most in sunglasses",
+      "description": "Most sit still in sunglasses and a tie. One boxes, one wears a plumed hat, two hold up books.",
+      "lines": [
+        {"subject": ["bulldogs"]}
       ]
     },
     {
@@ -91,9 +103,9 @@
       "name": "Horses",
       "group": "subject",
       "section": "Animals",
-      "heading": "Horse *sculptures & decor.*",
-      "seo_title": "Horse sculptures & decor",
-      "description": "Rearing, galloping and trotting horses, horse heads, vases and bookends.",
+      "heading": "Horse *sculptures, statues & ornaments.*",
+      "seo_title": "Horse sculptures, bronze statues & ornaments",
+      "description": "Horses that rear, trot and jump, horse heads and bookends: gifts for horse lovers without a stable.",
       "home_order": 1,
       "listed_in": ["sculptures"],
       "lines": [
@@ -106,8 +118,8 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Bull & cow *sculptures.*",
-      "seo_title": "Bull & cow sculptures",
-      "description": "Charging and striding bulls, cows and bison, in bronze and Murano-style glass.",
+      "seo_title": "Bull statues & sculptures in bronze and glass",
+      "description": "Bulls that stand, stride and charge, a few bison, and cows who want no part in it.",
       "lines": [
         {"subject": ["bulls-cows"]}
       ]
@@ -190,8 +202,8 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Frog & reptile *sculptures.*",
-      "seo_title": "Frog & reptile sculptures",
-      "description": "Frogs that leap, play and meditate, turtles and snails, and frog fountains.",
+      "seo_title": "Frog garden ornaments & statues in bronze & iron",
+      "description": "Frogs that leap, dance, meditate or play the trumpet, with turtles, snails and a crocodile skull.",
       "lines": [
         {"subject": ["frogs-reptiles"]}
       ]
@@ -203,7 +215,7 @@
       "section": "Animals",
       "heading": "Fish & sea life *sculptures.*",
       "seo_title": "Fish & sea life sculptures",
-      "description": "Fish, marlins, rays and octopuses, many in Murano-style glass, and fish fountains.",
+      "description": "Koi, marlin, seahorses and a manatee in bronze; an octopus, a whale and bright fish in glass.",
       "lines": [
         {"subject": ["fish-sea-life"]}
       ]
@@ -225,9 +237,9 @@
       "name": "Dressed-up animals",
       "group": "subject",
       "section": "Animals",
-      "heading": "Dressed-up *animals.*",
-      "seo_title": "Dressed-up animals",
-      "description": "Bulldogs in sunglasses, a fox in a waistcoat, cats in a space suit and steampunk owls.",
+      "heading": "Animals in *suits, hats & sunglasses.*",
+      "seo_title": "Quirky animal ornaments in suits & sunglasses",
+      "description": "A fox in a waistcoat, a pug frying eggs, an owl in a top hat and bulldogs who keep their shades on.",
       "lines": [
         {"subject": ["dressed-up-animals"]}
       ]
@@ -237,9 +249,9 @@
       "name": "Owls",
       "group": "subject",
       "section": "Birds",
-      "heading": "Owl *sculptures & decor.*",
-      "seo_title": "Owl sculptures & decor",
-      "description": "Owls on branches and tree stumps, owl bookends and steampunk owls.",
+      "heading": "Owl *ornaments, statues & gifts.*",
+      "seo_title": "Owl ornaments, bronze statues & gifts",
+      "description": "Owls on branches, on books and on a skull, owls as bookends, and one who flies his own aircraft.",
       "home_order": 3,
       "listed_in": ["sculptures"],
       "lines": [
@@ -251,9 +263,9 @@
       "name": "Eagles & birds of prey",
       "group": "subject",
       "section": "Birds",
-      "heading": "Eagle & bird of prey *sculptures.*",
-      "seo_title": "Eagle & bird of prey sculptures",
-      "description": "Eagles that take flight, dive or sit on a rock, with a bell and a door knocker.",
+      "heading": "Eagle *statues & sculptures.*",
+      "seo_title": "Bronze eagle statues & sculptures",
+      "description": "Eagles taking off, diving and sitting on a globe, and a pair whose job is to knock at the door.",
       "lines": [
         {"subject": ["eagles-birds-of-prey"]}
       ]
@@ -263,9 +275,9 @@
       "name": "Herons, cranes & pelicans",
       "group": "subject",
       "section": "Birds",
-      "heading": "Heron & crane *sculptures.*",
-      "seo_title": "Heron & crane sculptures",
-      "description": "Herons, storks, pelicans and flamingos, and heron fountains.",
+      "heading": "Heron, pelican & flamingo *sculptures.*",
+      "seo_title": "Metal heron garden ornaments & bronze statues",
+      "description": "Herons in bronze and iron that leave your fish alone, with pelicans, flamingos and a crane.",
       "lines": [
         {"subject": ["herons-cranes-pelicans"]}
       ]
@@ -414,7 +426,7 @@
       "section": "People",
       "heading": "Sport *sculptures.*",
       "seo_title": "Sport sculptures",
-      "description": "Golfers, boxers, a rugby tackle, a tennis player and the Discobolos.",
+      "description": "Golfers, a rugby tackle, a discus thrower, and a kangaroo who boxes with a balloon.",
       "all_label": "All pieces with sport",
       "lines": [
         {"subject": ["sport"]}
@@ -437,12 +449,10 @@
       "name": "Faces & hands",
       "group": "subject",
       "section": "People",
-      "heading": "Faces & hands in *sculpture & decor.*",
-      "seo_title": "Faces & hands in sculpture & decor",
-      "description": "Busts and masks, vases and planters with a face, and door knockers.",
       "lines": [
         {"subject": ["faces-hands"]}
-      ]
+      ],
+      "opens_category": "busts-faces"
     },
     {
       "slug": "market-desert-scenes",
@@ -475,9 +485,9 @@
       "name": "Lady Justice",
       "group": "subject",
       "section": "Myth & faith",
-      "heading": "Lady Justice *sculptures.*",
-      "seo_title": "Lady Justice sculptures",
-      "description": "Lady Justice with scales, in bronze and resin, as a figure and as a bust.",
+      "heading": "Lady Justice *statues & figurines.*",
+      "seo_title": "Lady Justice statues & gifts for lawyers",
+      "description": "Lady Justice with scales and sword, in bronze or resin, for lawyers, judges and those about to be.",
       "all_label": "All pieces with Lady Justice",
       "listed_in": ["sculptures"],
       "lines": [
@@ -515,14 +525,11 @@
       "name": "Goblins, dragons & fairies",
       "group": "subject",
       "section": "Myth & faith",
-      "heading": "Goblin, dragon & fairy *sculptures.*",
-      "seo_title": "Goblin, dragon & fairy sculptures",
-      "description": "Goblins who play and rest, fairies, dragons and mermaids.",
       "home_order": 8,
-      "listed_in": ["sculptures"],
       "lines": [
         {"subject": ["goblins-dragons-fairies"]}
-      ]
+      ],
+      "opens_category": "goblins-fantasy"
     },
     {
       "slug": "skulls-devils",
@@ -596,21 +603,18 @@
       "name": "Cars, bikes & planes",
       "group": "subject",
       "section": "Nature, vehicles & symbols",
-      "heading": "Cars, bikes & *planes.*",
-      "seo_title": "Cars, bikes & planes",
-      "description": "Model cars, motorcycles and biplanes, car mascots and coat hooks.",
-      "listed_in": ["curiosities"],
       "pinned": ["BL-239"],
       "lines": [
         {"subject": ["cars-bikes-planes"]}
-      ]
+      ],
+      "opens_category": "model-vehicles"
     },
     {
       "slug": "art-deco",
       "name": "Art Deco",
       "group": "style",
-      "heading": "Art Deco *sculptures & decor.*",
-      "seo_title": "Art Deco sculptures & decor",
+      "heading": "Art Deco *figurines & sculptures.*",
+      "seo_title": "Art Deco figurines, statues & bronze dancers",
       "description": "Dancers, huntresses and car mascots in the style of the 1920s and 1930s.",
       "listed_in": ["sculptures"],
       "lines": [
@@ -646,7 +650,7 @@
       "group": "style",
       "heading": "Baroque & rococo *mirrors & decor.*",
       "seo_title": "Baroque & rococo mirrors & decor",
-      "description": "Mirrors with carved frames, gilt candelabra, and porcelain with bronze mounts.",
+      "description": "Gold and silver frames, gilt candelabra, porcelain with bronze mounts. Restraint is sold elsewhere.",
       "listed_in": ["lighting", "mirrors-wall-decor"],
       "lines": [
         {"style": ["baroque-rococo"]}
@@ -700,23 +704,23 @@
       ]
     },
     {
-      "slug": "murano-style",
-      "name": "Murano style",
+      "slug": "art-glass",
+      "name": "Art glass",
       "group": "style",
-      "heading": "Murano-style *glass.*",
-      "seo_title": "Murano-style glass",
-      "description": "Animals, vases and abstract figures in coloured glass.",
+      "heading": "Art glass *animals, faces & vases.*",
+      "seo_title": "Art glass sculptures, animals & face vases",
+      "description": "Bulls, pelicans and a leaping whale in coloured glass, and vases that look back at you.",
       "lines": [
-        {"style": ["murano-style"]}
+        {"style": ["art-glass"]}
       ]
     },
     {
       "slug": "bronze",
       "name": "Bronze",
       "group": "material",
-      "heading": "Bronze *sculptures.*",
-      "seo_title": "Bronze sculptures",
-      "description": "Animals, dancers, birds and gods, with candelabra, fountains and bells.",
+      "heading": "Bronze *sculptures, statues & figurines.*",
+      "seo_title": "Bronze sculptures, statues & figurines for sale",
+      "description": "Bronze pugs for the desk, herons for the pond, and dancers, gods, busts and bells in between.",
       "menu_line": "Animals, dancers, busts, candelabra",
       "all_label": "Everything in bronze",
       "pinned": ["DC-50"],
@@ -741,9 +745,9 @@
       "slug": "cast-iron",
       "name": "Cast iron",
       "group": "material",
-      "heading": "Cast iron *decor.*",
-      "seo_title": "Cast iron decor",
-      "description": "Money boxes, door knockers, bookends, plant tables and figures.",
+      "heading": "Cast iron *ornaments & decor.*",
+      "seo_title": "Cast iron ornaments, statues & home decor",
+      "description": "Cast iron hounds, frogs and thinkers, with bookends, door knockers, money boxes and coat hooks.",
       "lines": [
         {"material": ["cast-iron"]}
       ]
@@ -763,9 +767,9 @@
       "slug": "tin-aluminium",
       "name": "Tin & aluminium",
       "group": "material",
-      "heading": "Tin & aluminium *decor.*",
-      "seo_title": "Tin & aluminium decor",
-      "description": "Model cars, motorcycles and biplanes, and lanterns.",
+      "heading": "Tin & aluminium *gifts and decor.*",
+      "seo_title": "Tin anniversary gifts, model cars & lanterns",
+      "description": "Ten years of marriage call for tin: motorcycles, biplanes and lanterns. A few pieces are aluminium.",
       "listed_in": ["curiosities"],
       "lines": [
         {"material": ["tin", "aluminium"]}
@@ -777,7 +781,7 @@
       "group": "material",
       "heading": "Marble *busts & fountains.*",
       "seo_title": "Marble busts & fountains",
-      "description": "Busts, two fountains and small round tables in marble.",
+      "description": "Busts of a Minotaur, a mother with child and a young man, with fountains and marble-topped tables.",
       "lines": [
         {"material": ["marble"]}
       ]
@@ -822,7 +826,7 @@
       "group": "material",
       "heading": "Glass vases & *sculptures.*",
       "seo_title": "Glass vases & sculptures",
-      "description": "Murano-style animals, cameo glass vases and Tiffany-style lamps.",
+      "description": "Vases, bowls, table lamps and sculptures, from a bull in full charge to a whole school of fish.",
       "listed_in": ["home-accessories"],
       "lines": [
         {"material": ["glass"]}
@@ -873,6 +877,18 @@
           "material": ["bronze"],
           "price_eur": {"below": 200}
         }
+      ],
+      "parent": "bronze"
+    },
+    {
+      "slug": "bronze-animals",
+      "name": "Bronze animals",
+      "heading": "Bronze animal *sculptures & figurines.*",
+      "seo_title": "Bronze animal sculptures & statues, owl to bull",
+      "description": "Real bronze, not bronze-coloured resin: horses, eagles, big cats, and a manatee with her young.",
+      "listed_in": ["sculptures", "animals", "birds"],
+      "lines": [
+        {"category": ["animals", "birds"], "material": ["bronze"]}
       ],
       "parent": "bronze"
     },
@@ -1032,9 +1048,9 @@
       "slug": "pond",
       "name": "Pond",
       "group": "rooms",
-      "heading": "Pieces for a *pond.*",
-      "seo_title": "Pieces for a pond",
-      "description": "Fountains, and frogs, herons, turtles and swans that stay outside all year.",
+      "heading": "Pond *ornaments, statues & fountains.*",
+      "seo_title": "Pond ornaments & statues, herons & frogs",
+      "description": "Frogs, herons and a swan, spouting or just standing by. They stay out all year and need no feeding.",
       "short_line": "Everything here can stay outside all year.",
       "menu_line": "Fountains, frogs, herons",
       "listed_in": ["garden"],
@@ -1228,6 +1244,38 @@
       ]
     },
     {
+      "slug": "bronze-anniversary-gifts",
+      "name": "Bronze anniversary gifts",
+      "short_name": "Bronze anniversary",
+      "group": "gifts",
+      "heading": "Bronze gifts for an *8th or 19th anniversary.*",
+      "seo_title": "Bronze anniversary gifts, 8th and 19th year",
+      "description": "Small bronzes for year eight, and again for year nineteen: dancers, golfers, dogs and a kiss.",
+      "pinned": [
+        "LZ-7",
+        "BF-37",
+        "BR-164",
+        "YY-64",
+        "BX-94",
+        "SL-115",
+        "DSFA-26",
+        "BF-14",
+        "ND-53",
+        "BD-2",
+        "BR-87",
+        "TBD-73"
+      ],
+      "lines": [
+        {
+          "category": ["sculptures"],
+          "material": ["bronze"],
+          "price_eur": {"below": 300},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
       "slug": "unusual-gifts",
       "name": "Unusual gifts",
       "group": "gifts",
@@ -1318,7 +1366,7 @@
       "short_name": "Cars, bikes & planes",
       "group": "gifts",
       "section": "By interest or profession",
-      "opens_collection": "cars-bikes-planes",
+      "opens_category": "model-vehicles",
       "lines": [
         {
           "subject": ["cars-bikes-planes"],
@@ -1371,13 +1419,43 @@
       "slug": "garden-statues",
       "name": "Garden statues",
       "short_name": "Statues",
-      "heading": "Garden *statues.*",
-      "seo_title": "Garden statues",
-      "description": "Animals and figures that stay outside all year.",
+      "heading": "Garden *statues & sculptures.*",
+      "seo_title": "Garden statues & outdoor sculptures",
+      "description": "Herons, goblins, lions and gods in metal and cast stone. They stay out all year and never complain.",
       "lines": [
         {"category": ["sculptures"], "outdoors": ["all-year"]}
       ],
       "theme": "garden"
+    },
+    {
+      "slug": "bronze-garden-statues",
+      "name": "Bronze garden statues",
+      "heading": "Bronze garden *statues & sculptures.*",
+      "seo_title": "Bronze garden statues & sculptures, out all year",
+      "description": "Horses, herons, owls, goblins and two Roman soldiers. Bronze turns green in time; they do not mind.",
+      "short_line": "Everything here can stay outside all year.",
+      "listed_in": ["garden"],
+      "lines": [
+        {"category": ["sculptures"], "material": ["bronze"], "outdoors": ["all-year"]}
+      ],
+      "parent": "garden-statues"
+    },
+    {
+      "slug": "cast-iron-garden-ornaments",
+      "name": "Cast iron garden ornaments",
+      "heading": "Cast iron garden *ornaments & statues.*",
+      "seo_title": "Cast iron garden ornaments & rusty statues",
+      "description": "Roosters, frogs, herons and lovers for the garden. Most are rusted, and meant to be.",
+      "short_line": "Everything here can stay outside all year.",
+      "listed_in": ["garden"],
+      "lines": [
+        {
+          "category": ["sculptures"],
+          "material": ["cast-iron", "iron"],
+          "outdoors": ["all-year"]
+        }
+      ],
+      "parent": "garden-statues"
     },
     {
       "slug": "sold-as-a-pair",
@@ -1406,6 +1484,7 @@
     "NB-1",
     "NB-18",
     "NB-20",
+    "ND-43",
     "NH-97"
   ]
 }

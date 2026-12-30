@@ -1843,7 +1843,7 @@ class SearchTests(TestCase):
             ("horze ™™", "horse ™™"),
             ("orse", ""),
             ("tablelamp", "table lamp"),
-            ("bronze gardenstatues", "bronze garden statue"),
+            ("bronze waterfeature", "bronze water feature"),
         ):
             with self.subTest(query=query):
                 self.assertEqual(read_search(query=query).read_as, read_as)

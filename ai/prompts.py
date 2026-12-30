@@ -42,8 +42,10 @@ WRITING = """\
 highlights that come from the studio lamp, the background or the camera angle.
 - Never state what neither of them shows: no maker, artist, age, origin or history, \
 and no "antique", "handmade", "solid", "genuine" or "limited".
-- Keep the supplier's "style": a "Tiffany style" lamp is a Tiffany-style lamp and \
-"Murano style" glass is Murano-style glass, never Tiffany or Murano.
+- Keep the supplier's "style": a "Tiffany style" lamp is a Tiffany-style lamp, never \
+Tiffany.
+- Glass that the supplier calls "Murano style" is art glass. Never write the word \
+Murano, not even with "style" after it.
 - Nudes and erotic pieces are described as a museum catalogue would describe them: \
 the figure, the pose and the material, in plain words.
 - Never mention your sources in what you write: no "the name on file", "the \
@@ -89,11 +91,12 @@ COPY_FIELDS = """\
 piece is and, where the photo allows, what sets it apart from similar pieces: the \
 subject, the pose or the colour. No leading "A", "An" or "The", no SKU and no \
 measurements. Leave the material out unless the name would be bare without it. \
-Say "Pair of" or "Set of" when the supplier does, and keep "Tiffany-Style" or \
-"Murano-Style" in the name when the supplier has it. A colour or finish variant goes \
-after a comma. Examples: "Heron Fountain", "Diana the Huntress", "Bulldog in \
-Sunglasses", "Art Deco Horse", "Cast Iron Urn", "Brass Telescope on Stand", "Pair \
-of Pelicans on a Log", "Garden Bench, Old Grey".
+Say "Pair of" or "Set of" when the supplier does, and keep "Tiffany-Style" in the \
+name when the supplier has it. "Murano style" becomes "Art Glass" where the name \
+needs its material. A colour or finish variant goes after a comma. Examples: "Heron \
+Fountain", "Diana the Huntress", "Bulldog in Sunglasses", "Art Deco Horse", "Cast \
+Iron Urn", "Brass Telescope on Stand", "Pair of Pelicans on a Log", "Garden Bench, \
+Old Grey".
 - description: one sentence of at most 140 characters that gives the piece its \
 character: the subject and pose or the form, then the material as the name on file \
 gives it, in natural words: "in cast iron", never "cast in cast iron". \
@@ -173,7 +176,7 @@ for a piece that shows nothing.
 "bookend", "bust", "wall plaque", "money bank".
 - style: the style or period it follows, when the name or the form makes it \
 plain: "art deco", "art nouveau", "classical", "tiffany style", "pop art", \
-"antique style", "modern".
+"antique style", "modern". Glass named "Murano style" gets "art glass" instead.
 - theme: the world or occasion around it: "mythology", "nautical", "equestrian", \
 "music", "hunting", "love", "childhood", "christmas".
 - colour: the colours that carry the piece in the photo, at most three: "green \

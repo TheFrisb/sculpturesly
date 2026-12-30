@@ -36,7 +36,7 @@
     {"sku": "XZ-54", "name": "Bird Bath, Antique Blue", "category": "bird-baths", "values": {"kind": ["bird-baths-feeders"], "subject": ["other-birds"], "material": ["iron"], "colour": ["blue"], "outdoors": ["all-year"]}},
     {"sku": "MB-116", "name": "Cast Iron Fountain", "category": "fountains", "values": {"kind": ["fountains"], "subject": ["angels-cherubs"], "material": ["cast-iron"], "colour": ["white-cream"], "outdoors": ["all-year"]}},
     {"sku": "DZ-207", "name": "Garden Bench, Old Grey", "category": "benches-tables", "values": {"kind": ["garden-benches"], "material": ["iron"], "colour": ["grey-stone"], "outdoors": ["all-year"]}},
-    {"sku": "NH-71", "name": "Monkey Planter", "category": "planters-urns", "values": {"kind": ["planters-urns"], "subject": ["monkeys-apes"], "material": ["cast-iron"], "colour": ["grey-stone"], "outdoors": ["all-year"]}},
+    {"sku": "NH-71", "name": "Gorilla Planter", "category": "planters-urns", "values": {"kind": ["planters-urns"], "subject": ["monkeys-apes"], "material": ["cast-iron"], "colour": ["grey-stone"], "outdoors": ["all-year"]}},
     {"sku": "TBA-43", "name": "Jumping Frog Fountain", "category": "fountains", "values": {"kind": ["fountains"], "subject": ["frogs-reptiles"], "material": ["bronze"], "colour": ["brown-bronze", "green"], "outdoors": ["all-year"]}},
     {"sku": "MB-139", "name": "Sundial on Stand", "category": "sundials-weathervanes", "values": {"kind": ["sundials-weathervanes-spinners"], "material": ["cast-iron"], "colour": ["white-cream"], "outdoors": ["all-year"]}},
     {"sku": "RC-6", "name": "Rusty Putto Bird Bath", "category": "bird-baths", "values": {"kind": ["bird-baths-feeders"], "subject": ["angels-cherubs"], "material": ["cast-iron"], "colour": ["rust"], "outdoors": ["all-year"]}},
@@ -60,10 +60,10 @@
     {"sku": "TBB-23", "name": "Diana the Huntress", "category": "mythology-religion", "values": {"kind": ["sculptures"], "subject": ["gods-heroes", "sport", "women"], "material": ["bronze"], "colour": ["brown-bronze"], "style": ["classical"], "outdoors": ["all-year"]}},
     {"sku": "TBE-52", "name": "Art Deco Horse", "category": "animals", "values": {"kind": ["sculptures"], "subject": ["horses"], "material": ["bronze"], "colour": ["brown-bronze"], "style": ["art-deco"], "outdoors": ["only-under-a-roof"]}},
     {"sku": "YY-1", "name": "Stag on a Rock", "category": "animals", "values": {"kind": ["sculptures"], "subject": ["stags-deer"], "material": ["bronze"], "colour": ["brown-bronze"], "outdoors": ["only-under-a-roof"]}},
-    {"sku": "MG-75", "name": "Murano Bull", "category": "animals", "values": {"kind": ["sculptures"], "subject": ["bulls-cows"], "material": ["glass"], "colour": ["red-pink-purple"], "style": ["murano-style"]}},
+    {"sku": "MG-75", "name": "Art Glass Bull, Orange", "category": "animals", "values": {"kind": ["sculptures"], "subject": ["bulls-cows"], "material": ["glass"], "colour": ["red-pink-purple"], "style": ["art-glass"]}},
     {"sku": "GV-87", "name": "Peony Cameo Vase", "category": "vases-bowls-pots", "values": {"kind": ["vases"], "subject": ["flowers-plants"], "material": ["cameo-glass", "glass"], "colour": ["red-pink-purple", "yellow-orange"], "style": ["art-nouveau"]}},
-    {"sku": "TA-132", "name": "Tiffany Table Lamp", "category": "lamps", "values": {"kind": ["table-lamps"], "material": ["glass", "stained-glass"], "colour": ["multicoloured"], "style": ["tiffany-style"]}},
-    {"sku": "HL-228", "name": "Bulldog in Sunglasses", "category": "animals", "values": {"kind": ["sculptures"], "subject": ["dogs", "dressed-up-animals"], "material": ["resin"], "colour": ["gold-brass"], "style": ["pop-art"]}},
+    {"sku": "TA-132", "name": "Tiffany-Style Table Lamp, Blue", "category": "lamps", "values": {"kind": ["table-lamps"], "material": ["glass", "stained-glass"], "colour": ["multicoloured"], "style": ["tiffany-style"]}},
+    {"sku": "HL-228", "name": "Bulldog in Sunglasses", "category": "animals", "values": {"kind": ["sculptures"], "subject": ["dogs", "bulldogs", "dressed-up-animals"], "material": ["resin"], "colour": ["gold-brass"], "style": ["pop-art"]}},
     {"sku": "IM-10", "name": "Brass Telescope on Stand", "category": "compasses-gramophones", "values": {"kind": ["compasses-telescopes-globes"], "subject": ["nautical"], "material": ["brass"], "colour": ["brown-bronze", "gold-brass"]}}
   ]
 }

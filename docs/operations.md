@@ -111,6 +111,26 @@ make tag ARGS="--force"                   # tag again, replacing the model's tag
 - **In code**: `Product.objects.filter(tags__kind="note", tags__slug="hero")`; both directions are indexed. Writes go through `tagging.services`.
 - Tags travel with `make push` and come back with `make pull`.
 
+## Correcting the catalogue
+
+`make push` never changes the name, address, weight or publish state of a published piece, so a correction of one is made on each side. `correct_catalogue` makes the corrections that `catalog/seed/corrections.json` lists by SKU, the same way on this machine and on the server. The seed commands run between its two steps:
+
+```sh
+uv run python manage.py correct_catalogue --rename --dry-run   # print what would change, save nothing
+uv run python manage.py correct_catalogue --rename             # the filter value, collection, tag and search entry that get another name
+uv run python manage.py seed_catalog --update
+uv run python manage.py seed_collections --update
+uv run python manage.py seed_search_words --update
+uv run python manage.py correct_catalogue --pieces             # names, addresses, texts, weights, sizes, filing, photos, and pieces to take off the shop
+```
+
+- **What it changes**: only a value that is still the old one the file gives under `from`. A value someone edited since is printed as kept and left alone, and one that is already right is counted as such, so a second run changes nothing. Each step is one transaction: when it fails, nothing of it is saved. It ends with the counts per kind of correction, and `--pieces` counts the pages again.
+- **Addresses**: a piece or a collection that gets another one keeps a redirect from the old.
+- **Order**: `--rename` stops when a seed command already made the new filter value or collection beside the old one. `--pieces` stops when a filter value it gives does not exist yet.
+- **Photos**: a corrected photo is in `catalog/seed/photos/` under the name it has in storage, so both sides show the same file. The replaced file stays in `media/`.
+- **Taking a piece off the shop** depends on its name: once it has another name, a run leaves it published.
+- **With a push**: correct both sides before the next `make push`. A push then sends the corrected pieces once, and production, which reads the same, changes nothing. While only production is corrected, a push of a piece that also changed here is listed as kept; `--force` would put the old texts back. While only this machine is corrected, a push makes the new filter value on production, and `--rename` stops there. A supplier import does not touch any of these values.
+
 ## Pushing to production
 
 The review, the GPU and the copy trials are on a development machine, so finished work is pushed to production over HTTPS: the decision on each supplier item, and the copy and photos of the accepted items' products. Nothing is published by a push; that stays a step in production's admin. Stories of the Journal are never sent: they are written in production's admin, and a draft made elsewhere gets there as a file (see [Drafts as files](flows.md#drafts-as-files)).

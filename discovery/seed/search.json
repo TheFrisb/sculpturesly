@@ -1307,55 +1307,48 @@
           "dachshund",
           "pug",
           "labrador",
-          "bulldog",
-          "french bulldog",
-          "frenchie",
-          "english bulldog",
           "greyhound",
           "whippet",
           "sighthound",
           "borzoi",
           "hunting dog",
-          "bull dog",
           "german shepherd",
           "spaniel",
           "terrier",
           "scottie",
           "bloodhound"
         ],
-        "de": [
-          "Hund",
-          "Hundefigur",
-          "Bulldogge",
-          "Französische Bulldogge",
-          "Windhund",
-          "Whippet"
-        ],
-        "nl": [
-          "hond",
-          "hondenbeeld",
-          "bulldog",
-          "franse bulldog",
-          "windhond",
-          "whippet"
-        ],
-        "fr": [
-          "chien",
-          "statue chien",
-          "bouledogue",
-          "bouledogue français",
-          "lévrier"
-        ],
-        "it": ["cane", "statua cane", "bulldog", "bulldog francese", "levriero"],
-        "es": ["perro", "figura perro", "bulldog", "bulldog francés", "galgo"],
+        "de": ["Hund", "Hundefigur", "Windhund", "Whippet"],
+        "nl": ["hond", "hondenbeeld", "windhond", "whippet"],
+        "fr": ["chien", "statue chien", "lévrier"],
+        "it": ["cane", "statua cane", "levriero"],
+        "es": ["perro", "figura perro", "galgo"],
         "pl": [
           "pies",
           "figurka psa",
-          "buldog",
-          "buldog francuski",
           "chart",
           "chart figurka"
         ]
+      }
+    },
+    {
+      "name": "Bulldogs",
+      "subject": ["bulldogs"],
+      "nearest": ["Dogs"],
+      "words": {
+        "en": [
+          "bulldog",
+          "french bulldog",
+          "frenchie",
+          "english bulldog",
+          "bull dog"
+        ],
+        "de": ["Bulldogge", "Französische Bulldogge"],
+        "nl": ["bulldog", "franse bulldog"],
+        "fr": ["bouledogue", "bouledogue français"],
+        "it": ["bulldog", "bulldog francese"],
+        "es": ["bulldog", "bulldog francés"],
+        "pl": ["buldog", "buldog francuski"]
       }
     },
     {
@@ -2356,7 +2349,7 @@
       "name": "Glass",
       "material": ["glass"],
       "words": {
-        "en": ["glass", "art glass", "crystal", "blown glass"],
+        "en": ["glass", "crystal", "blown glass"],
         "de": ["Glas", "Glasfigur"],
         "nl": ["glas", "glaskunst"],
         "fr": ["verre", "verre soufflé"],
@@ -2366,10 +2359,11 @@
       }
     },
     {
-      "name": "Murano style",
-      "style": ["murano-style"],
+      "name": "Art glass",
+      "style": ["art-glass"],
       "words": {
         "en": [
+          "art glass",
           "Murano-style",
           "Murano glass",
           "Murano",
@@ -2836,8 +2830,6 @@
         "en": [
           "wedding gift",
           "anniversary gift",
-          "bronze anniversary",
-          "8th anniversary",
           "couple gift",
           "wedding",
           "anniversary",
@@ -2856,6 +2848,21 @@
         "it": ["regalo matrimonio", "regalo anniversario"],
         "es": ["regalo boda", "regalo aniversario"],
         "pl": ["prezent ślubny", "prezent na rocznicę"]
+      }
+    },
+    {
+      "name": "Bronze anniversary gifts",
+      "collection": "bronze-anniversary-gifts",
+      "nearest": ["Gifts for a couple"],
+      "words": {
+        "en": [
+          "bronze anniversary",
+          "bronze anniversary gift",
+          "bronze wedding",
+          "8th anniversary",
+          "8 year anniversary",
+          "19th anniversary"
+        ]
       }
     },
     {

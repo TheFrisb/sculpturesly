@@ -41,9 +41,9 @@
           "name": "Dancers",
           "links": "style",
           "heading": "Dancer *sculptures.*",
-          "seo_title": "Dancer sculptures",
+          "seo_title": "Bronze dancer sculptures, Art Deco to ballet",
           "noun": "sculpture",
-          "description": "Ballerinas, Art Deco dancers and acrobats, many on a marble base.",
+          "description": "Art Deco dancers, ballerinas, modern nudes and acrobats. They can hold the pose for years.",
           "rule": "The name on file says dancer, dancing, ballerina, acrobat, gymnast or juggler, whatever the age, or is the title of a stage dancer: Starfish, Dourga, Miss Kita, Ayouta, Stella, Con brio, Harlequinade, Scheherazade. When it does not, the pose decides: a leap, a turn, a balancing act, or standing on one foot or on the toes with the arms spread or raised. Not a dance: someone who sits, lies or holds the hands at the head, a stage costume alone, and a figure that the name says does something else, such as stretching or bathing. A grown figure with feathered wings or the name of an allegory is a dancer only when the name says so."
         },
         {
@@ -108,7 +108,7 @@
           "slug": "fountains",
           "name": "Fountains",
           "noun": "fountain",
-          "description": "Complete fountains, figures for a pond and wall fountains, made to live outdoors.",
+          "description": "Herons, frogs and children, mostly in bronze. Some bring a basin, others want a pond.",
           "rule": "The name on file says fountain, or water runs through the piece. A figure without that word goes to Sculptures, however much it looks like one. A holy water font goes to Wall decor."
         },
         {
@@ -126,7 +126,9 @@
         {
           "slug": "bird-baths",
           "name": "Bird baths, feeders & cages",
-          "description": "Baths and feeders for birds, and decorative cages.",
+          "heading": "Bird baths, feeders & *cages.*",
+          "seo_title": "Metal bird baths & decorative birdcages",
+          "description": "Iron bird baths, some with company already on the rim. The cages are for show, not for birds.",
           "rule": "A bird drinks, bathes or eats from it, or it is a bird cage. A sculpture of a bird goes to Birds."
         },
         {
@@ -192,7 +194,9 @@
         {
           "slug": "hooks-shelves",
           "name": "Hooks & shelves",
-          "description": "Coat hooks, towel rings, wall shelves and brackets.",
+          "heading": "Coat hooks, towel rings & *brackets.*",
+          "seo_title": "Animal coat hooks, towel rings & shelf brackets",
+          "description": "Cast iron pigs, goats and cats for your coats and towels, and scrolled brackets for the shelf.",
           "rule": "It is fixed to a wall or a ceiling and holds something: coat hook, towel ring, toilet roll holder, pot rack, wall shelf, pair of shelf brackets."
         }
       ]
@@ -213,19 +217,23 @@
         {
           "slug": "tableware",
           "name": "Tableware & baskets",
-          "description": "Fruit baskets, cake stands, trays and bottle openers.",
+          "description": "Iron baskets for fruit and bread, sharks that open bottles and a squirrel that cracks nuts.",
           "rule": "For serving, eating and drinking. In iron, tin or aluminium: fruit or bread basket, bowl, cake stand, egg stand, nutcracker, bottle opener or holder. In any material: tray, also one for cards, jug, mustard pot, toothpick holder."
         },
         {
           "slug": "bookends",
           "name": "Bookends, boxes & clocks",
-          "description": "Bookends, boxes, table clocks and card holders.",
+          "heading": "Bookends, boxes & *clocks.*",
+          "seo_title": "Decorative animal bookends, clocks & boxes",
+          "description": "Horses, owls and elephants hold up the books, and a kangaroo balances a clock on its nose.",
           "rule": "It stands on a shelf or desk and has a job there: bookends, lidded box, inkwell, letter opener, paperweight, card or tablet holder, menu holder up to 40 cm for a table. Every clock too, also one for the wall. It is a bookend only when the name on file says so."
         },
         {
           "slug": "door-knockers-bells",
           "name": "Door knockers, bells & mats",
-          "description": "Door knockers, hand bells, counter bells and door mats.",
+          "heading": "Door knockers, bells & *mats.*",
+          "seo_title": "Unusual door knockers & bronze table bells",
+          "description": "A devil, an eagle or a skull for the front door, a bell for the table, and cast iron door mats.",
           "rule": "Every bell, whatever figure forms its handle, and what a visitor meets at the door: door knocker, hand bell, counter bell, wall bell, door mat, boot jack."
         },
         {
@@ -255,8 +263,10 @@
         {
           "slug": "money-boxes",
           "name": "Money boxes",
+          "heading": "*Money boxes.*",
+          "seo_title": "Cast iron money boxes & mechanical banks",
           "noun": "money box",
-          "description": "Cast iron money boxes, many of them mechanical.",
+          "description": "Most of them move: the skeleton lifts your coin to its mouth, the clown turns upside down.",
           "rule": "The name on file says bank, or it has a slot for coins, whatever figure it shows."
         },
         {
@@ -352,6 +362,7 @@
       "rule": "None to four values, the main one first. What the piece shows or is shaped as, whatever it is for: an owl on a bookend is Owls. Nothing for a plain bench, lantern, mirror or urn. A figure, an animal or a plant counts when it is seen at first glance: it forms the handle, the stand, a pane, a shade or a whole side, it sits on the piece as a figure of its own, it is painted as the main motif, or the name on file mentions it. A small ornament on a rim or border and a matching pair of handles do not count. A theme never replaces the person: a grown main figure whose sex the name or the photo shows also gets Women or Men, beside Couples (then both), Sport, Gods & heroes or Lady Justice; a Buddha does not. What is hidden inside a piece that opens comes after what the closed piece shows. Order: first what the name on file says the piece shows or, when it names nothing, the largest motif in the photo; then an animal or thing that shares the piece; then the activity or theme; then Women, Men or Children; Nudes last.",
       "values": [
         {"slug": "dogs", "name": "Dogs", "group": "Animals", "rule": "Dogs of every breed, also in sunglasses, also only the head."},
+        {"slug": "bulldogs", "name": "Bulldogs", "group": "Animals", "rule": "Bulldogs of every kind, also in sunglasses, also only the head. Such a piece gets Dogs too."},
         {"slug": "cats", "name": "Cats", "group": "Animals", "rule": "House cats and kittens."},
         {"slug": "lions-big-cats", "name": "Lions & big cats", "group": "Animals", "rule": "Lion, panther, cheetah, jaguar, tiger, puma."},
         {"slug": "horses", "name": "Horses", "group": "Animals", "rule": "Horses, foals and horse heads, with or without a rider. Not a chess knight, not the horses of a model wagon."},
@@ -455,7 +466,7 @@
         {"slug": "pop-art", "name": "Pop art", "rule": "Gloss, splash or drip paint, such as the bulldogs in sunglasses. The same figure in bronze or patina is not Pop art."},
         {"slug": "industrial-steampunk", "name": "Industrial & steampunk", "rule": "The name says steampunk or industrial, or the piece is built from workshop parts: cogs, clamps, tractor seats."},
         {"slug": "tiffany-style", "name": "Tiffany style", "rule": "Only when the name says Tiffany style."},
-        {"slug": "murano-style", "name": "Murano style", "rule": "Only when the name says Murano style."}
+        {"slug": "art-glass", "name": "Art glass", "rule": "A figure, face or vase in coloured glass whose colour runs through the glass itself. The supplier calls such a piece Murano style: that name on file always means this value, and the word Murano is never written anywhere. Not cameo glass, stained glass, a lamp or plain clear glass."}
       ]
     },
     {

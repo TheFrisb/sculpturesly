@@ -1,0 +1,1570 @@
+{
+  "rename": {
+    "value": {
+      "attribute": "style",
+      "slug": {
+        "from": "murano-style",
+        "to": "art-glass"
+      },
+      "name": "Art glass"
+    },
+    "collection": {
+      "slug": {
+        "from": "murano-style",
+        "to": "art-glass"
+      },
+      "name": "Art glass"
+    },
+    "tag": {
+      "kind": "style",
+      "slug": "murano-style",
+      "name": "art glass"
+    },
+    "search_entry": {
+      "name": {
+        "from": "Murano style",
+        "to": "Art glass"
+      }
+    }
+  },
+  "pieces": [
+    {
+      "sku": "MG-75",
+      "name": {
+        "from": "Murano Bull",
+        "to": "Art Glass Bull, Orange"
+      },
+      "slug": {
+        "from": "murano-bull",
+        "to": "art-glass-bull-orange"
+      },
+      "description": {
+        "from": "A bull with its head down and horns levelled, tail curling over its back, in Murano-style glass.",
+        "to": "A bull with its head down and horns levelled, tail curling over its back, in art glass."
+      }
+    },
+    {
+      "sku": "MG-158",
+      "name": {
+        "from": "Murano-Style Abstract Face Vase",
+        "to": "Art Glass Abstract Face Vase, Green and Red"
+      },
+      "slug": {
+        "from": "murano-style-abstract-face-vase",
+        "to": "art-glass-abstract-face-vase-green-and-red"
+      },
+      "description": {
+        "from": "A face in profile with a blue eye, full red lips and a spiral on the cheek, in Murano-style glass.",
+        "to": "A face in profile with a blue eye, full red lips and a spiral on the cheek, in art glass."
+      }
+    },
+    {
+      "sku": "MG-167",
+      "name": {
+        "from": "Murano-Style Abstract Face Vase",
+        "to": "Art Glass Abstract Face Vase, Green and Blue"
+      },
+      "slug": {
+        "from": "murano-style-abstract-face-vase-2",
+        "to": "art-glass-abstract-face-vase-green-and-blue"
+      },
+      "description": {
+        "from": "A one-eyed abstract face with a long black nose and full red lips, in Murano-style glass.",
+        "to": "A one-eyed abstract face with a long black nose and full red lips, in art glass."
+      }
+    },
+    {
+      "sku": "MG-170",
+      "name": {
+        "from": "Murano-Style Abstract Face Vase",
+        "to": "Art Glass Abstract Face Vase, Green and Pink"
+      },
+      "slug": {
+        "from": "murano-style-abstract-face-vase-3",
+        "to": "art-glass-abstract-face-vase-green-and-pink"
+      },
+      "description": {
+        "from": "A tall face with bulging blue eyes, a long green nose and full red lips, in Murano-style glass.",
+        "to": "A tall face with bulging blue eyes, a long green nose and full red lips, in art glass."
+      }
+    },
+    {
+      "sku": "MG-203",
+      "name": {
+        "from": "Murano-Style Abstract Face Vase",
+        "to": "Art Glass Abstract Face Vase, Blue and Amber"
+      },
+      "slug": {
+        "from": "murano-style-abstract-face-vase-4",
+        "to": "art-glass-abstract-face-vase-blue-and-amber"
+      },
+      "description": {
+        "from": "A long-chinned face in profile with both green eyes on one cheek, opening at the top into a vase, in Murano-style glass.",
+        "to": "A long-chinned face in profile with both green eyes on one cheek, opening at the top into a vase, in art glass."
+      }
+    },
+    {
+      "sku": "MG-204",
+      "name": {
+        "from": "Murano-Style Abstract Face Vase",
+        "to": "Art Glass Abstract Face Vase, Red and Blue"
+      },
+      "slug": {
+        "from": "murano-style-abstract-face-vase-5",
+        "to": "art-glass-abstract-face-vase-red-and-blue"
+      },
+      "description": {
+        "from": "A face in profile with both eyes on one side and a long, pointed chin, in Murano-style glass.",
+        "to": "A face in profile with both eyes on one side and a long, pointed chin, in art glass."
+      }
+    },
+    {
+      "sku": "DSMG-74",
+      "name": {
+        "from": "Murano-Style Abstract Glass Vase",
+        "to": "Art Glass Abstract Vase, Amber and Black"
+      },
+      "slug": {
+        "from": "murano-style-abstract-glass-vase",
+        "to": "art-glass-abstract-vase-amber-and-black"
+      },
+      "description": {
+        "from": "A face in profile with a blue eye, red lips and a spiral on the cheek, formed as a vase in Murano-style glass.",
+        "to": "A face in profile with a blue eye, red lips and a spiral on the cheek, formed as a vase in art glass."
+      }
+    },
+    {
+      "sku": "MG-74",
+      "name": {
+        "from": "Murano-Style Abstract Glass Vase",
+        "to": "Art Glass Abstract Vase, Face in Profile"
+      },
+      "slug": {
+        "from": "murano-style-abstract-glass-vase-3",
+        "to": "art-glass-abstract-vase-face-in-profile"
+      },
+      "description": {
+        "from": "A face in profile with a blue eye, full red lips and a spiral on the cheek, shaped as a vase in Murano-style glass.",
+        "to": "A face in profile with a blue eye, full red lips and a spiral on the cheek, shaped as a vase in art glass."
+      }
+    },
+    {
+      "sku": "MG-157",
+      "name": {
+        "from": "Murano-Style Abstract Glass Vase",
+        "to": "Art Glass Abstract Vase, Winking Face"
+      },
+      "slug": {
+        "from": "murano-style-abstract-glass-vase-2",
+        "to": "art-glass-abstract-vase-winking-face"
+      },
+      "description": {
+        "from": "An oval vase that is also a face, one blue eye open and the other closed in a wink, in Murano-style glass.",
+        "to": "An oval vase that is also a face, one blue eye open and the other closed in a wink, in art glass."
+      }
+    },
+    {
+      "sku": "MG-200",
+      "name": {
+        "from": "Murano-Style Abstract Head of a Woman",
+        "to": "Art Glass Abstract Head of a Woman"
+      },
+      "slug": {
+        "from": "murano-style-abstract-head-of-a-woman",
+        "to": "art-glass-abstract-head-of-a-woman"
+      },
+      "description": {
+        "from": "A woman's head with scattered features and rippling plum-coloured hair above a buttoned red bust, in Murano-style glass.",
+        "to": "A woman's head with scattered features and rippling plum-coloured hair above a buttoned red bust, in art glass."
+      }
+    },
+    {
+      "sku": "MG-98",
+      "name": {
+        "from": "Murano-Style Charging Bull",
+        "to": "Art Glass Charging Bull, Blue and Red"
+      },
+      "slug": {
+        "from": "murano-style-charging-bull",
+        "to": "art-glass-charging-bull-blue-and-red"
+      },
+      "description": {
+        "from": "A bull in full charge, head lowered and tail curling behind, in Murano-style glass.",
+        "to": "A bull in full charge, head lowered and tail curling behind, in art glass."
+      }
+    },
+    {
+      "sku": "MG-231",
+      "name": {
+        "from": "Murano-Style Charging Bull",
+        "to": "Art Glass Charging Bull, Black and Green"
+      },
+      "slug": {
+        "from": "murano-style-charging-bull-2",
+        "to": "art-glass-charging-bull-black-and-green"
+      },
+      "description": {
+        "from": "A bull in mid-charge, head down and horns levelled, in Murano-style glass.",
+        "to": "A bull in mid-charge, head down and horns levelled, in art glass."
+      }
+    },
+    {
+      "sku": "MG-130",
+      "name": {
+        "from": "Murano-Style Dancer, Blue Striped",
+        "to": "Art Glass Dancer, Blue Striped"
+      },
+      "slug": {
+        "from": "murano-style-dancer-blue-striped",
+        "to": "art-glass-dancer-blue-striped"
+      },
+      "description": {
+        "from": "A dancer reduced to full, swinging curves, wound with fine amber-brown lines, in Murano-style glass.",
+        "to": "A dancer reduced to full, swinging curves, wound with fine amber-brown lines, in art glass."
+      }
+    },
+    {
+      "sku": "MN-11",
+      "name": {
+        "from": "Murano-Style Discus Fish",
+        "to": "Art Glass Discus Fish"
+      },
+      "slug": {
+        "from": "murano-style-discus-fish",
+        "to": "art-glass-discus-fish"
+      },
+      "description": {
+        "from": "A round-bodied discus fish with a black face and a tall, red-edged fin, in Murano-style glass.",
+        "to": "A round-bodied discus fish with a black face and a tall, red-edged fin, in art glass."
+      },
+      "long_description": {
+        "from": " Murano style takes its name from the Venetian island known for its glassmaking.",
+        "to": ""
+      }
+    },
+    {
+      "sku": "MN-22",
+      "name": {
+        "from": "Murano-Style Eagle in Flight",
+        "to": "Art Glass Eagle in Flight"
+      },
+      "slug": {
+        "from": "murano-style-eagle-in-flight",
+        "to": "art-glass-eagle-in-flight"
+      },
+      "description": {
+        "from": "An eagle with wings raised and talons thrust forward, in Murano-style glass.",
+        "to": "An eagle with wings raised and talons thrust forward, in art glass."
+      }
+    },
+    {
+      "sku": "MG-216",
+      "name": {
+        "from": "Murano-Style English Bulldog",
+        "to": "Art Glass English Bulldog"
+      },
+      "slug": {
+        "from": "murano-style-english-bulldog",
+        "to": "art-glass-english-bulldog"
+      },
+      "description": {
+        "from": "An English bulldog with its heavy jaw thrust upwards and a studded yellow collar, in Murano-style glass.",
+        "to": "An English bulldog with its heavy jaw thrust upwards and a studded yellow collar, in art glass."
+      }
+    },
+    {
+      "sku": "MG-224",
+      "name": {
+        "from": "Murano-Style Frog Figurine",
+        "to": "Art Glass Frog Figurine"
+      },
+      "slug": {
+        "from": "murano-style-frog-figurine",
+        "to": "art-glass-frog-figurine"
+      },
+      "description": {
+        "from": "A frog balanced on one leg with an arm curved above its head, in Murano-style glass.",
+        "to": "A frog balanced on one leg with an arm curved above its head, in art glass."
+      },
+      "long_description": {
+        "from": " Murano style takes its name from the Venetian island known for its coloured glass.",
+        "to": ""
+      }
+    },
+    {
+      "sku": "MG-138",
+      "name": {
+        "from": "Murano-Style Glass Bull",
+        "to": "Art Glass Bull, Amber Lattice"
+      },
+      "slug": {
+        "from": "murano-style-glass-bull",
+        "to": "art-glass-bull-amber-lattice"
+      },
+      "description": {
+        "from": "A bull with lowered head and curling tail, its body netted with dark lines, in Murano-style glass.",
+        "to": "A bull with lowered head and curling tail, its body netted with dark lines, in art glass."
+      }
+    },
+    {
+      "sku": "MG-140",
+      "name": {
+        "from": "Murano-Style Glass Bull",
+        "to": "Art Glass Bull, Silver Flecks"
+      },
+      "slug": {
+        "from": "murano-style-glass-bull-2",
+        "to": "art-glass-bull-silver-flecks"
+      },
+      "description": {
+        "from": "A bull with lowered head and braced legs, its tail curled over its back, in Murano-style glass.",
+        "to": "A bull with lowered head and braced legs, its tail curled over its back, in art glass."
+      }
+    },
+    {
+      "sku": "MG-227",
+      "name": {
+        "from": "Murano-Style Glass Bull",
+        "to": "Art Glass Bull, Brown and Amber"
+      },
+      "slug": {
+        "from": "murano-style-glass-bull-3",
+        "to": "art-glass-bull-brown-and-amber"
+      },
+      "description": {
+        "from": "A bull with lowered head and long dark horns, braced as if to charge, in Murano-style glass.",
+        "to": "A bull with lowered head and long dark horns, braced as if to charge, in art glass."
+      }
+    },
+    {
+      "sku": "MG-178",
+      "name": {
+        "from": "Murano-Style Glass Bull",
+        "to": "Art Glass Bull, Blue"
+      },
+      "slug": {
+        "from": "murano-style-glass-bull-4",
+        "to": "art-glass-bull-blue"
+      },
+      "description": {
+        "from": "A bull with lowered head and forward-pointing horns, its blue body streaked with red and green, in Murano-style glass.",
+        "to": "A bull with lowered head and forward-pointing horns, its blue body streaked with red and green, in art glass."
+      }
+    },
+    {
+      "sku": "MG-179",
+      "name": {
+        "from": "Murano-Style Glass Bull",
+        "to": "Art Glass Bull, Black with Coloured Panels"
+      },
+      "slug": {
+        "from": "murano-style-glass-bull-5",
+        "to": "art-glass-bull-black-with-coloured-panels"
+      },
+      "description": {
+        "from": "A bull with lowered head and horns thrust forward, in Murano-style glass with panels of blue, red and green.",
+        "to": "A bull with lowered head and horns thrust forward, in art glass with panels of blue, red and green."
+      },
+      "long_description": {
+        "from": " Murano style takes its name from the Venetian island known for its glassmaking.",
+        "to": ""
+      }
+    },
+    {
+      "sku": "MG-214",
+      "name": {
+        "from": "Murano-Style Glass Bull",
+        "to": "Art Glass Bull, Blue and Plum"
+      },
+      "slug": {
+        "from": "murano-style-glass-bull-6",
+        "to": "art-glass-bull-blue-and-plum"
+      },
+      "description": {
+        "from": "A bull with lowered head and black horns thrust forward, its body streaked with blue and amber, in Murano-style glass.",
+        "to": "A bull with lowered head and black horns thrust forward, its body streaked with blue and amber, in art glass."
+      }
+    },
+    {
+      "sku": "DSMG-71",
+      "name": {
+        "from": "Murano-Style Glass Cat",
+        "to": "Art Glass Cat"
+      },
+      "slug": {
+        "from": "murano-style-glass-cat",
+        "to": "art-glass-cat"
+      },
+      "description": {
+        "from": "A seated cat with its head tipped to one side and its tail curled upwards, in Murano-style glass.",
+        "to": "A seated cat with its head tipped to one side and its tail curled upwards, in art glass."
+      }
+    },
+    {
+      "sku": "MG-142",
+      "name": {
+        "from": "Murano-Style Glass Dancer",
+        "to": "Art Glass Dancer, Red and Striped"
+      },
+      "slug": {
+        "from": "murano-style-glass-dancer",
+        "to": "art-glass-dancer-red-and-striped"
+      },
+      "description": {
+        "from": "A full-hipped dancer with looped black arms, half in stripes and half in red, in Murano-style glass.",
+        "to": "A full-hipped dancer with looped black arms, half in stripes and half in red, in art glass."
+      }
+    },
+    {
+      "sku": "MG-143",
+      "name": {
+        "from": "Murano-Style Glass Dancer",
+        "to": "Art Glass Dancer, Bending Forward"
+      },
+      "slug": {
+        "from": "murano-style-glass-dancer-2",
+        "to": "art-glass-dancer-bending-forward"
+      },
+      "description": {
+        "from": "A female dancer tipped far forward, one arm curving upwards, in Murano-style glass with flowing stripes.",
+        "to": "A female dancer tipped far forward, one arm curving upwards, in art glass with flowing stripes."
+      }
+    },
+    {
+      "sku": "MG-213",
+      "name": {
+        "from": "Murano-Style Glass Fish in Ice",
+        "to": "Art Glass Fish in Ice"
+      },
+      "slug": {
+        "from": "murano-style-glass-fish-in-ice",
+        "to": "art-glass-fish-in-ice"
+      },
+      "description": {
+        "from": "A turquoise fish plunges head first into a clear ice cube, its tail curling free above, in Murano-style glass.",
+        "to": "A turquoise fish plunges head first into a clear ice cube, its tail curling free above, in art glass."
+      }
+    },
+    {
+      "sku": "MG-182",
+      "name": {
+        "from": "Murano-Style Glass Frog",
+        "to": "Art Glass Frog"
+      },
+      "slug": {
+        "from": "murano-style-glass-frog",
+        "to": "art-glass-frog"
+      },
+      "description": {
+        "from": "A frog braced on long forelegs with its head raised, in streaked Murano-style glass.",
+        "to": "A frog braced on long forelegs with its head raised, in streaked art glass."
+      }
+    },
+    {
+      "sku": "MG-233",
+      "name": {
+        "from": "Murano-Style Glass Hedgehog Paperweight",
+        "to": "Art Glass Hedgehog Paperweight"
+      },
+      "slug": {
+        "from": "murano-style-glass-hedgehog-paperweight",
+        "to": "art-glass-hedgehog-paperweight"
+      },
+      "description": {
+        "from": "A rounded hedgehog with a pointed snout and small dark eyes, a paperweight in Murano-style glass.",
+        "to": "A rounded hedgehog with a pointed snout and small dark eyes, a paperweight in art glass."
+      }
+    },
+    {
+      "sku": "MN-28",
+      "name": {
+        "from": "Murano-Style Glass Heron",
+        "to": "Art Glass Heron"
+      },
+      "slug": {
+        "from": "murano-style-glass-heron",
+        "to": "art-glass-heron"
+      },
+      "description": {
+        "from": "A heron with its neck drawn into a long S and its red bill raised, in Murano-style glass.",
+        "to": "A heron with its neck drawn into a long S and its red bill raised, in art glass."
+      }
+    },
+    {
+      "sku": "MN-8",
+      "name": {
+        "from": "Murano-Style Glass Horse Head",
+        "to": "Art Glass Horse Head, Red and Blue"
+      },
+      "slug": {
+        "from": "murano-style-glass-horse-head",
+        "to": "art-glass-horse-head-red-and-blue"
+      },
+      "description": {
+        "from": "A horse's head with arched neck and parted lips, banded in red and deep blue, in Murano-style glass.",
+        "to": "A horse's head with arched neck and parted lips, banded in red and deep blue, in art glass."
+      }
+    },
+    {
+      "sku": "MG-185",
+      "name": {
+        "from": "Murano-Style Glass Hummingbird",
+        "to": "Art Glass Hummingbird"
+      },
+      "slug": {
+        "from": "murano-style-glass-hummingbird",
+        "to": "art-glass-hummingbird"
+      },
+      "description": {
+        "from": "A hummingbird with wings raised above a tree stump, in Murano-style glass.",
+        "to": "A hummingbird with wings raised above a tree stump, in art glass."
+      }
+    },
+    {
+      "sku": "MG-186",
+      "name": {
+        "from": "Murano-Style Glass Octopus",
+        "to": "Art Glass Octopus"
+      },
+      "slug": {
+        "from": "murano-style-glass-octopus",
+        "to": "art-glass-octopus"
+      },
+      "description": {
+        "from": "An octopus with its head tilted back and its arms curling upwards, in Murano-style glass.",
+        "to": "An octopus with its head tilted back and its arms curling upwards, in art glass."
+      }
+    },
+    {
+      "sku": "MG-195",
+      "name": {
+        "from": "Murano-Style Glass Octopus Paperweight",
+        "to": "Art Glass Octopus Paperweight"
+      },
+      "slug": {
+        "from": "murano-style-glass-octopus-paperweight",
+        "to": "art-glass-octopus-paperweight"
+      },
+      "description": {
+        "from": "An octopus with a domed, streaked head and curling arms settled over clear glass, a paperweight in Murano-style glass.",
+        "to": "An octopus with a domed, streaked head and curling arms settled over clear glass, a paperweight in art glass."
+      }
+    },
+    {
+      "sku": "DSMG-52",
+      "name": {
+        "from": "Murano-Style Glass Owl",
+        "to": "Art Glass Owl, Amber"
+      },
+      "slug": {
+        "from": "murano-style-glass-owl",
+        "to": "art-glass-owl-amber"
+      },
+      "description": {
+        "from": "An upright owl with wide orange eyes and a scalloped amber breast, in Murano-style glass.",
+        "to": "An upright owl with wide orange eyes and a scalloped amber breast, in art glass."
+      }
+    },
+    {
+      "sku": "MG-212",
+      "name": {
+        "from": "Murano-Style Glass Owl",
+        "to": "Art Glass Owl, Blue Eyes"
+      },
+      "slug": {
+        "from": "murano-style-glass-owl-2",
+        "to": "art-glass-owl-blue-eyes"
+      },
+      "description": {
+        "from": "An upright owl with enormous blue eyes and big red feet, in Murano-style glass.",
+        "to": "An upright owl with enormous blue eyes and big red feet, in art glass."
+      }
+    },
+    {
+      "sku": "DSMG-51",
+      "name": {
+        "from": "Murano-Style Glass Pelican",
+        "to": "Art Glass Pelican, Amber Bill"
+      },
+      "slug": {
+        "from": "murano-style-glass-pelican",
+        "to": "art-glass-pelican-amber-bill"
+      },
+      "description": {
+        "from": "An upright pelican with an oversized amber bill and a spiky black crest, in Murano-style glass.",
+        "to": "An upright pelican with an oversized amber bill and a spiky black crest, in art glass."
+      }
+    },
+    {
+      "sku": "MG-228",
+      "name": {
+        "from": "Murano-Style Glass Pelican",
+        "to": "Art Glass Pelican, Red-Orange"
+      },
+      "slug": {
+        "from": "murano-style-glass-pelican-2",
+        "to": "art-glass-pelican-red-orange"
+      },
+      "description": {
+        "from": "An upright pelican with a raised amber bill and a swept-back crest, in Murano-style glass.",
+        "to": "An upright pelican with a raised amber bill and a swept-back crest, in art glass."
+      }
+    },
+    {
+      "sku": "MG-217",
+      "name": {
+        "from": "Murano-Style Glass Ram Head Vase",
+        "to": "Art Glass Ram Head Vase"
+      },
+      "slug": {
+        "from": "murano-style-glass-ram-head-vase",
+        "to": "art-glass-ram-head-vase"
+      },
+      "description": {
+        "from": "A ram's head with sweeping amber horns, its neck opening into the mouth of a vase, in Murano-style glass.",
+        "to": "A ram's head with sweeping amber horns, its neck opening into the mouth of a vase, in art glass."
+      }
+    },
+    {
+      "sku": "MG-234",
+      "name": {
+        "from": "Murano-Style Glass School of Fish",
+        "to": "Art Glass School of Fish"
+      },
+      "slug": {
+        "from": "murano-style-glass-school-of-fish",
+        "to": "art-glass-school-of-fish"
+      },
+      "description": {
+        "from": "One large fish carries three small ones on its flank, all with crimped fins, in Murano-style glass.",
+        "to": "One large fish carries three small ones on its flank, all with crimped fins, in art glass."
+      },
+      "alt": {
+        "from": "Murano-style glass sculpture of a large red, violet and blue fish with three small fish on its side, on a black base",
+        "to": "Art glass sculpture of a large red, violet and blue fish with three small fish on its side, on a black base"
+      }
+    },
+    {
+      "sku": "MG-201",
+      "name": {
+        "from": "Murano-Style Glass Totem",
+        "to": "Art Glass Totem, Four Faces"
+      },
+      "slug": {
+        "from": "murano-style-glass-totem",
+        "to": "art-glass-totem-four-faces"
+      },
+      "description": {
+        "from": "Four playful abstract faces stacked into a column and topped with a spiky blue crest, in Murano-style glass.",
+        "to": "Four playful abstract faces stacked into a column and topped with a spiky blue crest, in art glass."
+      }
+    },
+    {
+      "sku": "MG-202",
+      "name": {
+        "from": "Murano-Style Glass Totem",
+        "to": "Art Glass Totem, Three Faces"
+      },
+      "slug": {
+        "from": "murano-style-glass-totem-2",
+        "to": "art-glass-totem-three-faces"
+      },
+      "description": {
+        "from": "Three women's faces stacked one above the other, with yellow, blue and red hair, in Murano-style glass.",
+        "to": "Three women's faces stacked one above the other, with yellow, blue and red hair, in art glass."
+      },
+      "alt": {
+        "from": "Murano-style glass totem of three stacked women's faces with yellow, blue and red hair on a black foot",
+        "to": "Art glass totem of three stacked women's faces with yellow, blue and red hair on a black foot"
+      }
+    },
+    {
+      "sku": "MN-3",
+      "name": {
+        "from": "Murano-Style Glass Vase",
+        "to": "Art Glass Vase"
+      },
+      "slug": {
+        "from": "murano-style-glass-vase",
+        "to": "art-glass-vase"
+      },
+      "description": {
+        "from": "A round-bellied vase with a tilted, folded lip and fine dark threads running down its sides, in Murano-style glass.",
+        "to": "A round-bellied vase with a tilted, folded lip and fine dark threads running down its sides, in art glass."
+      }
+    },
+    {
+      "sku": "MG-184",
+      "name": {
+        "from": "Murano-Style Glass Woman's Face",
+        "to": "Art Glass Woman's Face"
+      },
+      "slug": {
+        "from": "murano-style-glass-womans-face",
+        "to": "art-glass-womans-face"
+      },
+      "description": {
+        "from": "A woman's head in sharp profile, with a crest of spiked blue hair and a green eye, in Murano-style glass.",
+        "to": "A woman's head in sharp profile, with a crest of spiked blue hair and a green eye, in art glass."
+      }
+    },
+    {
+      "sku": "MN-9",
+      "name": {
+        "from": "Murano-Style Horse Head",
+        "to": "Art Glass Horse Head, Spiked Mane"
+      },
+      "slug": {
+        "from": "murano-style-horse-head",
+        "to": "art-glass-horse-head-spiked-mane"
+      },
+      "description": {
+        "from": "A horse's head with bowed muzzle and a mane of pointed spikes, in Murano-style glass.",
+        "to": "A horse's head with bowed muzzle and a mane of pointed spikes, in art glass."
+      }
+    },
+    {
+      "sku": "MG-218",
+      "name": {
+        "from": "Murano-Style Horse Head Vase",
+        "to": "Art Glass Horse Head Vase"
+      },
+      "slug": {
+        "from": "murano-style-horse-head-vase",
+        "to": "art-glass-horse-head-vase"
+      },
+      "description": {
+        "from": "A horse's head with lowered muzzle and a ridged amber mane, drawn out into a vase in Murano-style glass.",
+        "to": "A horse's head with lowered muzzle and a ridged amber mane, drawn out into a vase in art glass."
+      }
+    },
+    {
+      "sku": "MG-229",
+      "name": {
+        "from": "Murano-Style Jester Head",
+        "to": "Art Glass Jester Head"
+      },
+      "slug": {
+        "from": "murano-style-jester-head",
+        "to": "art-glass-jester-head"
+      },
+      "description": {
+        "from": "A jester's long amber face under a drooping red cap, with bright red lips and wide eyes, in Murano-style glass.",
+        "to": "A jester's long amber face under a drooping red cap, with bright red lips and wide eyes, in art glass."
+      },
+      "long_description": {
+        "from": " Murano style takes its name from the Venetian island known for its glassmaking.",
+        "to": ""
+      }
+    },
+    {
+      "sku": "MG-144",
+      "name": {
+        "from": "Murano-Style Lady Head with Hat",
+        "to": "Art Glass Lady Head with Hat"
+      },
+      "slug": {
+        "from": "murano-style-lady-head-with-hat",
+        "to": "art-glass-lady-head-with-hat"
+      },
+      "description": {
+        "from": "A lady's head with a yellow face, a spiral on the cheek and a sweeping red hat, in Murano-style glass.",
+        "to": "A lady's head with a yellow face, a spiral on the cheek and a sweeping red hat, in art glass."
+      }
+    },
+    {
+      "sku": "MG-219",
+      "name": {
+        "from": "Murano-Style Leaping Whale",
+        "to": "Art Glass Leaping Whale"
+      },
+      "slug": {
+        "from": "murano-style-leaping-whale",
+        "to": "art-glass-leaping-whale"
+      },
+      "description": {
+        "from": "A whale rising upright from a breaking wave, its flippers swept back, in Murano-style glass.",
+        "to": "A whale rising upright from a breaking wave, its flippers swept back, in art glass."
+      }
+    },
+    {
+      "sku": "MN-16",
+      "name": {
+        "from": "Murano-Style Manta Ray",
+        "to": "Art Glass Manta Ray"
+      },
+      "slug": {
+        "from": "murano-style-manta-ray",
+        "to": "art-glass-manta-ray"
+      },
+      "description": {
+        "from": "A manta ray gliding downwards with its tail swept high, in Murano-style glass.",
+        "to": "A manta ray gliding downwards with its tail swept high, in art glass."
+      }
+    },
+    {
+      "sku": "MN-13",
+      "name": {
+        "from": "Murano-Style Marlin Figurine",
+        "to": "Art Glass Marlin Figurine"
+      },
+      "slug": {
+        "from": "murano-style-marlin-figurine",
+        "to": "art-glass-marlin-figurine"
+      },
+      "description": {
+        "from": "A marlin arched above a curling wave, its long bill raised and tail swept high, in Murano-style glass.",
+        "to": "A marlin arched above a curling wave, its long bill raised and tail swept high, in art glass."
+      }
+    },
+    {
+      "sku": "MN-18",
+      "name": {
+        "from": "Murano-Style Marlin Sculpture",
+        "to": "Art Glass Marlin Sculpture"
+      },
+      "slug": {
+        "from": "murano-style-marlin-sculpture",
+        "to": "art-glass-marlin-sculpture"
+      },
+      "description": {
+        "from": "A marlin leaping upright from a clear, fluted wave, its back edged with dark spikes, in Murano-style glass.",
+        "to": "A marlin leaping upright from a clear, fluted wave, its back edged with dark spikes, in art glass."
+      }
+    },
+    {
+      "sku": "MG-232",
+      "name": {
+        "from": "Murano-Style Owl",
+        "to": "Art Glass Owl, Banded"
+      },
+      "slug": {
+        "from": "murano-style-owl",
+        "to": "art-glass-owl-banded"
+      },
+      "description": {
+        "from": "A round-bodied owl with wide amber eyes and swept-up ear tufts, in banded Murano-style glass.",
+        "to": "A round-bodied owl with wide amber eyes and swept-up ear tufts, in banded art glass."
+      }
+    },
+    {
+      "sku": "MG-180",
+      "name": {
+        "from": "Murano-Style Owl, Blue Swirl",
+        "to": "Art Glass Owl, Blue Swirl"
+      },
+      "slug": {
+        "from": "murano-style-owl-blue-swirl",
+        "to": "art-glass-owl-blue-swirl"
+      },
+      "description": {
+        "from": "A squat owl with sweeping black ear tufts and wide orange eyes, in Murano-style glass.",
+        "to": "A squat owl with sweeping black ear tufts and wide orange eyes, in art glass."
+      }
+    },
+    {
+      "sku": "MN-12",
+      "name": {
+        "from": "Murano-Style Pair of Angelfish",
+        "to": "Art Glass Pair of Angelfish"
+      },
+      "slug": {
+        "from": "murano-style-pair-of-angelfish",
+        "to": "art-glass-pair-of-angelfish"
+      },
+      "description": {
+        "from": "Two angelfish swim the same way, one above the other, their striped bodies held in clear Murano-style glass.",
+        "to": "Two angelfish swim the same way, one above the other, their striped bodies held in clear art glass."
+      }
+    },
+    {
+      "sku": "MG-123",
+      "name": {
+        "from": "Murano-Style Pelican",
+        "to": "Art Glass Pelican, Open Bill"
+      },
+      "slug": {
+        "from": "murano-style-pelican",
+        "to": "art-glass-pelican-open-bill"
+      },
+      "description": {
+        "from": "A pelican with its great bill thrown wide open and a spiky clear crest, in Murano-style glass.",
+        "to": "A pelican with its great bill thrown wide open and a spiky clear crest, in art glass."
+      }
+    },
+    {
+      "sku": "MG-135",
+      "name": {
+        "from": "Murano-Style Pelican",
+        "to": "Art Glass Pelican with Two Fish"
+      },
+      "slug": {
+        "from": "murano-style-pelican-2",
+        "to": "art-glass-pelican-with-two-fish"
+      },
+      "description": {
+        "from": "A pelican with its bill raised and two small orange fish inside the clear pouch, in Murano-style glass.",
+        "to": "A pelican with its bill raised and two small orange fish inside the clear pouch, in art glass."
+      }
+    },
+    {
+      "sku": "MG-51",
+      "name": {
+        "from": "Murano-Style Pelican",
+        "to": "Art Glass Pelican, Black Crest"
+      },
+      "slug": {
+        "from": "murano-style-pelican-3",
+        "to": "art-glass-pelican-black-crest"
+      },
+      "description": {
+        "from": "An upright pelican with a great amber bill and a spiky black crest, in Murano-style glass.",
+        "to": "An upright pelican with a great amber bill and a spiky black crest, in art glass."
+      }
+    },
+    {
+      "sku": "MG-181",
+      "name": {
+        "from": "Murano-Style Rearing Horse",
+        "to": "Art Glass Rearing Horse"
+      },
+      "slug": {
+        "from": "murano-style-rearing-horse",
+        "to": "art-glass-rearing-horse"
+      },
+      "description": {
+        "from": "A horse rearing on its hind legs, its body banded in bright colour, in Murano-style glass.",
+        "to": "A horse rearing on its hind legs, its body banded in bright colour, in art glass."
+      }
+    },
+    {
+      "sku": "MG-63",
+      "name": {
+        "from": "Murano-Style Rooster",
+        "to": "Art Glass Rooster"
+      },
+      "slug": {
+        "from": "murano-style-rooster",
+        "to": "art-glass-rooster"
+      },
+      "description": {
+        "from": "A rooster in full crow, beak wide open and red comb fanned out, in Murano-style glass.",
+        "to": "A rooster in full crow, beak wide open and red comb fanned out, in art glass."
+      }
+    },
+    {
+      "sku": "MG-175",
+      "name": {
+        "from": "Murano-Style Rooster Figurine",
+        "to": "Art Glass Rooster Figurine"
+      },
+      "slug": {
+        "from": "murano-style-rooster-figurine",
+        "to": "art-glass-rooster-figurine"
+      },
+      "description": {
+        "from": "A rooster in full crow, head raised and beak wide open, in Murano-style glass.",
+        "to": "A rooster in full crow, head raised and beak wide open, in art glass."
+      }
+    },
+    {
+      "sku": "MG-70",
+      "name": {
+        "from": "Murano-Style Snail, Red Shell",
+        "to": "Art Glass Snail, Red Shell"
+      },
+      "slug": {
+        "from": "murano-style-snail-red-shell",
+        "to": "art-glass-snail-red-shell"
+      },
+      "description": {
+        "from": "A snail with its head raised and a striped red shell on its back, in Murano-style glass.",
+        "to": "A snail with its head raised and a striped red shell on its back, in art glass."
+      }
+    },
+    {
+      "sku": "MG-230",
+      "name": {
+        "from": "Murano-Style Striped Glass Bird",
+        "to": "Art Glass Striped Bird"
+      },
+      "slug": {
+        "from": "murano-style-striped-glass-bird",
+        "to": "art-glass-striped-bird"
+      },
+      "description": {
+        "from": "An upright bird with its bill wide open and a curled green crest, in Murano-style glass.",
+        "to": "An upright bird with its bill wide open and a curled green crest, in art glass."
+      }
+    },
+    {
+      "sku": "MG-122",
+      "name": {
+        "from": "Murano-Style Sunhead",
+        "to": "Art Glass Sunhead"
+      },
+      "slug": {
+        "from": "murano-style-sunhead",
+        "to": "art-glass-sunhead"
+      },
+      "description": {
+        "from": "A long amber face in profile with wavy, flame-like rays for hair, in Murano-style glass.",
+        "to": "A long amber face in profile with wavy, flame-like rays for hair, in art glass."
+      }
+    },
+    {
+      "sku": "MG-194",
+      "name": {
+        "from": "Murano-Style Swan, Green and Black",
+        "to": "Art Glass Swan, Green and Black"
+      },
+      "slug": {
+        "from": "murano-style-swan-green-and-black",
+        "to": "art-glass-swan-green-and-black"
+      },
+      "description": {
+        "from": "A swan with a tall black neck curved over a patterned green body, in Murano-style glass.",
+        "to": "A swan with a tall black neck curved over a patterned green body, in art glass."
+      },
+      "long_description": {
+        "from": " Murano style takes its name from the Venetian island known for its coloured glass.",
+        "to": ""
+      }
+    },
+    {
+      "sku": "MG-225",
+      "name": {
+        "from": "Murano-Style Yoga Frog",
+        "to": "Art Glass Yoga Frog"
+      },
+      "slug": {
+        "from": "murano-style-yoga-frog",
+        "to": "art-glass-yoga-frog"
+      },
+      "description": {
+        "from": "A frog balancing on one leg with its arms stretched overhead, in Murano-style glass.",
+        "to": "A frog balancing on one leg with its arms stretched overhead, in art glass."
+      }
+    },
+    {
+      "sku": "TBE-88",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Large Lady Justice, Dark Gown"
+      }
+    },
+    {
+      "sku": "DSVG-74",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Lady Justice, Arm Outstretched"
+      }
+    },
+    {
+      "sku": "NC-79",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Large Golden Lady Justice"
+      }
+    },
+    {
+      "sku": "NC-80",
+      "name": {
+        "from": "Lady Justice Figurine",
+        "to": "Large Lady Justice, Red Blindfold"
+      }
+    },
+    {
+      "sku": "RC-98",
+      "name": {
+        "from": "Astro-Cat, Rusted",
+        "to": "Astronaut Cat, Rusted"
+      }
+    },
+    {
+      "sku": "RC-99",
+      "name": {
+        "from": "Astro-Cat Figurine, Rusted",
+        "to": "Astronaut Cat Saluting, Rusted"
+      }
+    },
+    {
+      "sku": "HA-78",
+      "name": {
+        "from": "Pig in Boots and Hat",
+        "to": "Pig in Wellies and Hat"
+      }
+    },
+    {
+      "sku": "DSJP-2",
+      "name": {
+        "from": "Pair of Horse Head Bookends",
+        "to": "Pair of Horse Head Bookends, Rope Base"
+      }
+    },
+    {
+      "sku": "NH-18",
+      "name": {
+        "from": "Pair of Elephant Bookends",
+        "to": "Pair of Elephant Bookends, Trunks Up"
+      }
+    },
+    {
+      "sku": "NH-16",
+      "name": {
+        "from": "Pair of Bulldog Bookends",
+        "to": "Pair of White Bulldog Bookends"
+      }
+    },
+    {
+      "sku": "KL-27B",
+      "name": {
+        "from": "Face Door Knocker, Bronze Colour",
+        "to": "Green Man Door Knocker, Bronze Colour"
+      }
+    },
+    {
+      "sku": "KL-27",
+      "name": {
+        "from": "Foliate Mask Door Knocker, Brass Colour",
+        "to": "Green Man Door Knocker, Brass Colour"
+      }
+    },
+    {
+      "sku": "HA-68",
+      "name": {
+        "from": "Putto on Swing Door Knocker",
+        "to": "Cherub Door Knocker with Swing"
+      }
+    },
+    {
+      "sku": "KL-20",
+      "name": {
+        "from": "Devil Face Door Knocker, Bronze",
+        "to": "Devil Face Door Knocker, Bronze Colour"
+      }
+    },
+    {
+      "sku": "HP-137",
+      "name": {
+        "from": "Pair of Squirrel Bookends",
+        "to": "Squirrel Nutcracker with Lever Tail"
+      }
+    },
+    {
+      "sku": "DSRW-53W",
+      "name": {
+        "from": "Pair of White Music Stands",
+        "to": "White Music Stand"
+      }
+    },
+    {
+      "sku": "LZ-4",
+      "name": {
+        "from": "Owl and Figure Bookends",
+        "to": "Owl on a Book with Hidden Figure"
+      }
+    },
+    {
+      "sku": "NC-8",
+      "name": {
+        "from": "Vitruvian Man Bookends",
+        "to": "Vitruvian Man Figurine"
+      }
+    },
+    {
+      "sku": "TA-132",
+      "name": {
+        "from": "Tiffany Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Blue"
+      }
+    },
+    {
+      "sku": "NH-71",
+      "name": {
+        "from": "Monkey Planter",
+        "to": "Gorilla Planter"
+      }
+    },
+    {
+      "sku": "XZ-84",
+      "name": {
+        "from": "Standing Crane Bird, Gold",
+        "to": "Standing Flamingo, Cream"
+      },
+      "description": {
+        "from": "A tall crane with its neck drawn into an S and its bill turned down, layered feather by feather in iron.",
+        "to": "A tall flamingo with its neck drawn into an S and its bill turned down, layered feather by feather in iron."
+      },
+      "long_description": {
+        "from": "The crane stands upright",
+        "to": "The flamingo stands upright"
+      },
+      "alt": {
+        "from": "Iron sculpture of a standing crane with cream-gold feathers, a curved orange bill and rust-orange legs on a ring base",
+        "to": "Iron sculpture of a standing flamingo with cream-gold feathers, a curved orange bill and rust-orange legs on a ring base"
+      }
+    },
+    {
+      "sku": "TZ-39L",
+      "name": {
+        "from": "Tree of Life Wall Panel",
+        "to": "Tree of Life Wall Panel with LED Light"
+      }
+    },
+    {
+      "sku": "TZ-51L",
+      "name": {
+        "from": "Tree of Life with Birds",
+        "to": "Tree of Life with Birds and LED Light"
+      }
+    },
+    {
+      "sku": "DZ-200A",
+      "name": {
+        "from": "Iron Bistro Set, Brown",
+        "to": "Bistro Set, Olive Brown"
+      }
+    },
+    {
+      "sku": "DZ-204A",
+      "name": {
+        "from": "Garden Bench, Brown",
+        "to": "Two-Seat Garden Bench, Olive Brown"
+      }
+    },
+    {
+      "sku": "DSBL-200",
+      "name": {
+        "from": "Army Jeep Model",
+        "to": "Army Off-Road Car Model"
+      }
+    },
+    {
+      "sku": "BL-294",
+      "name": {
+        "from": "Military Jeep Model",
+        "to": "Military Off-Road Car Model"
+      }
+    },
+    {
+      "sku": "BL-374",
+      "name": {
+        "from": "Tin Willys Jeep Model",
+        "to": "Tin Army Off-Road Car Model"
+      }
+    },
+    {
+      "sku": "BL-265",
+      "name": {
+        "from": "Tin Model of a Solex",
+        "to": "Tin Moped Model, Black"
+      }
+    }
+  ],
+  "weights": [
+    {
+      "sku": "DC-15",
+      "grams": {
+        "from": null,
+        "to": 6000
+      }
+    },
+    {
+      "sku": "PT-215",
+      "grams": {
+        "from": null,
+        "to": 3000
+      }
+    },
+    {
+      "sku": "TX-28",
+      "grams": {
+        "from": null,
+        "to": 5000
+      }
+    },
+    {
+      "sku": "DSTZ-99",
+      "grams": {
+        "from": null,
+        "to": 3000
+      }
+    },
+    {
+      "sku": "DSMB-901",
+      "grams": {
+        "from": null,
+        "to": 9500
+      }
+    },
+    {
+      "sku": "EC-17",
+      "grams": {
+        "from": null,
+        "to": 5000
+      }
+    }
+  ],
+  "sizes": [
+    {
+      "sku": "DSMB-901",
+      "height_mm": {
+        "from": null,
+        "to": 690
+      },
+      "width_mm": {
+        "from": null,
+        "to": 360
+      },
+      "depth_mm": {
+        "from": null,
+        "to": 360
+      }
+    }
+  ],
+  "filing": [
+    {
+      "sku": "DSML-60",
+      "attribute": "material",
+      "from": "iron",
+      "to": "cast-iron"
+    },
+    {
+      "sku": "GV-89",
+      "attribute": "subject",
+      "to": "flowers-plants"
+    },
+    {
+      "sku": "BX-97",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "DSSL-95",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "MG-216",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-222",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-225",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-227",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-228",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-229",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-232",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-233",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-281",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-285",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-288",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-290",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-291",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-292",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-293",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-295",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-296",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-297",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-330",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-331",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-332",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-333",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-334",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-335",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-336",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-337",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-338",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-339",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-340",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "HL-341",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "KL-89",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "NC-84",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "NH-16",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "RC-100",
+      "attribute": "subject",
+      "to": "bulldogs"
+    },
+    {
+      "sku": "SP-55",
+      "attribute": "subject",
+      "to": "bulldogs"
+    }
+  ],
+  "unpublish": [
+    {
+      "sku": "CW-119",
+      "name": "A resin statue of jesus"
+    },
+    {
+      "sku": "NN-72/73",
+      "name": "A pair of bronze mounted porcelain two-branch wall applique"
+    },
+    {
+      "sku": "SM-1307",
+      "name": "A silver mirror - glass size 60 x 180 cm."
+    },
+    {
+      "sku": "ML-84",
+      "name": "Happy Sasquatch Mechanical Money Bank"
+    },
+    {
+      "sku": "ML-86",
+      "name": "Witch Mechanical Money Bank"
+    },
+    {
+      "sku": "ML-34",
+      "name": "World's Fair Mechanical Bank"
+    },
+    {
+      "sku": "SA-59",
+      "name": "Indian Bottle Holder"
+    }
+  ],
+  "photos": [
+    {
+      "sku": "TE-63",
+      "image": {
+        "from": "catalog/productimage/2dc93d3f80304f298987c1768e134b7b.jpg",
+        "to": "catalog/productimage/e983320f203af10957a7b00d504e7f1f.jpg"
+      }
+    },
+    {
+      "sku": "TE-94",
+      "image": {
+        "from": "catalog/productimage/5325250aeabc43c29f2e9ad8df306301.jpg",
+        "to": "catalog/productimage/4c92d8380be29b6195d63d99e2c9f2d5.jpg"
+      }
+    }
+  ]
+}
