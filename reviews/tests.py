@@ -23,7 +23,7 @@ class ReviewInviteSweepTests(TestCase):
                 order=order,
                 supplier=supplier,
                 status=Fulfillment.Status.SHIPPED,
-                shipped_at=timezone.now() - timedelta(days=8),
+                shipped_at=timezone.now() - timedelta(days=15),
             )
             orders.append(order)
 

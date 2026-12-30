@@ -2,11 +2,12 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, QuerySet
 from django.utils import timezone
 
 from catalog.models import Product
-from orders.models import Fulfillment, Order, OrderLine
+from orders.models import Fulfillment, Order, OrderEvent, OrderLine
+from orders.selectors import WITHDRAWAL_MESSAGE
 from reviews.exceptions import ReviewLinkInvalidError
 from reviews.models import Review, ReviewInvite
 
@@ -120,12 +121,23 @@ def get_invite_detail(*, token: str) -> InviteDetail:
 
 
 def order_takes_reviews(*, order: Order) -> bool:
-    """Return whether the order is paid in full and has no returned parcel."""
+    """Return whether the order is paid in full and nothing of it comes back.
+
+    An order takes none once a parcel was returned or its buyer withdrew.
+    """
     return (
         order.payment_status == Order.PaymentStatus.PAID
         and not Fulfillment.objects.filter(
             order=order, status=Fulfillment.Status.RETURNED
         ).exists()
+        and not list_withdrawals().filter(order=order).exists()
+    )
+
+
+def list_withdrawals() -> QuerySet[OrderEvent]:
+    """Return the notes of orders whose buyer withdrew from the contract online."""
+    return OrderEvent.objects.filter(
+        kind=OrderEvent.Kind.NOTE, message=WITHDRAWAL_MESSAGE
     )
 
 

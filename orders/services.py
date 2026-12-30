@@ -46,7 +46,11 @@ from orders.exceptions import (
     ShippingAddressRequiredError,
 )
 from orders.models import Fulfillment, FulfillmentLine, Order, OrderEvent, OrderLine
-from orders.selectors import SHIPPABLE_PAYMENT_STATUSES, abandoned_after
+from orders.selectors import (
+    SHIPPABLE_PAYMENT_STATUSES,
+    WITHDRAWAL_MESSAGE,
+    abandoned_after,
+)
 from shipping.selectors import ShippingQuote
 from suppliers.models import StockMovement
 from suppliers.services import allocate_stock, deallocate_stock, fulfill_stock
@@ -58,7 +62,6 @@ WITHDRAWN_ORDER_MESSAGE = "Customer returned to the quote."
 STALE_ORDER_MESSAGE = "Not paid in time."
 REOPENED_ORDER_MESSAGE = "Customer returned to checkout."
 RESTORED_ORDER_MESSAGE = "Customer returned to checkout; cart given back."
-WITHDRAWAL_MESSAGE = "Customer withdrew from the contract online."
 PAYMENT_PENDING = "pending"
 PAYMENT_PROCESSING = "processing"
 PAYMENT_RECEIVED = (PAYMENT_PROCESSING, "partially_paid", "paid", "partially_refunded")

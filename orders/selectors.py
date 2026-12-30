@@ -16,6 +16,7 @@ from shipping.models import ShippingRate
 ARRIVED_STATUSES = frozenset(
     {Fulfillment.Status.DELIVERED, Fulfillment.Status.RETURNED}
 )
+WITHDRAWAL_MESSAGE = "Customer withdrew from the contract online."
 SHIPPABLE_PAYMENT_STATUSES = frozenset(
     {Order.PaymentStatus.PAID, Order.PaymentStatus.PARTIALLY_REFUNDED}
 )

@@ -12,11 +12,15 @@ from notifications.services import notify_review_submitted
 from orders.models import Fulfillment, Order
 from reviews.exceptions import ReviewExistsError, ReviewNotAllowedError
 from reviews.models import Review, ReviewInvite, ReviewOptOut
-from reviews.selectors import list_reviewable_lines, order_takes_reviews
+from reviews.selectors import (
+    list_reviewable_lines,
+    list_withdrawals,
+    order_takes_reviews,
+)
 
 logger = logging.getLogger(__name__)
 
-INVITE_DELAY = timedelta(days=7)
+INVITE_DELAY = timedelta(days=14)
 INVITE_WINDOW = timedelta(days=30)
 
 
@@ -24,8 +28,8 @@ def send_due_review_invites() -> int:
     """Send review invites for recently shipped orders.
 
     An order is due when it is fulfilled, paid in full and last shipped between
-    INVITE_WINDOW and INVITE_DELAY ago. Orders with a returned parcel, an existing
-    invite or an opted-out address are skipped.
+    INVITE_WINDOW and INVITE_DELAY ago. Orders with a returned parcel, a
+    withdrawal, an existing invite or an opted-out address are skipped.
 
     Returns:
         The number of invites sent.
@@ -38,6 +42,7 @@ def send_due_review_invites() -> int:
             review_invite__isnull=True,
         )
         .exclude(fulfillments__status=Fulfillment.Status.RETURNED)
+        .exclude(pk__in=list_withdrawals().values("order"))
         .annotate(last_shipped=Max("fulfillments__shipped_at"))
         .filter(
             last_shipped__lte=now - INVITE_DELAY,
