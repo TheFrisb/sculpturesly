@@ -33,6 +33,7 @@ from quotes.exceptions import (
 )
 from quotes.models import Quote, QuoteLine
 from quotes.selectors import (
+    STORE_COUNTRY,
     QuoteDetail,
     QuoteState,
     get_current_order,
@@ -418,7 +419,8 @@ def follow_up_requests() -> None:
         except Exception:
             logger.exception("Delay of quote %s was not handled", quote.pk)
     for quote in waiting.filter(
-        due_on__lte=add_working_days(today, 1), store_reminded_at=None
+        due_on__lte=add_working_days(today, 1, country=STORE_COUNTRY),
+        store_reminded_at=None,
     ):
         with transaction.atomic():
             quote.store_reminded_at = timezone.now()

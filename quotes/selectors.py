@@ -33,6 +33,8 @@ from shipping.selectors import (
 from suppliers.selectors import get_available_quantities
 from suppliers.services import PARCEL_MAX_WEIGHT_GRAMS
 
+STORE_COUNTRY = "BG"
+
 
 class QuoteState(StrEnum):
     """Where a quote stands for the buyer."""
@@ -164,8 +166,13 @@ class QuoteDetail:
 
 
 def get_due_day() -> date:
-    """Return the day by which a delivery price asked for today is promised."""
-    return add_working_days(timezone.localdate(), settings.QUOTE_ANSWER_DAYS)
+    """Return the day by which a delivery price asked for today is promised.
+
+    It is QUOTE_ANSWER_DAYS ahead, in the working days of STORE_COUNTRY.
+    """
+    return add_working_days(
+        timezone.localdate(), settings.QUOTE_ANSWER_DAYS, country=STORE_COUNTRY
+    )
 
 
 def is_heavy(*, variant: ProductVariant) -> bool:

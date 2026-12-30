@@ -10,9 +10,9 @@ from shipping.selectors import (
     HANDLING_DAYS,
     DeliveryDestination,
     DeliveryEstimate,
-    add_working_days,
     estimate_delivery,
     get_delivery_choices,
+    get_dispatch_window,
     list_delivery_destinations,
     list_rate_weight_limits,
 )
@@ -137,10 +137,7 @@ def get_delivery_guide(*, country: str, weight: str) -> DeliveryGuide:
             else None
         ),
         today=today,
-        leaves=(
-            add_working_days(today, HANDLING_DAYS[0]),
-            add_working_days(today, HANDLING_DAYS[1]),
-        ),
+        leaves=get_dispatch_window(today=today),
         together=shared_place.price if shared_place else None,
         apart=shared_place.price * SHARED_PIECES if shared_place else None,
         shared_country=_with_article(shared),

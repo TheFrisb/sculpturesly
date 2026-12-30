@@ -3,9 +3,11 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
+from functools import cache
 
 from django.db.models import Max, Min, QuerySet, Subquery
 from django.utils import timezone
+from holidays import country_holidays
 
 from catalog.models import ProductVariant
 from common.countries import EU_COUNTRIES, country_name
@@ -30,6 +32,7 @@ class DeliveryProblem(StrEnum):
 
 WORST_FIRST = list(DeliveryProblem)
 HANDLING_DAYS = (1, 2)
+HANDLING_COUNTRY = "NL"
 WEEKEND = (5, 6)
 LEAST_SPARE_GRAMS = 1000
 
@@ -268,7 +271,8 @@ def estimate_delivery(
 ) -> DeliveryEstimate:
     """Calculate the arrival window: HANDLING_DAYS, then the carrier's transit.
 
-    Weekends are skipped; public holidays are not.
+    The transit follows the working days of the destination, so a parcel never arrives
+    on a public holiday there.
 
     Args:
         country: Two-letter code of the destination country.
@@ -277,13 +281,13 @@ def estimate_delivery(
         max_delivery_days: Maximum transit in working days.
         today: Start date; defaults to the current local date.
     """
-    start = today or timezone.localdate()
+    first, last = get_dispatch_window(today=today or timezone.localdate())
     return DeliveryEstimate(
         country=country,
         name=country_name(country),
         price=price,
-        earliest=add_working_days(start, HANDLING_DAYS[0] + min_delivery_days),
-        latest=add_working_days(start, HANDLING_DAYS[1] + max_delivery_days),
+        earliest=add_working_days(first, min_delivery_days, country=country),
+        latest=add_working_days(last, max_delivery_days, country=country),
     )
 
 
@@ -304,12 +308,31 @@ def estimate_shipping(*, quote: ShippingQuote) -> DeliveryEstimate | None:
     )
 
 
-def add_working_days(start: date, days: int) -> date:
-    """Return the date a number of working days after start; holidays count as such."""
+def get_dispatch_window(*, today: date) -> tuple[date, date]:
+    """Return the first and last day a parcel paid for today leaves the supplier.
+
+    That is HANDLING_DAYS later, in the working days of HANDLING_COUNTRY.
+    """
+    fewest, most = HANDLING_DAYS
+    return (
+        add_working_days(today, fewest, country=HANDLING_COUNTRY),
+        add_working_days(today, most, country=HANDLING_COUNTRY),
+    )
+
+
+def add_working_days(start: date, days: int, *, country: str) -> date:
+    """Return the date a number of working days after start.
+
+    Weekends and the country's national public holidays do not count, and the date
+    returned is never one of them, not even for 0 days.
+
+    Args:
+        country: Two-letter code of the country whose public holidays apply.
+    """
     day = start
-    while days > 0:
+    while days > 0 or not _is_working_day(day, country=country):
         day += timedelta(days=1)
-        if day.weekday() not in WEEKEND:
+        if _is_working_day(day, country=country):
             days -= 1
     return day
 
@@ -391,6 +414,19 @@ def needs_delivery_quote(*, variant: ProductVariant) -> bool:
         variant: Load product__product_type to save two queries.
     """
     return variant.is_freight_only and variant.product.product_type.is_shipping_required
+
+
+def _is_working_day(day: date, *, country: str) -> bool:
+    """Return whether a day is neither a weekend day nor a public holiday."""
+    return day.weekday() not in WEEKEND and day not in _list_public_holidays(
+        country=country, year=day.year
+    )
+
+
+@cache
+def _list_public_holidays(*, country: str, year: int) -> frozenset[date]:
+    """Return the public holidays of a year that apply in the whole country."""
+    return frozenset(country_holidays(country, years=year))
 
 
 def _quote_shipment(

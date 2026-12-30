@@ -9,6 +9,7 @@ dependencies = [
     "django>=6.1.2",
     "django-imagekit>=6.1.1",
     "gunicorn>=27.0.1",
+    "holidays>=0.111",
     "huey[redis]>=3.5.4",
     "phonenumberslite>=9.0.45",
     "pillow>=13.0.0",
