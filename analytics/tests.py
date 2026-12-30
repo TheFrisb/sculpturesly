@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from analytics.campaigns import SESSION_KEY, remember_campaign
 from analytics.conversions import Conversion, ConversionEvent, Person
-from analytics.feeds import FEED_FIELDS, build_feed, list_feed_rows
+from analytics.feeds import EXTRA_FIELDS, FEED_FIELDS, build_feed, list_feed_rows
 from analytics.pixels import (
     ads_purpose,
     has_ads_consent,
@@ -48,10 +48,12 @@ class FeedTests(SimpleTestCase):
             {
                 **dict.fromkeys(FEED_FIELDS, ""),
                 "id": sku,
+                **{field: "" for fields in EXTRA_FIELDS.values() for field in fields},
                 "availability": "in stock",
-                "identifier_exists": "no",
-                "shipping_weight": "1 kg",
                 "shipping": {},
+                "main_color": "",
+                "is_ai_written": True,
+                "is_nude": False,
                 "adult": is_adult,
             }
             for sku, is_adult in (("HERON", False), ("NUDE", True))
@@ -61,6 +63,7 @@ class FeedTests(SimpleTestCase):
             ("tiktok", None),
             ("google", "yes"),
             ("pinterest", "true"),
+            ("bing", None),
         ):
             with (
                 self.subTest(platform=platform),

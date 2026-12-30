@@ -7,28 +7,32 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
 from analytics.campaigns import remember_campaign
-from analytics.feeds import ID_FIELDS, build_feed
+from analytics.feeds import PLATFORMS, build_feed
 
 FEED_CACHE_SECONDS = 15 * 60
 
 
 @require_GET
 @cache_control(max_age=FEED_CACHE_SECONDS)
-def catalog_feed(request: HttpRequest, platform: str) -> HttpResponse:
-    """Serve a platform's catalog feed as CSV.
+def catalog_feed(
+    request: HttpRequest, platform: str, *, is_tabbed: bool = False
+) -> HttpResponse:
+    """Serve a platform's catalog feed as CSV, or as tab-delimited plain text.
 
-    The feed is cached per platform for FEED_CACHE_SECONDS, regardless of the query
-    string.
+    The feed is cached per platform and format for FEED_CACHE_SECONDS, regardless of
+    the query string.
 
     Raises:
-        Http404: when platform is not a key of ID_FIELDS.
+        Http404: when platform is not one of PLATFORMS.
     """
-    if platform not in ID_FIELDS:
+    if platform not in PLATFORMS:
         raise Http404
+    write = _feed_text if is_tabbed else _feed_csv
     body = cache.get_or_set(
-        f"catalog-feed:{platform}", lambda: _feed_csv(platform), FEED_CACHE_SECONDS
+        f"{write.__name__}:{platform}", lambda: write(platform), FEED_CACHE_SECONDS
     )
-    response = HttpResponse(body, content_type="text/csv; charset=utf-8")
+    kind = "plain" if is_tabbed else "csv"
+    response = HttpResponse(body, content_type=f"text/{kind}; charset=utf-8")
     response["X-Robots-Tag"] = "noindex"
     return response
 
@@ -40,6 +44,15 @@ def _feed_csv(platform: str) -> str:
     writer.writerow(header)
     writer.writerows(rows)
     return text.getvalue()
+
+
+def _feed_text(platform: str) -> str:
+    """Return the feed with a tab between cells and no quotes around them."""
+    header, rows = build_feed(platform=platform)
+    return "".join(
+        "\t".join(" ".join(cell.split()) for cell in row) + "\r\n"
+        for row in [header, *rows]
+    )
 
 
 @require_POST
