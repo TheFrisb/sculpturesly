@@ -39,6 +39,7 @@ from catalog.testing import (
     make_pieces,
     sell_out,
 )
+from common.slugs import find_moved, remember_slug
 from common.testing import page_settings
 from content.colours import DUSK, WALL_IN_SHADOW, WALLS, get_wall_colours
 from content.conversion import to_document, to_inline
@@ -96,7 +97,6 @@ from content.selectors import (
     Problem,
     get_draft_file,
     get_home_page,
-    get_moved_topic,
     get_public_copy,
     get_room_photos,
     get_working_copy,
@@ -127,8 +127,6 @@ from content.services import (
     purge_deleted_stories,
     put_back_version,
     refresh_topics,
-    remember_post_slug,
-    remember_topic_slug,
     restore_story,
     save_draft,
     set_text_aside,
@@ -1706,7 +1704,7 @@ class BringInDraftTests(TestCase):
 
     def test_a_topic_is_found_by_its_former_address(self) -> None:
         topic = make_topic("Home & garden")
-        remember_topic_slug(topic=topic, old_slug="rooms")
+        remember_slug(row=topic, old_slug="rooms")
         post = bring_in(draft_file(topic="rooms"))
         self.assertEqual(get_working_copy(post=post)["topic"], topic.pk)
         self.assertEqual(list_gaps(post), [])
@@ -1946,7 +1944,7 @@ class PlaceTests(TestCase):
 
     def test_a_former_address_finds_the_story_and_does_not_come_back(self) -> None:
         public = make_story("Wax a statue", slug="wax-a-statue")
-        remember_post_slug(post=public, old_slug="wax-twice")
+        remember_slug(row=public, old_slug="wax-twice")
         post = bring_in(draft_file(slug="wax-twice"))
         self.assertEqual((post, post.arrival), (public, "beside"))
         self.assertEqual(get_working_copy(post=post)["slug"], "wax-a-statue")
@@ -2036,7 +2034,7 @@ class ReadAddressTests(TestCase):
         SlugRedirect.objects.create(old_slug="pony", product=horse)
         SlugRedirect.objects.create(old_slug="beasts", category=animals)
         story = make_story("Wax", slug="wax")
-        remember_post_slug(post=story, old_slug="wax-twice")
+        remember_slug(row=story, old_slug="wax-twice")
         self.assertLeadsTo("/product/pony/", "piece", horse.pk)
         self.assertLeadsTo("/category/beasts/", "category", animals.pk)
         self.assertLeadsTo("/blog/wax-twice/", "story", story.pk)
@@ -2050,7 +2048,7 @@ class ReadAddressTests(TestCase):
     def test_other_pages_of_the_shop_keep_their_address(self) -> None:
         make_collection("Bronze")
         topic = make_topic("Care")
-        remember_topic_slug(topic=topic, old_slug="upkeep")
+        remember_slug(row=topic, old_slug="upkeep")
         CollectionGroup.objects.create(name="Rooms", slug="rooms")
         for address in (
             "/delivery/",
@@ -2488,9 +2486,13 @@ class TopicTests(TestCase):
                 ("Craft", old["Making"].pk),
             ],
         )
-        self.assertEqual(get_moved_topic(slug="rooms"), old["Rooms"])
-        self.assertEqual(get_moved_topic(slug="stories"), old["Stories"])
-        self.assertIsNone(get_moved_topic(slug="making"))
+        self.assertEqual(
+            find_moved(rows=Topic.objects.all(), slug="rooms"), old["Rooms"]
+        )
+        self.assertEqual(
+            find_moved(rows=Topic.objects.all(), slug="stories"), old["Stories"]
+        )
+        self.assertIsNone(find_moved(rows=Topic.objects.all(), slug="making"))
         self.assertFalse(Topic.objects.filter(text="Before.").exists())
         self.assertEqual(settle_topics(), [])
 
@@ -2520,7 +2522,7 @@ class TopicTests(TestCase):
             Topic.objects.get(slug="home-and-garden").heading,
             "Where to put a sculpture",
         )
-        self.assertIsNone(get_moved_topic(slug="rooms"))
+        self.assertIsNone(find_moved(rows=Topic.objects.all(), slug="rooms"))
 
     def test_every_topic_is_whole_and_links_to_pages_that_the_shop_seeds(self) -> None:
         seeds = Path(settings.BASE_DIR) / "discovery" / "seed" / "collections.json"
@@ -2944,9 +2946,9 @@ class MoveStoriesTests(TestCase):
 
     def test_a_dry_run_keeps_what_it_takes_back_out_of_the_log(self) -> None:
         Topic.objects.create(name="Rooms", slug="rooms")
-        with self.assertNoLogs("content", "INFO"):
+        with self.assertNoLogs("common.slugs", "INFO"):
             run("move_posts", dry_run=True)
-        with self.assertLogs("content", "INFO"):
+        with self.assertLogs("common.slugs", "INFO"):
             run("move_posts")
 
     def test_a_story_that_does_not_fit_is_named_and_the_others_move(self) -> None:
@@ -3121,7 +3123,7 @@ class SeedJournalTests(TestCase):
     def test_a_story_that_is_there_is_left_alone(self) -> None:
         make_story("Our own words on wax", slug="wax-twice-a-year")
         moved = make_story("Our own words on herons", slug="herons")
-        remember_post_slug(post=moved, old_slug="a-heron-for-the-pond")
+        remember_slug(row=moved, old_slug="a-heron-for-the-pond")
         start_story(title="Our own words on desks", slug=self.desk)
         self.run_with("wax-twice-a-year", "a-heron-for-the-pond", self.desk)
         for post in Post.objects.all():

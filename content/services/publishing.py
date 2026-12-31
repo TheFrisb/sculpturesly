@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from catalog.models import Category, Collection, Product
+from common.slugs import remember_slug
 from common.tasks import enqueue_on_commit
 from content import tasks
 from content.documents import (
@@ -45,7 +46,6 @@ from content.selectors import (
     list_problems,
     propose_address,
 )
-from content.services.addresses import remember_post_slug
 from content.services.drafts import lock_story, trim_versions
 from content.services.photos import delete_unused_photos, list_named_photos
 from content.services.topics import refresh_topics
@@ -120,7 +120,7 @@ def publish_story(
             "slug": data["slug"] or propose_address(title=data["title"], post=post),
         }
         _show(post, data, changed_at=max(now, post.published_at or now))
-        remember_post_slug(post=post, old_slug=old_slug)
+        remember_slug(row=post, old_slug=old_slug)
         PostVersion.objects.create(
             post=post,
             data=data,
@@ -173,7 +173,7 @@ def undo_publishing(*, post: Post, version: int, window: str) -> Post:
             post.update_note = before.update_note
             post.offline_at = newest.was_offline_at
             _show(post, before.data, changed_at=timezone.now())
-            remember_post_slug(post=post, old_slug=old_slug)
+            remember_slug(row=post, old_slug=old_slug)
             _queue_pictures(post)
         newest.published_at = newest.was_offline_at = None
         newest.save(update_fields=["published_at", "was_offline_at"])
@@ -287,7 +287,7 @@ def _purge(post: Post) -> None:
     heir = post.replaced_by
     if heir is not None:
         post.old_slugs.update(post=heir)
-        remember_post_slug(post=heir, old_slug=post.slug)
+        remember_slug(row=heir, old_slug=post.slug)
         followers = Post.objects.filter(replaced_by=post).exclude(pk=heir.pk)
         followers.update(replaced_by=heir)
     photos = list_named_photos(post=post)

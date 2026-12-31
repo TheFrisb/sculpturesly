@@ -26,6 +26,7 @@ from catalog.services import (
 )
 from common.commands import attach_file
 from common.exceptions import BusinessError
+from common.slugs import find_by_slug
 from content.models import Hero
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
@@ -159,6 +160,8 @@ class Command(BaseCommand):
     ) -> tuple[dict[str, Category], list[Category]]:
         """Create the missing categories, and with update reshape those that exist.
 
+        One that got another slug since is the same category, and keeps it.
+
         Returns:
             Every category of the file by slug, and the ones that are new.
         """
@@ -170,23 +173,26 @@ class Command(BaseCommand):
             if "links" in row:
                 fields["link_attribute"] = Attribute.objects.get(slug=row["links"])
             parent = categories.get(parent_slug) if parent_slug else None
-            try:
-                category, created = Category.objects.get_or_create(
-                    slug=row["slug"],
-                    defaults={**fields, "parent": parent, "sortable_order": order},
-                )
-            except IntegrityError as exc:
-                raise CommandError(
-                    f"The category {row['name']} exists under another slug than "
-                    f"{row['slug']}; nothing was saved."
-                ) from exc
-            if created:
+            category = find_by_slug(rows=Category.objects.all(), slug=row["slug"])
+            if category is None:
+                try:
+                    category = Category.objects.create(
+                        slug=row["slug"],
+                        parent=parent,
+                        sortable_order=order,
+                        **fields,
+                    )
+                except IntegrityError as exc:
+                    raise CommandError(
+                        f"The category {row['name']} exists under another slug than "
+                        f"{row['slug']}; nothing was saved."
+                    ) from exc
                 new.append(category)
             elif update:
                 updated_count += _reshape(
                     category=category, parent=parent, order=order, fields=fields
                 )
-            categories[category.slug] = category
+            categories[row["slug"]] = category
         self._say(f"Categories created: {len(new)}, updated: {updated_count}.")
         return categories, new
 

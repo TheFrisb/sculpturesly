@@ -7,7 +7,7 @@ How the code is split into apps, which app may import which, and what each file 
 - **Domain apps** (`catalog`, `tagging`, `suppliers`, `content`, `shipping`, `discounts`, `discovery`, `cart`, `orders`, `quotes`, `payments`, `reviews`, `newsletter`, `mailer`, `notifications`, `analytics`, `ai`, `transfer`): models, services, selectors, tasks and admin. No page views.
 - **Presentation apps** (`shop`, `checkout`, `blog`): views, forms, URLs, templates and assets.
 - **`accounts`**: both. Users and addresses are domain code; the sign-in and account pages are its views, forms and templates.
-- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper, reading a visitor's address and query parameters, Postgres advisory locks, the admin mixins that keep rows read-only and the icon sprite.
+- **`common`**: code shared by several apps, such as base models, money helpers, the country list, the search query helpers, the HTMX render helper, reading a visitor's address and query parameters, the slugs that change, Postgres advisory locks, the admin mixins that keep rows read-only and the icon sprite.
 - **`config`**: settings and root URLs.
 
 ## Layers
@@ -66,6 +66,25 @@ Besides `admin.py` and the `analytics` app, six files in domain apps touch HTTP:
 - `transfer/views.py` holds the push endpoints: check the token, read the body, call a `transfer` service, answer in JSON. No HTML. `transfer/remote.py` is the client that calls them. `transfer/pull.py` runs the programs behind a pull (`ssh`, `rsync`, `pg_restore`) and swaps the databases; what it prints is up to the `pull_content` command.
 
 `analytics` works on requests and responses throughout: `middleware.py` and `campaigns.py` keep a visit's campaign in the session, `context_processors.py` gives templates the PostHog and pixel settings, `events.py` and `pixels.py` add events to a page or a response, and `views.py` serves the product feeds as CSV and takes the consent banner's `landing/` post. No HTML.
+
+## Addresses that change
+
+A page whose slug can change keeps its former ones, and each leads to the page for good (301). `common/slugs.py` does this for every kind of page:
+
+| Function | Use |
+|---|---|
+| `remember_slug(row=…, old_slug=…)` | After saving a new slug, in the same transaction. |
+| `find_by_slug(rows=…, slug=…)` | The page that has a slug, or had it. Also before making a page with a slug from outside, such as a seed file's. |
+| `find_moved(rows=…, slug=…)` | Only the page that had it. |
+| `list_redirects(model=…)` | The slugs that are taken because they lead somewhere. |
+
+`rows` is a queryset, so a view passes only what a visitor may open. The redirects are in one table per app, `catalog.SlugRedirect` and `content.JournalRedirect`, each with a foreign key per kind of page. To give another kind of page this:
+
+1. Add a nullable foreign key with `related_name="old_slugs"` to the table of its app, and its name to the `targets` of `slug_redirect_constraints`. An app without a table gets one that extends `common.models.SlugRedirectModel`, listed in `transfer.selectors.CONTENT_MODELS`.
+2. Put `common.admin.SlugRedirectMixin` on its admin. A form of its own extends `common.forms.SlugRedirectForm`.
+3. In its view, look it up with `find_by_slug`, and when the page's slug is not the one asked for, answer with `common.seo.moved_permanently`.
+
+Nothing watches the models: code that writes a slug calls `remember_slug` itself, and a slug changed with `queryset.update()` is lost.
 
 ## Guidelines
 

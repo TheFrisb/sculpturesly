@@ -7,9 +7,9 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from common.search import SEARCH_CONFIG, search_words, text_query
+from common.slugs import find_moved
 from content.documents import list_links, walk
 from content.models import (
-    JournalRedirect,
     PieceCutout,
     Post,
     PostPage,
@@ -247,11 +247,10 @@ def read_story_address(*, slug: str) -> StoryAddress:
         .first()
     )
     if post is None:
-        old = JournalRedirect.objects.filter(old_slug=slug, post__isnull=False)
-        renamed = old.select_related("post__replaced_by").first()
-        if renamed is None or renamed.post is None:
+        stories = Post.objects.select_related("replaced_by")
+        post = find_moved(rows=stories, slug=slug)
+        if post is None:
             return StoryAddress()
-        post = renamed.post
         if is_public(post=post):
             return StoryAddress(moved_to=post)
     if is_public(post=post):
@@ -266,13 +265,6 @@ def list_cutouts(*, product_ids: Iterable[int]) -> dict[int, PieceCutout]:
     """Return pieces cut out the usual way, by product id. A rough one needs white."""
     rows = PieceCutout.objects.filter(product__in=product_ids, cut=Post.Cut.USUAL)
     return {row.product_id: row for row in rows}
-
-
-def get_moved_topic(*, slug: str) -> Topic | None:
-    """Return the topic that had this address before, or None."""
-    old = JournalRedirect.objects.filter(old_slug=slug, topic__isnull=False)
-    row = old.select_related("topic").first()
-    return row.topic if row else None
 
 
 def _follow(post: Post) -> Post | None:

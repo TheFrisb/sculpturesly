@@ -10,10 +10,10 @@ from django.utils.feedgenerator import Enclosure
 
 from blog.copy import FRONT_DESCRIPTION, NAME
 from common.seo import SITE_NAME, absolute_url, moved_permanently
+from common.slugs import find_by_slug
 from content.models import Post, SharePicture, Topic
 from content.prose import drop_hidden_letters
 from content.selectors import (
-    get_moved_topic,
     list_posts,
     list_share_pictures,
     list_topics,
@@ -68,11 +68,10 @@ class TopicFeed(JournalFeed):
 
     def __call__(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         slug = kwargs["slug"]
-        if not Topic.objects.filter(slug=slug).exists():
-            moved = get_moved_topic(slug=slug)
-            if moved is not None:
-                path = reverse("blog:topic_feed", args=[moved.slug])
-                return moved_permanently(request, path)
+        topic = find_by_slug(rows=Topic.objects.all(), slug=slug)
+        if topic is not None and topic.slug != slug:
+            path = reverse("blog:topic_feed", args=[topic.slug])
+            return moved_permanently(request, path)
         return super().__call__(request, *args, **kwargs)
 
     def get_object(self, request: HttpRequest, slug: str) -> Topic:

@@ -12,10 +12,12 @@ from imagekit.processors import ResizeToFit
 from common.images import Renditions, TrimBackground
 from common.models import (
     ImageModel,
+    SlugRedirectModel,
     SortableModel,
     TimestampedModel,
     image_field,
     image_upload_to,
+    slug_redirect_constraints,
 )
 
 
@@ -929,10 +931,9 @@ class ProductImage(ImageModel):
         return self.alt or self.image.name or ""
 
 
-class SlugRedirect(TimestampedModel):
-    """Former slug of a product, category or collection, redirected to its page."""
+class SlugRedirect(SlugRedirectModel):
+    """Former slug of a product, category, collection or index page."""
 
-    old_slug = models.SlugField(max_length=255)
     product = models.ForeignKey(
         Product,
         null=True,
@@ -954,43 +955,16 @@ class SlugRedirect(TimestampedModel):
         on_delete=models.CASCADE,
         related_name="old_slugs",
     )
+    group = models.ForeignKey(
+        CollectionGroup,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="old_slugs",
+    )
 
     class Meta:
-        constraints = [
-            models.CheckConstraint(
-                condition=Q(
-                    product__isnull=False,
-                    category__isnull=True,
-                    collection__isnull=True,
-                )
-                | Q(
-                    product__isnull=True,
-                    category__isnull=False,
-                    collection__isnull=True,
-                )
-                | Q(
-                    product__isnull=True,
-                    category__isnull=True,
-                    collection__isnull=False,
-                ),
-                name="catalog_slugredirect_one_target",
-            ),
-            models.UniqueConstraint(
-                fields=["old_slug"],
-                condition=Q(product__isnull=False),
-                name="catalog_slugredirect_unique_product_slug",
-            ),
-            models.UniqueConstraint(
-                fields=["old_slug"],
-                condition=Q(category__isnull=False),
-                name="catalog_slugredirect_unique_category_slug",
-            ),
-            models.UniqueConstraint(
-                fields=["old_slug"],
-                condition=Q(collection__isnull=False),
-                name="catalog_slugredirect_unique_collection_slug",
-            ),
-        ]
-
-    def __str__(self) -> str:
-        return self.old_slug
+        constraints = slug_redirect_constraints(
+            prefix="catalog_slugredirect",
+            targets=("product", "category", "collection", "group"),
+        )

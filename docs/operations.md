@@ -125,7 +125,7 @@ uv run python manage.py correct_catalogue --pieces             # names, addresse
 ```
 
 - **What it changes**: only a value that is still the old one the file gives under `from`. A value someone edited since is printed as kept and left alone, and one that is already right is counted as such, so a second run changes nothing. Each step is one transaction: when it fails, nothing of it is saved. It ends with the counts per kind of correction, and `--pieces` counts the pages again.
-- **Addresses**: a piece or a collection that gets another one keeps a redirect from the old.
+- **Addresses**: a piece or a collection that gets another one keeps a redirect from the old. An address that another piece has or had is listed as kept.
 - **Order**: `--rename` stops when a seed command already made the new filter value or collection beside the old one. `--pieces` stops when a filter value it gives does not exist yet.
 - **Photos**: a corrected photo is in `catalog/seed/photos/` under the name it has in storage, so both sides show the same file. The replaced file stays in `media/`.
 - **Taking a piece off the shop** depends on its name: once it has another name, a run leaves it published.

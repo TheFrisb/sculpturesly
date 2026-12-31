@@ -34,8 +34,6 @@ from catalog.services import (
     make_value_collections,
     move_category,
     publish_product,
-    remember_category_slug,
-    remember_product_slug,
     set_default_variant,
     set_product_attribute_values,
     set_products_adult,
@@ -45,11 +43,13 @@ from catalog.services import (
     update_search_vectors,
     update_search_vectors_of,
 )
+from common.admin import SlugRedirectMixin
+from common.forms import SlugRedirectForm
 
 NO_CATEGORY = "none"
 
 
-class CategoryForm(ModelForm):
+class CategoryForm(SlugRedirectForm):
     """Category form that rejects a parent that would create a cycle."""
 
     def clean_parent(self) -> Category | None:
@@ -99,7 +99,7 @@ class VariantAttributeValueFormSet(BaseInlineFormSet):
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(SlugRedirectMixin, admin.ModelAdmin):
     form = CategoryForm
     list_display = [
         "name",
@@ -200,8 +200,6 @@ class CategoryAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj: Category, form: ModelForm, change: bool) -> None:
         super().save_model(request, obj, form, change)
-        if change and "slug" in form.changed_data:
-            remember_category_slug(category=obj, old_slug=form.initial["slug"])
         if change and "parent" in form.changed_data:
             move_category(category=obj, parent=obj.parent)
 
@@ -406,7 +404,7 @@ def _tier_action(tier: Product.Tier) -> Callable[..., None]:
 
 
 @admin.register(Product)
-class ProductAdmin(admin.ModelAdmin):
+class ProductAdmin(SlugRedirectMixin, admin.ModelAdmin):
     list_display = [
         "photo",
         "name",
@@ -457,11 +455,6 @@ class ProductAdmin(admin.ModelAdmin):
             '<img src="{}" alt="" loading="lazy" style="height: 64px;">',
             images[0].picture_webp_400.url,
         )
-
-    def save_model(self, request, obj: Product, form: ModelForm, change: bool) -> None:
-        super().save_model(request, obj, form, change)
-        if change and "slug" in form.changed_data:
-            remember_product_slug(product=obj, old_slug=form.initial["slug"])
 
     def save_related(
         self,
@@ -587,14 +580,22 @@ class ProductVariantAdmin(admin.ModelAdmin):
 
 @admin.register(SlugRedirect)
 class SlugRedirectAdmin(admin.ModelAdmin):
-    list_display = ["old_slug", "product", "category", "collection", "created_at"]
+    list_display = [
+        "old_slug",
+        "product",
+        "category",
+        "collection",
+        "group",
+        "created_at",
+    ]
     search_fields = [
         "old_slug",
         "product__name",
         "category__name",
         "collection__name",
+        "group__name",
     ]
-    autocomplete_fields = ["product", "category", "collection"]
+    autocomplete_fields = ["product", "category", "collection", "group"]
 
 
 def _category_children() -> dict[int | None, list[Category]]:

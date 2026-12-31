@@ -21,6 +21,7 @@ from catalog.models import (
 from catalog.services import check_collection_parent, check_collection_target
 from common.commands import find_seeded, get_seeded
 from common.exceptions import BusinessError
+from common.slugs import find_by_slug
 from content.models import Room
 from discovery.services import count_pages
 
@@ -232,10 +233,15 @@ def _check_links(*, pks: list[int]) -> None:
 def _seed(
     model: Any, *, slug: str, fields: dict[str, Any], update: bool
 ) -> tuple[Any, bool]:
-    """Return the row with a slug, made or brought to fields, and whether it was."""
-    row, created = model.objects.get_or_create(slug=slug, defaults=fields)
-    if created or not update:
-        return row, created
+    """Return the row with a slug, made or brought to fields, and whether it was.
+
+    A page that got another slug since is the same page, and keeps it.
+    """
+    row = find_by_slug(rows=model.objects.all(), slug=slug)
+    if row is None:
+        return model.objects.create(slug=slug, **fields), True
+    if not update:
+        return row, False
     for name, value in fields.items():
         setattr(row, name, value)
     row.save()

@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models.functions import Upper
 
 from catalog.models import AttributeValue, ProductVariant
+from common.slugs import find_by_slug
 from content.documents import PAGE_KINDS, Node, get_attr, walk
 from content.draft_file import (
     LARGEST_FILE,
@@ -27,7 +28,6 @@ from content.exceptions import (
 )
 from content.models import Post, PostDraft, PostPhoto, Topic
 from content.selectors.exchange import read_address, read_photo
-from content.selectors.stories import get_moved_topic
 from content.services.drafts import save_draft, start_story
 from content.services.photos import describe_photo, keep_photo
 
@@ -262,7 +262,7 @@ def _find_materials(story: dict[str, Any]) -> dict[str, int]:
 
 def _find_topic(slug: str) -> dict[str, int]:
     """Return the topic that has an address or had it, by that address."""
-    topic = Topic.objects.filter(slug=slug).first() or get_moved_topic(slug=slug)
+    topic = find_by_slug(rows=Topic.objects.all(), slug=slug)
     return {slug: topic.pk} if topic else {}
 
 
@@ -379,7 +379,4 @@ def _place(story: dict[str, Any]) -> tuple[Post, Arrival]:
 def _lock_holder(slug: str) -> Post | None:
     """Return the story that has an address or had it, held until the end."""
     posts = Post.objects.select_for_update(of=("self",))
-    return (
-        posts.filter(slug=slug).first()
-        or posts.filter(old_slugs__old_slug=slug).first()
-    )
+    return find_by_slug(rows=posts, slug=slug)

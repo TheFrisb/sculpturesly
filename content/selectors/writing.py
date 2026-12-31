@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from catalog.models import Category, Collection, Product
 from common.seo import SITE_NAME
+from common.slugs import find_by_slug
 from content.conversion import to_document
 from content.documents import (
     PAGE_KINDS,
@@ -26,7 +27,6 @@ from content.documents import (
     to_address,
 )
 from content.models import (
-    JournalRedirect,
     PieceCutout,
     Post,
     PostDraft,
@@ -370,12 +370,9 @@ def propose_address(*, title: str, post: Post) -> str:
 
 def is_address_taken(*, slug: str, post: Post) -> bool:
     """Return whether an address belongs to another story, now or before."""
+    others = Post.objects.exclude(pk=post.pk)
     return (
-        slug in RESERVED_ADDRESSES
-        or Post.objects.filter(slug=slug).exclude(pk=post.pk).exists()
-        or JournalRedirect.objects.filter(old_slug=slug, post__isnull=False)
-        .exclude(post=post.pk)
-        .exists()
+        slug in RESERVED_ADDRESSES or find_by_slug(rows=others, slug=slug) is not None
     )
 
 

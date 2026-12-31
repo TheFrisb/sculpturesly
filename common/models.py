@@ -1,7 +1,11 @@
 import uuid
+from collections.abc import Sequence
+from functools import reduce
+from operator import or_
 from pathlib import Path
 
 from django.db import models
+from django.db.models import Q
 from imagekit.models import ImageSpecField, ProcessedImageField
 from imagekit.processors import ResizeToFill, ResizeToFit, Transpose
 
@@ -21,6 +25,53 @@ class SortableModel(models.Model):
 
     class Meta:
         abstract = True
+
+
+class SlugRedirectModel(TimestampedModel):
+    """Former slugs of the pages of an app, each redirected to its page.
+
+    A subclass has one nullable foreign key per kind of page, with
+    related_name="old_slugs", and the constraints of slug_redirect_constraints.
+    common.slugs reads and writes the rows.
+    """
+
+    old_slug = models.SlugField(max_length=255)
+
+    class Meta:
+        abstract = True
+
+    def __str__(self) -> str:
+        return self.old_slug
+
+
+def slug_redirect_constraints(
+    *, prefix: str, targets: Sequence[str]
+) -> list[models.BaseConstraint]:
+    """Return the constraints of a SlugRedirectModel.
+
+    A row points at exactly one page, and a slug leads to one page of each kind.
+
+    Args:
+        prefix: Start of the constraints' names: the app and the model.
+        targets: Names of the foreign keys to the pages.
+    """
+    only_one = [
+        Q(**{f"{name}__isnull": name != target for name in targets})
+        for target in targets
+    ]
+    return [
+        models.CheckConstraint(
+            condition=reduce(or_, only_one), name=f"{prefix}_one_target"
+        ),
+        *(
+            models.UniqueConstraint(
+                fields=["old_slug"],
+                condition=Q(**{f"{target}__isnull": False}),
+                name=f"{prefix}_unique_{target}_slug",
+            )
+            for target in targets
+        ),
+    ]
 
 
 def image_upload_to(instance: models.Model, filename: str) -> str:

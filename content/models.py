@@ -9,10 +9,12 @@ from django.db.models import F, Q, Value
 from common.images import Renditions
 from common.models import (
     ImageModel,
+    SlugRedirectModel,
     SortableModel,
     TimestampedModel,
     image_field,
     image_upload_to,
+    slug_redirect_constraints,
 )
 from common.search import SEARCH_CONFIG
 
@@ -708,10 +710,9 @@ class PostIssue(models.Model):
         return self.text
 
 
-class JournalRedirect(TimestampedModel):
+class JournalRedirect(SlugRedirectModel):
     """Former address of a story or a topic, redirected to its current one."""
 
-    old_slug = models.SlugField(max_length=255)
     post = models.ForeignKey(
         Post, null=True, on_delete=models.CASCADE, related_name="old_slugs"
     )
@@ -720,26 +721,9 @@ class JournalRedirect(TimestampedModel):
     )
 
     class Meta:
-        constraints = [
-            models.CheckConstraint(
-                condition=Q(post__isnull=False, topic__isnull=True)
-                | Q(post__isnull=True, topic__isnull=False),
-                name="content_journalredirect_one_target",
-            ),
-            models.UniqueConstraint(
-                fields=["old_slug"],
-                condition=Q(post__isnull=False),
-                name="content_journalredirect_unique_post_slug",
-            ),
-            models.UniqueConstraint(
-                fields=["old_slug"],
-                condition=Q(topic__isnull=False),
-                name="content_journalredirect_unique_topic_slug",
-            ),
-        ]
-
-    def __str__(self) -> str:
-        return self.old_slug
+        constraints = slug_redirect_constraints(
+            prefix="content_journalredirect", targets=("post", "topic")
+        )
 
 
 class PieceCutout(TimestampedModel):

@@ -27,6 +27,7 @@ from django.utils.http import content_disposition_header, urlencode
 from django.utils.text import slugify
 from django.views.decorators.csp import csp_report_only_override
 
+from common.admin import SlugRedirectMixin
 from common.requests import read_query
 from content import services
 from content.documents import get_attr
@@ -281,7 +282,7 @@ class CraftAdmin(admin.ModelAdmin):
 
 
 @admin.register(Topic)
-class TopicAdmin(admin.ModelAdmin):
+class TopicAdmin(SlugRedirectMixin, admin.ModelAdmin):
     list_display = ["name", "heading", "colour", "is_listed", "sortable_order"]
     list_editable = ["sortable_order"]
     search_fields = ["name", "heading"]
@@ -311,14 +312,6 @@ class TopicAdmin(admin.ModelAdmin):
         """Give the fields that hold a sentence or two the room for it."""
         wide = {"text": _two_lines(), "search_description": _two_lines()}
         return super().get_form(request, obj, change=change, widgets=wide, **kwargs)
-
-    def save_model(
-        self, request: HttpRequest, obj: Topic, form: ModelForm, change: bool
-    ) -> None:
-        """Save the topic; a changed address keeps leading to it."""
-        super().save_model(request, obj, form, change)
-        old_slug = form.initial.get("slug", "") if change else ""
-        services.remember_topic_slug(topic=obj, old_slug=old_slug)
 
     def get_deleted_objects(
         self, objs: Iterable[Topic], request: HttpRequest

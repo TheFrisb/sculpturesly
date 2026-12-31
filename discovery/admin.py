@@ -26,11 +26,11 @@ from catalog.services import (
     check_collection_target,
     check_search_words,
     make_value_collections,
-    remember_collection_slug,
     set_search_words,
     update_search_vectors_of,
 )
-from common.admin import NoAddMixin, NoDeleteMixin
+from common.admin import NoAddMixin, NoDeleteMixin, SlugRedirectMixin
+from common.forms import SlugRedirectForm
 from discovery.selectors import get_page_url
 from discovery.services import count_collection
 
@@ -60,7 +60,7 @@ def _get_address(page: Collection | CollectionGroup) -> str:
     return get_page_url(page=page)
 
 
-class CollectionForm(ModelForm):
+class CollectionForm(SlugRedirectForm):
     """A collection, which belongs to a wider one and leads to a page with pieces."""
 
     def clean_parent(self) -> Collection | None:
@@ -133,7 +133,7 @@ class CollectionProductInline(admin.TabularInline):
 
 
 @admin.register(Collection)
-class CollectionAdmin(admin.ModelAdmin):
+class CollectionAdmin(SlugRedirectMixin, admin.ModelAdmin):
     form = CollectionForm
     list_display = [
         "name",
@@ -218,13 +218,6 @@ class CollectionAdmin(admin.ModelAdmin):
     ]
     view_on_site = staticmethod(_get_address)
 
-    def save_model(
-        self, request: HttpRequest, obj: Collection, form: ModelForm, change: bool
-    ) -> None:
-        super().save_model(request, obj, form, change)
-        if change and "slug" in form.changed_data:
-            remember_collection_slug(collection=obj, old_slug=form.initial["slug"])
-
     def save_related(
         self,
         request: HttpRequest,
@@ -262,7 +255,7 @@ class GroupCollectionInline(NoAddMixin, NoDeleteMixin, admin.TabularInline):
 
 
 @admin.register(CollectionGroup)
-class CollectionGroupAdmin(admin.ModelAdmin):
+class CollectionGroupAdmin(SlugRedirectMixin, admin.ModelAdmin):
     list_display = ["name", "slug", "attribute", "sortable_order"]
     list_select_related = ["attribute"]
     search_fields = ["name", "slug"]

@@ -7,6 +7,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import models
 from django.utils.text import capfirst, slugify
 
+from common.slugs import find_by_slug
+
 BOOLEAN_ANSWERS = {"y": "True", "yes": "True", "n": "False", "no": "False"}
 
 
@@ -123,12 +125,12 @@ class PromptedCreateCommand(BaseCommand):
 
 
 def get_seeded[T: models.Model](model: type[T], *, slug: str, **lookup: str) -> T:
-    """Return the row of model with a slug that a seed file names.
+    """Return the row of model with a slug that a seed file names, now or before.
 
     Raises:
         CommandError: when there is no such row.
     """
-    row = model._default_manager.filter(slug=slug, **lookup).first()
+    row = find_by_slug(rows=model._default_manager.filter(**lookup), slug=slug)
     if row is None:
         raise CommandError(
             f"There is no {model._meta.verbose_name} {slug}; run the seed commands in "

@@ -18,8 +18,6 @@ from catalog.models import (
     SearchEntry,
 )
 from catalog.services import (
-    remember_collection_slug,
-    remember_product_slug,
     set_product_attribute_values,
     unpublish_product,
     update_search_vectors,
@@ -27,6 +25,7 @@ from catalog.services import (
 )
 from common.exceptions import BusinessError
 from common.images import generate_renditions
+from common.slugs import find_by_slug, remember_slug
 from discovery.services import count_pages
 from suppliers.services import set_variant_weight
 from tagging.models import Tag
@@ -132,9 +131,7 @@ class Command(BaseCommand):
             collection.slug = row["slug"]["to"]
             collection.name = row["name"]
             collection.save(update_fields=["slug", "name", "last_updated_at"])
-            remember_collection_slug(
-                collection=collection, old_slug=row["slug"]["from"]
-            )
+            remember_slug(row=collection, old_slug=row["slug"]["from"])
         row = rows["search_entry"]
         entry = self._find_renamed(
             label="Search entry",
@@ -230,17 +227,17 @@ class Command(BaseCommand):
         if not fields:
             return None
         product.save(update_fields=[*fields, "last_updated_at"])
-        remember_product_slug(product=product, old_slug=old_slug)
+        remember_slug(row=product, old_slug=old_slug)
         return product
 
     def _is_taken(self, *, product: Product, row: Row) -> bool:
-        """Return whether another piece has the new address, and say so."""
+        """Return whether another piece has or had the new address, and say so."""
         slug = row["slug"]["to"]
-        others = Product.objects.filter(slug=slug).exclude(pk=product.pk)
-        if not others.exists():
+        others = Product.objects.exclude(pk=product.pk)
+        if find_by_slug(rows=others, slug=slug) is None:
             return False
         self._count(section="Slug", outcome=KEPT)
-        self._warn(f"{row['sku']} slug: kept, another piece has {slug}")
+        self._warn(f"{row['sku']} slug: kept, {slug} leads to another piece")
         return True
 
     def _replace_passage(self, *, product: Product, row: Row) -> bool:

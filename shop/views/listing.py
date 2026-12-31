@@ -10,10 +10,9 @@ from django.http import (
     Http404,
     HttpRequest,
     HttpResponse,
-    HttpResponsePermanentRedirect,
     QueryDict,
 )
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 
@@ -25,12 +24,12 @@ from catalog.models import (
     Collection,
     CollectionGroup,
     Product,
-    SlugRedirect,
 )
 from catalog.selectors import DEFAULT_SORT, FEATURED, SORTS, list_products
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.requests import MIN_QUERY_LENGTH, read_id, read_page, read_query
 from common.seo import absolute_url, breadcrumbs, moved_permanently, structured_data
+from common.slugs import find_by_slug
 from content.prose import to_html
 from content.selectors import list_posts
 from discovery.selectors import (
@@ -100,13 +99,14 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
     """
     category = None
     if slug:
-        category = (
-            Category.objects.filter(slug=slug, is_active=True)
-            .select_related("parent", "link_attribute")
-            .first()
+        category = _find_page(
+            rows=Category.objects.filter(is_active=True).select_related(
+                "parent", "link_attribute"
+            ),
+            slug=slug,
         )
-        if category is None:
-            return _moved_category(request, slug=slug)
+        if category.slug != slug:
+            return moved_permanently(request, get_page_url(page=category))
     context = _page_context(request, page=category, sorts=SORTS)
     if context["is_more"]:
         return _render_listing(request, "shop/pages/listing.html", context)
@@ -143,12 +143,10 @@ def collection(request: HttpRequest, slug: str) -> HttpResponse:
         "parent__group",
         "theme",
     )
-    collection = collections.filter(slug=slug).first()
-    if collection is None:
-        collection = get_object_or_404(collections, old_slugs__old_slug=slug)
+    collection = _find_page(rows=collections, slug=slug)
     url = _get_present_url(collection=collection)
     if url != request.path:
-        return _moved_with_filters(request, url=url)
+        return moved_permanently(request, url)
     context = _page_context(request, page=collection, sorts=COLLECTION_SORTS)
     return _render_listing(request, "shop/pages/listing.html", context)
 
@@ -158,14 +156,17 @@ def collection_group(request: HttpRequest, slug: str) -> HttpResponse:
 
     A group that lists a collection shows its pieces under pictures of the others; for
     these, query parameters and htmx fragments are those of category. A group that lists
-    none shows links only. It has no fragments, and htmx opens its page.
+    none shows links only. It has no fragments, and htmx opens its page. A former slug
+    redirects permanently to the current one.
 
     Raises:
-        Http404: when no group has the slug.
+        Http404: when no group has or had the slug.
     """
-    group = get_object_or_404(
-        CollectionGroup.objects.select_related("listed_collection"), slug=slug
+    group = _find_page(
+        rows=CollectionGroup.objects.select_related("listed_collection"), slug=slug
     )
+    if group.slug != slug:
+        return moved_permanently(request, get_page_url(page=group))
     if group.listed_collection is not None:
         context = _page_context(request, page=group, sorts=COLLECTION_SORTS)
         return _render_listing(request, "shop/pages/listing.html", context)
@@ -270,22 +271,16 @@ def search_suggestions(request: HttpRequest) -> HttpResponse:
     return render(request, "shop/partials/search_panel.html#results", context)
 
 
-def _moved_category(request: HttpRequest, *, slug: str) -> HttpResponse:
-    """Redirect permanently from a category's former slug to its current one.
+def _find_page[T: Page](*, rows: QuerySet[T], slug: str) -> T:
+    """Return the page of pieces among rows that has a slug, or had it before.
 
     Raises:
-        Http404: when no active category had the slug.
+        Http404: when there is none.
     """
-    moved = (
-        SlugRedirect.objects.filter(old_slug=slug, category__is_active=True)
-        .select_related("category")
-        .first()
-    )
-    if moved is None:
+    page = find_by_slug(rows=rows, slug=slug)
+    if page is None:
         raise Http404
-    return moved_permanently(
-        request, reverse("shop:category", args=[moved.category.slug])
-    )
+    return page
 
 
 def _get_present_url(*, collection: Collection) -> str:
@@ -294,20 +289,6 @@ def _get_present_url(*, collection: Collection) -> str:
         return get_page_url(page=collection)
     group = CollectionGroup.objects.filter(listed_collection=collection).first()
     return get_page_url(page=group or collection)
-
-
-def _moved_with_filters(request: HttpRequest, *, url: str) -> HttpResponse:
-    """Redirect permanently to url, keeping the request's query string.
-
-    A filter that url sets gives way to the same one of the query string.
-    """
-    path, _, filters = url.partition("?")
-    if not filters:
-        return moved_permanently(request, path)
-    query = QueryDict(filters, mutable=True)
-    for key, values in request.GET.lists():
-        query.setlist(key, values)
-    return HttpResponsePermanentRedirect(f"{path}?{query.urlencode()}")
 
 
 def _page_context(

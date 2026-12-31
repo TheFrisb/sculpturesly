@@ -8,7 +8,6 @@ from typing import Any
 from urllib.parse import SplitResult, urlsplit, urlunsplit
 
 from django.conf import settings
-from django.db.models import Q
 from django.urls import Resolver404, resolve
 from django.utils.text import slugify
 
@@ -16,12 +15,12 @@ from catalog.models import (
     AttributeValue,
     CollectionGroup,
     ProductVariant,
-    SlugRedirect,
 )
+from common.slugs import find_by_slug, find_moved
 from content.conversion import LINKED, to_link
 from content.documents import STORY, Node, get_attr, list_links, walk
 from content.draft_file import FORMAT, LARGEST_FILE, PHOTO, VALUES, VERSION
-from content.models import JournalRedirect, Post, PostDraft, PostPhoto, Topic
+from content.models import Post, PostDraft, PostPhoto, Topic
 from content.selectors.writing import get_working_copy
 
 ROOM_FOR_WORDS = 1024 * 1024
@@ -96,10 +95,11 @@ def read_address(*, address: str) -> dict[str, Any] | None:
     own = {**as_typed, "address": urlunsplit(parts._replace(scheme="", netloc=""))}
     match parts.path.strip("/").split("/"):
         case ["collections", slug]:
-            is_there = CollectionGroup.objects.filter(slug=slug).exists()
+            groups = CollectionGroup.objects.all()
+            is_there = find_by_slug(rows=groups, slug=slug) is not None
         case ["blog", "topic", slug]:
-            topics = Topic.objects.filter(Q(slug=slug) | Q(old_slugs__old_slug=slug))
-            is_there = topics.exists()
+            topics = Topic.objects.all()
+            is_there = find_by_slug(rows=topics, slug=slug) is not None
         case [step, slug] if step in LINKED and _opens(parts.path, slug=slug):
             pk = to_link(address=f"/{step}/{slug}/")["id"] or _find_moved(step, slug)
             if pk is not None and not (parts.query or parts.fragment):
@@ -137,17 +137,12 @@ def _opens(path: str, **values: str) -> bool:
 
 def _find_moved(step: str, slug: str) -> int | None:
     """Return the id of what had an address before, or of the draft that plans it."""
-    if step == "blog":
-        old = JournalRedirect.objects.filter(old_slug=slug, post__isnull=False)
-        planned = PostDraft.objects.filter(
-            data__slug=slug, post__deleted_at__isnull=True
-        )
-        return (
-            old.values_list("post", flat=True).first()
-            or planned.values_list("post", flat=True).first()
-        )
-    moved = SlugRedirect.objects.filter(old_slug=slug, **{f"{step}__isnull": False})
-    return moved.values_list(step, flat=True).first()
+    _, model = LINKED[step]
+    moved = find_moved(rows=model._default_manager.all(), slug=slug)
+    if moved is not None or step != "blog":
+        return moved.pk if moved else None
+    planned = PostDraft.objects.filter(data__slug=slug, post__deleted_at__isnull=True)
+    return planned.values_list("post", flat=True).first()
 
 
 def _read_skus(ids: Iterable[int | None]) -> dict[int, str]:

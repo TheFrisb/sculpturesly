@@ -14,6 +14,7 @@ from catalog.models import (
     Product,
 )
 from catalog.services import add_attribute_value, make_value_collections
+from common.slugs import find_by_slug
 from tagging.exceptions import TagHasNoAttributeError, UnusableTagError
 from tagging.models import NAME_LENGTH, ProductTag, Tag
 
@@ -213,14 +214,16 @@ def use_as_filter_value(*, tag: Tag, name: str = "") -> int:
 def make_collection(*, tag: Tag) -> Collection:
     """Return the collection named after a tag, holding at least the tag's products.
 
-    The collection whose slug is the tag's gains the products it lacks; when there
-    is none, an unpublished one is made. No product is taken out, and new ones come
-    without a place of their own, so they fall in the Featured order.
+    The collection whose slug is or was the tag's gains the products it lacks; when
+    there is none, an unpublished one is made. No product is taken out, and new ones
+    come without a place of their own, so they fall in the Featured order.
     """
     with transaction.atomic():
-        collection, _ = Collection.objects.get_or_create(
-            slug=tag.slug, defaults={"name": capfirst(tag.name)}
-        )
+        collection = find_by_slug(rows=Collection.objects.all(), slug=tag.slug)
+        if collection is None:
+            collection = Collection.objects.create(
+                slug=tag.slug, name=capfirst(tag.name)
+            )
         held = CollectionProduct.objects.filter(collection=collection)
         CollectionProduct.objects.bulk_create(
             CollectionProduct(collection=collection, product_id=pk)

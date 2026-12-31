@@ -8,7 +8,7 @@ from django.http import (
     HttpRequest,
     HttpResponse,
 )
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
@@ -20,7 +20,6 @@ from cart.session import get_request_cart
 from catalog.models import (
     Product,
     ProductVariant,
-    SlugRedirect,
 )
 from catalog.selectors import (
     find_product_by_sku_ending,
@@ -34,6 +33,7 @@ from common.countries import EU_COUNTRIES
 from common.htmx import redirect_page, render_page, wants_fragment
 from common.requests import read_id
 from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
+from common.slugs import find_by_slug, find_moved
 from common.templatetags.formats import without_article
 from content.models import Post
 from content.selectors import (
@@ -247,10 +247,14 @@ def delivery_country(request: HttpRequest, slug: str) -> HttpResponse:
 
     htmx receives the "delivery" fragment; without it the product page opens again, as
     it does for an unknown country or variant. An unknown country is not remembered.
+    A former slug works too, for a page that was open while it changed.
     """
-    product = get_object_or_404(
-        Product.objects.select_related("product_type"), slug=slug, is_published=True
+    product = find_by_slug(
+        rows=Product.objects.filter(is_published=True).select_related("product_type"),
+        slug=slug,
     )
+    if product is None:
+        raise Http404
     form = DeliveryCountryForm(request.POST)
     variant = None
     if form.is_valid():
@@ -312,12 +316,8 @@ def _moved_product(
         Http404: when there is no redirect target.
     """
     if product is None:
-        moved = (
-            SlugRedirect.objects.filter(old_slug=slug, product__isnull=False)
-            .select_related("product__category")
-            .first()
-        )
-        product = moved.product if moved else _find_by_sku(slug=slug)
+        pieces = Product.objects.select_related("category")
+        product = find_moved(rows=pieces, slug=slug) or _find_by_sku(slug=slug)
         if product is None:
             raise Http404
         if product.is_published:

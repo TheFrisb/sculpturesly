@@ -51,7 +51,6 @@ from catalog.models import (
     ProductVariant,
     SearchEntry,
     SearchWord,
-    SlugRedirect,
     VariantAttributeValue,
 )
 from catalog.selectors import (
@@ -61,6 +60,7 @@ from catalog.selectors import (
 )
 from common.images import generate_renditions
 from common.search import SEARCH_CONFIG, search_key
+from common.slugs import find_by_slug, list_redirects
 
 logger = logging.getLogger(__name__)
 
@@ -207,7 +207,8 @@ def make_value_collections(
     A value that get_value_collections finds a page for is left alone, and so is one
     whose page was taken offline. A new page is published, holds the pieces with the
     value and takes the value's place and group as its place and section. Its slug is
-    the value's, with the filter's before it where a collection elsewhere has that one.
+    the value's, with the filter's before it where a collection elsewhere has that one
+    or had it before.
 
     Args:
         values: Values of the filter that are new to it. None takes all of them, for a
@@ -224,11 +225,16 @@ def make_value_collections(
         values = AttributeValue.objects.filter(attribute=attribute)
     values = list(values)
     pages = get_value_collections(values=values)
-    taken = set(
-        Collection.objects.filter(slug__in=[value.slug for value in values])
+    slugs = [value.slug for value in values]
+    taken = {
+        *Collection.objects.filter(slug__in=slugs)
         .exclude(group=group)
-        .values_list("slug", flat=True)
-    )
+        .values_list("slug", flat=True),
+        *list_redirects(model=Collection)
+        .filter(old_slug__in=slugs)
+        .exclude(collection__group=group)
+        .values_list("old_slug", flat=True),
+    }
     with transaction.atomic():
         for value in values:
             if value.pk in pages:
@@ -236,20 +242,19 @@ def make_value_collections(
             slug = value.slug
             if slug in taken:
                 slug = f"{attribute.slug}-{slug}"
-            collection, created = Collection.objects.get_or_create(
+            if find_by_slug(rows=Collection.objects.all(), slug=slug) is not None:
+                continue
+            collection = Collection.objects.create(
                 slug=slug,
-                defaults={
-                    "name": value.name,
-                    "group": group,
-                    "section": value.group,
-                    "sortable_order": value.sortable_order,
-                    "is_published": True,
-                },
+                name=value.name,
+                group=group,
+                section=value.group,
+                sortable_order=value.sortable_order,
+                is_published=True,
             )
-            if created:
-                line = CollectionLine.objects.create(collection=collection)
-                CollectionLineValue.objects.create(line=line, value=value)
-                made.append(collection)
+            line = CollectionLine.objects.create(collection=collection)
+            CollectionLineValue.objects.create(line=line, value=value)
+            made.append(collection)
     if made:
         logger.info(
             "Collections made for new values of attribute %s: %s",
@@ -287,38 +292,6 @@ def add_attribute_value(*, products: QuerySet[Product], value: AttributeValue) -
         update_search_vectors(products=chosen)
     logger.info("Attribute value %s added to %s products", value.pk, len(ids))
     return len(ids)
-
-
-def remember_product_slug(*, product: Product, old_slug: str) -> None:
-    """Redirect the product's previous slug to the product.
-
-    Args:
-        product: Product with its new slug saved.
-        old_slug: Previous slug; ignored when empty or unchanged.
-    """
-    _remember_slug(target={"product": product}, old_slug=old_slug, slug=product.slug)
-
-
-def remember_category_slug(*, category: Category, old_slug: str) -> None:
-    """Redirect the category's previous slug to the category.
-
-    Args:
-        category: Category with its new slug saved.
-        old_slug: Previous slug; ignored when empty or unchanged.
-    """
-    _remember_slug(target={"category": category}, old_slug=old_slug, slug=category.slug)
-
-
-def remember_collection_slug(*, collection: Collection, old_slug: str) -> None:
-    """Redirect the collection's previous slug to the collection.
-
-    Args:
-        collection: Collection with its new slug saved.
-        old_slug: Previous slug; ignored when empty or unchanged.
-    """
-    _remember_slug(
-        target={"collection": collection}, old_slug=old_slug, slug=collection.slug
-    )
 
 
 def set_default_variant(*, variant: ProductVariant) -> ProductVariant:
@@ -731,15 +704,22 @@ def generate_product_image_renditions(*, image: ProductImage) -> ProductImage:
 def get_free_product_slugs(*, names: list[str]) -> list[str]:
     """Return an unused product slug per name, numbered when the plain slug is taken.
 
-    The slugs come in the order of names; equal names get different ones.
+    The slugs come in the order of names; equal names get different ones. The former
+    slug of a product is taken too, because it leads to that product.
     """
     if not names:
         return []
     bases = [_name_slug(name=name) for name in names]
-    starts = Q()
+    now, before = Q(), Q()
     for base in set(bases):
-        starts |= Q(slug__startswith=base)
-    taken = set(Product.objects.filter(starts).values_list("slug", flat=True))
+        now |= Q(slug__startswith=base)
+        before |= Q(old_slug__startswith=base)
+    taken = {
+        *Product.objects.filter(now).values_list("slug", flat=True),
+        *list_redirects(model=Product)
+        .filter(before)
+        .values_list("old_slug", flat=True),
+    }
     slugs = []
     for base in bases:
         slug, number = base, 1
@@ -828,22 +808,6 @@ def replace_product_copy(
                 alt=copy.alt, last_updated_at=timezone.now()
             )
     return product
-
-
-def _remember_slug(
-    *, target: dict[str, Product | Category | Collection], old_slug: str, slug: str
-) -> None:
-    """Redirect old_slug to target and delete any redirect from slug."""
-    if not old_slug or old_slug == slug:
-        return
-    ((field, row),) = target.items()
-    kind = {f"{field}__isnull": False}
-    with transaction.atomic():
-        SlugRedirect.objects.filter(old_slug=slug, **kind).delete()
-        SlugRedirect.objects.update_or_create(
-            old_slug=old_slug, **kind, defaults=target
-        )
-    logger.info("Slug of %s %s changed, old one redirected", field, row.pk)
 
 
 def _name_slug(*, name: str) -> str:

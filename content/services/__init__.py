@@ -1,4 +1,3 @@
-from content.services.addresses import remember_post_slug, remember_topic_slug
 from content.services.care import confirm_story, report_mistake
 from content.services.cutouts import cut_piece
 from content.services.drafts import (
@@ -53,8 +52,6 @@ __all__ = [
     "put_back_version",
     "record_vote",
     "refresh_topics",
-    "remember_post_slug",
-    "remember_topic_slug",
     "report_mistake",
     "restore_story",
     "save_draft",

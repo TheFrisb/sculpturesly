@@ -26,10 +26,10 @@ from blog.story import get_story_context
 from common.htmx import redirect_page, render_page
 from common.requests import read_id
 from common.seo import moved_permanently
+from common.slugs import find_by_slug
 from content.days import read_clock
 from content.models import Post, Topic
 from content.selectors import (
-    get_moved_topic,
     get_public_copy,
     get_working_copy,
     has_stories_without_sources,
@@ -61,12 +61,11 @@ def index(request: HttpRequest) -> HttpResponse:
 
 def topic(request: HttpRequest, slug: str) -> HttpResponse:
     """Render the page of a topic, or lead from its former address to its own."""
-    found = Topic.objects.filter(slug=slug).first()
+    found = find_by_slug(rows=Topic.objects.all(), slug=slug)
     if found is None:
-        moved = get_moved_topic(slug=slug)
-        if moved is None:
-            return _missing(request)
-        return _lead_to(request, reverse("blog:topic", args=[moved.slug]))
+        return _missing(request)
+    if found.slug != slug:
+        return moved_permanently(request, reverse("blog:topic", args=[found.slug]))
     try:
         context = get_topic_context(request=request, topic=found)
     except PageGoneError:
@@ -85,7 +84,8 @@ def story(request: HttpRequest, slug: str) -> HttpResponse:
     """
     address = read_story_address(slug=slug)
     if address.moved_to is not None:
-        return _lead_to(request, reverse("blog:post", args=[address.moved_to.slug]))
+        path = reverse("blog:post", args=[address.moved_to.slug])
+        return moved_permanently(request, path)
     if address.post is None:
         draft = Post.objects.filter(slug=slug, deleted_at=None).first()
         if draft is not None and may(request, "view"):
@@ -140,16 +140,6 @@ def how_we_write(request: HttpRequest) -> HttpResponse:
 def _missing(request: HttpRequest) -> HttpResponse:
     """Render the page for an address of the Journal at which nothing stands."""
     return render(request, "blog/pages/missing.html", get_newest_context(), status=404)
-
-
-def _lead_to(request: HttpRequest, path: str) -> HttpResponse:
-    """Lead from a former address to the present one, for good.
-
-    Browsers ask again each time all the same, because an address can come back.
-    """
-    response = moved_permanently(request, path)
-    patch_cache_control(response, no_cache=True)
-    return response
 
 
 def _gone(request: HttpRequest, slug: str) -> HttpResponse:

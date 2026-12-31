@@ -3,8 +3,9 @@ from pathlib import Path
 
 from django.db import transaction
 
+from common.slugs import find_by_slug, remember_slug
 from content.models import Topic
-from content.services import refresh_topics, remember_topic_slug
+from content.services import refresh_topics
 
 TOPICS = Path(__file__).resolve().parents[2] / "seed" / "topics.json"
 TEXTS = ("heading", "introduction", "search_title", "search_description")
@@ -27,7 +28,7 @@ def settle_topics() -> list[str]:
             former = row.pop("former_slugs")
             values = row | {"sortable_order": order}
             name = row["name"]
-            topic = Topic.objects.filter(slug=row["slug"]).first()
+            topic = find_by_slug(rows=Topic.objects.all(), slug=row["slug"])
             old = Topic.objects.filter(slug__in=former).first()
             if topic is None and old is None:
                 Topic.objects.create(**values)
@@ -45,7 +46,7 @@ def settle_topics() -> list[str]:
             for field, value in values.items():
                 setattr(topic, field, value)
             topic.save()
-            remember_topic_slug(topic=topic, old_slug=old_slug)
+            remember_slug(row=topic, old_slug=old_slug)
             said.append(_describe_change(before, old_slug, topic))
         refresh_topics()
     return said

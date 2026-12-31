@@ -1,9 +1,10 @@
 from django.http import Http404, HttpRequest, HttpResponse
 from django.urls import reverse
 
-from catalog.models import Category, Collection, CollectionGroup, SlugRedirect
+from catalog.models import Category, Collection, CollectionGroup
 from catalog.selectors import find_product_by_sku_ending, get_active_category_path
 from common.seo import moved_permanently
+from common.slugs import find_by_slug
 from discovery.selectors import get_page_url
 from shop.views import listing
 
@@ -107,13 +108,14 @@ def collection(request: HttpRequest, slug: str) -> HttpResponse:
     """Render the index page with the slug, or redirect a former collection.
 
     The former shop kept its collections at the addresses of today's index pages, so
-    one of COLLECTIONS redirects only while no index page has its slug.
+    one of COLLECTIONS redirects only while no index page has or had its slug.
 
     Raises:
         Http404: when neither has the slug, or the counterpart is offline.
     """
     is_former = slug in COLLECTIONS or slug == NEW_ARRIVALS
-    if not is_former or CollectionGroup.objects.filter(slug=slug).exists():
+    groups = CollectionGroup.objects.all()
+    if not is_former or find_by_slug(rows=groups, slug=slug) is not None:
         return listing.collection_group(request, slug=slug)
     if slug == NEW_ARRIVALS:
         return catalog(request)
@@ -129,16 +131,8 @@ def _find_url(*, kind: str, slug: str) -> str:
     Raises:
         Http404: when no page that is online answers for it.
     """
-    pages = Category.objects.all() if kind == CATEGORY else Collection.objects.all()
-    page = pages.filter(slug=slug).first()
-    if page is None:
-        moved = (
-            SlugRedirect.objects.filter(old_slug=slug)
-            .exclude(**{kind: None})
-            .select_related(kind)
-            .first()
-        )
-        page = getattr(moved, kind, None)
+    model = Category if kind == CATEGORY else Collection
+    page = find_by_slug(rows=model.objects.all(), slug=slug)
     if isinstance(page, Category):
         path = get_active_category_path(category=page)
         page = path[-1] if path else None
