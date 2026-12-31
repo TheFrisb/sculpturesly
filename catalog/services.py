@@ -810,6 +810,50 @@ def replace_product_copy(
     return product
 
 
+def replace_product_texts(
+    *,
+    product: Product,
+    image: ProductImage,
+    description: str,
+    long_description: str,
+    alt: str,
+    writer: str,
+) -> Product:
+    """Replace a product's two descriptions and the alt text of one photo.
+
+    Its name, address, category, attribute values and publish state stay as they are.
+
+    Args:
+        product: Product to update; reloaded and row-locked inside the call.
+        image: Photo of the product that alt describes.
+        writer: Name of the texts' author, stored on the product.
+
+    Returns:
+        The reloaded product, as saved, with its search vector refreshed.
+
+    Raises:
+        Product.DoesNotExist: when the product no longer exists.
+    """
+    with transaction.atomic():
+        product = Product.objects.select_for_update().get(pk=product.pk)
+        product.description = description
+        product.long_description = long_description
+        product.writer = writer
+        product.save(
+            update_fields=[
+                "description",
+                "long_description",
+                "writer",
+                "last_updated_at",
+            ]
+        )
+        ProductImage.objects.filter(pk=image.pk, product=product).update(
+            alt=alt, last_updated_at=timezone.now()
+        )
+        update_search_vectors(products=Product.objects.filter(pk=product.pk))
+    return product
+
+
 def _name_slug(*, name: str) -> str:
     """Return the unnumbered slug of a product name."""
     return slugify(name) or EMPTY_NAME_SLUG

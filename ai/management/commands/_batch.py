@@ -74,6 +74,7 @@ class ProductBatchCommand[R: Request](BaseCommand):
         ids = self.get_ids(options=options)
         self.counts: Counter[str] = Counter()
         self.missing: Counter[str] = Counter()
+        self.not_done: list[str] = []
         failures = 0
         stopped = ""
         try:
@@ -81,6 +82,7 @@ class ProductBatchCommand[R: Request](BaseCommand):
                 ids=ids,
                 workers=options["workers"],
                 build=lambda pk: self._request(pk=pk, options=options),
+                ask=self.ask,
             )
             first = options["skip"] + 1
             for position, (pk, request, answer) in enumerate(rows, start=first):
@@ -98,6 +100,8 @@ class ProductBatchCommand[R: Request](BaseCommand):
                     f"{outcome} {note}"
                 )
                 self.counts[outcome] += 1
+                if outcome in ("failed", "refused") and isinstance(request, Request):
+                    self.not_done.append(request.sku)
                 failures = failures + 1 if outcome == "failed" else 0
                 if failures >= MAX_FAILURES_IN_A_ROW:
                     stopped = f"Stopped after {failures} failures in a row."
@@ -132,6 +136,14 @@ class ProductBatchCommand[R: Request](BaseCommand):
         """
         raise NotImplementedError
 
+    def ask(self, *, request: R) -> TextAnswer:
+        """Ask the provider about a product; called from a worker thread.
+
+        Raises:
+            TextProviderError: when the provider declines, fails or cannot be reached.
+        """
+        return ask(request=request)
+
     def store(
         self, *, request: R, answer: TextAnswer, writer: str, options: dict
     ) -> Skip:
@@ -156,6 +168,9 @@ class ProductBatchCommand[R: Request](BaseCommand):
             f"refused={counts['refused']} failed={counts['failed']} "
             f"tokens in={counts['input']:,} out={counts['output']:,}"
         )
+        if self.not_done:
+            skus = " ".join(f"--sku {sku}" for sku in self.not_done)
+            self.stdout.write(f"Not done, to run again: {skus}")
         if self.missing:
             self.stdout.write("Asked for and not on your lists:")
             for text, count in self.missing.most_common(MISSING_SHOWN):
@@ -222,7 +237,11 @@ class ProductBatchCommand[R: Request](BaseCommand):
 
 
 def _ask_in_batches[R: Request](
-    *, ids: Sequence[int], workers: int, build: Callable[[int], R | Skip]
+    *,
+    ids: Sequence[int],
+    workers: int,
+    build: Callable[[int], R | Skip],
+    ask: Callable[..., TextAnswer],
 ) -> Iterator[tuple[int, R | Skip, TextAnswer | TextProviderError | None]]:
     """Yield each id with its request and the provider's answer, in order.
 
@@ -230,17 +249,16 @@ def _ask_in_batches[R: Request](
     worker threads. A request that could not be built comes with None, and a
     provider error comes in place of the answer.
     """
+
+    def answer(request: R | Skip) -> TextAnswer | TextProviderError | None:
+        if not isinstance(request, Request):
+            return None
+        try:
+            return ask(request=request)
+        except TextProviderError as exc:
+            return exc
+
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for chunk in batched(ids, workers, strict=False):
             requests = [build(pk) for pk in chunk]
-            yield from zip(chunk, requests, pool.map(_ask, requests), strict=True)
-
-
-def _ask(request: Request | Skip) -> TextAnswer | TextProviderError | None:
-    """Ask the provider from a worker thread; return its error instead of raising."""
-    if not isinstance(request, Request):
-        return None
-    try:
-        return ask(request=request)
-    except TextProviderError as exc:
-        return exc
+            yield from zip(chunk, requests, pool.map(answer, requests), strict=True)

@@ -11,16 +11,15 @@ from django.core.exceptions import ImproperlyConfigured
 from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 
 MAX_TOKENS = 16000
-EFFORT = "low"
-TIMEOUT_SECONDS = 120
+TIMEOUT_SECONDS = 600
 
 
 class AnthropicProvider:
     """Asks the Claude model named in settings.TEXT_MODEL through Anthropic's API.
 
-    The instructions are sent as a cached system block, so repeated calls of a run
-    are billed a fraction of them. The client retries rate limits and server
-    errors twice by itself.
+    It thinks as hard as settings.TEXT_EFFORT says. The instructions are sent as a
+    cached system block, so repeated calls of a run are billed a fraction of them. The
+    client retries rate limits and server errors twice by itself.
     """
 
     def __init__(self) -> None:
@@ -63,7 +62,7 @@ class AnthropicProvider:
                 ],
                 messages=[{"role": "user", "content": content}],
                 output_config={
-                    "effort": EFFORT,
+                    "effort": settings.TEXT_EFFORT,
                     "format": {"type": "json_schema", "schema": schema},
                 },
             )

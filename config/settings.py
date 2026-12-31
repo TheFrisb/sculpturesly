@@ -281,6 +281,7 @@ TEXT_PROVIDER = config(
     "TEXT_PROVIDER", default="ai.providers.anthropic.AnthropicProvider"
 )
 TEXT_MODEL = config("TEXT_MODEL", default="claude-opus-5-6")
+TEXT_EFFORT = config("TEXT_EFFORT", default="low")
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
 
 TRANSFER_TOKEN = config("TRANSFER_TOKEN", default="")

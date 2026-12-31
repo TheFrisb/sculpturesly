@@ -153,7 +153,8 @@ def list_feed_rows() -> list[dict[str, Any]]:
         title = get_product_title(
             name=without_article(product.name), materials=materials, path=path
         )
-        text = product.long_description or product.description or product.name
+        texts = (product.description, product.long_description)
+        text = " ".join(filter(None, texts)) or product.name
         values = getattr(product, "feed_values", [])
         colours = [value for value in values if value.attribute.slug == COLOUR_SLUG]
         parts.append(list_title_parts(variant=variant, colours=colours))

@@ -29,7 +29,8 @@ candle holder.
 "The cathedral" or "The vine", and so is the animal or thing a sculpture is named \
 after when the photo shows only a person. Then the photo alone says what the piece \
 shows.
-- A name in the shop was written by the shop and is never a source.
+- A name in the shop shows which words the shop uses for the piece. It is no source \
+for what the piece is made of.
 - Small things are easy to misread at this size: fingers, the look on a face, what \
 a hand holds, lettering. Mention one only when it is unmistakable, and prefer the \
 plainer wording, "hands behind the head" over "hands clasped".
@@ -47,14 +48,41 @@ Tiffany.
 - Glass that the supplier calls "Murano style" is art glass. Never write the word \
 Murano, not even with "style" after it.
 - Nudes and erotic pieces are described as a museum catalogue would describe them: \
-the figure, the pose and the material, in plain words.
+the figure, the pose and the material, in plain words, and never as "erotic", \
+"sensual" or "seductive".
 - Never mention your sources in what you write: no "the name on file", "the \
 supplier", "the photo" or "as pictured".
 
 Voice
-Quiet and exact, like a gallery label. No sales talk: no "stunning", "perfect", \
-"timeless", "elevate" or "must-have", no exclamation marks, no questions, and never \
-"you" or "your".
+A good museum guide in front of one object: warm, exact, observant, and dry where the \
+piece itself is funny. Everyday words, concrete nouns, active verbs. Long sentences \
+and short ones take turns. The reader is someone at home with no training in art, who \
+should enjoy the text and learn something from it.
+- No sales talk: no "stunning", "perfect", "timeless", "unique", "elevate" or \
+"must-have", no exclamation marks, no questions, no dashes, and never "you" or "your".
+- Never the word "ornament", for anything.
+- These are worn out here, so say what is really there instead: "presence", "stand \
+alone", "set off by", "stands out against", "a sense of", "the mood is", "the \
+character of the piece", "rewards a close look", "takes up little room", "at home \
+in", "lends", "gives it", "speaks to", "invites", "does the talking", "the joke", \
+"the story", "two jobs", "the eye" that goes, starts or is led somewhere, "for \
+company". A funny piece is described with a straight face; never announce that it is \
+funny. "As if", "rather than" and "much like" at most once in a text, and never "not \
+this but that".
+
+"""
+
+ANGLES = """\
+Angle
+The angle says what the text dwells on after the first paragraph. When none is given, \
+take the one this piece has most to offer for.
+- subject: who or what is shown, and the background that explains what can be seen.
+- scene: what is going on in the pose, where the tension or the tenderness lies.
+- form: how the lines and volumes are built, and how one part leads to the next.
+- surface: the patina, paint, glass or grain, and what it does for the shape.
+- use: how the thing is used or works, as far as the name on file and the photo say.
+- place: one spot that suits it, and what the piece does there.
+- set: how the two or more belong together, and what differs between them.
 
 """
 
@@ -86,7 +114,7 @@ phrase of at most 60 characters in sentence case without a full stop, or empty.
 hand-rubbed highlights", "Rusted cast iron" or "White paint, lightly distressed".
 """
 
-COPY_FIELDS = """\
+NAME_FIELD = """\
 - name: two to six words in Title Case, at most 60 characters. It says what the \
 piece is and, where the photo allows, what sets it apart from similar pieces: the \
 subject, the pose or the colour. No leading "A", "An" or "The", no SKU and no \
@@ -97,35 +125,46 @@ needs its material. A colour or finish variant goes after a comma. Examples: "He
 Fountain", "Diana the Huntress", "Bulldog in Sunglasses", "Art Deco Horse", "Cast \
 Iron Urn", "Brass Telescope on Stand", "Pair of Pelicans on a Log", "Garden Bench, \
 Old Grey".
-- description: one sentence of at most 140 characters that gives the piece its \
-character: the subject and pose or the form, then the material as the name on file \
-gives it, in natural words: "in cast iron", never "cast in cast iron". \
-Examples: "The goddess at rest after the hunt, bow in hand, cast in bronze." \
-"A heron mid-stride with a fish in its bill, in bronze for the edge of a \
-pond."
-- long_description: two paragraphs of 80 to 120 words together, with an empty \
-line between them, for the part of the page headed "The piece". It is read by \
-someone deciding whether the piece belongs in their home, so it has to do more \
-than list what is visible. The first paragraph says what the piece shows and what \
-gives it its character: the subject, the pose or the form, the mood it carries and \
-the one or two details that set it apart. Choose; do not walk through every part \
-of the figure. The second is about living with it: its colour and finish in a \
-phrase, its scale, and one or two spots that suit this piece in particular. Judge \
-the spot from the measurements and from what the piece is for: under about 20 cm \
-a shelf or desk, up to about 50 cm a sideboard, console or mantelpiece, above \
-about 80 cm the floor of a hall or room, a garden piece its place outdoors, and \
-a lamp, bench, mirror, bowl or bookend where such a thing is used. Never name \
-more than two spots, and do not close with a clause about where the piece "can be \
-seen" from. Give the scale in words or with one number, the height or the longest \
-side, never two or three measurements. The first paragraph may carry one sentence \
-of common knowledge about a subject the name on file identifies, such as who \
-a goddess is or what a style is called after, only when a buyer would not already \
-know it, and nothing about this object's own past. Each thing is said once: do \
-not repeat the description, and mention a base or stand at most once. No advice \
-or instructions, such as "keep it indoors".
+"""
+
+TEXT_FIELDS = """\
+- description: one sentence of 90 to 140 characters. It opens the text on the page \
+and stands under the title in search results, so it has to make sense by itself: the \
+thing in the plain word a shopper uses, what it shows and what sets it apart, and the \
+material as the name on file gives it, in natural words: "in cast iron", never "cast \
+in cast iron". The material goes where it falls best, not always to the end. \
+Examples: "Bronze sculpture of the goddess Diana resting after the hunt, her bow \
+still in hand." "A heron strides through the reeds with a fish in its bill, a bronze \
+fountain for the edge of a pond."
+- long_description: two or three paragraphs of 130 to 190 words together, with an \
+empty line between them, for the part of the page headed "About the piece". The \
+reader has the photo and a table of measurements in front of them, so give them what \
+those two cannot.
+  - The first sentence says what the thing is, in the shopper's plain word, together \
+with what is remarkable about it. It never starts with "The figure", "The whole" or \
+"The piece", and never repeats the description in other words.
+  - The first paragraph then tells what is going on: who or what it is, the pose, and \
+the two or three details that make this piece different from others of its kind. \
+Choose them; do not walk through every part.
+  - The rest follows the angle. Colour and finish get a sentence, the material \
+another only when there is something to say about it.
+  - Background, such as who a goddess is or what an animal does, is welcome where it \
+is certain and explains something that can be seen. Never this object's own past.
+  - No measurements, no numbers of centimetres or kilograms, and no talk about how \
+large or small the piece is. At most one place where it might stand, and only one \
+that belongs to this very piece: a frog beside a pond, a knight in a games room. \
+Never "a sideboard, console or mantelpiece".
+  - Everything is said once. No advice or instructions, such as "keep it indoors".
+  - End on something concrete about this piece, not on a summary or a recommendation. \
+The base, the foot and the veins of the marble are the ending of most texts here, so \
+name them earlier or not at all, and close with a detail of the subject, its use or \
+its place.
 - alt: what the photo shows, for someone who cannot see it, in at most 125 \
-characters. Start with the material and the kind of object. No "image of" or \
-"photo of". Example: "Bronze statuette of Diana the Huntress, seen from the front".
+characters. The thing and its material first, in the words a person would use to look \
+for it, then the subject, the pose, the colour and what tells it from similar \
+pieces. A phrase that can be read aloud, never a list of words. No "image of" or \
+"photo of". Example: "Bronze statue of Diana the Huntress standing with a bow in her \
+left hand and a hound at her feet".
 """
 
 MISSING_FIELD = """\
@@ -138,12 +177,48 @@ PRODUCT_INSTRUCTIONS = (
     INTRODUCTION
     + SOURCES
     + WRITING
+    + ANGLES
     + FIELDS
     + CATEGORY_FIELD
     + ATTRIBUTE_FIELDS
-    + COPY_FIELDS
+    + NAME_FIELD
+    + TEXT_FIELDS
     + MISSING_FIELD
 )
+
+TEXTS_INTRODUCTION = """\
+You write the texts of one piece for its own page at sculpturesly, an online shop for \
+sculpture and decorative objects: bronzes, garden pieces, art glass, lamps and \
+curiosities. You are given a photo of the piece on a plain background, its names, its \
+measurements, where it is filed and, for most pieces, a brief. The name in the shop \
+is final and stands above your texts on the page: agree with it, and do not repeat it \
+as it is. Write in British English.
+
+What you may say
+"""
+
+BRIEF = """\
+The brief
+Someone looked at this piece beforehand, and at what shoppers type when they look for \
+such a thing. When a line is missing, or there is no brief, decide by the rules above.
+- Lead phrase: the words by which this page should be found. All of them stand in the \
+description and once more in the first paragraph, in whatever order and form sounds \
+natural: "heron fountain" may become "a fountain with a heron".
+- Also searched: other words people use for it. Work in the two or three that fall \
+into a sentence by themselves, each once, and leave out the others. Nobody should \
+notice them: a text that sounds written for a search engine has failed. A phrase about \
+a present, such as "gift for a chess player", may become half a sentence on whom the \
+piece would please, and only where the piece itself points to that person.
+- Details and Background: use what serves the text, when the photo does not contradict \
+it. This is material, not a list to work through. Look-alikes get the same notes, so \
+say them in a sentence of your own that belongs to this piece.
+- Place: a spot or a use that suits this piece. It may stay out.
+- Do not claim: holds without exception. Do not hint at it either, and do not write \
+that something is unknown.
+- Similar pieces already begin with: start in another way, with another sentence \
+pattern.
+
+"""
 
 TAG_INTRODUCTION = """\
 You label one piece sold by sculpturesly, an online shop for sculpture and \
@@ -184,5 +259,9 @@ patina", "gold", "red", "white".
 - use: where it serves or what it does: "garden", "desk", "mantelpiece", \
 "hallway", "gift", "holds candles", "tells the time".
 """
+
+TEXTS_INSTRUCTIONS = (
+    TEXTS_INTRODUCTION + SOURCES + WRITING + BRIEF + ANGLES + FIELDS + TEXT_FIELDS
+)
 
 TAG_INSTRUCTIONS = TAG_INTRODUCTION + SOURCES + TAGS

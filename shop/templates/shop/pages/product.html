@@ -4,6 +4,12 @@
 {% block description %}{{ description|truncatechars:160 }}{% endblock %}
 {% block og_type %}product{% endblock %}
 {% block og_image %}{% if detail.gallery %}{{ site_url }}{{ detail.gallery.0.picture.src }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image_alt %}
+    {% if detail.gallery %}
+        <meta property="og:image:alt"
+              content="{{ detail.gallery.0.alt|default:title }}">
+    {% endif %}
+{% endblock %}
 {% block head %}
     {% if variant %}
         <meta property="product:price:amount"

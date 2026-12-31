@@ -37,7 +37,7 @@ The enlarged file replaces the product photo, and the photo it replaces is kept 
 
 ## Product copy
 
-`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two paragraphs for "About the piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page under "About the piece", after the one-line description; a product that has a story shows the story in a dark band below instead. The command needs `ANTHROPIC_API_KEY`, or the `claude` command when the provider is the headless one below:
+`describe_products` shows each product's photo to a language model, which writes the name, the one-line description, the long description (two or three paragraphs for "About the piece") and the photo's alt text, and picks the category and the attribute values. An accepted supplier item becomes a product with the supplier's name and nothing else, so this is the step between accepting and publishing. It publishes nothing. The long description shows on the product page under "About the piece", after the one-line description; a product that has a story shows the story in a dark band below instead. The command needs `ANTHROPIC_API_KEY`, or the `claude` command when the provider is the headless one below:
 
 ```sh
 make describe ARGS="--sku TBB-148 --dry-run"  # print what would be written for one product
@@ -46,7 +46,7 @@ make describe                                 # every unpublished product that w
 make describe ARGS="--gaps material"          # written products not published yet that still have no material
 ```
 
-One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. With the lists of the seed file the question about a product is about 37,000 characters long, roughly 9,000 tokens, plus the photo. Most of it is the filing rules, which are the same for every product. The answer takes about 900 tokens. Other options: `--published` (only published products; without it or `--sku`, only unpublished ones), `--force` (also products written before, replacing what they have), `--workers` (requests at once, 4 by default) and `--skip` (leave out that many products from the start). A product that fails or is refused stays unwritten and is tried again on the next run; five failures in a row stop the run. A run with `--force` takes every product again, so carry one that stopped on with `--skip` and the number on the last line that succeeded: after `[900/1688]`, `--skip 900`.
+One line is printed per product, then the totals: tokens used, how many products fitted no category, and what the model looked for and did not find on your lists. With the lists of the seed file the question about a product is about 37,000 characters long, roughly 9,000 tokens, plus the photo. Most of it is the filing rules, which are the same for every product. The answer takes about 900 tokens. Other options: `--published` (only published products; without it or `--sku`, only unpublished ones), `--force` (also products written before, replacing what they have), `--workers` (requests at once, 4 by default) and `--skip` (leave out that many products from the start). A product that fails or is refused stays unwritten and is tried again on the next run; the last lines name it, ready to paste as `--sku`. Five failures in a row stop the run. A run with `--force` takes every product again, so carry one that stopped on with `--skip` and the number on the last line that succeeded: after `[900/1688]`, `--skip 900`.
 
 What a run may change:
 
@@ -66,13 +66,29 @@ What belongs where is written beside the lists. A category, an attribute and an 
 
 The model sees the photo from before any enlarging, at most 1,024 px, because an enlarged photo costs about six times as many tokens and shows nothing more. So `make describe` runs before or after `make upscale`.
 
-`TEXT_PROVIDER` picks the provider and `TEXT_MODEL` its model (`claude-opus-5-6`). There are three:
+`TEXT_PROVIDER` picks the provider, `TEXT_MODEL` its model (`claude-opus-5-6`) and `TEXT_EFFORT` how hard it thinks before it answers: `low` (the default, enough for filing and tags), `medium`, `high`, `xhigh` or `max`. An answer may take ten minutes before it counts as failed. There are three providers:
 
 - `ai.providers.anthropic.AnthropicProvider` (the default) calls Anthropic's API with `ANTHROPIC_API_KEY`.
 - `ai.providers.claude_code.ClaudeCodeProvider` asks the same model through the Claude Code command line, for a machine where `claude` is installed and logged in. It needs no key and never uses one: `ANTHROPIC_API_KEY` is kept from the command, so a run is counted against the login's plan and its usage limits. Each product is one `claude -p` call that loads no tools, settings or MCP servers and stores no session; the answer comes back in the same shape, so every command works unchanged and `Product.writer` records the same model. A run that reaches the plan's limit fails product by product and stops after five; run it again later to carry on.
 - `ai.providers.placeholder.PlaceholderProvider` writes stock text without calling anything, for trying the flow without a key; it only runs with `DEBUG` on.
 
 Another provider is one class with an `answer` method in `ai/providers/`.
+
+## Writing the texts again
+
+`rewrite_products` has the model write only the texts of published pieces again: the one-line description, the long description and the photo's alt text. It neither asks for nor changes a name, an address, a category or a filter value, which `make describe` with `--force` would.
+
+```sh
+make rewrite ARGS="--sku TBB-148 --dry-run"   # print the new texts of one piece, save nothing
+make rewrite ARGS="--limit 30 --dry-run"      # the first 30
+make rewrite                                  # every published piece, oldest first
+make rewrite ARGS="--skip 800"                # carry on a run that stopped after 800
+```
+
+- **Briefs**: `ai/seed/briefs.json` holds, by SKU, what someone found out about a piece before the run: the phrase its page should be found by (`lead`), other phrases people search with (`also`), details, background, a place, what must not be claimed (`avoid`) and the angle of the text. No two pieces have the same lead phrase, and none has the phrase of a list page, so that the shop's own pages do not compete in search. Keep it so when you add one. A piece without a brief is written from its photo and names alone, and the totals count it.
+- **Against sameness**: the model is also shown how the texts saved last in the same category begin, and told to begin otherwise.
+- **What is checked** (`ai.services.read_product_texts`): a word the shop never writes ("ornament", "Murano", "antique", "Tiffany" without "-style"), hand work the supplier's name does not mention, or a measurement makes the answer unusable. A wrong length, a missing word of the lead phrase, "you", a dash or an exclamation mark is a remark. Either way the model gets one second try with the list of faults. What is unusable then counts as failed and the old texts stay; what still has a remark is saved, with the remark under its line after a `!`.
+- **Going live**: with the next `make push`. A push keeps a piece whose copy changed on production since this machine last saw it, and `correct_catalogue` on the server is such a change. So after a release with corrections, run `make push` once before writing texts again: both sides then read the same, and the push of the new texts goes through. When the texts were written first, the pieces listed as kept need `make push ARGS="--force"`, which also replaces texts edited on production by hand.
 
 ## Filing again
 

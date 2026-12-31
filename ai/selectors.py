@@ -1,7 +1,10 @@
+import json
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from functools import cache
 from io import BytesIO
 from itertools import groupby
+from pathlib import Path
 from textwrap import indent
 from typing import Any
 
@@ -17,6 +20,7 @@ from ai.prompts import (
     PRODUCT_INSTRUCTIONS,
     SOURCES,
     TAG_INSTRUCTIONS,
+    TEXTS_INSTRUCTIONS,
 )
 from catalog.models import (
     Attribute,
@@ -38,6 +42,9 @@ CATEGORY = "category"
 PHOTO_EDGE = 1024
 FACT_EXAMPLES = 5
 VOCABULARY_LIMIT = 60
+BRIEFS = Path(__file__).resolve().parent / "seed" / "briefs.json"
+NEIGHBOURS = 6
+OPENING_WORDS = 8
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +99,32 @@ class FilingRequest(Request):
     categories: dict[str, Category]
     attributes: list[Attribute]
     choices: dict[str, dict[str, AttributeValue]]
+
+
+@dataclass(frozen=True, slots=True)
+class Brief:
+    """What ai/seed/briefs.json holds about a piece for the writer of its texts.
+
+    lead is the phrase its page should be found by, also other phrases people search
+    for it with, and angle one of the angles of ai.prompts.ANGLES. Any of them can be
+    empty.
+    """
+
+    lead: str = ""
+    also: tuple[str, ...] = ()
+    details: tuple[str, ...] = ()
+    background: str = ""
+    place: str = ""
+    avoid: str = ""
+    angle: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class TextsRequest(Request):
+    """The question that gets a product new texts and nothing else."""
+
+    image: ProductImage
+    brief: Brief
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,6 +258,46 @@ def get_filing_request(*, product: Product, parts: Sequence[str]) -> FilingReque
     )
 
 
+def get_texts_request(*, product: Product) -> TextsRequest:
+    """Build the question that gets a product new descriptions and a new alt text.
+
+    The provider sees the photo and the names get_copy_request shows, what the product
+    has on file, its brief when there is one, and how the texts of the NEIGHBOURS
+    products of its category that were saved last begin. The instructions are the same
+    for every product.
+
+    Raises:
+        ProductHasNoPhotoError: when the product has no photo.
+        OSError: when the stored file is missing or is not an image.
+    """
+    image = _first_photo(product=product)
+    variant = get_default_variant(product=product)
+    sku = variant.sku if variant else ""
+    brief = _briefs().get(sku, Brief())
+    return TextsRequest(
+        product=product,
+        image=image,
+        brief=brief,
+        sku=sku,
+        instructions=TEXTS_INSTRUCTIONS,
+        prompt="\n".join(
+            [
+                *_facts(product=product, image=image, variant=variant),
+                *_filing(product=product),
+                *_brief_lines(brief=brief, openings=_openings(product=product)),
+            ]
+        ),
+        photo=_photo(image=image),
+        schema=_object(
+            {
+                "description": {"type": "string"},
+                "long_description": {"type": "string"},
+                "alt": {"type": "string"},
+            }
+        ),
+    )
+
+
 def get_tag_request(*, product: Product) -> TagRequest:
     """Build the question that gets a product its tags.
 
@@ -262,6 +335,54 @@ def get_tag_request(*, product: Product) -> TagRequest:
             }
         ),
     )
+
+
+@cache
+def _briefs() -> dict[str, Brief]:
+    """Return the briefs of ai/seed/briefs.json by SKU; none without the file."""
+    if not BRIEFS.exists():
+        return {}
+    rows = json.loads(BRIEFS.read_text(encoding="utf-8"))
+    return {
+        sku: Brief(
+            lead=row.get("lead", ""),
+            also=tuple(row.get("also", [])),
+            details=tuple(row.get("details", [])),
+            background=row.get("background", ""),
+            place=row.get("place", ""),
+            avoid=row.get("avoid", ""),
+            angle=row.get("angle", ""),
+        )
+        for sku, row in rows.items()
+    }
+
+
+def _brief_lines(*, brief: Brief, openings: list[str]) -> list[str]:
+    """Return the brief under its heading, leaving out what it does not hold."""
+    rows = (
+        ("Lead phrase", brief.lead),
+        ("Also searched", "; ".join(brief.also)),
+        ("Angle", brief.angle),
+        ("Details", "; ".join(brief.details)),
+        ("Background", brief.background),
+        ("Place", brief.place),
+        ("Do not claim", brief.avoid),
+        ("Similar pieces already begin with", " / ".join(openings)),
+    )
+    lines = [f"{label}: {text}" for label, text in rows if text]
+    return ["", "Brief", *lines] if lines else []
+
+
+def _openings(*, product: Product) -> list[str]:
+    """Return the first words of the texts saved last in the product's category."""
+    texts = (
+        Product.objects.filter(category_id=product.category_id, is_published=True)
+        .exclude(pk=product.pk)
+        .exclude(long_description="")
+        .order_by("-last_updated_at", "pk")
+        .values_list("long_description", flat=True)[:NEIGHBOURS]
+    )
+    return [" ".join(text.split()[:OPENING_WORDS]) for text in texts]
 
 
 def _first_photo(*, product: Product) -> ProductImage:

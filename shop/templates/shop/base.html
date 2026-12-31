@@ -26,6 +26,7 @@
         {% block og_images %}
             <meta property="og:image"
                   content="{% block og_image %}{{ site_url }}{% static 'shop/images/feature/chosen-1000.jpg' %}{% endblock %}">
+            {% block og_image_alt %}{% endblock %}
         {% endblock %}
         <meta name="twitter:card" content="summary_large_image">
         {% include "shop/partials/favicon.html" %}

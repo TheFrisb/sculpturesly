@@ -9,11 +9,11 @@ from typing import Any
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from ai.providers.anthropic import EFFORT, image_block
+from ai.providers.anthropic import image_block
 from ai.providers.base import TextAnswer, TextProviderError, TextRefusalError
 
 COMMAND = "claude"
-TIMEOUT_SECONDS = 180
+TIMEOUT_SECONDS = 600
 ERROR_LIMIT = 300
 OTHER_LOGINS = frozenset(
     {
@@ -29,10 +29,11 @@ OTHER_LOGINS = frozenset(
 class ClaudeCodeProvider:
     """Asks the Claude model named in settings.TEXT_MODEL through the Claude Code CLI.
 
-    Every call runs `claude -p` once as a plain model call: the instructions are the
-    whole system prompt, and no tools, settings, plugins or MCP servers are loaded.
-    It uses the login of the machine it runs on, never an API key from the
-    environment. Calls with the same instructions share the CLI's prompt cache.
+    It thinks as hard as settings.TEXT_EFFORT says. Every call runs `claude -p` once as
+    a plain model call: the instructions are the whole system prompt, and no tools,
+    settings, plugins or MCP servers are loaded. It uses the login of the machine it
+    runs on, never an API key from the environment. Calls with the same instructions
+    share the CLI's prompt cache.
     """
 
     def __init__(self) -> None:
@@ -123,7 +124,7 @@ class ClaudeCodeProvider:
             "--model",
             self.name,
             "--effort",
-            EFFORT,
+            settings.TEXT_EFFORT,
             "--system-prompt",
             instructions,
             "--json-schema",
