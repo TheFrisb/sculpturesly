@@ -3,7 +3,8 @@ from typing import Any
 from django.conf import settings
 from django.db.models import Count, Max, Min
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.templatetags.static import static
 from django.views.decorators.http import require_http_methods
 
 from analytics.conversions import Conversion
@@ -97,6 +98,18 @@ def _list_rooms() -> list[dict[str, Any]]:
         for page in pages
     ]
     return sorted(rooms, key=lambda room: room["photo"].sortable_order)
+
+
+def favicon(request: HttpRequest) -> HttpResponse:
+    """Redirect the address browsers ask for by themselves to the icon file."""
+    return redirect(static("shop/favicon.ico"))
+
+
+def webmanifest(request: HttpRequest) -> HttpResponse:
+    """Render site.webmanifest, which names the icons for a phone's home screen."""
+    return render(
+        request, "shop/site.webmanifest", content_type="application/manifest+json"
+    )
 
 
 def robots(request: HttpRequest) -> HttpResponse:

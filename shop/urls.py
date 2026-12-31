@@ -34,6 +34,8 @@ urlpatterns = [
         listing.search_suggestions,
         name="search-suggestions",
     ),
+    path("favicon.ico", pages.favicon, name="favicon"),
+    path("site.webmanifest", pages.webmanifest, name="webmanifest"),
     path("robots.txt", pages.robots, name="robots"),
     path("llms.txt", pages.llms, name="llms"),
     path("our-story/", pages.our_story, name="our-story"),

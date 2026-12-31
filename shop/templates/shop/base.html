@@ -28,16 +28,7 @@
                   content="{% block og_image %}{{ site_url }}{% static 'shop/images/feature/chosen-1000.jpg' %}{% endblock %}">
         {% endblock %}
         <meta name="twitter:card" content="summary_large_image">
-        <link rel="icon"
-              type="image/png"
-              sizes="96x96"
-              href="{% static 'shop/favicon-96.png' %}">
-        <link rel="icon"
-              type="image/svg+xml"
-              sizes="any"
-              href="{% static 'shop/favicon.svg' %}">
-        <link rel="apple-touch-icon"
-              href="{% static 'shop/apple-touch-icon.png' %}">
+        {% include "shop/partials/favicon.html" %}
         {% block fonts %}
             {% include "shop/partials/fonts.html" %}
         {% endblock %}
