@@ -69,6 +69,8 @@ Besides `admin.py` and the `analytics` app, six files in domain apps touch HTTP:
 
 ## Addresses that change
 
+The slug of a page is its name or title through `slugify`, with a number after it when another page has or had that slug. The admin fills it in for a new page. It does not follow a later change of the name by itself: change the slug as well, in the admin or in the seed file. The categories that are switched off keep their old slugs.
+
 A page whose slug can change keeps its former ones, and each leads to the page for good (301). `common/slugs.py` does this for every kind of page:
 
 | Function | Use |
@@ -77,6 +79,7 @@ A page whose slug can change keeps its former ones, and each leads to the page f
 | `find_by_slug(rows=…, slug=…)` | The page that has a slug, or had it. Also before making a page with a slug from outside, such as a seed file's. |
 | `find_moved(rows=…, slug=…)` | Only the page that had it. |
 | `list_redirects(model=…)` | The slugs that are taken because they lead somewhere. |
+| `get_present_slugs(model=…, slugs=…)` | Slugs from outside with each former one replaced, such as the categories of a filter in an address. |
 
 `rows` is a queryset, so a view passes only what a visitor may open. The redirects are in one table per app, `catalog.SlugRedirect` and `content.JournalRedirect`, each with a foreign key per kind of page. To give another kind of page this:
 

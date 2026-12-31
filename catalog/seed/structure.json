@@ -48,7 +48,8 @@
           "rule": "The name on file says dancer, dancing, ballerina, acrobat, gymnast or juggler, whatever the age, or is the title of a stage dancer: Starfish, Dourga, Miss Kita, Ayouta, Stella, Con brio, Harlequinade, Scheherazade. When it does not, the pose decides: a leap, a turn, a balancing act, or standing on one foot or on the toes with the arms spread or raised. Not a dance: someone who sits, lies or holds the hands at the head, a stage costume alone, and a figure that the name says does something else, such as stretching or bathing. A grown figure with feathered wings or the name of an allegory is a dancer only when the name says so."
         },
         {
-          "slug": "men",
+          "slug": "men-couples",
+          "former_slugs": ["men"],
           "name": "Men & couples",
           "heading": "Sculptures of *men & couples.*",
           "seo_title": "Male statues & sculptures in bronze and iron",
@@ -57,7 +58,8 @@
           "rule": "Men who are real, historical or unnamed, alone or in a group: sportsmen, soldiers, knights, riders, sellers, Napoleon. Also every couple without a name from myth, and a person whose sex neither the name nor the photo shows; that person gets no value under Subject for it."
         },
         {
-          "slug": "children",
+          "slug": "children-cherubs",
+          "former_slugs": ["children"],
           "name": "Children & cherubs",
           "heading": "Sculptures of *children & cherubs.*",
           "seo_title": "Bronze figurines & statues of children & cherubs",
@@ -116,14 +118,16 @@
           "rule": "The name on file says fountain, or water runs through the piece. A figure without that word goes to Sculptures, however much it looks like one. A holy water font goes to Wall decor."
         },
         {
-          "slug": "benches-tables",
+          "slug": "garden-furniture",
+          "former_slugs": ["benches-tables"],
           "name": "Garden furniture",
           "seo_title": "Metal garden furniture, benches & bistro sets",
           "description": "Benches, bistro sets, chairs and tables in iron, made to live outdoors.",
           "rule": "Every folding or wrought iron bench, chair or table, sold alone or as a set: garden bench, half-round tree bench, bistro set, bar table, bar chair. A table named side, tea, butler or bathroom table and a stool with a tractor seat go to Small furniture & stands, a plant table to Planters & plant stands."
         },
         {
-          "slug": "planters-urns",
+          "slug": "planters-plant-stands",
+          "former_slugs": ["planters-urns"],
           "name": "Planters & plant stands",
           "heading": "Garden urns, planters & *plant stands.*",
           "seo_title": "Garden urns & planters in iron and cast stone",
@@ -131,7 +135,8 @@
           "rule": "Material and size decide. In iron, stone, zinc or resin, and in bronze of 60 cm or more: urn, planter, jardinière, hanging basket. In any material: plant table, flower table, tiered plant stand. A smaller bronze urn and a pot in porcelain, ceramic, glass or wood go to Vases, bowls & pots. A pot with its own legs is a planter; a plant stand lifts a separate pot."
         },
         {
-          "slug": "bird-baths",
+          "slug": "bird-baths-feeders-cages",
+          "former_slugs": ["bird-baths"],
           "name": "Bird baths, feeders & cages",
           "heading": "Bird baths, feeders & *cages.*",
           "seo_title": "Metal bird baths & decorative birdcages",
@@ -139,7 +144,8 @@
           "rule": "A bird drinks, bathes or eats from it, or it is a bird cage. A sculpture of a bird goes to Birds."
         },
         {
-          "slug": "sundials-weathervanes",
+          "slug": "sundials-weathervanes-stakes-arches",
+          "former_slugs": ["sundials-weathervanes"],
           "name": "Sundials, weathervanes, stakes & arches",
           "seo_title": "Garden sundials, weathervanes & wind spinners",
           "description": "Sundials, weathervanes, wind spinners, stakes and garden arches, made to live outdoors.",
@@ -166,7 +172,8 @@
           "rule": "It has a bulb or a flex: a table, desk, wall, floor or hanging lamp, whatever figure forms its foot. Panes around the light on all sides make it a lantern."
         },
         {
-          "slug": "candle-holders",
+          "slug": "candle-holders-candelabra",
+          "former_slugs": ["candle-holders"],
           "name": "Candle holders & candelabra",
           "heading": "Candle holders, candlesticks & *sconces.*",
           "seo_title": "Candle holders, candlesticks & wall sconces",
@@ -234,14 +241,16 @@
           "rule": "Material decides. In glass, porcelain or ceramic, also with bronze mounts, and in bronze under 60 cm: vase, bowl, dish, centrepiece, covered jar, mantel urn, plant pot. A soap dish in any material counts as a bowl. A wooden plant pot too. A small lidded box goes to Bookends, boxes & clocks."
         },
         {
-          "slug": "tableware",
+          "slug": "tableware-baskets",
+          "former_slugs": ["tableware"],
           "name": "Tableware & baskets",
           "seo_title": "Metal fruit & bread baskets, bottle openers",
           "description": "Iron baskets for fruit and bread, sharks that open bottles and a squirrel that cracks nuts.",
           "rule": "For serving, eating and drinking. In iron, tin or aluminium: fruit or bread basket, bowl, cake stand, egg stand, nutcracker, bottle opener or holder. In any material: tray, also one for cards, jug, mustard pot, toothpick holder."
         },
         {
-          "slug": "bookends",
+          "slug": "bookends-boxes-clocks",
+          "former_slugs": ["bookends"],
           "name": "Bookends, boxes & clocks",
           "heading": "Bookends, boxes & *clocks.*",
           "seo_title": "Decorative animal bookends, clocks & boxes",
@@ -249,7 +258,8 @@
           "rule": "It stands on a shelf or desk and has a job there: bookends, lidded box, inkwell, letter opener, paperweight, card or tablet holder, menu holder up to 40 cm for a table. Every clock too, also one for the wall. It is a bookend only when the name on file says so."
         },
         {
-          "slug": "door-knockers-bells",
+          "slug": "door-knockers-bells-mats",
+          "former_slugs": ["door-knockers-bells"],
           "name": "Door knockers, bells & mats",
           "heading": "Bells, door knockers & *mats.*",
           "seo_title": "Bronze hand bells, desk bells & door knockers",
@@ -257,7 +267,8 @@
           "rule": "Every bell, whatever figure forms its handle, and what a visitor meets at the door: door knocker, hand bell, counter bell, wall bell, door mat, boot jack."
         },
         {
-          "slug": "furniture-stands",
+          "slug": "small-furniture-stands",
+          "former_slugs": ["furniture-stands"],
           "name": "Small furniture & stands",
           "heading": "Side tables, bar stools & *stands.*",
           "seo_title": "Side tables, bar stools & music stands",
@@ -277,7 +288,8 @@
       "alt": "Copper and brass diving helmet",
       "subcategories": [
         {
-          "slug": "model-vehicles",
+          "slug": "model-cars-bikes-planes",
+          "former_slugs": ["model-vehicles"],
           "name": "Model cars, bikes & planes",
           "seo_title": "Metal model cars, motorbikes & planes on show",
           "noun": "model",

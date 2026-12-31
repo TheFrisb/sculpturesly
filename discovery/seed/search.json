@@ -180,7 +180,7 @@
     },
     {
       "name": "Planters & urns",
-      "category": "planters-urns",
+      "category": "planters-plant-stands",
       "kind": ["planters-urns"],
       "nearest": ["Indoor plant pots"],
       "words": {
@@ -217,7 +217,7 @@
     },
     {
       "name": "Plant stands",
-      "category": "planters-urns",
+      "category": "planters-plant-stands",
       "kind": ["plant-stands"],
       "words": {
         "en": [
@@ -237,7 +237,7 @@
     },
     {
       "name": "Bird baths & feeders",
-      "category": "bird-baths",
+      "category": "bird-baths-feeders-cages",
       "kind": ["bird-baths-feeders"],
       "words": {
         "en": ["bird bath", "birdbath", "bird feeder", "birdfeeder", "bird table"],
@@ -255,7 +255,7 @@
     },
     {
       "name": "Bird cages",
-      "category": "bird-baths",
+      "category": "bird-baths-feeders-cages",
       "kind": ["bird-cages"],
       "words": {
         "en": ["birdcage", "bird cage", "decorative birdcage", "cage"],
@@ -269,7 +269,7 @@
     },
     {
       "name": "Garden benches",
-      "category": "benches-tables",
+      "category": "garden-furniture",
       "kind": ["garden-benches"],
       "words": {
         "en": [
@@ -290,7 +290,7 @@
     },
     {
       "name": "Garden tables & chairs",
-      "category": "benches-tables",
+      "category": "garden-furniture",
       "kind": ["garden-tables-chairs"],
       "nearest": ["Bar stools"],
       "words": {
@@ -322,12 +322,12 @@
     },
     {
       "name": "Garden furniture",
-      "category": "benches-tables",
+      "category": "garden-furniture",
       "words": {"en": ["garden furniture", "outdoor furniture", "patio furniture"]}
     },
     {
       "name": "Sundials & weathervanes",
-      "category": "sundials-weathervanes",
+      "category": "sundials-weathervanes-stakes-arches",
       "words": {
         "en": [
           "sundial",
@@ -460,7 +460,7 @@
     },
     {
       "name": "Candle holders & candelabra",
-      "category": "candle-holders",
+      "category": "candle-holders-candelabra",
       "words": {
         "en": [
           "candle holder",
@@ -483,7 +483,7 @@
     },
     {
       "name": "Candelabra",
-      "category": "candle-holders",
+      "category": "candle-holders-candelabra",
       "kind": ["candelabra"],
       "words": {
         "en": ["candelabra", "candelabrum"],
@@ -496,7 +496,7 @@
     },
     {
       "name": "Candle sconces",
-      "category": "candle-holders",
+      "category": "candle-holders-candelabra",
       "kind": ["candle-sconces"],
       "nearest": ["Wall lamps"],
       "words": {
@@ -581,7 +581,7 @@
     },
     {
       "name": "Bookends",
-      "category": "bookends",
+      "category": "bookends-boxes-clocks",
       "kind": ["bookends"],
       "words": {
         "en": ["bookends", "book ends", "book holder"],
@@ -595,7 +595,7 @@
     },
     {
       "name": "Card & tablet holders",
-      "category": "bookends",
+      "category": "bookends-boxes-clocks",
       "kind": ["card-tablet-holders"],
       "words": {
         "en": [
@@ -654,7 +654,7 @@
     },
     {
       "name": "Door knockers",
-      "category": "door-knockers-bells",
+      "category": "door-knockers-bells-mats",
       "kind": ["door-knockers"],
       "words": {
         "en": ["door knocker", "doorknocker", "front door knocker", "knocker"],
@@ -681,7 +681,7 @@
     },
     {
       "name": "Door mats & boot jacks",
-      "category": "door-knockers-bells",
+      "category": "door-knockers-bells-mats",
       "kind": ["door-mats-boot-jacks"],
       "words": {
         "en": ["door mat", "doormat", "welcome mat", "boot scraper"],
@@ -695,7 +695,7 @@
     },
     {
       "name": "Bells",
-      "category": "door-knockers-bells",
+      "category": "door-knockers-bells-mats",
       "kind": ["bells"],
       "words": {
         "en": [
@@ -767,7 +767,7 @@
     },
     {
       "name": "Fruit & bread baskets",
-      "category": "tableware",
+      "category": "tableware-baskets",
       "kind": ["fruit-bread-baskets"],
       "words": {
         "en": ["fruit basket", "bread basket"],
@@ -780,7 +780,7 @@
     },
     {
       "name": "Boxes",
-      "category": "bookends",
+      "category": "bookends-boxes-clocks",
       "kind": ["boxes"],
       "words": {
         "en": [
@@ -801,7 +801,7 @@
     },
     {
       "name": "Bottle openers & holders",
-      "category": "tableware",
+      "category": "tableware-baskets",
       "kind": ["bottle-openers-holders"],
       "words": {
         "en": [
@@ -822,7 +822,7 @@
     },
     {
       "name": "Clocks",
-      "category": "bookends",
+      "category": "bookends-boxes-clocks",
       "kind": ["clocks"],
       "words": {
         "en": [
@@ -857,7 +857,7 @@
     },
     {
       "name": "Globe bars",
-      "category": "furniture-stands",
+      "category": "small-furniture-stands",
       "kind": ["globe-bars"],
       "words": {
         "en": [
@@ -987,7 +987,7 @@
     },
     {
       "name": "Model cars, bikes & planes",
-      "category": "model-vehicles",
+      "category": "model-cars-bikes-planes",
       "words": {
         "en": [
           "tin toy",
@@ -1008,7 +1008,7 @@
     },
     {
       "name": "Model cars, buses & tractors",
-      "category": "model-vehicles",
+      "category": "model-cars-bikes-planes",
       "kind": ["model-cars-buses-tractors"],
       "nearest": ["Cars, bikes & planes"],
       "words": {
@@ -1034,7 +1034,7 @@
     },
     {
       "name": "Model motorcycles & bicycles",
-      "category": "model-vehicles",
+      "category": "model-cars-bikes-planes",
       "kind": ["model-motorcycles-bicycles"],
       "nearest": ["Cars, bikes & planes"],
       "words": {
@@ -1061,7 +1061,7 @@
     },
     {
       "name": "Model planes & rockets",
-      "category": "model-vehicles",
+      "category": "model-cars-bikes-planes",
       "kind": ["model-planes-rockets"],
       "nearest": ["Cars, bikes & planes"],
       "words": {
@@ -1190,7 +1190,7 @@
     },
     {
       "name": "Umbrella stands",
-      "category": "furniture-stands",
+      "category": "small-furniture-stands",
       "kind": ["umbrella-stands"],
       "words": {
         "en": ["umbrella stand", "umbrella holder", "umbrella rack"],
@@ -1204,7 +1204,7 @@
     },
     {
       "name": "Bar stools",
-      "category": "furniture-stands",
+      "category": "small-furniture-stands",
       "kind": ["bar-stools"],
       "words": {
         "en": ["bar stool", "barstool", "stool"],
@@ -1218,7 +1218,7 @@
     },
     {
       "name": "Side tables",
-      "category": "furniture-stands",
+      "category": "small-furniture-stands",
       "kind": ["side-tables"],
       "nearest": ["Garden tables & chairs"],
       "words": {
@@ -1242,7 +1242,7 @@
     },
     {
       "name": "Music & menu stands",
-      "category": "furniture-stands",
+      "category": "small-furniture-stands",
       "kind": ["music-menu-stands"],
       "words": {
         "en": [
@@ -2973,7 +2973,7 @@
     },
     {
       "name": "Gifts with dogs",
-      "collection": "gifts-dogs",
+      "collection": "gifts-with-dogs",
       "words": {
         "en": ["dog lover", "dog lover gift"],
         "de": ["Hundeliebhaber", "Geschenk für Hundeliebhaber"],
@@ -2986,7 +2986,7 @@
     },
     {
       "name": "Gifts with cats",
-      "collection": "gifts-cats",
+      "collection": "gifts-with-cats",
       "words": {
         "en": ["cat lover", "cat lover gift"],
         "de": ["Katzenliebhaber", "Geschenk für Katzenliebhaber"],
@@ -2999,7 +2999,7 @@
     },
     {
       "name": "Gifts with horses",
-      "collection": "gifts-horses",
+      "collection": "gifts-with-horses",
       "words": {
         "en": ["horse lover", "horse lover gift"],
         "de": ["Pferdeliebhaber", "Geschenk für Pferdeliebhaber"],
@@ -3012,7 +3012,7 @@
     },
     {
       "name": "Gifts with owls",
-      "collection": "gifts-owls",
+      "collection": "gifts-with-owls",
       "words": {
         "en": ["owl lover", "owl lover gift"],
         "de": ["Eulenliebhaber", "Geschenk für Eulenliebhaber"],
@@ -3025,7 +3025,7 @@
     },
     {
       "name": "Gifts with cars, bikes & planes",
-      "collection": "gifts-cars-bikes-planes",
+      "collection": "gifts-with-cars-bikes-planes",
       "words": {
         "en": ["car lover", "car lover gift"],
         "de": ["Autoliebhaber", "Geschenk für Autoliebhaber"],
@@ -3038,7 +3038,7 @@
     },
     {
       "name": "Music gifts",
-      "collection": "gifts-music",
+      "collection": "music-gifts",
       "words": {
         "en": ["music gift", "music lover", "music lover gift", "musician gift"],
         "de": ["Musik Geschenk"],
@@ -3051,7 +3051,7 @@
     },
     {
       "name": "Nautical gifts",
-      "collection": "gifts-nautical",
+      "collection": "nautical-gifts",
       "words": {
         "en": ["nautical gift", "sailor gift", "boat lover", "boat lover gift"],
         "de": ["Geschenk für Segler"],
@@ -3064,7 +3064,7 @@
     },
     {
       "name": "Gifts with Lady Justice",
-      "collection": "gifts-lady-justice",
+      "collection": "gifts-with-lady-justice",
       "words": {
         "en": ["lawyer gift", "judge gift"],
         "de": ["Geschenk für Anwalt"],
@@ -3108,7 +3108,7 @@
     },
     {
       "name": "Door knockers, bells & mats",
-      "category": "door-knockers-bells"
+      "category": "door-knockers-bells-mats"
     },
     {
       "name": "Tin & aluminium",
@@ -3136,7 +3136,7 @@
     },
     {
       "name": "Trays, jugs & cake stands",
-      "category": "tableware",
+      "category": "tableware-baskets",
       "kind": ["trays-jugs-cake-stands"],
       "words": {"en": ["tray", "serving tray", "jug", "pitcher", "cake stand"]}
     },
@@ -3157,7 +3157,7 @@
     },
     {
       "name": "Garden stakes, arches & columns",
-      "category": "sundials-weathervanes",
+      "category": "sundials-weathervanes-stakes-arches",
       "kind": ["garden-stakes-arches-columns"],
       "words": {
         "en": [
@@ -3172,7 +3172,7 @@
     },
     {
       "name": "Bins & laundry baskets",
-      "category": "furniture-stands",
+      "category": "small-furniture-stands",
       "kind": ["bins-laundry-baskets"],
       "words": {
         "en": [
@@ -3429,12 +3429,12 @@
     },
     {
       "name": "Tableware & baskets",
-      "category": "tableware",
+      "category": "tableware-baskets",
       "words": {"en": ["tableware", "basket"]}
     },
     {
       "name": "Small furniture & stands",
-      "category": "furniture-stands",
+      "category": "small-furniture-stands",
       "words": {"en": ["furniture", "small furniture"]}
     },
     {

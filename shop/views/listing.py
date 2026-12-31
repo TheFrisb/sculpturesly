@@ -29,7 +29,7 @@ from catalog.selectors import DEFAULT_SORT, FEATURED, SORTS, list_products
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.requests import MIN_QUERY_LENGTH, read_id, read_page, read_query
 from common.seo import absolute_url, breadcrumbs, moved_permanently, structured_data
-from common.slugs import find_by_slug
+from common.slugs import find_by_slug, get_present_slugs
 from content.prose import to_html
 from content.selectors import list_posts
 from discovery.selectors import (
@@ -396,12 +396,17 @@ def _wants_more(request: HttpRequest) -> bool:
 def _read_filters(request: HttpRequest) -> tuple[dict[str, list[str]], set[str]]:
     """Return the filters of the query string, and the keys whose ends were typed.
 
-    The filters are the values given for each key. What somebody typed in the fields
-    From and To counts before the ranges of the same filter.
+    The filters are the values given for each key, a former slug of a category as the
+    present one. What somebody typed in the fields From and To counts before the
+    ranges of the same filter.
     """
     selected = {
         key: request.GET.getlist(key) for key in request.GET if key not in CONTROL_KEYS
     }
+    if CATEGORY_KEY in selected:
+        selected[CATEGORY_KEY] = get_present_slugs(
+            model=Category, slugs=selected[CATEGORY_KEY]
+        )
     typed = set()
     for key, (low, high) in RANGE_FIELDS.items():
         option = read_typed(

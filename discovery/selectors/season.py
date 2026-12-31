@@ -19,18 +19,18 @@ class Season:
 WINTER = Season(
     lead="For dark evenings",
     entries=("lighting", "home-accessories"),
-    pages=("lamps", "candle-holders", "vases-bowls-pots"),
+    pages=("lamps", "candle-holders-candelabra", "vases-bowls-pots"),
 )
 VALENTINE = Season(
     lead="For Valentine's Day",
     entries=("gifts", "lighting", "home-accessories"),
-    pages=("gifts-for-a-couple", "lamps", "candle-holders"),
+    pages=("gifts-for-a-couple", "lamps", "candle-holders-candelabra"),
     gifts=("gifts-for-a-couple",),
 )
 SPRING = Season(
     lead="For the garden in spring",
     entries=("garden",),
-    pages=("fountains", "planters-urns", "bird-baths"),
+    pages=("fountains", "planters-plant-stands", "bird-baths-feeders-cages"),
 )
 SUMMER = Season(
     lead="For the summer",
@@ -41,7 +41,7 @@ SUMMER = Season(
 AUTUMN = Season(
     lead="For autumn evenings",
     entries=("lighting", "curiosities"),
-    pages=("lanterns", "gothic-home-decor", "candle-holders"),
+    pages=("lanterns", "gothic-home-decor", "candle-holders-candelabra"),
 )
 GIFTS = Season(
     lead="Looking for a gift?",

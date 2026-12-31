@@ -34,8 +34,8 @@ from shipping.selectors import list_parcel_variants
 from suppliers.selectors import annotate_sold_out
 
 SUBJECT_KEY = "subject"
-SUBJECTS_GROUP = "subject"
-ROOMS_GROUP = "rooms"
+SUBJECTS_GROUP = "by-subject"
+ROOMS_GROUP = "by-room"
 TESTS: dict[str, Callable[[Any, Any], bool]] = {
     "exact": eq,
     "gte": ge,

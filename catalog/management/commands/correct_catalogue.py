@@ -228,7 +228,10 @@ class Command(BaseCommand):
         for field in TEXT_FIELDS:
             if field not in row:
                 continue
-            if field == "slug" and self._is_taken(product=product, row=row):
+            if field == "slug" and (
+                self._is_named_otherwise(product=product, row=row)
+                or self._is_taken(product=product, row=row)
+            ):
                 continue
             if self._settle(
                 section=field.capitalize(),
@@ -249,6 +252,15 @@ class Command(BaseCommand):
         product.save(update_fields=[*fields, "last_updated_at"])
         remember_slug(row=product, old_slug=old_slug)
         return product
+
+    def _is_named_otherwise(self, *, product: Product, row: Row) -> bool:
+        """Return whether a name edited since keeps its address, and say so."""
+        names = row.get("name")
+        if names is None or product.name in names.values():
+            return False
+        self._count(section="Slug", outcome=KEPT)
+        self._warn(f"{row['sku']} slug: kept with the name {product.name}")
+        return True
 
     def _is_taken(self, *, product: Product, row: Row) -> bool:
         """Return whether another piece has or had the new address, and say so."""

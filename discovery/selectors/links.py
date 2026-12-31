@@ -63,7 +63,7 @@ PICTURE_MIN_PIECES = 5
 PICTURE_MAX_SHARE = 0.7
 ROW_MIN_SHARE = 0.33
 LEADING_MIN_SHARE = 0.05
-PARTLY_FILED = ("women", "men")
+PARTLY_FILED = {"women": "women", "men-couples": "men"}
 OTHER_FORMS = 4
 NEIGHBOURS = 8
 MAIN_SUBJECT_SHARE = 0.9
@@ -175,8 +175,8 @@ def get_whole_subject(*, page: Page | None, listing: ProductList) -> PageLink | 
     """Return the link from a category to everything in the shop that shows a subject.
 
     A category has a part of it only: a dog stands among the animals, and as a bookend
-    or a bell elsewhere. The subject is the one that is chosen, or that of the same
-    name on a category of PARTLY_FILED. The other filters go along.
+    or a bell elsewhere. The subject is the one that is chosen, or the one that
+    PARTLY_FILED gives the category. The other filters go along.
 
     Its name counts the pieces there: "All 40 horses in the shop", and without "All"
     while other filters are set. None when the page of the subject holds no more pieces
@@ -186,7 +186,7 @@ def get_whole_subject(*, page: Page | None, listing: ProductList) -> PageLink | 
         return None
     chosen = listing.selected.get(SUBJECT_KEY, [])
     if not chosen and page.slug in PARTLY_FILED:
-        chosen = [page.slug]
+        chosen = [PARTLY_FILED[page.slug]]
     if len(chosen) != 1:
         return None
     values = AttributeValue.objects.filter(attribute__slug=SUBJECT_KEY, slug=chosen[0])
@@ -658,8 +658,8 @@ def _list_parts(*, key: str, listing: ProductList) -> list[tuple[str, str]]:
     a living room holds more than animals. None divide it when together they leave out
     most of the pieces.
 
-    In place of a subcategory of PARTLY_FILED stands the subject of the same name, as
-    its picture on a room or a material means all of them.
+    In place of a subcategory of PARTLY_FILED stands the subject it gives, as its
+    picture on a room or a material means all of them.
     """
     in_stock = [piece for piece in listing.pieces if not piece.is_sold_out]
     held = Counter(
@@ -670,7 +670,9 @@ def _list_parts(*, key: str, listing: ProductList) -> list[tuple[str, str]]:
     )
     labels = listing.labels.get(key, {})
     parts = [
-        (SUBJECT_KEY if key == CATEGORY_KEY and value in PARTLY_FILED else key, value)
+        (SUBJECT_KEY, PARTLY_FILED[value])
+        if key == CATEGORY_KEY and value in PARTLY_FILED
+        else (key, value)
         for value in labels
         if held[key, value]
     ]
@@ -691,10 +693,14 @@ def _list_parts(*, key: str, listing: ProductList) -> list[tuple[str, str]]:
     )
     if key != CATEGORY_KEY:
         return useful
+    themes = {
+        PARTLY_FILED.get(value, value): theme
+        for value, theme in listing.headings[key].items()
+    }
     leading: dict[str, tuple[str, str]] = {}
     for part in useful:
         if held[part] >= LEADING_MIN_SHARE * total:
-            leading.setdefault(listing.headings[key].get(part[1], part[1]), part)
+            leading.setdefault(themes.get(part[1], part[1]), part)
     first = list(leading.values())
     return [*first, *(part for part in useful if part not in first)]
 

@@ -1,4 +1,5 @@
 import logging
+import re
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 KEPT_VERSIONS = 20
 KEPT_SHOWN = 2
 UNWRITTEN_FOR = timedelta(days=30)
+UNNAMED = re.compile(r"draft-[0-9a-f]{32}")
 
 
 def start_story(**values: Any) -> Post:

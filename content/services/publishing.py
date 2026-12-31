@@ -46,7 +46,7 @@ from content.selectors import (
     list_problems,
     propose_address,
 )
-from content.services.drafts import lock_story, trim_versions
+from content.services.drafts import UNNAMED, lock_story, trim_versions
 from content.services.photos import delete_unused_photos, list_named_photos
 from content.services.topics import refresh_topics
 
@@ -77,7 +77,8 @@ def publish_story(
     """Give readers the working copy of a story, now or on a day.
 
     A public story keeps its place and its date. One that was offline comes back at its
-    address with the date it had.
+    address with the date it had. An address that the story had before leads to the new
+    one, also after a publishing that was undone.
 
     Args:
         version: The version of the story that the window shows.
@@ -103,7 +104,8 @@ def publish_story(
         problems = list_problems(data=data, post=post)
         if problems:
             raise StoryNotReadyError(problems=problems)
-        old_slug = post.slug if was_seen else ""
+        is_unseen = UNNAMED.fullmatch(post.slug) or is_scheduled(post=post)
+        old_slug = "" if is_unseen else post.slug
         was_offline_at = post.offline_at
         if not was_seen:
             post.versions.update(published_at=None)

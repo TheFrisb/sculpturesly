@@ -122,7 +122,7 @@ uv run python manage.py seed_catalog --update
 uv run python manage.py seed_collections --update
 uv run python manage.py seed_search_words --update
 uv run python manage.py correct_catalogue --pieces             # names, addresses, texts, weights, sizes, filing, photos, and pieces to take off the shop
-uv run python manage.py correct_catalogue --names              # names.json: a name of its own for every piece, its family, and the address where the old one was untrue
+uv run python manage.py correct_catalogue --names              # names.json: a name of its own for every piece, its family, and the address made from that name
 ```
 
 - **What it changes**: only a value that is still the old one the file gives under `from`. A value someone edited since is printed as kept and left alone, and one that is already right is counted as such, so a second run changes nothing. Each step is one transaction: when it fails, nothing of it is saved. It ends with the counts per kind of correction, and `--pieces` counts the pages again.

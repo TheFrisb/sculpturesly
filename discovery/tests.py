@@ -135,14 +135,14 @@ from suppliers.models import Supplier
 
 SMALL_COLLECTIONS: dict[str, Any] = {
     "groups": [
-        {"slug": "subject", "name": "By subject", "filter": "subject"},
+        {"slug": "by-subject", "name": "By subject", "filter": "subject"},
         {"slug": "gifts", "name": "Gifts", "lists": "small-gifts"},
     ],
     "collections": [
         {
             "slug": "horses",
             "name": "Horses",
-            "group": "subject",
+            "group": "by-subject",
             "listed_in": ["sculptures"],
             "pinned": ["pony", "no-such-piece"],
             "lines": [{"subject": ["horses"]}],
@@ -162,7 +162,7 @@ SMALL_COLLECTIONS: dict[str, Any] = {
             ],
         },
         {
-            "slug": "gifts-horses",
+            "slug": "gifts-with-horses",
             "name": "Gifts with horses",
             "group": "gifts",
             "opens_collection": "horses",
@@ -556,7 +556,7 @@ class CategoryFilterTests(TestCase):
         for n, kind in enumerate(("fountain", "bird-bath") * 4):
             make_piece(f"Jet {n}", kinds[kind], horses, category=cls.fountains)
         group = CollectionGroup.objects.create(
-            name="By subject", slug="subject", attribute=horses.attribute
+            name="By subject", slug="by-subject", attribute=horses.attribute
         )
         cls.horses = make_collection("Horses", [horses], group=group)
         cls.fountain = kinds["fountain"]
@@ -882,7 +882,7 @@ class PagesTestCase(TestCase):
         horses, owls, dogs = cls.subjects.values()
         cls.by_subject = CollectionGroup.objects.create(
             name="By subject",
-            slug="subject",
+            slug="by-subject",
             all_label="All subjects",
             attribute=horses.attribute,
         )
@@ -922,7 +922,7 @@ class PagesTestCase(TestCase):
         )
         add_line(cls.with_horses, horses, price_below=200, is_in_stock=True)
         cls.rooms = CollectionGroup.objects.create(
-            name="By room", slug="rooms", all_label="All rooms", sortable_order=2
+            name="By room", slug="by-room", all_label="All rooms", sortable_order=2
         )
         cls.terrace = make_collection("Garden & terrace", [cls.garden], group=cls.rooms)
         cls.bronze = make_collection(
@@ -975,7 +975,7 @@ class MenuTests(PagesTestCase):
         menu = get_menu()
         self.assertEqual([theme.slug for theme in menu.themes], ["sculptures"])
         self.assertEqual(menu.collections, [])
-        self.assertEqual([group.slug for group in menu.groups], ["subject", "gifts"])
+        self.assertEqual([group.slug for group in menu.groups], ["by-subject", "gifts"])
         names = [
             link.name for section in menu.groups[0].sections for link in section.links
         ]
@@ -1013,7 +1013,7 @@ class MenuTests(PagesTestCase):
 
     def test_the_first_index_pages_have_panels_with_photos(self) -> None:
         material = CollectionGroup.objects.create(
-            name="By material", slug="material", sortable_order=9
+            name="By material", slug="by-material", sortable_order=9
         )
         glass = make_collection("Glass", [self.materials["bronze"]], group=material)
         cover = make_cover(product=make_piece("Urn", category=self.garden))
@@ -1023,9 +1023,9 @@ class MenuTests(PagesTestCase):
         groups = {group.slug: group for group in get_menu().groups}
         self.assertEqual(
             {slug: group.has_panel for slug, group in groups.items()},
-            {"subject": True, "gifts": True, "rooms": True, "material": False},
+            {"by-subject": True, "gifts": True, "by-room": True, "by-material": False},
         )
-        for slug, has_photos in (("rooms", True), ("material", False)):
+        for slug, has_photos in (("by-room", True), ("by-material", False)):
             with self.subTest(slug=slug):
                 (link,) = groups[slug].sections[0].links
                 self.assertEqual(link.photo is not None, has_photos)
@@ -1569,7 +1569,7 @@ class PieceLinksTests(PagesTestCase):
             "Horse", statue, horses, bronze, brass, colour, category=self.fountains
         )
         group = CollectionGroup.objects.create(
-            name="By material", slug="material", attribute=bronze.attribute
+            name="By material", slug="by-material", attribute=bronze.attribute
         )
         make_collection("Brass", [brass], group=group, stock_count=1)
         Collection.objects.filter(pk=self.bronze.pk).update(group=group)
@@ -1665,7 +1665,14 @@ class SearchTests(TestCase):
                 call_command(command, stdout=StringIO())
         for count, name, category, price, size_cm, values in (
             (12, "Galloping Horse", "animals", 100, 40, "sculptures horses bronze"),
-            (4, "Horsehead Bookends", "bookends", 60, 20, "bookends horses cast-iron"),
+            (
+                4,
+                "Horsehead Bookends",
+                "bookends-boxes-clocks",
+                60,
+                20,
+                "bookends horses cast-iron",
+            ),
             (12, "Tiffany Lamp", "lamps", 250, 50, "table-lamps tiffany-style"),
             (10, "Tall Jet", "fountains", 900, 160, "fountains bronze all-year"),
             (10, "Moth Bowl", "vases-bowls-pots", 150, 30, "vases glass blue"),
@@ -1725,7 +1732,11 @@ class SearchTests(TestCase):
     def test_a_room_gives_way_to_a_kind_of_piece(self) -> None:
         for query, url, count in (
             ("living room horse", "/collection/living-room/?subject=horses", 12),
-            ("living room bookends", "/category/bookends/?kind=bookends", 4),
+            (
+                "living room bookends",
+                "/category/bookends-boxes-clocks/?kind=bookends",
+                4,
+            ),
             ("living room fountain", "/category/fountains/", 10),
             ("terrace fountain", "/collection/garden-terrace/?category=fountains", 10),
         ):
@@ -1743,7 +1754,7 @@ class SearchTests(TestCase):
 
     def test_animals_are_subjects_beside_a_category_that_is_not_theirs(self) -> None:
         found = self.answer("animal bookends")
-        url = "/category/bookends/?kind=bookends&subject=horses"
+        url = "/category/bookends-boxes-clocks/?kind=bookends&subject=horses"
         self.assertEqual(found, ("names", url, 4))
         for query in ("animal lamp", "bird bookends", "animal bird bookends"):
             with self.subTest(query=query):
@@ -1754,7 +1765,9 @@ class SearchTests(TestCase):
         entry.values.add(AttributeValue.objects.get(slug="bookends"))
         set_search_words(entry=entry, words={"en": ["book prop"]})
         found = self.answer("book prop")
-        self.assertEqual(found, ("page", "/category/bookends/?kind=bookends", 4))
+        self.assertEqual(
+            found, ("page", "/category/bookends-boxes-clocks/?kind=bookends", 4)
+        )
 
     def test_a_number_with_a_unit_sets_the_price_or_the_size(self) -> None:
         for query, url, count in (
@@ -1764,7 +1777,7 @@ class SearchTests(TestCase):
             ("horse up to 50 cm", "/collection/horses/?size=0-50", 16),
             (
                 "bookends 20 cm",
-                "/category/bookends/?kind=bookends&size=0-20&size=20-30",
+                "/category/bookends-boxes-clocks/?kind=bookends&size=0-20&size=20-30",
                 4,
             ),
             ("lamp under €500", "/category/lamps/?price=0-500", 12),
@@ -2053,7 +2066,7 @@ class SeedCommandTests(TestCase):
         )
         self.assertTrue(line.is_in_stock and line.is_parcel and small.is_in_menu)
         self.assertEqual(
-            get_page_url(page=Collection.objects.get(slug="gifts-horses")),
+            get_page_url(page=Collection.objects.get(slug="gifts-with-horses")),
             f"{get_page_url(page=horses)}?price=0-200",
         )
         self.hidden.refresh_from_db()
@@ -2092,7 +2105,11 @@ class SeedCommandTests(TestCase):
     def test_a_wrong_link_between_collections_stops_the_seed(self) -> None:
         for place, change, message in (
             (0, {"group": "subjcet"}, "subjcet"),
-            (0, {"opens_collection": "gifts-horses"}, "while a collection leads to it"),
+            (
+                0,
+                {"opens_collection": "gifts-with-horses"},
+                "while a collection leads to it",
+            ),
             (0, {"parent": "small-gifts"}, "to a collection under it"),
         ):
             with self.subTest(change=change):
@@ -2107,11 +2124,11 @@ class SeedCommandTests(TestCase):
         self.seed("seed_collections")
         rows = deepcopy(SMALL_COLLECTIONS)
         horses, _, gifts = rows["collections"]
-        horses["opens_collection"] = "gifts-horses"
+        horses["opens_collection"] = "gifts-with-horses"
         del gifts["opens_collection"]
         self.seed("seed_collections", "--update", content=rows)
         opened = Collection.objects.get(slug="horses").opens_collection
-        self.assertEqual(getattr(opened, "slug", ""), "gifts-horses")
+        self.assertEqual(getattr(opened, "slug", ""), "gifts-with-horses")
 
     def test_a_page_that_the_shop_lacks_stops_the_seed(self) -> None:
         self.sculptures.delete()
@@ -2374,14 +2391,14 @@ class DiscoveryAdminTests(TestCase):
         self.assertEqual(list(holding.all()), [lamp])
 
     def test_an_index_page_lists_its_collections(self) -> None:
-        group = CollectionGroup.objects.create(name="By room", slug="rooms")
+        group = CollectionGroup.objects.create(name="By room", slug="by-room")
         make_collection("Study & desk", [self.lamps], group=group)
         self.client.get(reverse("admin:catalog_collectiongroup_changelist"))
         page = self.client.get(
             reverse("admin:catalog_collectiongroup_change", args=[group.pk])
         )
         self.assertContains(page, "Study &amp; desk")
-        self.assertContains(page, "/collections/rooms/")
+        self.assertContains(page, "/collections/by-room/")
 
 
 class StoriesInTheShopTests(TestCase):

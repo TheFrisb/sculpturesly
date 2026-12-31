@@ -5,8 +5,8 @@ DESCRIPTION = (
     "An online shop for sculpture, run from Bulgaria by two founders who are both "
     "named Aleksandar. We choose every piece ourselves and deliver to most of the EU."
 )
-HERON = "standing-heron"
-COCKATOOS = "pair-of-cockatoo-bookends"
+HERON = "TBD-29"
+COCKATOOS = "DSNG-83"
 TABLE_ALT = (
     "On a worn wooden table by a window stand a small bronze elephant, a bronze "
     "hippopotamus with open jaws, a lit stained glass lamp and a bronze pig beside "
@@ -24,7 +24,7 @@ INSTEAD: list[dict[str, Any]] = [
                 "title": "Instead of a gallery",
                 "lead": "One question: would we give it room at home?",
                 "text": "We look at every piece ourselves and answer yes or no.",
-                "piece": "elephant-with-raised-trunk",
+                "sku": "ND-42",
             },
             {
                 "title": "Instead of a dealer",
@@ -33,7 +33,7 @@ INSTEAD: list[dict[str, Any]] = [
                     "VAT is in it. The size and the material stand beside it wherever "
                     "we have them on file."
                 ),
-                "piece": "hippopotamus-with-open-jaws",
+                "sku": "TBF-29",
             },
         ],
     },
@@ -48,7 +48,7 @@ INSTEAD: list[dict[str, Any]] = [
                 "title": "Instead of a degree",
                 "lead": "Plain words.",
                 "text": "A lamp in the Tiffany style is not a Tiffany, and we say so.",
-                "piece": "tiffany-style-dragonfly-table-lamp-red",
+                "sku": "TA-14R",
             },
             {
                 "title": "Instead of carrying it home",
@@ -57,7 +57,7 @@ INSTEAD: list[dict[str, Any]] = [
                     "The cost of delivery shows before you pay. A piece that arrives "
                     "damaged is replaced or refunded."
                 ),
-                "piece": "sitting-pig-eyes-closed",
+                "sku": "TBA-194",
                 "links": [
                     {"name": "Countries and costs", "route": "shop:delivery"},
                     {"name": "Returns", "route": "shop:returns"},

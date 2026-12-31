@@ -30,7 +30,7 @@ uv run python manage.py seed_collections  # the collections with their rules, an
 uv run python manage.py seed_search_words  # the words that visitors use, and what each opens
 uv run python manage.py seed_home       # the home page content
 uv run python manage.py seed_product    # the written parts of one product page and the bronze craft
-uv run python manage.py seed_journal    # the topics of the Journal and nine sample stories
+uv run python manage.py seed_journal    # the topics of the Journal and nine sample stories; seed_topics for the topics alone
 uv run python manage.py generateimages  # image renditions for photos saved before a rendition was added
 uv run python manage.py update_search_vectors  # the search index of every product; run it last
 ```

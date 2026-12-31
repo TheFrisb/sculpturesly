@@ -79,6 +79,7 @@ from reviews.selectors import ProductReviews
 from shipping.models import ShippingMethod, ShippingRate
 from shipping.selectors import DeliveryDestination
 from shipping.session import get_visitor_country
+from shop.copy.story import COCKATOOS, HERON
 from shop.markup import product_data
 from shop.picture_row import IN_VIEW, PictureRow, get_picture_row
 from shop.scale import Stance, shows_height
@@ -301,7 +302,7 @@ class ListPagesTestCase(TestCase):
         by_subject, by_material = (
             CollectionGroup.objects.create(
                 name=f"By {name}",
-                slug=name,
+                slug=f"by-{name}",
                 all_label=f"All {name}s",
                 attribute=cls.values[slug].attribute,
             )
@@ -789,7 +790,7 @@ class MenuPageTests(ListPagesTestCase):
             "/category/birds/",
             "/category/",
             "/collection/bronze/",
-            "/collections/subject/",
+            "/collections/by-subject/",
             "/collection/horses/",
         ):
             with self.subTest(url=url):
@@ -856,23 +857,23 @@ class MenuPageTests(ListPagesTestCase):
 
     def test_an_index_page_has_a_panel_with_its_links(self) -> None:
         menu = self.menu("/contact/")
-        panel = menu.split('id="menu-group-subject"')[1].split("</div></li>")[0]
+        panel = menu.split('id="menu-group-by-subject"')[1].split("</div></li>")[0]
         links = self.links(panel)
-        self.assertIn("/collections/subject/", links)
+        self.assertIn("/collections/by-subject/", links)
         self.assertIn("/collection/horses/", links)
         self.assertIn("/collection/owls/", links)
 
     def test_the_menu_links_only_to_the_page_of_a_later_group(self) -> None:
         for name in ("room", "style"):
             group = CollectionGroup.objects.create(
-                name=f"By {name}", slug=name, sortable_order=5
+                name=f"By {name}", slug=f"by-{name}", sortable_order=5
             )
             make_collection(f"First {name}", [self.values["bronze"]], group=group)
         count_pages()
         menu = self.menu("/contact/")
-        self.assertIn('id="menu-group-room"', menu)
-        self.assertNotIn('id="menu-group-style"', menu)
-        self.assertIn("/collections/style/", self.links(menu))
+        self.assertIn('id="menu-group-by-room"', menu)
+        self.assertNotIn('id="menu-group-by-style"', menu)
+        self.assertIn("/collections/by-style/", self.links(menu))
 
     def test_the_footer_shows_the_contact_details_once_they_are_set(self) -> None:
         def footer() -> str:
@@ -949,14 +950,14 @@ class MenuPageTests(ListPagesTestCase):
 
 class IndexPageTests(ListPagesTestCase):
     def test_it_links_to_the_pages_of_its_group(self) -> None:
-        links = self.links(self.main("/collections/subject/"))
+        links = self.links(self.main("/collections/by-subject/"))
         self.assertIn("/collection/horses/", links)
         self.assertIn("/collection/owls/", links)
         self.assertEqual(self.client.get("/collections/weather/").status_code, 404)
 
     def test_without_pieces_it_has_no_part_for_htmx(self) -> None:
-        page = self.open("/collections/subject/?sort=price", **FRAGMENT)
-        self.assertEqual(page["HX-Redirect"], "/collections/subject/")
+        page = self.open("/collections/by-subject/?sort=price", **FRAGMENT)
+        self.assertEqual(page["HX-Redirect"], "/collections/by-subject/")
         self.assertEqual(page.content, b"")
 
     def test_the_sitemap_names_the_pages_that_show_pieces_or_links(self) -> None:
@@ -974,8 +975,8 @@ class IndexPageTests(ListPagesTestCase):
                 "/collection/horses/",
                 "/collection/owls/",
                 "/collection/bronze/",
-                "/collections/subject/",
-                "/collections/material/",
+                "/collections/by-subject/",
+                "/collections/by-material/",
                 "/collections/gifts/",
             },
         )
@@ -1243,7 +1244,7 @@ class HomeLinksPageTests(ListPagesTestCase):
         self.study = make_collection(
             "Study",
             [self.sculptures],
-            group=CollectionGroup.objects.create(name="By room", slug="rooms"),
+            group=CollectionGroup.objects.create(name="By room", slug="by-room"),
         )
 
     def picture(self, product: Product) -> None:
@@ -1271,7 +1272,7 @@ class HomeLinksPageTests(ListPagesTestCase):
             "/category/",
             "/category/lamps/",
             "/collection/horses/",
-            "/collections/subject/",
+            "/collections/by-subject/",
         ):
             with self.subTest(url=url):
                 self.assertIn(url, links)
@@ -1489,22 +1490,27 @@ class OurStoryPageTests(TestCase):
             name, slug=slug, category=category, description="A piece.", **fields
         )
 
+    def pictured(self, sku: str, name: str, **fields: bool) -> Product:
+        product = self.piece(sku.lower(), name, **fields)
+        product.variants.update(sku=sku)
+        return product
+
     def test_says_who_runs_the_shop_without_any_piece(self) -> None:
         page = self.page()
         self.assertIn("two founders, one name", page)
         self.assertEqual(page.count('"@type": "Person"'), 2)
-        self.assertNotIn(reverse("shop:product", args=["standing-heron"]), page)
+        self.assertNotIn(reverse("shop:product", args=["tbd-29"]), page)
         self.assertNotIn("Somewhere to put it", page)
 
     def test_listed_piece_is_linked_while_sold_out(self) -> None:
-        self.piece("standing-heron", "Standing Heron")
-        self.assertIn(reverse("shop:product", args=["standing-heron"]), self.page())
+        self.pictured(HERON, "Standing Heron")
+        self.assertIn(reverse("shop:product", args=["tbd-29"]), self.page())
 
     def test_unpublished_and_adult_pieces_are_not_linked(self) -> None:
-        self.piece("standing-heron", "Standing Heron", is_published=False)
-        self.piece("pair-of-cockatoo-bookends", "Cockatoos", is_adult=True)
+        self.pictured(HERON, "Standing Heron", is_published=False)
+        self.pictured(COCKATOOS, "Cockatoos", is_adult=True)
         page = self.page()
-        self.assertNotIn(reverse("shop:product", args=["standing-heron"]), page)
+        self.assertNotIn(reverse("shop:product", args=["tbd-29"]), page)
         self.assertNotIn("Cockatoos", page)
 
     def test_a_room_shows_only_while_its_page_is_open(self) -> None:
@@ -2130,7 +2136,7 @@ class ListStoryTests(ListPagesTestCase):
         )
         make_story("A gift", about(gifts))
         self.assertEqual(titles(self.main("/collections/gifts/")), ["A gift"])
-        self.assertEqual(titles(self.main("/collections/subject/")), [])
+        self.assertEqual(titles(self.main("/collections/by-subject/")), [])
 
     def test_each_story_stands_on_the_colour_of_its_topic(self) -> None:
         piece = Product.objects.filter(category=self.animals)[0]

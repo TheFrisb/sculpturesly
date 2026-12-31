@@ -12,9 +12,10 @@
   },
   {
     "name": "Home & garden",
-    "slug": "home-and-garden",
+    "slug": "home-garden",
     "former_slugs": [
-      "rooms"
+      "rooms",
+      "home-and-garden"
     ],
     "colour": "blue",
     "text": "Where to put a sculpture: the hall, the desk, the garden.",
@@ -49,8 +50,10 @@
   },
   {
     "name": "Craft",
-    "slug": "making",
-    "former_slugs": [],
+    "slug": "craft",
+    "former_slugs": [
+      "making"
+    ],
     "colour": "pink",
     "text": "How bronze is cast and coloured, and how glass gets its layers.",
     "heading": "How sculpture is made",

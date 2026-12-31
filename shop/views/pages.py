@@ -44,15 +44,15 @@ def our_story(request: HttpRequest) -> HttpResponse:
     bought. A room shows while its collection is published, and its piece while that can
     be bought.
     """
-    slugs = [
+    skus = [
         story.HERON,
         story.COCKATOOS,
-        *(line["piece"] for half in story.INSTEAD for line in half["lines"]),
+        *(line["sku"] for half in story.INSTEAD for line in half["lines"]),
     ]
-    pieces = {
-        piece.slug: piece
-        for piece in annotate_sold_out(products=list_products().filter(slug__in=slugs))
-    }
+    variants = ProductVariant.objects.filter(sku__in=skus)
+    pks = dict(variants.values_list("sku", "product_id"))
+    listed = annotate_sold_out(products=list_products()).in_bulk(pks.values())
+    pieces = {sku: listed[pk] for sku, pk in pks.items() if pk in listed}
     countries = [place.country for place in list_delivery_destinations()]
     store = markup.store(countries=countries) | {
         "description": story.DESCRIPTION,
@@ -70,8 +70,7 @@ def our_story(request: HttpRequest) -> HttpResponse:
             half
             | {
                 "lines": [
-                    line | {"piece": pieces.get(line["piece"])}
-                    for line in half["lines"]
+                    line | {"piece": pieces.get(line["sku"])} for line in half["lines"]
                 ]
             }
             for half in story.INSTEAD

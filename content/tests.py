@@ -2446,10 +2446,10 @@ class TopicTests(TestCase):
             list(Topic.objects.values_list("name", "slug", "colour")),
             [
                 ("Buying", "buying", "green"),
-                ("Home & garden", "home-and-garden", "blue"),
+                ("Home & garden", "home-garden", "blue"),
                 ("Care", "care", "yellow"),
                 ("Meaning", "meaning", "red"),
-                ("Craft", "making", "pink"),
+                ("Craft", "craft", "pink"),
             ],
         )
         self.assertEqual(settle_topics(), [])
@@ -2467,14 +2467,17 @@ class TopicTests(TestCase):
                 "The topic “Buying” is new.",
                 (
                     "The topic “Rooms” is now “Home & garden”. /blog/topic/rooms/ "
-                    "leads to /blog/topic/home-and-garden/."
+                    "leads to /blog/topic/home-garden/."
                 ),
                 "The topic “Care” has its new texts.",
                 (
                     "The topic “Stories” is now “Meaning”. /blog/topic/stories/ leads "
                     "to /blog/topic/meaning/."
                 ),
-                "The topic “Making” is now “Craft”, at the same address.",
+                (
+                    "The topic “Making” is now “Craft”. /blog/topic/making/ leads to "
+                    "/blog/topic/craft/."
+                ),
             ],
         )
         self.assertEqual(
@@ -2492,7 +2495,9 @@ class TopicTests(TestCase):
         self.assertEqual(
             find_moved(rows=Topic.objects.all(), slug="stories"), old["Stories"]
         )
-        self.assertIsNone(find_moved(rows=Topic.objects.all(), slug="making"))
+        self.assertEqual(
+            find_moved(rows=Topic.objects.all(), slug="making"), old["Making"]
+        )
         self.assertFalse(Topic.objects.filter(text="Before.").exists())
         self.assertEqual(settle_topics(), [])
 
@@ -2507,19 +2512,19 @@ class TopicTests(TestCase):
                 rooms.refresh_from_db()
                 self.assertEqual((rooms.name, rooms.slug), ("Rooms", "rooms"))
                 self.assertEqual(rooms.colour, "violet")
-                self.assertFalse(Topic.objects.filter(slug="home-and-garden").exists())
+                self.assertFalse(Topic.objects.filter(slug="home-garden").exists())
 
     def test_an_old_topic_beside_a_new_one_stays_and_is_named(self) -> None:
-        for name, slug in (("Rooms", "rooms"), ("At home", "home-and-garden")):
+        for name, slug in (("Rooms", "rooms"), ("At home", "home-garden")):
             Topic.objects.create(name=name, slug=slug)
         self.assertIn(
             "The topic “Rooms” stays, because there is one at the address "
-            "/blog/topic/home-and-garden/ already.",
+            "/blog/topic/home-garden/ already.",
             settle_topics(),
         )
         self.assertEqual(Topic.objects.get(slug="rooms").heading, "")
         self.assertEqual(
-            Topic.objects.get(slug="home-and-garden").heading,
+            Topic.objects.get(slug="home-garden").heading,
             "Where to put a sculpture",
         )
         self.assertIsNone(find_moved(rows=Topic.objects.all(), slug="rooms"))
@@ -2603,7 +2608,7 @@ class MoveStoriesTests(TestCase):
         self.assertEqual(post.title, "How a bronze is cast.")
         self.assertEqual(post.standfirst, "From wax to metal.")
         self.assertEqual(post.slug, "how-a-bronze-is-cast")
-        self.assertEqual(post.topic, make_topic("Making"))
+        self.assertEqual(post.topic.slug, "craft")
         self.assertEqual(
             read_parts(post),
             [

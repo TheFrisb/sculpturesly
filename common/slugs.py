@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 from django.core.exceptions import FieldDoesNotExist
@@ -41,6 +42,21 @@ def find_moved[T: Model](*, rows: QuerySet[T], slug: str) -> T | None:
 def find_by_slug[T: Model](*, rows: QuerySet[T], slug: str) -> T | None:
     """Return the row that has a slug, or else the one that had it before."""
     return rows.filter(slug=slug).first() or find_moved(rows=rows, slug=slug)
+
+
+def get_present_slugs(*, model: type[Model], slugs: Sequence[str]) -> list[str]:
+    """Return slugs with each former one replaced by the slug its page has today.
+
+    Raises:
+        FieldDoesNotExist: as list_redirects does.
+    """
+    _, target = _get_target(model)
+    moved = dict(
+        list_redirects(model=model)
+        .filter(old_slug__in=slugs)
+        .values_list("old_slug", f"{target}__slug")
+    )
+    return list(dict.fromkeys(moved.get(slug, slug) for slug in slugs))
 
 
 def remember_slug(*, row: Any, old_slug: str) -> None:
