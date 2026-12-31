@@ -41,7 +41,7 @@ SUMMER = Season(
 AUTUMN = Season(
     lead="For autumn evenings",
     entries=("lighting", "curiosities"),
-    pages=("lanterns", "skulls-devils", "candle-holders"),
+    pages=("lanterns", "gothic-home-decor", "candle-holders"),
 )
 GIFTS = Season(
     lead="Looking for a gift?",

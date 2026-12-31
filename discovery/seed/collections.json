@@ -5,7 +5,7 @@
       "name": "Gifts",
       "menu_line": "By price, for a new home, for a couple",
       "all_label": "All gifts",
-      "seo_title": "Sculpture & decor gifts",
+      "seo_title": "Sculpture gifts & small bronzes for art lovers",
       "description": "By price, by occasion, by interest or by profession.",
       "lists": "gifts-up-to-200"
     },
@@ -23,7 +23,7 @@
       "name": "By room",
       "menu_line": "Hallway, desk, garden, cafe, large spaces",
       "all_label": "All rooms",
-      "seo_title": "Sculpture & decor by room",
+      "seo_title": "Home decor & sculpture by room",
       "description": "Choose where it will stand. The pieces are picked by size and use."
     },
     {
@@ -51,8 +51,8 @@
       "name": "Dogs",
       "group": "subject",
       "section": "Animals",
-      "heading": "Dog *statues, sculptures & ornaments.*",
-      "seo_title": "Dog statues & ornaments in bronze, iron & resin",
+      "heading": "Dog *statues, sculptures & figurines.*",
+      "seo_title": "Dog statues, figurines & gifts for dog lovers",
       "description": "Greyhounds, pugs and bulldogs in sunglasses: gifts for dog lovers who already have the dog.",
       "home_order": 2,
       "listed_in": ["sculptures"],
@@ -65,8 +65,8 @@
       "name": "Bulldogs",
       "group": "subject",
       "section": "Animals",
-      "heading": "Bulldog *statues & ornaments.*",
-      "seo_title": "Bulldog statues & ornaments, most in sunglasses",
+      "heading": "Bulldog *statues & sculptures.*",
+      "seo_title": "Bulldog statues & sculptures, most in sunglasses",
       "description": "Most sit still in sunglasses and a tie. One boxes, one wears a plumed hat, two hold up books.",
       "lines": [
         {"subject": ["bulldogs"]}
@@ -78,7 +78,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Cat *sculptures & decor.*",
-      "seo_title": "Cat sculptures & decor",
+      "seo_title": "Cat figurines, statues & gifts for cat lovers",
       "description": "Cats that climb, play and rest, with a door knocker, a bell and a pair of coat hooks.",
       "pinned": ["BX-68"],
       "lines": [
@@ -91,7 +91,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Lion & big cat *sculptures.*",
-      "seo_title": "Lion & big cat sculptures",
+      "seo_title": "Lion statues & big cats in bronze, iron & resin",
       "description": "Lions, panthers, cougars and jaguars, lying, walking and running.",
       "home_order": 6,
       "lines": [
@@ -103,8 +103,8 @@
       "name": "Horses",
       "group": "subject",
       "section": "Animals",
-      "heading": "Horse *sculptures, statues & ornaments.*",
-      "seo_title": "Horse sculptures, bronze statues & ornaments",
+      "heading": "Horse *sculptures, statues & gifts.*",
+      "seo_title": "Horse sculptures, bronze statues & horse gifts",
       "description": "Horses that rear, trot and jump, horse heads and bookends: gifts for horse lovers without a stable.",
       "home_order": 1,
       "listed_in": ["sculptures"],
@@ -130,7 +130,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Stag & deer *sculptures.*",
-      "seo_title": "Stag & deer sculptures",
+      "seo_title": "Stag & deer statues in bronze, iron & resin",
       "description": "Stags, deer and antelopes, and horned skulls on a stand.",
       "lines": [
         {"subject": ["stags-deer"]}
@@ -138,11 +138,13 @@
     },
     {
       "slug": "pigs-goats-donkeys",
-      "name": "Pigs, goats & donkeys",
+      "name": "Pig, boar, goat & donkey decor",
+      "short_name": "Pigs, goats & donkeys",
       "group": "subject",
       "section": "Animals",
-      "heading": "Pig, goat & donkey *sculptures.*",
-      "seo_title": "Pig, goat & donkey sculptures",
+      "all_label": "All pigs, boars, goats & donkeys",
+      "heading": "Pig, boar, goat & donkey *decor.*",
+      "seo_title": "Pig decor & statues, wild boars, goats & donkeys",
       "description": "Pigs, wild boars, goats and donkeys, as sculptures, coat hooks and towel holders.",
       "lines": [
         {"subject": ["pigs-goats-donkeys"]}
@@ -154,7 +156,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Elephant *sculptures & decor.*",
-      "seo_title": "Elephant sculptures & decor",
+      "seo_title": "Elephant statues & decor, trunk up or down",
       "description": "Elephants with the trunk raised, with bookends, coat hooks and a wall lamp.",
       "lines": [
         {"subject": ["elephants"]}
@@ -166,7 +168,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Rhino, camel & kangaroo *sculptures.*",
-      "seo_title": "Rhino, camel & kangaroo sculptures",
+      "seo_title": "Rhino, camel & kangaroo statues & sculptures",
       "description": "Rhinos, kangaroos, camels with a rider, a hippopotamus and a zebra.",
       "lines": [
         {"subject": ["rhinos-camels-kangaroos"]}
@@ -174,11 +176,13 @@
     },
     {
       "slug": "bears-foxes-rabbits",
-      "name": "Bears, foxes & rabbits",
+      "name": "Bear, fox & rabbit sculptures",
+      "short_name": "Bears, foxes & rabbits",
       "group": "subject",
       "section": "Animals",
+      "all_label": "All bears, foxes & rabbits",
       "heading": "Bear, fox & rabbit *sculptures.*",
-      "seo_title": "Bear, fox & rabbit sculptures",
+      "seo_title": "Bear, fox & rabbit sculptures in bronze & resin",
       "description": "Bears, foxes, rabbits and squirrels, lifelike, faceted or dressed.",
       "lines": [
         {"subject": ["bears-foxes-rabbits"]}
@@ -190,7 +194,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Monkey & ape *sculptures.*",
-      "seo_title": "Monkey & ape sculptures",
+      "seo_title": "Monkey sculptures & decor",
       "description": "Monkeys, chimpanzees and a gorilla.",
       "lines": [
         {"subject": ["monkeys-apes"]}
@@ -202,7 +206,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Frog & reptile *sculptures.*",
-      "seo_title": "Frog garden ornaments & statues in bronze & iron",
+      "seo_title": "Frog garden statues & sculptures, bronze & iron",
       "description": "Frogs that leap, dance, meditate or play the trumpet, with turtles, snails and a crocodile skull.",
       "lines": [
         {"subject": ["frogs-reptiles"]}
@@ -214,7 +218,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Fish & sea life *sculptures.*",
-      "seo_title": "Fish & sea life sculptures",
+      "seo_title": "Fish sculptures & figurines in bronze and glass",
       "description": "Koi, marlin, seahorses and a manatee in bronze; an octopus, a whale and bright fish in glass.",
       "lines": [
         {"subject": ["fish-sea-life"]}
@@ -226,7 +230,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Butterfly & dragonfly *decor.*",
-      "seo_title": "Butterfly & dragonfly decor",
+      "seo_title": "Dragonfly lamps & butterfly decor",
       "description": "Dragonflies and butterflies on lamps, vases and a lantern.",
       "lines": [
         {"subject": ["butterflies-insects"]}
@@ -238,7 +242,7 @@
       "group": "subject",
       "section": "Animals",
       "heading": "Animals in *suits, hats & sunglasses.*",
-      "seo_title": "Quirky animal ornaments in suits & sunglasses",
+      "seo_title": "Funny animal statues in suits, hats & sunglasses",
       "description": "A fox in a waistcoat, a pug frying eggs, an owl in a top hat and bulldogs who keep their shades on.",
       "lines": [
         {"subject": ["dressed-up-animals"]}
@@ -249,8 +253,8 @@
       "name": "Owls",
       "group": "subject",
       "section": "Birds",
-      "heading": "Owl *ornaments, statues & gifts.*",
-      "seo_title": "Owl ornaments, bronze statues & gifts",
+      "heading": "Owl *sculptures, figurines & gifts.*",
+      "seo_title": "Owl sculptures, figurines & gifts",
       "description": "Owls on branches, on books and on a skull, owls as bookends, and one who flies his own aircraft.",
       "home_order": 3,
       "listed_in": ["sculptures"],
@@ -276,7 +280,7 @@
       "group": "subject",
       "section": "Birds",
       "heading": "Heron, pelican & flamingo *sculptures.*",
-      "seo_title": "Metal heron garden ornaments & bronze statues",
+      "seo_title": "Heron sculptures & statues in bronze and iron",
       "description": "Herons in bronze and iron that leave your fish alone, with pelicans, flamingos and a crane.",
       "lines": [
         {"subject": ["herons-cranes-pelicans"]}
@@ -288,7 +292,7 @@
       "group": "subject",
       "section": "Birds",
       "heading": "Rooster & hen *sculptures.*",
-      "seo_title": "Rooster & hen sculptures",
+      "seo_title": "Metal rooster & chicken statues in iron & bronze",
       "description": "Roosters and hens in bronze, iron and glass, for the house and the garden.",
       "lines": [
         {"subject": ["roosters-hens"]}
@@ -300,7 +304,7 @@
       "group": "subject",
       "section": "Birds",
       "heading": "Duck, goose & swan *sculptures.*",
-      "seo_title": "Duck, goose & swan sculptures",
+      "seo_title": "Duck, goose & swan statues in bronze & iron",
       "description": "Swans, ducks and flying geese, with a swan lantern.",
       "lines": [
         {"subject": ["ducks-geese-swans"]}
@@ -312,7 +316,7 @@
       "group": "subject",
       "section": "Birds",
       "heading": "Parrot *sculptures & candle holders.*",
-      "seo_title": "Parrot sculptures & candle holders",
+      "seo_title": "Parrot candle holders, statues & figurines",
       "description": "Parrots, macaws and cockatoos, many as porcelain candle holders.",
       "lines": [
         {"subject": ["parrots"]}
@@ -324,7 +328,7 @@
       "group": "subject",
       "section": "Birds",
       "heading": "Sculptures & decor with *birds.*",
-      "seo_title": "Sculptures & decor with birds",
+      "seo_title": "Bird decor in bronze, iron and porcelain",
       "description": "Pigeons, pheasants, penguins and hummingbirds, bird baths and wall panels with birds.",
       "lines": [
         {"subject": ["other-birds"]}
@@ -336,7 +340,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Women in *sculpture & decor.*",
-      "seo_title": "Women in sculpture & decor",
+      "seo_title": "Female statues & sculptures, goddess to dancer",
       "description": "Dancers, goddesses, nudes and busts, with candelabra and bells shaped as women.",
       "all_label": "All pieces with women",
       "lines": [
@@ -349,7 +353,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Men in *sculpture & decor.*",
-      "seo_title": "Men in sculpture & decor",
+      "seo_title": "Male figurines, statues & busts, many in bronze",
       "description": "Athletes, thinkers, soldiers and busts, with mechanical money boxes.",
       "all_label": "All pieces with men",
       "pinned": ["VG-46"],
@@ -363,7 +367,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Sculptures & fountains with *children.*",
-      "seo_title": "Sculptures & fountains with children",
+      "seo_title": "Boy & girl statues and fountains with children",
       "description": "Boys and girls who read, play and fish, and fountains with children.",
       "all_label": "All pieces with children",
       "lines": [
@@ -376,7 +380,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Nude *sculptures.*",
-      "seo_title": "Nude sculptures",
+      "seo_title": "Bronze nude statues & figurines, female & male",
       "description": "Standing, reclining and dancing nudes, lifelike, Art Deco and modern.",
       "listed_in": ["sculptures"],
       "lines": [
@@ -400,7 +404,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Sculptures of *couples.*",
-      "seo_title": "Sculptures of couples",
+      "seo_title": "Couple sculptures & statues of embracing lovers",
       "description": "Embracing couples, Cupid and Psyche, and a kiss.",
       "lines": [
         {"subject": ["couples"]}
@@ -412,7 +416,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Music *sculptures & decor.*",
-      "seo_title": "Music sculptures & decor",
+      "seo_title": "Musician statues & gifts for music lovers",
       "description": "Figures that play the flute, the saxophone and the horn, gramophones and music stands.",
       "all_label": "All pieces with music",
       "lines": [
@@ -425,7 +429,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Sport *sculptures.*",
-      "seo_title": "Sport sculptures",
+      "seo_title": "Sports figurines & sculptures, golf to rugby",
       "description": "Golfers, a rugby tackle, a discus thrower, and a kangaroo who boxes with a balloon.",
       "all_label": "All pieces with sport",
       "lines": [
@@ -438,7 +442,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Soldier & knight *sculptures.*",
-      "seo_title": "Soldier & knight sculptures",
+      "seo_title": "Napoleon, knight & warrior statues",
       "description": "Napoleon, Spartans, knights and warriors, as figures and busts.",
       "lines": [
         {"subject": ["soldiers-knights"]}
@@ -460,7 +464,7 @@
       "group": "subject",
       "section": "People",
       "heading": "Market & *desert scenes.*",
-      "seo_title": "Market & desert scenes",
+      "seo_title": "Arab figurines, market & desert scenes in bronze",
       "description": "Rug sellers, a scribe, a barber and a hunter on a camel, in bronze.",
       "lines": [
         {"subject": ["market-desert-scenes"]}
@@ -472,7 +476,7 @@
       "group": "subject",
       "section": "Myth & faith",
       "heading": "Sculptures of *gods & heroes.*",
-      "seo_title": "Sculptures of gods & heroes",
+      "seo_title": "Greek & Roman god statues, mostly in bronze",
       "description": "Diana, Mercury, Cupid and Psyche, Europa, David, and Adam and Eve.",
       "home_order": 5,
       "pinned": ["YY-112"],
@@ -500,7 +504,7 @@
       "group": "subject",
       "section": "Myth & faith",
       "heading": "Angel & cherub *sculptures & decor.*",
-      "seo_title": "Angel & cherub sculptures & decor",
+      "seo_title": "Cherub & angel statues, angel wings & decor",
       "description": "Angels, cherubs and putti, as figures, bowls, door knockers and pairs of wings.",
       "listed_in": ["sculptures"],
       "lines": [
@@ -513,7 +517,7 @@
       "group": "subject",
       "section": "Myth & faith",
       "heading": "Saints & *wall crosses.*",
-      "seo_title": "Saints & wall crosses",
+      "seo_title": "Religious statues & iron wall crosses",
       "description": "Jesus and the Madonna, wall crosses, crucifixes and holy water fonts.",
       "listed_in": ["mirrors-wall-decor"],
       "lines": [
@@ -532,12 +536,15 @@
       "opens_category": "goblins-fantasy"
     },
     {
-      "slug": "skulls-devils",
-      "name": "Skulls & devils",
+      "slug": "gothic-home-decor",
+      "former_slugs": ["skulls-devils"],
+      "name": "Gothic home decor",
+      "short_name": "Skulls & devils",
       "group": "subject",
       "section": "Myth & faith",
-      "heading": "Skulls & *devils.*",
-      "seo_title": "Skulls & devils",
+      "all_label": "All gothic pieces",
+      "heading": "Gothic *home decor.*",
+      "seo_title": "Gothic home decor, devil statues & gifts",
       "description": "Skulls, skeletons and devils, with door knockers and mechanical money boxes.",
       "listed_in": ["curiosities"],
       "lines": [
@@ -550,8 +557,8 @@
       "group": "subject",
       "section": "Nature, vehicles & symbols",
       "heading": "Decor with *flowers & plants.*",
-      "seo_title": "Decor with flowers & plants",
-      "description": "Cameo glass vases, Tiffany-style lamps and bird baths with flowers and grapes.",
+      "seo_title": "Floral home decor in glass, bronze & iron",
+      "description": "Tiffany-style lamps, cameo glass and bird baths with flowers and grapes.",
       "lines": [
         {"subject": ["flowers-plants"]}
       ]
@@ -562,7 +569,7 @@
       "group": "subject",
       "section": "Nature, vehicles & symbols",
       "heading": "Tree of life *wall decor.*",
-      "seo_title": "Tree of life wall decor",
+      "seo_title": "Tree of life wall art & decor, mostly in iron",
       "description": "Trees of life in iron, round, in the shape of a heart, or in two and three parts.",
       "listed_in": ["mirrors-wall-decor"],
       "lines": [
@@ -575,7 +582,7 @@
       "group": "subject",
       "section": "Nature, vehicles & symbols",
       "heading": "Sun & moon *decor.*",
-      "seo_title": "Sun & moon decor",
+      "seo_title": "Sun & moon decor, wall suns & moon sculptures",
       "description": "Suns for the wall, figures on a crescent moon and a sundial.",
       "all_label": "All pieces with sun & moon",
       "listed_in": ["mirrors-wall-decor"],
@@ -589,7 +596,7 @@
       "group": "subject",
       "section": "Nature, vehicles & symbols",
       "heading": "Nautical *decor.*",
-      "seo_title": "Nautical decor",
+      "seo_title": "Nautical decor, ship's wheels & diving helmets",
       "description": "Ship's wheels, compasses, telescopes, diving helmets and mermaids.",
       "all_label": "All nautical pieces",
       "home_order": 7,
@@ -626,7 +633,7 @@
       "name": "Art Nouveau",
       "group": "style",
       "heading": "Art Nouveau *vases & decor.*",
-      "seo_title": "Art Nouveau vases & decor",
+      "seo_title": "Art Nouveau glass vases & home decor",
       "description": "Cameo glass vases, candelabra, planters and plant tables with flowers and birds.",
       "listed_in": ["home-accessories"],
       "lines": [
@@ -638,7 +645,7 @@
       "name": "Classical",
       "group": "style",
       "heading": "Classical *sculptures & busts.*",
-      "seo_title": "Classical sculptures & busts",
+      "seo_title": "Classical statues & busts in Greek & Roman style",
       "description": "Diana, Mercury and Cupid and Psyche, busts of gods and antique style urns.",
       "lines": [
         {"style": ["classical"]}
@@ -649,7 +656,7 @@
       "name": "Baroque & rococo",
       "group": "style",
       "heading": "Baroque & rococo *mirrors & decor.*",
-      "seo_title": "Baroque & rococo mirrors & decor",
+      "seo_title": "Baroque mirrors, candelabra & rococo decor",
       "description": "Gold and silver frames, gilt candelabra, porcelain with bronze mounts. Restraint is sold elsewhere.",
       "listed_in": ["lighting", "mirrors-wall-decor"],
       "lines": [
@@ -661,7 +668,7 @@
       "name": "Modern & abstract",
       "group": "style",
       "heading": "Modern & abstract *sculptures.*",
-      "seo_title": "Modern & abstract sculptures",
+      "seo_title": "Modern & abstract sculptures for sale",
       "description": "Simplified nudes and dancers, faceted animals and abstract glass.",
       "listed_in": ["sculptures"],
       "lines": [
@@ -673,7 +680,7 @@
       "name": "Pop art",
       "group": "style",
       "heading": "Pop art *sculptures.*",
-      "seo_title": "Pop art sculptures",
+      "seo_title": "Pop art sculptures, statues & paint-splash dogs",
       "description": "Bulldogs and masks in splash and drip paint, bulldogs in sunglasses.",
       "lines": [
         {"style": ["pop-art"]}
@@ -684,7 +691,7 @@
       "name": "Industrial & steampunk",
       "group": "style",
       "heading": "Industrial & steampunk *decor.*",
-      "seo_title": "Industrial & steampunk decor",
+      "seo_title": "Steampunk decor, skulls & industrial lamps",
       "description": "Steampunk skulls and owls, clamp-on lamps and stools with a tractor seat.",
       "pinned": ["SP-18"],
       "lines": [
@@ -696,7 +703,7 @@
       "name": "Tiffany style",
       "group": "style",
       "heading": "Tiffany-style *lamps.*",
-      "seo_title": "Tiffany-style lamps",
+      "seo_title": "Tiffany-style table lamps in stained glass",
       "description": "Table lamps in stained glass with dragonflies, blossom and leaves.",
       "listed_in": ["lighting"],
       "lines": [
@@ -707,7 +714,7 @@
       "slug": "art-glass",
       "name": "Art glass",
       "group": "style",
-      "heading": "Art glass *animals, faces & vases.*",
+      "heading": "Art glass *sculptures, faces & vases.*",
       "seo_title": "Art glass sculptures, animals & face vases",
       "description": "Bulls, pelicans and a leaping whale in coloured glass, and vases that look back at you.",
       "lines": [
@@ -734,7 +741,7 @@
       "name": "Brass & copper",
       "group": "material",
       "heading": "Brass & copper *decor.*",
-      "seo_title": "Brass & copper decor",
+      "seo_title": "Brass decor, telescopes & diving helmets",
       "description": "Compasses, telescopes, a sextant, diving helmets and candelabra.",
       "listed_in": ["curiosities"],
       "lines": [
@@ -745,8 +752,8 @@
       "slug": "cast-iron",
       "name": "Cast iron",
       "group": "material",
-      "heading": "Cast iron *ornaments & decor.*",
-      "seo_title": "Cast iron ornaments, statues & home decor",
+      "heading": "Cast iron *decor & figurines.*",
+      "seo_title": "Cast iron decor, figurines & gifts",
       "description": "Cast iron hounds, frogs and thinkers, with bookends, door knockers, money boxes and coat hooks.",
       "lines": [
         {"material": ["cast-iron"]}
@@ -757,7 +764,7 @@
       "name": "Iron",
       "group": "material",
       "heading": "Iron *garden furniture & decor.*",
-      "seo_title": "Iron garden furniture & decor",
+      "seo_title": "Iron garden furniture, wall art & decor",
       "description": "Garden benches and tables, wall panels, bird baths and baskets.",
       "lines": [
         {"material": ["iron"]}
@@ -780,7 +787,7 @@
       "name": "Marble",
       "group": "material",
       "heading": "Marble *busts & fountains.*",
-      "seo_title": "Marble busts & fountains",
+      "seo_title": "Marble sculptures, busts & fountains",
       "description": "Busts of a Minotaur, a mother with child and a young man, with fountains and marble-topped tables.",
       "lines": [
         {"material": ["marble"]}
@@ -791,7 +798,7 @@
       "name": "Cast stone",
       "group": "material",
       "heading": "Cast stone *sculptures.*",
-      "seo_title": "Cast stone sculptures",
+      "seo_title": "Cast stone statues & sculptures for the garden",
       "description": "Lions, rhinos, putti and urns for the house and the garden.",
       "lines": [
         {"material": ["cast-stone"]}
@@ -802,7 +809,7 @@
       "name": "Resin",
       "group": "material",
       "heading": "Resin *sculptures & decor.*",
-      "seo_title": "Resin sculptures & decor",
+      "seo_title": "Resin sculptures & statues, mostly animals",
       "description": "Bulldogs, masks, faceted animals, skulls and Lady Justice.",
       "lines": [
         {"material": ["resin"]}
@@ -813,7 +820,7 @@
       "name": "Porcelain & ceramic",
       "group": "material",
       "heading": "Porcelain & ceramic *decor.*",
-      "seo_title": "Porcelain & ceramic decor",
+      "seo_title": "Porcelain vases, candle holders & covered jars",
       "description": "Vases, covered jars, boxes and parrot candle holders, many with bronze mounts.",
       "listed_in": ["home-accessories"],
       "lines": [
@@ -824,8 +831,8 @@
       "slug": "glass",
       "name": "Glass",
       "group": "material",
-      "heading": "Glass vases & *sculptures.*",
-      "seo_title": "Glass vases & sculptures",
+      "heading": "Glass art, *vases & lamps.*",
+      "seo_title": "Glass art, vases, bowls & lamps",
       "description": "Vases, bowls, table lamps and sculptures, from a bull in full charge to a whole school of fish.",
       "listed_in": ["home-accessories"],
       "lines": [
@@ -837,7 +844,7 @@
       "name": "Cameo glass",
       "group": "material",
       "heading": "Cameo glass *vases & bowls.*",
-      "seo_title": "Cameo glass vases & bowls",
+      "seo_title": "Cameo glass vases for sale, all of them new",
       "description": "Vases and bowls with flowers, leaves and birds.",
       "listed_in": ["home-accessories"],
       "lines": [
@@ -858,7 +865,7 @@
       "name": "Wood",
       "group": "material",
       "heading": "Wooden *decor.*",
-      "seo_title": "Wooden decor",
+      "seo_title": "Wooden decor, ship's wheels & tea tables",
       "description": "Tea tables, ship's wheels, globe bars and a few figures.",
       "lines": [
         {"material": ["wood"]}
@@ -868,7 +875,7 @@
       "slug": "bronze-under-200",
       "name": "Bronze under €200",
       "heading": "Bronze sculptures under *€200.*",
-      "seo_title": "Bronze sculptures under €200",
+      "seo_title": "Small bronze sculptures & figurines under €200",
       "description": "Small animals, dancers, goblins and busts.",
       "listed_in": ["sculptures"],
       "lines": [
@@ -897,7 +904,7 @@
       "name": "Living room",
       "group": "rooms",
       "heading": "Sculpture & decor for the *living room.*",
-      "seo_title": "Sculpture & decor for the living room",
+      "seo_title": "Living room sculptures, statues & vases",
       "description": "Figures, vases, clocks and candelabra from 30 to 50 cm.",
       "short_line": "Everything here is 30 to 50 cm.",
       "menu_line": "Shelf, mantelpiece, sideboard",
@@ -920,11 +927,13 @@
       ]
     },
     {
-      "slug": "study-desk",
-      "name": "Study & desk",
+      "slug": "desk-sculptures-decor",
+      "former_slugs": ["study-desk"],
+      "name": "Desk sculptures & decor",
+      "short_name": "Study & desk",
       "group": "rooms",
-      "heading": "Sculpture & decor for the *study & desk.*",
-      "seo_title": "Sculpture & decor for the study & desk",
+      "heading": "Desk *sculptures & decor.*",
+      "seo_title": "Desk sculptures, figurines & shelf decor",
       "description": "Figures up to 30 cm, bookends, clocks, compasses and desk lamps.",
       "short_line": "Figures up to 30 cm, and things for a desk.",
       "menu_line": "Up to 30 cm, bookends, clocks",
@@ -952,7 +961,7 @@
       "name": "Hallway & entrance",
       "group": "rooms",
       "heading": "Decor for the *hallway & entrance.*",
-      "seo_title": "Decor for the hallway & entrance",
+      "seo_title": "Hallway mirrors, statues & coat hooks",
       "description": "Mirrors, coat hooks, umbrella stands, door knockers and figures of 80 cm or more.",
       "short_line": "Mirrors, hooks, and figures of 80 cm or more.",
       "menu_line": "Mirrors, coat hooks, tall pieces",
@@ -986,7 +995,7 @@
       "name": "Dining table",
       "group": "rooms",
       "heading": "Decor for the *dining table.*",
-      "seo_title": "Decor for the dining table",
+      "seo_title": "Dining table centrepieces & candle holders",
       "description": "Candlesticks, candelabra, bowls, fruit baskets and trays.",
       "menu_line": "Candlesticks, bowls, baskets",
       "pinned": ["AX-28"],
@@ -1007,8 +1016,8 @@
       "name": "Kitchen & bathroom",
       "group": "rooms",
       "heading": "Decor for the *kitchen & bathroom.*",
-      "seo_title": "Decor for the kitchen & bathroom",
-      "description": "Towel rings, toilet roll holders and laundry baskets.",
+      "seo_title": "Quirky kitchen & bathroom accessories in iron",
+      "description": "Towel holders, toilet roll holders and laundry baskets.",
       "menu_line": "Towel rings, roll holders",
       "listed_in": ["mirrors-wall-decor"],
       "lines": [
@@ -1020,7 +1029,7 @@
       "name": "Home bar",
       "group": "rooms",
       "heading": "Decor for a *home bar.*",
-      "seo_title": "Decor for a home bar",
+      "seo_title": "Home bar accessories & cast iron bar stools",
       "description": "Bar stools, globe bars and bottle openers.",
       "menu_line": "Stools, globes, bottle openers",
       "listed_in": ["home-accessories"],
@@ -1033,7 +1042,7 @@
       "name": "Garden & terrace",
       "group": "rooms",
       "heading": "Pieces for the *garden & terrace.*",
-      "seo_title": "Pieces for the garden & terrace",
+      "seo_title": "Garden accessories, statues & furniture in metal",
       "description": "Fountains, benches, planters, bird baths and statues that stay outside all year.",
       "short_line": "Everything here can stay outside all year.",
       "menu_line": "Stays outside all year",
@@ -1048,8 +1057,8 @@
       "slug": "pond",
       "name": "Pond",
       "group": "rooms",
-      "heading": "Pond *ornaments, statues & fountains.*",
-      "seo_title": "Pond ornaments & statues, herons & frogs",
+      "heading": "Pond *statues & fountains.*",
+      "seo_title": "Pond statues & decoration, herons & frogs",
       "description": "Frogs, herons and a swan, spouting or just standing by. They stay out all year and need no feeding.",
       "short_line": "Everything here can stay outside all year.",
       "menu_line": "Fountains, frogs, herons",
@@ -1073,7 +1082,7 @@
       "name": "Large spaces",
       "group": "rooms",
       "heading": "Large pieces for *big spaces.*",
-      "seo_title": "Large pieces for big spaces",
+      "seo_title": "Large statues & sculptures for home and hotel",
       "description": "Statues, fountains, garden arches and candelabra of 80 cm or more.",
       "short_line": "Everything here is 80 cm or more.",
       "menu_line": "80 cm and up",
@@ -1090,7 +1099,7 @@
       "name": "Cafe & restaurant",
       "group": "rooms",
       "heading": "Pieces for a *cafe or restaurant.*",
-      "seo_title": "Pieces for a cafe or restaurant",
+      "seo_title": "Outdoor cafe & restaurant furniture in iron",
       "description": "Tables and chairs, benches, bar stools, planters and menu boards.",
       "menu_line": "Seats, tables, planters, menu boards",
       "pinned": ["RZ-309", "RW-309"],
@@ -1112,7 +1121,7 @@
       "short_name": "Under €50",
       "group": "gifts",
       "heading": "Gifts *under €50.*",
-      "seo_title": "Gifts under €50",
+      "seo_title": "Unusual gifts under 50 euro for him and for her",
       "description": "Model cars, money boxes, small figures and door knockers, up to 30 cm.",
       "short_line": "Everything here is up to 30 cm.",
       "lines": [
@@ -1145,7 +1154,7 @@
       "short_name": "€50 to €100",
       "group": "gifts",
       "heading": "Gifts *from €50 to €100.*",
-      "seo_title": "Gifts from €50 to €100",
+      "seo_title": "Gifts under 100 euro, from bronzes to compasses",
       "description": "Money boxes, bookends, small figures and compasses, up to 30 cm.",
       "short_line": "Everything here is up to 30 cm.",
       "lines": [
@@ -1178,7 +1187,7 @@
       "short_name": "€100 to €200",
       "group": "gifts",
       "heading": "Gifts *from €100 to €200.*",
-      "seo_title": "Gifts from €100 to €200",
+      "seo_title": "Gifts under 200 euro, most of them in bronze",
       "description": "Small bronzes, bells and boxes, up to 30 cm.",
       "short_line": "Everything here is up to 30 cm.",
       "lines": [
@@ -1210,8 +1219,8 @@
       "name": "Gifts for a new home",
       "short_name": "For a new home",
       "group": "gifts",
-      "heading": "Gifts for *a new home.*",
-      "seo_title": "Gifts for a new home",
+      "heading": "Housewarming *gifts.*",
+      "seo_title": "Housewarming gifts for a new home",
       "description": "Door knockers, coat hooks, lanterns, planters and door mats.",
       "listed_in": ["home-accessories"],
       "lines": [
@@ -1235,12 +1244,62 @@
       "name": "Gifts for a couple",
       "short_name": "For a couple",
       "group": "gifts",
-      "heading": "Gifts for *a couple.*",
-      "seo_title": "Gifts for a couple",
+      "heading": "Wedding & engagement gifts *for couples.*",
+      "seo_title": "Wedding & engagement gifts for couples",
       "description": "Embracing couples, Cupid and Psyche, and trees of life in the shape of a heart.",
       "pinned": ["XW-32", "TZ-28"],
       "lines": [
         {"subject": ["couples"], "in_stock": true, "parcel": true}
+      ]
+    },
+    {
+      "slug": "retirement-gifts",
+      "name": "Retirement gifts",
+      "short_name": "For retirement",
+      "group": "gifts",
+      "heading": "Retirement *gifts.*",
+      "seo_title": "Unusual retirement gifts for men & women",
+      "description": "Compasses, clocks, telescopes and sundials, for someone whose time is now their own.",
+      "listed_in": ["curiosities"],
+      "lines": [
+        {
+          "kind": [
+            "compasses-telescopes-globes",
+            "clocks",
+            "gramophones",
+            "sundials-weathervanes-spinners"
+          ],
+          "price_eur": {"below": 300},
+          "in_stock": true,
+          "parcel": true
+        }
+      ]
+    },
+    {
+      "slug": "gifts-for-gardeners",
+      "name": "Gifts for gardeners",
+      "short_name": "For gardeners",
+      "group": "gifts",
+      "heading": "Garden *gifts.*",
+      "seo_title": "Gifts for gardeners, from bird baths to owls",
+      "description": "Bird baths, plant tables, sundials, and frogs that hold up a welcome sign. None of it needs pruning.",
+      "short_line": "Everything here can stay outside all year.",
+      "listed_in": ["garden"],
+      "lines": [
+        {
+          "kind": [
+            "sculptures",
+            "bird-baths-feeders",
+            "planters-urns",
+            "plant-stands",
+            "sundials-weathervanes-spinners",
+            "garden-stakes-arches-columns"
+          ],
+          "outdoors": ["all-year"],
+          "price_eur": {"below": 200},
+          "in_stock": true,
+          "parcel": true
+        }
       ]
     },
     {
@@ -1280,7 +1339,7 @@
       "name": "Unusual gifts",
       "group": "gifts",
       "heading": "Unusual *gifts.*",
-      "seo_title": "Unusual gifts",
+      "seo_title": "Unusual gifts for him & quirky gifts for men",
       "description": "Model cars, mechanical money boxes, compasses and skulls, up to €200.",
       "listed_in": ["curiosities"],
       "lines": [
@@ -1441,10 +1500,11 @@
       "parent": "garden-statues"
     },
     {
-      "slug": "cast-iron-garden-ornaments",
-      "name": "Cast iron garden ornaments",
-      "heading": "Cast iron garden *ornaments & statues.*",
-      "seo_title": "Cast iron garden ornaments & rusty statues",
+      "slug": "iron-garden-statues",
+      "former_slugs": ["cast-iron-garden-ornaments"],
+      "name": "Iron garden statues",
+      "heading": "Iron garden *statues.*",
+      "seo_title": "Cast iron garden statues & rusty sculptures",
       "description": "Roosters, frogs, herons and lovers for the garden. Most are rusted, and meant to be.",
       "short_line": "Everything here can stay outside all year.",
       "listed_in": ["garden"],
@@ -1458,10 +1518,54 @@
       "parent": "garden-statues"
     },
     {
+      "slug": "door-knockers",
+      "name": "Door knockers",
+      "heading": "Cast iron *door knockers.*",
+      "seo_title": "Unusual cast iron door knockers with a face",
+      "description": "Devils, cherubs, a skull and a woodpecker in cast iron. They announce every visitor and comment on none.",
+      "listed_in": ["home-accessories", "door-knockers-bells"],
+      "lines": [
+        {"kind": ["door-knockers"]}
+      ]
+    },
+    {
+      "slug": "coat-hooks",
+      "name": "Coat hooks",
+      "heading": "Cast iron *coat hooks.*",
+      "seo_title": "Cast iron coat hooks with animals & tractors",
+      "description": "Goats, donkeys, roosters, a tractor and a camper van, to hold the coats by the door.",
+      "listed_in": ["mirrors-wall-decor", "hooks-shelves"],
+      "lines": [
+        {"kind": ["coat-hooks"]}
+      ]
+    },
+    {
+      "slug": "plant-stands",
+      "name": "Plant stands",
+      "heading": "Cast iron *plant stands.*",
+      "seo_title": "Cast iron plant stands & plant tables",
+      "description": "Plant tables, and stands of two or three tiers, that stay outside all year. You bring the plants.",
+      "listed_in": ["garden", "planters-urns"],
+      "lines": [
+        {"kind": ["plant-stands"]}
+      ]
+    },
+    {
+      "slug": "candelabra",
+      "name": "Candelabra",
+      "heading": "Candelabra in *bronze & porcelain.*",
+      "seo_title": "Candelabra for sale in bronze, brass & porcelain",
+      "description": "In bronze, brass and porcelain, with up to thirteen lights, and here and there a parrot or a cherub.",
+      "listed_in": ["lighting", "candle-holders"],
+      "lines": [
+        {"kind": ["candelabra"]}
+      ]
+    },
+    {
       "slug": "sold-as-a-pair",
       "name": "Sold as a pair",
       "heading": "Pieces sold as a *pair.*",
-      "seo_title": "Pieces sold as a pair",
+      "seo_title": "Pairs of statues, candle holders & bookends",
       "description": "Bookends, candle holders, planters and wall decor, two pieces for one price.",
       "listed_in": ["bookends", "candle-holders", "planters-urns"],
       "lines": [

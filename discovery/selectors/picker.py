@@ -199,8 +199,8 @@ def _get_first(
 
 
 def _get_link(*, page: Collection, photo: RoomPhoto | None) -> PageLink:
-    """Return the link to a page, with the photo of the room where it has one."""
-    link = get_page_link(page=page)
+    """Return the link to a page under its short name, with the photo of its room."""
+    link = get_page_link(page=page, name=page.short_name)
     if photo is None or not photo.room.picture:
         return link
     return replace(link, photo=Photo(picture=photo.room.picture, is_styled=True))

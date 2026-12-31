@@ -3098,7 +3098,7 @@ class SeedJournalTests(TestCase):
         for sku in ("HL-228", "IM-10"):
             pieces[sku] = make_piece(sku.lower())
             ProductVariant.objects.filter(product=pieces[sku]).update(sku=sku)
-        page = make_collection("Study & desk", slug="study-desk")
+        page = make_collection("Study & desk", slug="desk-sculptures-decor")
         said = self.run_with(self.desk)
         self.assertEqual(
             said[-1], f"Created: What to put on a desk, /blog/{self.desk}/"

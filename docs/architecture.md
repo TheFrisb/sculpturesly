@@ -84,6 +84,8 @@ A page whose slug can change keeps its former ones, and each leads to the page f
 2. Put `common.admin.SlugRedirectMixin` on its admin. A form of its own extends `common.forms.SlugRedirectForm`.
 3. In its view, look it up with `find_by_slug`, and when the page's slug is not the one asked for, answer with `common.seo.moved_permanently`.
 
+The seed files of the categories and the collections name the former slugs of a page themselves (`former_slugs`, see [setup.md](setup.md)): `common.commands.find_seeded_page` finds the page and `rename_seeded_page` gives it the new slug.
+
 Nothing watches the models: code that writes a slug calls `remember_slug` itself, and a slug changed with `queryset.update()` is lost.
 
 ## Guidelines

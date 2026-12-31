@@ -204,7 +204,8 @@ def _list_facts(
     rooms = list_rooms(product=detail.product, traits=traits)
     if rooms:
         values = [
-            FactValue(name=room.name, url=get_page_url(page=room)) for room in rooms
+            FactValue(name=room.short_name or room.name, url=get_page_url(page=room))
+            for room in rooms
         ]
         facts.append(Fact(name="Room", values=values))
     return facts

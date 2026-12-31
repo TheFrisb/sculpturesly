@@ -1734,7 +1734,7 @@ class SearchTests(TestCase):
 
     def test_gifts_gives_way_to_another_page(self) -> None:
         for query, url, count in (
-            ("garden gift", "/collection/garden-terrace/", 10),
+            ("terrace gift", "/collection/garden-terrace/", 10),
             ("horse gift for my wife", "/collection/horses/?price=0-200", 16),
             ("gift for a teacher", "/collections/gifts/", 4),
         ):

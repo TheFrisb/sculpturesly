@@ -13,7 +13,7 @@
     {"category": "furniture-stands", "sku": "WC-101"},
     {"category": "model-vehicles", "sku": "BL-373"},
     {"category": "money-boxes", "sku": "HP-180"},
-    {"category": "skulls-oddities", "sku": "NG-86"}
+    {"category": "decorative-skulls-chess-pieces", "sku": "NG-86"}
   ],
   "pieces": [
     {"sku": "TBB-89", "name": "Heron Fountain", "category": "fountains", "values": {"kind": ["fountains"], "subject": ["herons-cranes-pelicans"], "material": ["bronze"], "colour": ["brown-bronze", "green"], "outdoors": ["all-year"]}},

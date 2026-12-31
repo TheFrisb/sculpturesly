@@ -4,6 +4,7 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
+from django.db.models import Q
 
 from catalog.models import (
     Attribute,
@@ -19,9 +20,13 @@ from catalog.models import (
     ProductVariant,
 )
 from catalog.services import check_collection_parent, check_collection_target
-from common.commands import find_seeded, get_seeded
+from common.commands import (
+    find_seeded,
+    find_seeded_page,
+    get_seeded,
+    rename_seeded_page,
+)
 from common.exceptions import BusinessError
-from common.slugs import find_by_slug
 from content.models import Room
 from discovery.services import count_pages
 
@@ -58,8 +63,10 @@ class Command(BaseCommand):
             action="store_true",
             help="Also bring the index pages and collections that exist to what the "
             "file says: their texts, places and links, the lines of a collection and "
-            "its pinned pieces. A text the file leaves out is emptied. Slugs and "
-            "photos stay, as do collections the file does not list.",
+            "its pinned pieces. One whose slug the file lists among its former_slugs "
+            "gets the new one, and the old address redirects. A text the file leaves "
+            "out is emptied. Other slugs and photos stay, as do collections the file "
+            "does not list.",
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
@@ -85,7 +92,7 @@ class Command(BaseCommand):
                 "sortable_order": order,
                 **{name: row.get(name, "") for name in GROUP_FIELDS},
             }
-            _seed(CollectionGroup, slug=row["slug"], fields=fields, update=update)
+            _seed(CollectionGroup, row=row, fields=fields, update=update)
 
     def _seed_collections(self, *, rows: list[Row], update: bool) -> None:
         """Create the missing collections, and with update settle the others.
@@ -103,7 +110,7 @@ class Command(BaseCommand):
                 **{name: row.get(name, "") for name in COLLECTION_FIELDS},
             }
             collection, is_written = _seed(
-                Collection, slug=row["slug"], fields=fields, update=update
+                Collection, row=row, fields=fields, update=update
             )
             if is_written:
                 written.append((collection, row))
@@ -192,7 +199,9 @@ class Command(BaseCommand):
     def _link_rooms(self) -> None:
         """Lead each home page room without a collection to the one of its name."""
         for room in Room.objects.filter(collection=None):
-            collection = Collection.objects.filter(name__iexact=room.title).first()
+            collection = Collection.objects.filter(
+                Q(name__iexact=room.title) | Q(short_name__iexact=room.title)
+            ).first()
             if collection is not None:
                 room.collection = collection
                 room.save(update_fields=["collection", "last_updated_at"])
@@ -231,18 +240,21 @@ def _check_links(*, pks: list[int]) -> None:
 
 
 def _seed(
-    model: Any, *, slug: str, fields: dict[str, Any], update: bool
+    model: Any, *, row: Row, fields: dict[str, Any], update: bool
 ) -> tuple[Any, bool]:
-    """Return the row with a slug, made or brought to fields, and whether it was.
+    """Return the page of a row, made or brought to fields, and whether it was.
 
-    A page that got another slug since is the same page, and keeps it.
+    A page that has a former slug of the row is the same page, and takes the new slug
+    with update. One that got another slug in the admin keeps it.
     """
-    row = find_by_slug(rows=model.objects.all(), slug=slug)
-    if row is None:
+    slug, former = row["slug"], row.get("former_slugs", [])
+    page = find_seeded_page(model=model, slug=slug, former_slugs=former)
+    if page is None:
         return model.objects.create(slug=slug, **fields), True
     if not update:
-        return row, False
+        return page, False
+    rename_seeded_page(page=page, slug=slug, former_slugs=former)
     for name, value in fields.items():
-        setattr(row, name, value)
-    row.save()
-    return row, True
+        setattr(page, name, value)
+    page.save()
+    return page, True

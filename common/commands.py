@@ -1,13 +1,14 @@
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, ClassVar
 
 from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
-from django.db import models
+from django.db import models, transaction
 from django.utils.text import capfirst, slugify
 
-from common.slugs import find_by_slug
+from common.slugs import find_by_slug, find_moved, remember_slug
 
 BOOLEAN_ANSWERS = {"y": "True", "yes": "True", "n": "False", "no": "False"}
 
@@ -142,3 +143,46 @@ def get_seeded[T: models.Model](model: type[T], *, slug: str, **lookup: str) -> 
 def find_seeded[T: models.Model](model: type[T], *, slug: str | None) -> T | None:
     """Return what get_seeded does, or None when the seed file names no row."""
     return get_seeded(model, slug=slug) if slug else None
+
+
+def find_seeded_page[T: models.Model](
+    *, model: type[T], slug: str, former_slugs: Sequence[str] = ()
+) -> T | None:
+    """Return the page that a row of a seed file describes, or None for a new one.
+
+    Args:
+        slug: The slug that the file gives the page.
+        former_slugs: Those that the file gave it before.
+
+    Raises:
+        CommandError: when the page still has a former slug and another one has the
+            new slug already.
+    """
+    rows: models.QuerySet[Any] = model._default_manager.all()
+    page = find_by_slug(rows=rows, slug=slug)
+    waiting = rows.filter(slug__in=former_slugs).first()
+    if page is not None and waiting is not None and page.pk != waiting.pk:
+        raise CommandError(
+            f"There are two of one {model._meta.verbose_name}, {waiting.slug} and "
+            f"{page.slug}. Delete the one that is new; nothing was saved."
+        )
+    moved = (find_moved(rows=rows, slug=former) for former in former_slugs)
+    return page or waiting or next((row for row in moved if row is not None), None)
+
+
+def rename_seeded_page(*, page: Any, slug: str, former_slugs: Sequence[str]) -> bool:
+    """Give a page that has a former slug of its seed row the new one, and redirect.
+
+    A page that got another slug in the admin since keeps it.
+
+    Returns:
+        Whether the slug changed.
+    """
+    old_slug = page.slug
+    if old_slug == slug or old_slug not in former_slugs:
+        return False
+    with transaction.atomic():
+        page.slug = slug
+        page.save(update_fields=["slug", "last_updated_at"])
+        remember_slug(row=page, old_slug=old_slug)
+    return True

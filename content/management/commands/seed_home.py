@@ -65,7 +65,7 @@ ROOMS: list[dict[str, Any]] = [
     },
     {
         "sku": "IM-10",
-        "collection": "study-desk",
+        "collection": "desk-sculptures-decor",
         "title": "Study & desk",
         "text": "Instruments, bookends, small bronzes",
         "alt": "Brass telescope on a tripod beside a writing desk",

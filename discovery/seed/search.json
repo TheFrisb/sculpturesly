@@ -1091,19 +1091,15 @@
       "subject": ["skulls-devils"],
       "words": {
         "en": [
-          "skull",
-          "skull ornament",
-          "skull decor",
-          "animal skull",
           "devil",
           "satan",
           "demon",
           "lucifer",
-          "skeleton",
           "grim reaper",
           "death",
           "memento mori",
           "gothic",
+          "gothic decor",
           "goth",
           "dark",
           "macabre",
@@ -1111,63 +1107,46 @@
           "Halloween"
         ],
         "de": [
-          "Totenkopf",
-          "Schädel",
           "Teufel",
           "Teufel Figur",
-          "Skelett",
           "Sensenmann",
           "Gothic Deko",
           "Gargoyle"
         ],
         "nl": [
-          "schedel",
-          "doodshoofd",
           "duivel",
-          "skelet",
           "magere hein",
           "gothic",
           "gothic decoratie",
           "waterspuwer"
         ],
         "fr": [
-          "tête de mort",
-          "crâne",
           "diable",
           "statue diable",
-          "squelette",
           "la faucheuse",
           "gothique",
           "déco gothique",
           "gargouille"
         ],
         "it": [
-          "teschio",
-          "cranio",
           "diavolo",
           "statua diavolo",
-          "scheletro",
           "statua morte",
           "gotico",
           "oggetti gotici",
           "gargoyle"
         ],
         "es": [
-          "calavera",
-          "cráneo",
           "diablo",
           "figura diablo",
-          "esqueleto",
           "santa muerte",
           "gótico",
           "decoración gótica",
           "gárgola"
         ],
         "pl": [
-          "czaszka",
           "diabeł",
           "diabeł figurka",
-          "szkielet",
           "kostucha",
           "gotycki",
           "dekoracje gotyckie",
@@ -1176,8 +1155,28 @@
       }
     },
     {
+      "name": "Skulls & skeletons",
+      "category": "decorative-skulls-chess-pieces",
+      "collection": "gothic-home-decor",
+      "words": {
+        "en": [
+          "skull",
+          "skull ornament",
+          "skull decor",
+          "animal skull",
+          "skeleton"
+        ],
+        "de": ["Totenkopf", "Schädel", "Skelett"],
+        "nl": ["schedel", "doodshoofd", "skelet"],
+        "fr": ["tête de mort", "crâne", "squelette"],
+        "it": ["teschio", "cranio", "scheletro"],
+        "es": ["calavera", "cráneo", "esqueleto"],
+        "pl": ["czaszka", "szkielet"]
+      }
+    },
+    {
       "name": "Collector's pieces",
-      "category": "skulls-oddities",
+      "category": "decorative-skulls-chess-pieces",
       "kind": ["collectors-pieces"],
       "words": {
         "en": ["chess piece", "chess ornament", "chess figure", "chess"],
@@ -2625,7 +2624,7 @@
     },
     {
       "name": "Study & desk",
-      "collection": "study-desk",
+      "collection": "desk-sculptures-decor",
       "words": {
         "en": ["desk", "office", "study", "desk ornament", "boss gift", "desk gift"],
         "de": ["Schreibtisch Deko", "Büro Deko", "Büro Geschenk"],
@@ -2699,7 +2698,6 @@
           "gift idea",
           "gifts for him",
           "gifts for her",
-          "retirement gift",
           "leaving gift",
           "farewell gift",
           "colleague gift",
@@ -2716,7 +2714,6 @@
           "gift for a woman",
           "art lover",
           "animal lover",
-          "retirement",
           "farewell",
           "leaving present",
           "gift for mother",
@@ -2741,7 +2738,6 @@
           "Geschenk",
           "Geschenkidee",
           "ausgefallene Geschenke",
-          "Ruhestand Geschenk",
           "Abschiedsgeschenk",
           "Weihnachten",
           "Weihnachtsdeko",
@@ -2752,7 +2748,6 @@
           "cadeau",
           "kado",
           "origineel cadeau",
-          "pensioen cadeau",
           "afscheidscadeau",
           "kerst",
           "kerstdecoratie",
@@ -2763,8 +2758,6 @@
           "cadeau",
           "idée cadeau",
           "cadeau original",
-          "cadeau retraite",
-          "cadeau départ retraite",
           "noël",
           "décoration noël",
           "cadeau noël",
@@ -2774,7 +2767,6 @@
           "regalo",
           "idea regalo",
           "regalo originale",
-          "regalo pensione",
           "natale",
           "decorazioni natalizie",
           "regali di natale",
@@ -2783,7 +2775,6 @@
         "es": [
           "regalo",
           "regalos originales",
-          "regalo jubilación",
           "regalo despedida",
           "navidad",
           "decoración navidad",
@@ -2794,12 +2785,59 @@
           "prezent",
           "pomysł na prezent",
           "upominek",
-          "prezent na emeryturę",
           "prezent na pożegnanie",
           "boże narodzenie",
           "ozdoby świąteczne",
           "prezent na święta",
           "miłośnik sztuki"
+        ]
+      }
+    },
+    {
+      "name": "Retirement gifts",
+      "collection": "retirement-gifts",
+      "words": {
+        "en": [
+          "retirement gift",
+          "retirement",
+          "retirement gift for men",
+          "retirement gift for women",
+          "retirement gift idea"
+        ],
+        "de": ["Ruhestand Geschenk"],
+        "nl": ["pensioen cadeau"],
+        "fr": ["cadeau retraite", "cadeau départ retraite"],
+        "it": ["regalo pensione"],
+        "es": ["regalo jubilación"],
+        "pl": ["prezent na emeryturę"]
+      }
+    },
+    {
+      "name": "Gifts for gardeners",
+      "collection": "gifts-for-gardeners",
+      "words": {
+        "en": [
+          "gardener gift",
+          "garden gift",
+          "gardener",
+          "garden lover",
+          "garden lover gift",
+          "garden gift for men",
+          "garden gift for women",
+          "garden gift idea"
+        ]
+      }
+    },
+    {
+      "name": "Iron garden statues",
+      "collection": "iron-garden-statues",
+      "words": {
+        "en": [
+          "cast iron garden ornament",
+          "cast iron garden statue",
+          "iron garden ornament",
+          "rusty garden ornament",
+          "rusty garden statue"
         ]
       }
     },

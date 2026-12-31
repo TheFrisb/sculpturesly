@@ -24,9 +24,8 @@ from catalog.services import (
     set_product_attribute_values,
     update_search_vectors_of,
 )
-from common.commands import attach_file
+from common.commands import attach_file, find_seeded_page, rename_seeded_page
 from common.exceptions import BusinessError
-from common.slugs import find_by_slug
 from content.models import Hero
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
@@ -44,7 +43,7 @@ UPDATED_FIELDS = (
     "all_label",
     "link_attribute",
 )
-OTHER_KEYS = ("slug", "subcategories", "links")
+OTHER_KEYS = ("slug", "former_slugs", "subcategories", "links")
 
 type Values = dict[tuple[str, str], AttributeValue]
 
@@ -67,8 +66,10 @@ class Command(BaseCommand):
             "description, filing rule, menu texts, parent and place among its "
             "siblings, the filter that its picture links set, a "
             "filter's name, type, filing rule and place, and the name, group, filing "
-            "rule and place of its values. A text the file leaves out stays, as do "
-            "slugs, photos and notes, and nothing is deleted.",
+            "rule and place of its values. A category whose slug the file lists among "
+            "its former_slugs gets the new one, and the old address redirects. A text "
+            "the file leaves out stays, as do other slugs, photos and notes, and "
+            "nothing is deleted.",
         )
         parser.add_argument(
             "--retire-categories",
@@ -160,7 +161,8 @@ class Command(BaseCommand):
     ) -> tuple[dict[str, Category], list[Category]]:
         """Create the missing categories, and with update reshape those that exist.
 
-        One that got another slug since is the same category, and keeps it.
+        One that has a former slug of its row is the same category, and takes the new
+        slug with update. One that got another slug in the admin keeps it.
 
         Returns:
             Every category of the file by slug, and the ones that are new.
@@ -173,7 +175,10 @@ class Command(BaseCommand):
             if "links" in row:
                 fields["link_attribute"] = Attribute.objects.get(slug=row["links"])
             parent = categories.get(parent_slug) if parent_slug else None
-            category = find_by_slug(rows=Category.objects.all(), slug=row["slug"])
+            former = row.get("former_slugs", [])
+            category = find_seeded_page(
+                model=Category, slug=row["slug"], former_slugs=former
+            )
             if category is None:
                 try:
                     category = Category.objects.create(
@@ -189,9 +194,13 @@ class Command(BaseCommand):
                     ) from exc
                 new.append(category)
             elif update:
-                updated_count += _reshape(
+                is_renamed = rename_seeded_page(
+                    page=category, slug=row["slug"], former_slugs=former
+                )
+                is_reshaped = _reshape(
                     category=category, parent=parent, order=order, fields=fields
                 )
+                updated_count += is_renamed or is_reshaped
             categories[row["slug"]] = category
         self._say(f"Categories created: {len(new)}, updated: {updated_count}.")
         return categories, new
