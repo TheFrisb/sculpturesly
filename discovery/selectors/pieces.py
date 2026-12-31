@@ -78,7 +78,7 @@ class SimilarPieces:
 
 @dataclass(frozen=True, slots=True)
 class Namesake:
-    """A variant that carries the name of another piece, and its cut-out photo."""
+    """A variant of the same family as another piece, and its cut-out photo."""
 
     variant: ProductVariant
     image: ProductImage
@@ -127,12 +127,12 @@ def get_piece_links(
 
 
 def list_namesakes(*, detail: ProductDetail) -> list[Namesake]:
-    """Return the variants in stock that carry the name of a piece, by height.
+    """Return the variants in stock of the same family as a piece, by height.
 
     They can differ in material as well as in height; those of unknown height come last.
     Up to NAMESAKE_LIMIT are looked at, and one without a cut-out photo is left out.
     """
-    products = _rank(detail=detail).filter(name__iexact=detail.product.name)
+    products = _rank(detail=detail).filter(_is_same_family(product=detail.product))
     variants = list(
         ProductVariant.objects.filter(product__in=products.order_by().values("pk"))
         .select_related("product__product_type")
@@ -283,17 +283,15 @@ def _similar_pages(
 def _list_close(*, detail: ProductDetail, shown: Sequence[Product]) -> list[Product]:
     """Return the pieces in stock that come nearest to a sold-out one.
 
-    The same name in another size comes first, then the same subject in the same
+    The same family in another size comes first, then the same subject in the same
     material, the same subject, and the same category. Among equals the pieces that suit
     the same place outdoors lead, then those within ALIKE_SIZE_RATIO of its size, then
-    the nearest price. A piece that shares no name, subject or category is not close.
-    Beyond SAME_PIECE_PRICE_RATIO times
-    the price, up or down, a name is only shared by chance.
+    the nearest price. A piece that shares no family, subject or category is not close.
+    Beyond SAME_PIECE_PRICE_RATIO times the price, up or down, a family does not count.
     """
     product = detail.product
     price = _get_price(detail=detail)
-    is_same_name = Q(
-        name__iexact=product.name,
+    is_same_family = _is_same_family(product=product) & Q(
         min_price__range=(
             price / SAME_PIECE_PRICE_RATIO,
             price * SAME_PIECE_PRICE_RATIO,
@@ -304,9 +302,9 @@ def _list_close(*, detail: ProductDetail, shown: Sequence[Product]) -> list[Prod
     return list(
         _rank(detail=detail)
         .exclude(pk__in=[product.pk for product in shown])
-        .filter(is_same_name | is_beside | Q(pk__in=showing.values("product")))
+        .filter(is_same_family | is_beside | Q(pk__in=showing.values("product")))
         .annotate(
-            is_same_name=is_same_name,
+            is_same_family=is_same_family,
             is_same_kind=Q(shared_subjects__gt=0, is_same_material=True),
             is_beside=is_beside,
             is_same_place=Exists(
@@ -318,7 +316,7 @@ def _list_close(*, detail: ProductDetail, shown: Sequence[Product]) -> list[Prod
             is_alike_in_size=_is_alike_in_size(detail=detail),
         )
         .order_by(
-            "-is_same_name",
+            "-is_same_family",
             "-is_same_kind",
             "-shared_subjects",
             "-is_beside",
@@ -329,6 +327,14 @@ def _list_close(*, detail: ProductDetail, shown: Sequence[Product]) -> list[Prod
             "pk",
         )[:SIMILAR_LIMIT]
     )
+
+
+def _is_same_family(*, product: Product) -> Q:
+    """Return whether a product has the family or the name of a piece."""
+    is_same_name = Q(name__iexact=product.name)
+    if not product.family:
+        return is_same_name
+    return is_same_name | Q(family__iexact=product.family)
 
 
 def _rank(*, detail: ProductDetail) -> QuerySet[Product]:

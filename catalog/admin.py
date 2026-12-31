@@ -429,7 +429,7 @@ class ProductAdmin(SlugRedirectMixin, admin.ModelAdmin):
         CategoryBranchFilter,
     ]
     list_select_related = ["product_type", "category"]
-    search_fields = ["name", "original_name", "slug", "variants__sku"]
+    search_fields = ["name", "family", "original_name", "slug", "variants__sku"]
     autocomplete_fields = ["product_type", "category"]
     readonly_fields = ["original_name", "writer", "is_published", "published_at"]
     prepopulated_fields = {"slug": ["name"]}

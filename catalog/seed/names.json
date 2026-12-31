@@ -1,0 +1,8471 @@
+{
+  "pieces": [
+    {
+      "sku": "FP-8",
+      "name": {
+        "from": "Scrollwork Cast Iron Doormat",
+        "to": "Outdoor Door Mat, Leafy Scrollwork"
+      }
+    },
+    {
+      "sku": "TBF-34",
+      "name": {
+        "from": "Pair of Figural Guéridons",
+        "to": "Pair of Side Tables, Women with Swords"
+      }
+    },
+    {
+      "sku": "NH-36",
+      "name": {
+        "from": "Wall Coat Rack, Cream",
+        "to": "Wall-Mounted Coat Rack, Four Hooks, Cream"
+      }
+    },
+    {
+      "sku": "RW-3",
+      "name": {
+        "from": "Round Iron Garden Table, White",
+        "to": "Round Garden Bistro Table, White"
+      }
+    },
+    {
+      "sku": "XW-51",
+      "name": {
+        "from": "Garden Arch",
+        "to": "Garden Arch with Dome and Crown"
+      }
+    },
+    {
+      "sku": "RF-54",
+      "name": {
+        "from": "Pair of Iron Planters on Stand",
+        "to": "Pair of Rectangular Planters on Stands, Brown"
+      }
+    },
+    {
+      "sku": "JM-1",
+      "name": {
+        "from": "Ornate Gold Mirror with Cherubs",
+        "to": "Large Ornate Gold Mirror with Cherubs"
+      }
+    },
+    {
+      "sku": "CL-112",
+      "name": {
+        "from": "Seven-Light Gilt Wall Appliqué",
+        "to": "Seven-Candle Wall Sconce with Ribbon"
+      }
+    },
+    {
+      "sku": "GV-84",
+      "name": {
+        "from": "Cameo Glass Vase, Peony Design",
+        "to": "Floral Cameo Glass Vase with Butterfly, Orange"
+      }
+    },
+    {
+      "sku": "RW-56",
+      "name": {
+        "from": "Iron Bathroom Table, White",
+        "to": "Bathroom Side Table with Shelf, White"
+      }
+    },
+    {
+      "sku": "RZ-2",
+      "name": {
+        "from": "Iron Bar Chair, Brown",
+        "to": "Garden Bar Stool with Scrolled Back, Brown"
+      }
+    },
+    {
+      "sku": "GI-2",
+      "name": {
+        "from": "Giunone Wooden Bar Globe",
+        "to": "Wooden Globe Drinks Cabinet, Tan"
+      }
+    },
+    {
+      "sku": "RZ-15",
+      "name": {
+        "from": "Scrolled Iron Garden Armchair, Brown",
+        "to": "Garden Armchair with Scrolled Arms, Brown"
+      }
+    },
+    {
+      "sku": "WC-105",
+      "name": {
+        "from": "Round Wooden Dumbwaiter Tea Table",
+        "to": "Round Wooden Side Table with Glass Cabinet"
+      }
+    },
+    {
+      "sku": "CL-108",
+      "name": {
+        "from": "Pair of Cherub Candlesticks",
+        "to": "Pair of Gold Cherub Candlesticks"
+      }
+    },
+    {
+      "sku": "CL-145",
+      "name": {
+        "from": "Table Clock Under Glass Dome",
+        "to": "Skeleton Table Clock Under Glass Dome"
+      }
+    },
+    {
+      "sku": "GM-1706",
+      "name": {
+        "from": "Gold Ornate Wall Mirror",
+        "to": "Long Ornate Gold Wall Mirror"
+      },
+      "family": {
+        "from": "",
+        "to": "Gold Ornate Wall Mirror"
+      }
+    },
+    {
+      "sku": "DZ-204",
+      "name": {
+        "from": "Two-Seat Garden Bench, Brown",
+        "to": "Two-Seater Garden Bench, Brown"
+      }
+    },
+    {
+      "sku": "TX-94",
+      "name": {
+        "from": "Pair of Cast Iron Wall Brackets",
+        "to": "Pair of White Wall Shelf Brackets with Arches"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Cast Iron Wall Brackets"
+      }
+    },
+    {
+      "sku": "MB-102",
+      "name": {
+        "from": "Three-Tier Cast Iron Flower Stand, White",
+        "to": "Three-Tiered Plant Stand with Scrolls, White"
+      }
+    },
+    {
+      "sku": "RW-1",
+      "name": {
+        "from": "White Iron Bar Table",
+        "to": "Garden Bar Table, White"
+      }
+    },
+    {
+      "sku": "WC-107",
+      "name": {
+        "from": "Half-Round Wooden Dumbwaiter Tea Table",
+        "to": "Wooden Half Moon Table with Glass Cabinet"
+      }
+    },
+    {
+      "sku": "BB-47",
+      "name": {
+        "from": "Porcelain Bird Candle Holder, Green",
+        "to": "Tall Green Candle Holder with Birds"
+      }
+    },
+    {
+      "sku": "RZ-14",
+      "name": {
+        "from": "Garden Bench, Brown Iron",
+        "to": "Small Garden Bench, Brown"
+      }
+    },
+    {
+      "sku": "GM-1407",
+      "name": {
+        "from": "Gold Ornate Leaning Mirror",
+        "to": "Ornate Full-Length Bedroom Mirror, Satin Gold"
+      }
+    },
+    {
+      "sku": "VD-71",
+      "name": {
+        "from": "Oriental-Style Porcelain Flower Vase",
+        "to": "Large Oriental-Style Flower Vase with Birds"
+      }
+    },
+    {
+      "sku": "RF-77",
+      "name": {
+        "from": "Folding Iron Butler Table",
+        "to": "Butler Tray Table, Brown"
+      }
+    },
+    {
+      "sku": "DZ-200",
+      "name": {
+        "from": "Bistro Set, Brown",
+        "to": "Garden Bistro Set, Brown"
+      }
+    },
+    {
+      "sku": "DZ-200A",
+      "name": {
+        "from": "Bistro Set, Olive Brown",
+        "to": "Garden Bistro Set, Olive Brown"
+      }
+    },
+    {
+      "sku": "MB-92",
+      "name": {
+        "from": "Cast Iron Plant Table, Silver",
+        "to": "Ornate Round Side Table, Silver"
+      }
+    },
+    {
+      "sku": "TA-167",
+      "name": {
+        "from": "Tiffany-Style Table Lamp, Green and Orange",
+        "to": "Tiffany-Style Floral Lamp, Orange and Green"
+      }
+    },
+    {
+      "sku": "RW-4",
+      "name": {
+        "from": "Folding Garden Chair, Cream",
+        "to": "Folding Garden Chair, Cream White"
+      }
+    },
+    {
+      "sku": "XZ-8",
+      "name": {
+        "from": "Pair of Hanging Iron Baskets",
+        "to": "Pair of Wire Hanging Baskets with Leaves"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Hanging Iron Baskets"
+      }
+    },
+    {
+      "sku": "TBF-33",
+      "name": {
+        "from": "Pair of Figural Guéridon Tables",
+        "to": "Pair of Warrior Side Tables"
+      }
+    },
+    {
+      "sku": "SM-1305",
+      "name": {
+        "from": "Ornate Silver Overmantle Mirror",
+        "to": "Large Ornate Silver Wall Mirror with Shells"
+      },
+      "family": {
+        "from": "",
+        "to": "Ornate Silver Overmantle Mirror"
+      }
+    },
+    {
+      "sku": "GM-1305",
+      "name": {
+        "from": "Ornate Gold Wall Mirror",
+        "to": "Large Ornate Gold Wall Mirror with Shells"
+      },
+      "family": {
+        "from": "",
+        "to": "Ornate Gold Wall Mirror"
+      }
+    },
+    {
+      "sku": "MB-902",
+      "name": {
+        "from": "Cast Iron Plant Table, Black",
+        "to": "Plant Stand with Round Table Top, Black"
+      }
+    },
+    {
+      "sku": "NN-47",
+      "name": {
+        "from": "Bronze-Mounted Floral Urn",
+        "to": "Floral Urn Vase with Bronze Mounts, Cream"
+      }
+    },
+    {
+      "sku": "LA-209",
+      "name": {
+        "from": "Crowned Dome Lantern on Stand",
+        "to": "Crowned Floor Lantern on Stand"
+      }
+    },
+    {
+      "sku": "CW-114",
+      "name": {
+        "from": "Nike of Samothrace",
+        "to": "Nike of Samothrace, Goddess of Victory"
+      }
+    },
+    {
+      "sku": "GV-57",
+      "name": {
+        "from": "Cameo Glass Baluster Vase",
+        "to": "Tall Cameo Glass Vase with Yellow Flowers"
+      }
+    },
+    {
+      "sku": "MB-31",
+      "name": {
+        "from": "Cast Iron Candle Stand, White",
+        "to": "Tall Cast Iron Candle Stand, White"
+      }
+    },
+    {
+      "sku": "DZ-164",
+      "name": {
+        "from": "Scrolled Iron Wall Decor",
+        "to": "Scrolled Black Iron Wall Decor"
+      }
+    },
+    {
+      "sku": "IM-6",
+      "name": {
+        "from": "Brass Royal Navy Compass",
+        "to": "Nautical Compass with Royal Navy Plaque"
+      }
+    },
+    {
+      "sku": "GR-1",
+      "name": {
+        "from": "Round Gramophone",
+        "to": "Round Gramophone Record Player"
+      }
+    },
+    {
+      "sku": "TZ-99",
+      "name": {
+        "from": "Pair of Angel Wings, Wall Mount",
+        "to": "Pair of Angel Wings Wall Decor, Dark Silver"
+      }
+    },
+    {
+      "sku": "GV-50",
+      "name": {
+        "from": "Winter Landscape Cameo Vase",
+        "to": "Large Winter Landscape Cameo Vase, Blue"
+      },
+      "family": {
+        "from": "",
+        "to": "Winter Landscape Cameo Vase"
+      }
+    },
+    {
+      "sku": "KL-55",
+      "name": {
+        "from": "Fire Truck with Ladder",
+        "to": "Fire Engine with Crew and Ladder"
+      }
+    },
+    {
+      "sku": "RZ-288",
+      "name": {
+        "from": "Five-Light Candle Holder, Brown",
+        "to": "Five-Light Floor Candle Holder, Brown"
+      }
+    },
+    {
+      "sku": "MB-83",
+      "name": {
+        "from": "Cast Iron Bar Stool, Blue",
+        "to": "Tractor Seat Bar Stool, Teal Blue"
+      }
+    },
+    {
+      "sku": "MB-68",
+      "name": {
+        "from": "Art Nouveau Flower Table, White",
+        "to": "Art Nouveau Side Table with Shelf, White"
+      },
+      "family": {
+        "from": "",
+        "to": "Art Nouveau Flower Table, White"
+      }
+    },
+    {
+      "sku": "LA-195",
+      "name": {
+        "from": "Tin Lantern",
+        "to": "Tall Silver Lantern with Paw Feet"
+      }
+    },
+    {
+      "sku": "CL-105",
+      "name": {
+        "from": "Eight Light Gilt Candelabrum",
+        "to": "Eight-Light Gold Candelabra, Winged Women"
+      }
+    },
+    {
+      "sku": "MB-90",
+      "name": {
+        "from": "Scrolled Plant Table, Black",
+        "to": "Ornate Round Side Table, Black"
+      }
+    },
+    {
+      "sku": "RF-105",
+      "name": {
+        "from": "Pair of Rectangular Iron Pot Racks",
+        "to": "Pair of Rectangular Hanging Pot Racks"
+      }
+    },
+    {
+      "sku": "XZ-41",
+      "name": {
+        "from": "Round Garden Table",
+        "to": "Round Garden Table with Sunburst Top, Green"
+      }
+    },
+    {
+      "sku": "CM-100",
+      "name": {
+        "from": "Black Iron Desk Lamp",
+        "to": "Cordless Industrial Desk Lamp, Black"
+      }
+    },
+    {
+      "sku": "RC-27",
+      "name": {
+        "from": "Fairy on a Ball, Rusted",
+        "to": "Garden Fairy on a Flower Ball, Rusted"
+      }
+    },
+    {
+      "sku": "DSBO-304",
+      "name": {
+        "from": "Terrestrial Globe on Stand",
+        "to": "Brown Desk Globe on Stand"
+      }
+    },
+    {
+      "sku": "HP-180",
+      "name": {
+        "from": "Pig Figure in Pink",
+        "to": "Small Pink Piggy Bank"
+      }
+    },
+    {
+      "sku": "HA-55",
+      "name": {
+        "from": "Pair of Elephant Head Coat Hooks",
+        "to": "Pair of Elephant Head Coat Hooks, White"
+      }
+    },
+    {
+      "sku": "GV-61",
+      "name": {
+        "from": "Grape Vine Cameo Glass Vase",
+        "to": "Grape Vine Cameo Glass Vase, Amber"
+      }
+    },
+    {
+      "sku": "HA-66",
+      "name": {
+        "from": "Set of Two Wall Bird Baths",
+        "to": "Set of Two Wall Mounted Bird Baths"
+      }
+    },
+    {
+      "sku": "YY-64",
+      "name": {
+        "from": "Standing Greyhound",
+        "to": "Standing Hound Dog on a Tall Block"
+      }
+    },
+    {
+      "sku": "GM-707",
+      "name": {
+        "from": "Gold Ornate Floor Mirror",
+        "to": "Ornate Gold Full-Length Mirror, Baroque Style"
+      }
+    },
+    {
+      "sku": "TX-85",
+      "name": {
+        "from": "Wild Boar Head Towel Holder",
+        "to": "Wild Boar Head Towel Ring Holder, Black"
+      },
+      "family": {
+        "from": "",
+        "to": "Wild Boar Head Towel Holder"
+      }
+    },
+    {
+      "sku": "XW-27",
+      "name": {
+        "from": "Putto Blowing a Kiss",
+        "to": "Garden Angel Blowing a Kiss"
+      }
+    },
+    {
+      "sku": "HA-38",
+      "name": {
+        "from": "Pair of Scrolled Wall Brackets",
+        "to": "Pair of Ornate Wall Shelf Brackets, Rust"
+      }
+    },
+    {
+      "sku": "FP-7",
+      "name": {
+        "from": "Scrollwork Cast Iron Door Mat",
+        "to": "Scrollwork Door Mat with Blossoms"
+      }
+    },
+    {
+      "sku": "XW-10",
+      "name": {
+        "from": "Lyre Music Stand, Brown",
+        "to": "Tabletop Lyre Music Stand, Brown"
+      }
+    },
+    {
+      "sku": "MB-82",
+      "name": {
+        "from": "Cast Iron Bar Stool, Black",
+        "to": "Tractor Seat Bar Stool, Black"
+      }
+    },
+    {
+      "sku": "TX-84",
+      "name": {
+        "from": "Wild Boar Head Towel Holder",
+        "to": "Wild Boar Head Towel Ring Holder, Brass Look"
+      },
+      "family": {
+        "from": "",
+        "to": "Wild Boar Head Towel Holder"
+      }
+    },
+    {
+      "sku": "NH-94",
+      "name": {
+        "from": "Pair of Rooster Coat Hooks",
+        "to": "Pair of Colourful Rooster Coat Hooks"
+      }
+    },
+    {
+      "sku": "CM-101",
+      "name": {
+        "from": "Iron Desk Lamp, Rust",
+        "to": "Cordless Industrial Desk Lamp, Rust"
+      }
+    },
+    {
+      "sku": "DSJC-1",
+      "name": {
+        "from": "Two-Light Art Nouveau Candelabrum",
+        "to": "Two-Light Art Nouveau Candelabra"
+      }
+    },
+    {
+      "sku": "BB-79",
+      "name": {
+        "from": "Cherub Soap Dish, Rose Porcelain",
+        "to": "Shell Soap Dish with Cherub and Roses"
+      }
+    },
+    {
+      "sku": "PT-215",
+      "name": {
+        "from": "Budgerigar Candle Stand",
+        "to": "Bird Candle Holder with Two Budgies"
+      }
+    },
+    {
+      "sku": "DC-36",
+      "name": {
+        "from": "Art Deco Dancer on Marble Base",
+        "to": "Art Deco Lady Dancing in Gold and Silver"
+      }
+    },
+    {
+      "sku": "TZ-83",
+      "name": {
+        "from": "Flower Bird Bath on Stand",
+        "to": "Small Flower Bird Bath on Stand"
+      }
+    },
+    {
+      "sku": "GD-10",
+      "name": {
+        "from": "Standing Frog with Hand on Hip",
+        "to": "Tall Standing Frog Garden Statue, Green"
+      },
+      "slug": {
+        "from": "standing-frog-with-hand-on-hip",
+        "to": "tall-standing-frog-garden-statue-green"
+      }
+    },
+    {
+      "sku": "RZ-3",
+      "name": {
+        "from": "Round Iron Garden Table, Brown",
+        "to": "Round Garden Bistro Table, Brown"
+      }
+    },
+    {
+      "sku": "TX-28",
+      "name": {
+        "from": "Pair of Horsehead Bookends",
+        "to": "Pair of Horse Head Bookends, Wavy Mane"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Horsehead Bookends"
+      }
+    },
+    {
+      "sku": "NG-54",
+      "name": {
+        "from": "White Horsehead Towel Holder",
+        "to": "Horse Head Towel Ring Holder, White"
+      }
+    },
+    {
+      "sku": "MB-116",
+      "name": {
+        "from": "Cast Iron Fountain",
+        "to": "Two-Tier Cherub Fountain, White"
+      }
+    },
+    {
+      "sku": "GV-67",
+      "name": {
+        "from": "Lily Pond Cameo Vase",
+        "to": "Tall Lily Pond Cameo Vase, Green"
+      }
+    },
+    {
+      "sku": "TZ-71",
+      "name": {
+        "from": "Tree of Life Triptych",
+        "to": "Three-Panel Tree of Life Wall Art"
+      }
+    },
+    {
+      "sku": "TZ-90",
+      "name": {
+        "from": "Two-Tier Round Etagère, Brown",
+        "to": "Two-Tier Round Plant Stand, Brown"
+      }
+    },
+    {
+      "sku": "TBE-16",
+      "name": {
+        "from": "Reclining Female Nude",
+        "to": "Abstract Female Nude, Arms Outstretched"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Female Nude"
+      },
+      "slug": {
+        "from": "reclining-female-nude-5",
+        "to": "abstract-female-nude-arms-outstretched"
+      }
+    },
+    {
+      "sku": "XW-1",
+      "name": {
+        "from": "Grapevine Garden Arch",
+        "to": "Garden Arch Tunnel with Grapevines"
+      }
+    },
+    {
+      "sku": "RC-41",
+      "name": {
+        "from": "Pair of Putti Candlestands",
+        "to": "Pair of Rusty Cherub Candlesticks"
+      }
+    },
+    {
+      "sku": "AV-7",
+      "name": {
+        "from": "Tall Tapering Column",
+        "to": "Tall Tapering Garden Column"
+      }
+    },
+    {
+      "sku": "TBA-288",
+      "name": {
+        "from": "Two Tier Fountain",
+        "to": "Large Two-Tier Garden Fountain with Children"
+      }
+    },
+    {
+      "sku": "IM-14",
+      "name": {
+        "from": "Brass Compass on Stand",
+        "to": "Brass Gimbal Compass on Stand"
+      }
+    },
+    {
+      "sku": "KL-51",
+      "name": {
+        "from": "Blue Rocket No. 3",
+        "to": "Blue Space Rocket No. 3"
+      }
+    },
+    {
+      "sku": "HA-99",
+      "name": {
+        "from": "Moose on Wooden Base",
+        "to": "Reindeer on Wooden Base"
+      }
+    },
+    {
+      "sku": "NN-71",
+      "name": {
+        "from": "Parrot Two-Branch Wall Appliqué",
+        "to": "Parrot Wall Sconce with Flowers"
+      }
+    },
+    {
+      "sku": "BB-53",
+      "name": {
+        "from": "Egg Box on Lion Feet",
+        "to": "Egg-Shaped Trinket Box with Lions"
+      },
+      "slug": {
+        "from": "egg-box-on-lion-feet",
+        "to": "egg-shaped-trinket-box-with-lions"
+      }
+    },
+    {
+      "sku": "DW-117",
+      "name": {
+        "from": "Iron Fruit Basket",
+        "to": "Low Wire Fruit Bowl, Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Iron Fruit Basket"
+      }
+    },
+    {
+      "sku": "TBE-58",
+      "name": {
+        "from": "Seated Woman, Green Torso",
+        "to": "Fat Lady Seated Cross-Legged, Green Torso"
+      }
+    },
+    {
+      "sku": "JC-1",
+      "name": {
+        "from": "Two-Light Candelabrum with Floral Crest",
+        "to": "Two-Light Candelabra with Floral Crest"
+      }
+    },
+    {
+      "sku": "BX-82",
+      "name": {
+        "from": "Modern Figure Seated on a Bow",
+        "to": "Modern Abstract Figure Seated on an Arch"
+      }
+    },
+    {
+      "sku": "BL-294",
+      "name": {
+        "from": "Military Off-Road Car Model",
+        "to": "Military Off-Road Vehicle Model, Large"
+      }
+    },
+    {
+      "sku": "HA-50",
+      "name": {
+        "from": "Pair of Wall Brackets, Silver Grey",
+        "to": "Pair of Flower Shelf Brackets, Silver Grey"
+      }
+    },
+    {
+      "sku": "GV-70",
+      "name": {
+        "from": "Cameo Glass Vase with Fruiting Branches",
+        "to": "Burgundy and Amber Glass Vase with Fruit"
+      }
+    },
+    {
+      "sku": "GV-92",
+      "name": {
+        "from": "Tulip Cameo Vase",
+        "to": "Tulip Cameo Vase, Olive Green"
+      }
+    },
+    {
+      "sku": "NG-61",
+      "name": {
+        "from": "Red Tractor Coat Hook",
+        "to": "Red Tractor Coat Rack with Four Hooks"
+      }
+    },
+    {
+      "sku": "SP-41",
+      "name": {
+        "from": "Steampunk Gorilla on a Tank",
+        "to": "Golden Steampunk Gorilla on a Tank"
+      }
+    },
+    {
+      "sku": "DW-120",
+      "name": {
+        "from": "Iron Bread Basket and Cutlery Holder",
+        "to": "Bread Basket with Cutlery Holders, Cream"
+      }
+    },
+    {
+      "sku": "GV-80",
+      "name": {
+        "from": "Daffodil Bowl",
+        "to": "Shallow Glass Bowl, Butterfly and Flowers"
+      }
+    },
+    {
+      "sku": "RC-56",
+      "name": {
+        "from": "Fairy Birdfeeder",
+        "to": "Fairy Bird Feeder"
+      }
+    },
+    {
+      "sku": "EX-9",
+      "name": {
+        "from": "Young Woman with Raised Arms",
+        "to": "Wooden Sculpture of a Woman, Arms Raised"
+      }
+    },
+    {
+      "sku": "PT-168",
+      "name": {
+        "from": "Bronze-Mounted Porcelain Box and Cover",
+        "to": "Tall Trinket Box with Doves"
+      }
+    },
+    {
+      "sku": "AX-48",
+      "name": {
+        "from": "Set of Ten Putti Musicians",
+        "to": "Set of Ten Porcelain Cherub Musicians"
+      }
+    },
+    {
+      "sku": "DZ-150",
+      "name": {
+        "from": "Tree of Life Wall Panel",
+        "to": "Tall Tree of Life Wall Panel with Birds"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Panel"
+      }
+    },
+    {
+      "sku": "NH-77",
+      "name": {
+        "from": "Moai Head Planter, White",
+        "to": "Easter Island Head Planter, White"
+      }
+    },
+    {
+      "sku": "JC-105",
+      "name": {
+        "from": "Floral Candle Stand",
+        "to": "White Flower Candle Stand"
+      }
+    },
+    {
+      "sku": "TBA-25",
+      "name": {
+        "from": "Standing Madonna with Open Hands",
+        "to": "Virgin Mary with Open Hands"
+      }
+    },
+    {
+      "sku": "PT-65",
+      "name": {
+        "from": "Bronze Mounted Porcelain Bowl",
+        "to": "Footed Fruit Bowl with Winged Women, Cream"
+      }
+    },
+    {
+      "sku": "RW-7L",
+      "name": {
+        "from": "Garden Table, White",
+        "to": "Rectangular Garden Table, White"
+      }
+    },
+    {
+      "sku": "TR-21",
+      "name": {
+        "from": "Twin Angels with Shell Basin",
+        "to": "Holy Water Font with Two Angels"
+      }
+    },
+    {
+      "sku": "TBB-175",
+      "name": {
+        "from": "Mr Fox in Waistcoat",
+        "to": "Mr Fox in Waistcoat, Garden Statue"
+      }
+    },
+    {
+      "sku": "TBA-278",
+      "name": {
+        "from": "Eagle Taking Flight on a Rock",
+        "to": "Large Eagle Garden Statue on a Rock"
+      }
+    },
+    {
+      "sku": "RZ-56",
+      "name": {
+        "from": "Folding Iron Side Table, Brown",
+        "to": "Bathroom Side Table with Shelf, Brown"
+      }
+    },
+    {
+      "sku": "CL-114",
+      "name": {
+        "from": "Three-Light Wall Appliqué",
+        "to": "Three-Arm Gold Wall Sconce with Urn"
+      }
+    },
+    {
+      "sku": "TBB-11",
+      "name": {
+        "from": "Dancer Stretching Modernist Figure",
+        "to": "Stretching Dancer, Modern Garden Sculpture"
+      }
+    },
+    {
+      "sku": "NM-707",
+      "name": {
+        "from": "Ornate Floor Mirror, Brown Frame",
+        "to": "Ornate Full-Length Mirror, Brown Frame"
+      }
+    },
+    {
+      "sku": "MN-3",
+      "name": {
+        "from": "Art Glass Vase",
+        "to": "Red and Orange Glass Vase with Folded Rim"
+      }
+    },
+    {
+      "sku": "BX-70",
+      "name": {
+        "from": "Owl on a Skull",
+        "to": "Memento Mori Owl with Crowned Skull"
+      }
+    },
+    {
+      "sku": "PM-12",
+      "name": {
+        "from": "Porcelain Vase with Seated Figure",
+        "to": "Tall Porcelain Vase with Seated Woman"
+      }
+    },
+    {
+      "sku": "CL-100",
+      "name": {
+        "from": "Pair of Figural Candelabra, Gilt",
+        "to": "Pair of Large Candelabra with Women"
+      }
+    },
+    {
+      "sku": "NH-50",
+      "name": {
+        "from": "Pair of Welcome Dog Hooks",
+        "to": "Pair of Welcome Dog Coat Hooks"
+      }
+    },
+    {
+      "sku": "AX-30",
+      "name": {
+        "from": "Three Children Around a Vase",
+        "to": "Small Flower Pot with Three Children"
+      },
+      "slug": {
+        "from": "three-children-around-a-vase",
+        "to": "small-flower-pot-with-three-children"
+      }
+    },
+    {
+      "sku": "TBA-286",
+      "name": {
+        "from": "Rearing Horse",
+        "to": "Black Rearing Horse with Silver Legs"
+      },
+      "family": {
+        "from": "",
+        "to": "Rearing Horse"
+      }
+    },
+    {
+      "sku": "MB-900",
+      "name": {
+        "from": "Cast Iron Plant Table, White",
+        "to": "Plant Stand with Round Table Top, White"
+      },
+      "family": {
+        "from": "",
+        "to": "Cast Iron Plant Table, White"
+      }
+    },
+    {
+      "sku": "RV-114",
+      "name": {
+        "from": "Garden Bench, Green Patina",
+        "to": "Small Garden Bench, Weathered Green"
+      }
+    },
+    {
+      "sku": "DSFA-38",
+      "name": {
+        "from": "Nude Figure on a Cross",
+        "to": "Nude Paperweight, Woman on a Beam"
+      },
+      "family": {
+        "from": "",
+        "to": "Nude Figure on a Cross"
+      },
+      "slug": {
+        "from": "nude-figure-on-a-cross",
+        "to": "nude-paperweight-woman-on-a-beam"
+      }
+    },
+    {
+      "sku": "TZ-38",
+      "name": {
+        "from": "Demi Round Tree Bench, Brown",
+        "to": "Half-Round Tree Bench with Arms, Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Demi Round Tree Bench, Brown"
+      }
+    },
+    {
+      "sku": "CL-146",
+      "name": {
+        "from": "Mechanical Table Clock",
+        "to": "Glass Dome Clock with Blue Ball"
+      }
+    },
+    {
+      "sku": "TBE-68",
+      "name": {
+        "from": "Standing Greyhound, Head Turned",
+        "to": "Life-Size Standing Greyhound, Head Turned"
+      }
+    },
+    {
+      "sku": "IM-11",
+      "name": {
+        "from": "Brass Telescope on Stand",
+        "to": "Desk Telescope on Wooden Tripod"
+      },
+      "family": {
+        "from": "",
+        "to": "Brass Telescope on Stand"
+      }
+    },
+    {
+      "sku": "DZ-117",
+      "name": {
+        "from": "Iron Fruit Basket",
+        "to": "Low Wire Fruit Bowl, Dark Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Iron Fruit Basket"
+      }
+    },
+    {
+      "sku": "NC-39",
+      "name": {
+        "from": "Olympian Man Figurine",
+        "to": "Olympian Athlete with Outstretched Arms"
+      }
+    },
+    {
+      "sku": "TA-177",
+      "name": {
+        "from": "Tiffany-Style Table Lamp, Violet Blossom",
+        "to": "Tiffany-Style Table Lamp, Purple Blossom"
+      }
+    },
+    {
+      "sku": "CC-17",
+      "name": {
+        "from": "Bronze Mounted Porcelain Covered Bowl",
+        "to": "Butterfly Porcelain Bowl with Lid"
+      }
+    },
+    {
+      "sku": "TZ-48B",
+      "name": {
+        "from": "Seated Lion, Old Black",
+        "to": "Black Garden Lion, Head Left"
+      }
+    },
+    {
+      "sku": "MB-95",
+      "name": {
+        "from": "Ornate Plant Table, Reddish Green",
+        "to": "Ornate Round Side Table, Grey-Green"
+      }
+    },
+    {
+      "sku": "TZ-94",
+      "name": {
+        "from": "Pair of Scrolled Bird Baths",
+        "to": "Pair of Scrolled Bird Baths, Pale Green"
+      }
+    },
+    {
+      "sku": "NG-59",
+      "name": {
+        "from": "Blue Tractor Coat Hook",
+        "to": "Blue Tractor Coat Rack with Four Hooks"
+      }
+    },
+    {
+      "sku": "CL-140",
+      "name": {
+        "from": "Ten-Light Candelabrum",
+        "to": "Tall Ten-Light Candelabra with Urn"
+      }
+    },
+    {
+      "sku": "TBB-68",
+      "name": {
+        "from": "Book Face Sculpture",
+        "to": "Abstract Book Face Sculpture"
+      }
+    },
+    {
+      "sku": "BR-203",
+      "name": {
+        "from": "Thirteen-Light Figural Candelabrum",
+        "to": "Thirteen-Light Candelabra, Draped Youth"
+      },
+      "family": {
+        "from": "",
+        "to": "Thirteen-Light Figural Candelabrum"
+      }
+    },
+    {
+      "sku": "DZ-93",
+      "name": {
+        "from": "Set of Three Iron Bins",
+        "to": "Set of Three Wire Mesh Bins, Brown"
+      }
+    },
+    {
+      "sku": "TE-63",
+      "name": {
+        "from": "Abstract Sun Totem",
+        "to": "Abstract Geometric Sculpture with Spirals"
+      }
+    },
+    {
+      "sku": "HA-15",
+      "name": {
+        "from": "Egg Stand with Handle",
+        "to": "Egg Holder Stand for 12 Eggs"
+      }
+    },
+    {
+      "sku": "XW-26",
+      "name": {
+        "from": "Reading Putto",
+        "to": "Garden Cherub Reading a Book"
+      }
+    },
+    {
+      "sku": "XZ-92",
+      "name": {
+        "from": "Standing Heron, Cream",
+        "to": "Standing Garden Heron, Cream"
+      }
+    },
+    {
+      "sku": "BL-248",
+      "name": {
+        "from": "Diving Helmet Model",
+        "to": "Mini Diving Helmet Model"
+      },
+      "family": {
+        "from": "",
+        "to": "Diving Helmet Model"
+      }
+    },
+    {
+      "sku": "TBA-105",
+      "name": {
+        "from": "Resting Fairy",
+        "to": "Large Resting Garden Fairy"
+      }
+    },
+    {
+      "sku": "BJ-15",
+      "name": {
+        "from": "Winged Night Figure",
+        "to": "Winged Night, Woman with Folded Arms"
+      }
+    },
+    {
+      "sku": "HA-58",
+      "name": {
+        "from": "Pair of Deer Head Coat Hooks",
+        "to": "Pair of Stag Head Coat Hooks"
+      }
+    },
+    {
+      "sku": "TBA-192",
+      "name": {
+        "from": "Rearing Horse",
+        "to": "Large Rearing Horse"
+      },
+      "family": {
+        "from": "",
+        "to": "Rearing Horse"
+      }
+    },
+    {
+      "sku": "LA-175",
+      "name": {
+        "from": "Floral Tin Lantern",
+        "to": "Teardrop Lantern with Flowers"
+      }
+    },
+    {
+      "sku": "GV-90",
+      "name": {
+        "from": "Tulip Cameo Glass Vase",
+        "to": "Cameo Glass Vase with Orange Tulips"
+      }
+    },
+    {
+      "sku": "TZ-21",
+      "name": {
+        "from": "Round Birds and Leaves Wall Panel",
+        "to": "Round Bird and Vine Wall Art Panel"
+      }
+    },
+    {
+      "sku": "CW-116",
+      "name": {
+        "from": "Way of the Cross Figure",
+        "to": "Jesus Carrying the Cross, White"
+      }
+    },
+    {
+      "sku": "BE-60",
+      "name": {
+        "from": "Napoleon Crossing the Alps",
+        "to": "Napoleon on His Horse Crossing the Alps"
+      }
+    },
+    {
+      "sku": "TBA-280",
+      "name": {
+        "from": "Sting Ray, Blue Patina",
+        "to": "Blue Stingray with Curling Tail"
+      }
+    },
+    {
+      "sku": "MB-91",
+      "name": {
+        "from": "Ornate Plant Table, Brown",
+        "to": "Ornate Round Side Table, Brown"
+      }
+    },
+    {
+      "sku": "LA-157",
+      "name": {
+        "from": "Tin Lantern on Tall Stand",
+        "to": "Tall Floor Lantern with Bird"
+      }
+    },
+    {
+      "sku": "XZ-90",
+      "name": {
+        "from": "Scroll-Handled Bird Bath on Stand",
+        "to": "Bird Bath Dish with Scroll Handles"
+      }
+    },
+    {
+      "sku": "TBA-172",
+      "name": {
+        "from": "Prancing Horse",
+        "to": "Abstract Prancing Horse"
+      }
+    },
+    {
+      "sku": "HP-66",
+      "name": {
+        "from": "Model Roller, Orange",
+        "to": "Steam Roller Model, Orange"
+      }
+    },
+    {
+      "sku": "TBB-179",
+      "name": {
+        "from": "Modernist Female Nude",
+        "to": "Golden Curvy Woman on Tiptoe"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Female Nude"
+      }
+    },
+    {
+      "sku": "JT-4",
+      "name": {
+        "from": "Cat's Head Table Bell",
+        "to": "Cat's Head Dinner Bell"
+      }
+    },
+    {
+      "sku": "DSXL-5",
+      "name": {
+        "from": "Cow Head Towel Holder, White",
+        "to": "Cow Head Towel Ring Holder, White"
+      }
+    },
+    {
+      "sku": "JM-2",
+      "name": {
+        "from": "Ornate Mirror, Silver",
+        "to": "Large Ornate Silver Mirror with Cherubs"
+      }
+    },
+    {
+      "sku": "MB-126",
+      "name": {
+        "from": "Seated Mermaid Ornament",
+        "to": "Garden Mermaid with Raised Arms"
+      }
+    },
+    {
+      "sku": "DSBL-301",
+      "name": {
+        "from": "Christmas Bicycle Model",
+        "to": "Merry Christmas Bicycle Model"
+      }
+    },
+    {
+      "sku": "NN-76",
+      "name": {
+        "from": "Two-Tier Etagere with Cherub",
+        "to": "Two-Tier Etagere Stand with Cherub"
+      }
+    },
+    {
+      "sku": "DSBL-274",
+      "name": {
+        "from": "Diving Helmet Model",
+        "to": "Deep-Sea Diver's Helmet Model"
+      },
+      "family": {
+        "from": "",
+        "to": "Diving Helmet Model"
+      }
+    },
+    {
+      "sku": "BB-32/33",
+      "name": {
+        "from": "Pair of Parrot Candle Holders",
+        "to": "Pair of Parrot Candelabra"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Parrot Candle Holders"
+      }
+    },
+    {
+      "sku": "TZ-53",
+      "name": {
+        "from": "Tree of Life Wall Decor, Coloured",
+        "to": "Tree of Life Wall Decor, Green and Rust"
+      }
+    },
+    {
+      "sku": "LZ-4",
+      "name": {
+        "from": "Owl on a Book with Hidden Figure",
+        "to": "Owl on a Book with Hidden Nude"
+      }
+    },
+    {
+      "sku": "TZ-54",
+      "name": {
+        "from": "Tree of Life Wall Decor",
+        "to": "Tree of Life Wall Decor with Two Birds"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Decor"
+      }
+    },
+    {
+      "sku": "TBB-104",
+      "name": {
+        "from": "Seated Goblin with Book",
+        "to": "Garden Goblin Reading a Book"
+      }
+    },
+    {
+      "sku": "NM-1405",
+      "name": {
+        "from": "Ornate Brown Mirror",
+        "to": "Ornate Brown Framed Mirror"
+      }
+    },
+    {
+      "sku": "ND-42",
+      "name": {
+        "from": "Elephant with Raised Trunk",
+        "to": "Grey Elephant with Trunk Up"
+      },
+      "family": {
+        "from": "",
+        "to": "Elephant with Raised Trunk"
+      }
+    },
+    {
+      "sku": "RC-104",
+      "name": {
+        "from": "Face Resting on Hand",
+        "to": "Half Face Resting on Hand, Rusted"
+      }
+    },
+    {
+      "sku": "BF-3",
+      "name": {
+        "from": "Cherub Playing a Horn",
+        "to": "Sitting Cherub Playing a Horn"
+      }
+    },
+    {
+      "sku": "BL-379",
+      "name": {
+        "from": "Tin Hyper Car Model",
+        "to": "Racing Car Model, Number 8"
+      },
+      "slug": {
+        "from": "tin-hyper-car-model",
+        "to": "racing-car-model-number-8"
+      }
+    },
+    {
+      "sku": "NF-34",
+      "name": {
+        "from": "Wall Mirror with Two Putti",
+        "to": "Silver Oval Wall Mirror with Cherubs"
+      }
+    },
+    {
+      "sku": "NH-84",
+      "name": {
+        "from": "Three-Tier Flower Stand, Bronze",
+        "to": "Three-Tier Plant and Flower Stand, Bronze"
+      }
+    },
+    {
+      "sku": "BJ-88",
+      "name": {
+        "from": "Art Deco Spartan Helmet Mascot",
+        "to": "Art Deco Spartan Head Car Mascot"
+      }
+    },
+    {
+      "sku": "EC-9",
+      "name": {
+        "from": "Standing Man and Kneeling Woman",
+        "to": "Erotic Couple, Woman Kneeling"
+      }
+    },
+    {
+      "sku": "TBA-248",
+      "name": {
+        "from": "Modernist Walking Female Nude",
+        "to": "Tall Modernist Female Nude Walking"
+      }
+    },
+    {
+      "sku": "BL-345",
+      "name": {
+        "from": "Biplane Wind Spinner, Yellow",
+        "to": "Aeroplane Wind Spinner, Yellow"
+      }
+    },
+    {
+      "sku": "TE-526",
+      "name": {
+        "from": "Marble Fountain",
+        "to": "Tiered Stone Fountain with Petal Basins"
+      }
+    },
+    {
+      "sku": "BG-53",
+      "name": {
+        "from": "Cat Climbing into a Pot",
+        "to": "Ginger Cat Climbing into a Black Pot"
+      }
+    },
+    {
+      "sku": "TBB-113",
+      "name": {
+        "from": "Standing Bull",
+        "to": "Large Walking Bull with Raised Tail"
+      },
+      "family": {
+        "from": "",
+        "to": "Standing Bull"
+      },
+      "slug": {
+        "from": "standing-bull",
+        "to": "large-walking-bull-with-raised-tail"
+      }
+    },
+    {
+      "sku": "HL-102",
+      "name": {
+        "from": "Faceted Rhinoceros, Red",
+        "to": "Geometric Rhino, Red"
+      }
+    },
+    {
+      "sku": "NN-84",
+      "name": {
+        "from": "Planter with Wading Birds",
+        "to": "Art Nouveau Planter with Wading Birds, Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Planter with Wading Birds"
+      }
+    },
+    {
+      "sku": "PI-9",
+      "name": {
+        "from": "Elephant on a Fallen Log",
+        "to": "Elephant on a Fallen Log, Silver"
+      }
+    },
+    {
+      "sku": "TBE-65",
+      "name": {
+        "from": "Owl, Polished Finish",
+        "to": "Modern Owl on a Column, Silver"
+      }
+    },
+    {
+      "sku": "RF-71",
+      "name": {
+        "from": "Oval Iron Wire Basket",
+        "to": "Oval Wire Basket with Lid"
+      }
+    },
+    {
+      "sku": "HA-3",
+      "name": {
+        "from": "Hound Standing on a Rocky Base",
+        "to": "Hunting Dog Standing on a Rocky Base"
+      }
+    },
+    {
+      "sku": "NC-70",
+      "name": {
+        "from": "Monkey Toilet Roll Holder",
+        "to": "Novelty Monkey Toilet Roll Holder"
+      }
+    },
+    {
+      "sku": "DZ-162",
+      "name": {
+        "from": "Scrolled Wall Cross",
+        "to": "Scrolled Wall Cross, Pointed Ends"
+      }
+    },
+    {
+      "sku": "ND-41",
+      "name": {
+        "from": "Owl Figure, Gold Patina",
+        "to": "Miniature Owl Figurine, Gold Patina"
+      }
+    },
+    {
+      "sku": "NN-32",
+      "name": {
+        "from": "Two-Light Art Nouveau Candelabrum, Silver Plate",
+        "to": "Silver-Plated Art Nouveau Candelabra"
+      }
+    },
+    {
+      "sku": "TBB-42",
+      "name": {
+        "from": "Dourga Dancer, Arms Raised",
+        "to": "Dourga Dancer, Art Deco Garden Statue"
+      }
+    },
+    {
+      "sku": "BL-367",
+      "name": {
+        "from": "Open-Top Oldtimer Model, Black and Cream",
+        "to": "Open-Top Classic Car Model, Black and Cream"
+      }
+    },
+    {
+      "sku": "TBB-36",
+      "name": {
+        "from": "Moon Dancer",
+        "to": "Curvy Dancer on a Crescent Moon"
+      }
+    },
+    {
+      "sku": "NC-32",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Blindfolded Lady Justice, Olive Dress"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady Justice with Scales"
+      }
+    },
+    {
+      "sku": "DZ-207",
+      "name": {
+        "from": "Garden Bench, Old Grey",
+        "to": "Two-Seater Garden Bench, Old Grey"
+      }
+    },
+    {
+      "sku": "HA-93",
+      "name": {
+        "from": "Pair of Nude Bottle Openers",
+        "to": "Pair of Nude Woman Bottle Openers"
+      }
+    },
+    {
+      "sku": "RV-103",
+      "name": {
+        "from": "Round Table, Weathered Green",
+        "to": "Round Garden Bistro Table, Weathered Green"
+      }
+    },
+    {
+      "sku": "DSNN-7",
+      "name": {
+        "from": "Cockatoo Trinket Box",
+        "to": "White Bird Trinket Box"
+      }
+    },
+    {
+      "sku": "TBE-27",
+      "name": {
+        "from": "Modernist Couple",
+        "to": "Abstract Couple, Silver Finish"
+      }
+    },
+    {
+      "sku": "NC-1",
+      "name": {
+        "from": "Seated Ballerina Stretching",
+        "to": "Ballet Dancer Stretching in a Lunge"
+      },
+      "slug": {
+        "from": "seated-ballerina-stretching",
+        "to": "ballet-dancer-stretching-in-a-lunge"
+      }
+    },
+    {
+      "sku": "CL-141",
+      "name": {
+        "from": "Winged Victory Candelabrum, Two Light",
+        "to": "Small Candelabra with Winged Woman"
+      }
+    },
+    {
+      "sku": "DC-5",
+      "name": {
+        "from": "Girl in a Short Nightdress",
+        "to": "Art Deco Lady in Short Nightdress, Brown"
+      },
+      "slug": {
+        "from": "girl-in-a-short-nightdress",
+        "to": "art-deco-lady-in-short-nightdress-brown"
+      }
+    },
+    {
+      "sku": "HL-233",
+      "name": {
+        "from": "Bulldog in Sunglasses, Gold",
+        "to": "French Bulldog in Sunglasses, Satin Gold"
+      }
+    },
+    {
+      "sku": "FP-10",
+      "name": {
+        "from": "Half-Round Scrollwork Door Mat",
+        "to": "Half-Moon Scrollwork Door Mat"
+      }
+    },
+    {
+      "sku": "BJ-66",
+      "name": {
+        "from": "Art Deco Stork Mascot",
+        "to": "Art Deco Stork Car Mascot"
+      }
+    },
+    {
+      "sku": "JK-59",
+      "name": {
+        "from": "Bronze-Mounted Glass Bowl on Stand",
+        "to": "Glass Fruit Bowl on Stand with Stooping Man"
+      }
+    },
+    {
+      "sku": "HL-336",
+      "name": {
+        "from": "Bulldog in Sunglasses, Red Splash",
+        "to": "Large French Bulldog, Red Splash"
+      }
+    },
+    {
+      "sku": "VG-46",
+      "name": {
+        "from": "Discobolos after Myron",
+        "to": "The Discus Thrower, Discobolus"
+      }
+    },
+    {
+      "sku": "LA-174",
+      "name": {
+        "from": "Green Tin Lantern with Round Panes",
+        "to": "Porthole Lantern, Green"
+      }
+    },
+    {
+      "sku": "KL-80",
+      "name": {
+        "from": "Blindfolded Woman Head",
+        "to": "Blindfolded Female Head"
+      }
+    },
+    {
+      "sku": "HP-181",
+      "name": {
+        "from": "Dog Warning Garden Stake",
+        "to": "No Dog Poo Garden Sign"
+      }
+    },
+    {
+      "sku": "BL-239",
+      "name": {
+        "from": "Oldtimer Model Car, Green",
+        "to": "Classic Car Model with Luggage, Green"
+      }
+    },
+    {
+      "sku": "TBE-48",
+      "name": {
+        "from": "Standing Bull on Marble Base",
+        "to": "Abstract Gold Bull on Marble, Facing Right"
+      },
+      "family": {
+        "from": "",
+        "to": "Standing Bull on Marble Base"
+      }
+    },
+    {
+      "sku": "BL-376",
+      "name": {
+        "from": "Tin Bumpercar Model, Blue and Red",
+        "to": "Bumper Car Model, Blue and Red"
+      }
+    },
+    {
+      "sku": "BF-39",
+      "name": {
+        "from": "Modernist Golfer",
+        "to": "Abstract Golfer with Looped Arms"
+      }
+    },
+    {
+      "sku": "CW-14",
+      "name": {
+        "from": "Rhinoceros Head Wall Plaque",
+        "to": "Rhino Head Wall Art Plaque"
+      }
+    },
+    {
+      "sku": "NC-31",
+      "name": {
+        "from": "Big Five Safari Group, Gold",
+        "to": "Five African Safari Animals, Gold"
+      },
+      "slug": {
+        "from": "big-five-safari-group-gold",
+        "to": "five-african-safari-animals-gold"
+      }
+    },
+    {
+      "sku": "NG-82",
+      "name": {
+        "from": "Thinkers Tablet Stand",
+        "to": "Desk Tablet Stand with Two Thinkers"
+      }
+    },
+    {
+      "sku": "GV-91",
+      "name": {
+        "from": "Bell-Flower Cameo Vase, Green",
+        "to": "Small Bell-Flower Cameo Vase, Green"
+      }
+    },
+    {
+      "sku": "TBB-55",
+      "name": {
+        "from": "Ballerina en Pointe, Standing on One Leg",
+        "to": "Ballerina en Pointe Garden Statue"
+      }
+    },
+    {
+      "sku": "DZ-205",
+      "name": {
+        "from": "Two-Seat Garden Bench, Cream",
+        "to": "Two-Seater Garden Bench, Cream"
+      }
+    },
+    {
+      "sku": "TX-99",
+      "name": {
+        "from": "Concorde Aircraft Model",
+        "to": "Large Concorde Aircraft Model"
+      }
+    },
+    {
+      "sku": "TBA-144",
+      "name": {
+        "from": "Four Children Fountain",
+        "to": "Pedestal Fountain with Four Children"
+      }
+    },
+    {
+      "sku": "CW-31",
+      "name": {
+        "from": "Retro Beach Girl, Seated",
+        "to": "Retro Bathing Beauty, Seated, Red"
+      }
+    },
+    {
+      "sku": "DSKF-81",
+      "name": {
+        "from": "Reclining Couple",
+        "to": "Reclining Nude Couple"
+      }
+    },
+    {
+      "sku": "JK-12",
+      "name": {
+        "from": "Rider on a Dromedary",
+        "to": "Camel Rider with Spear"
+      }
+    },
+    {
+      "sku": "YY-121",
+      "name": {
+        "from": "Bust of a Young Woman on Marble Plinth",
+        "to": "Small Female Bust on Marble Plinth"
+      }
+    },
+    {
+      "sku": "BF-37",
+      "name": {
+        "from": "Art Deco Dancer with Scarf",
+        "to": "Art Deco Female Dancer, Skirt Spread Wide"
+      },
+      "slug": {
+        "from": "art-deco-dancer-with-scarf",
+        "to": "art-deco-female-dancer-skirt-spread-wide"
+      }
+    },
+    {
+      "sku": "RC-92",
+      "name": {
+        "from": "Winged Angel Wall Font",
+        "to": "Winged Angel Holy Water Font"
+      }
+    },
+    {
+      "sku": "RC-97",
+      "name": {
+        "from": "Embracing Couple, Rusted",
+        "to": "Tall Embracing Couple, Rusted"
+      }
+    },
+    {
+      "sku": "VG-56",
+      "name": {
+        "from": "Alerte, Winged Archer",
+        "to": "Winged Cupid with Bow and Shield"
+      }
+    },
+    {
+      "sku": "BX-62",
+      "name": {
+        "from": "Bird in Flight",
+        "to": "Pigeon in Flight, One Wing Raised"
+      }
+    },
+    {
+      "sku": "TBB-38",
+      "name": {
+        "from": "Reclining Female Nude",
+        "to": "Curvy Nude Woman Reclining"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Female Nude"
+      }
+    },
+    {
+      "sku": "DSBL-317",
+      "name": {
+        "from": "Classic Christmas Car",
+        "to": "Classic Car with Christmas Tree"
+      }
+    },
+    {
+      "sku": "TBB-134",
+      "name": {
+        "from": "Gold Bison",
+        "to": "African Buffalo, Gold Finish"
+      }
+    },
+    {
+      "sku": "BR-108",
+      "name": {
+        "from": "Mercury on Marble Base",
+        "to": "Flying Mercury on Marble Base, Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Mercury on Marble Base"
+      }
+    },
+    {
+      "sku": "XW-42",
+      "name": {
+        "from": "Standing Stork, Rust Finish",
+        "to": "Walking Stork Garden Statue, Rust Finish"
+      }
+    },
+    {
+      "sku": "DZ-160",
+      "name": {
+        "from": "Tree of Life Wall Decor",
+        "to": "Large Tree of Life Wall Decor with Roots"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Decor"
+      }
+    },
+    {
+      "sku": "TBE-64",
+      "name": {
+        "from": "Running Jaguar on Marble Base",
+        "to": "Running Jaguar on Marble Base, Silver"
+      },
+      "family": {
+        "from": "",
+        "to": "Running Jaguar on Marble Base"
+      }
+    },
+    {
+      "sku": "BL-372",
+      "name": {
+        "from": "Tin Spitfire Model, Red",
+        "to": "Red Fighter Plane Model with White Stars"
+      }
+    },
+    {
+      "sku": "RC-10",
+      "name": {
+        "from": "Pair of Rusty Putti Bookends",
+        "to": "Pair of Rusty Cherub Bookends"
+      }
+    },
+    {
+      "sku": "BD-2",
+      "name": {
+        "from": "Goblin Playing Saxophone",
+        "to": "Goblin Saxophone Player in Yellow Boots"
+      },
+      "family": {
+        "from": "",
+        "to": "Goblin Playing Saxophone"
+      }
+    },
+    {
+      "sku": "BG-56",
+      "name": {
+        "from": "Death with Scales and Scythe",
+        "to": "Grim Reaper with Scythe and Scales"
+      }
+    },
+    {
+      "sku": "CW-10",
+      "name": {
+        "from": "Rhinoceros Head on a Base",
+        "to": "Driftwood-Effect Rhino Head on a Base"
+      }
+    },
+    {
+      "sku": "NH-52",
+      "name": {
+        "from": "Oval Mirror with Horse Crest",
+        "to": "Wide Oval Mirror with Scrolled Crest"
+      }
+    },
+    {
+      "sku": "TBF-16",
+      "name": {
+        "from": "Apoxyomenos After Lysippos",
+        "to": "Greek Athlete Fragment, Apoxyomenos"
+      }
+    },
+    {
+      "sku": "CW-119",
+      "name": {
+        "from": "A resin statue of jesus",
+        "to": "Life-Size Jesus Statue"
+      }
+    },
+    {
+      "sku": "LA-193",
+      "name": {
+        "from": "Tripod Lantern, Tall",
+        "to": "Tripod Floor Lantern, Gold"
+      }
+    },
+    {
+      "sku": "TBA-119",
+      "name": {
+        "from": "Striding Bull",
+        "to": "Life-Size Striding Bull"
+      },
+      "family": {
+        "from": "",
+        "to": "Striding Bull"
+      }
+    },
+    {
+      "sku": "DSFA-81",
+      "name": {
+        "from": "Modernist Female Nude",
+        "to": "Abstract Curvy Female Nude on One Knee"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Female Nude"
+      }
+    },
+    {
+      "sku": "NG-56",
+      "name": {
+        "from": "Seated Nipper Dog Bank",
+        "to": "Large Nipper Dog Piggy Bank"
+      }
+    },
+    {
+      "sku": "BE-61",
+      "name": {
+        "from": "Screaming Figure with Hands to Head",
+        "to": "The Scream, Figure with Hands to Head"
+      }
+    },
+    {
+      "sku": "GD-11",
+      "name": {
+        "from": "Meditating Frog",
+        "to": "Meditating Frog Garden Statue, Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Meditating Frog"
+      }
+    },
+    {
+      "sku": "BX-15",
+      "name": {
+        "from": "Steampunk Skull",
+        "to": "Steampunk Skull with Gears"
+      }
+    },
+    {
+      "sku": "CW-115",
+      "name": {
+        "from": "Draped Female Nude Figure",
+        "to": "Classical Female Nude with Raised Cloth"
+      },
+      "slug": {
+        "from": "draped-female-nude-figure",
+        "to": "classical-female-nude-with-raised-cloth"
+      }
+    },
+    {
+      "sku": "BF-35",
+      "name": {
+        "from": "Struggle for Life",
+        "to": "Struggle for Life, Man and Tiger"
+      }
+    },
+    {
+      "sku": "TE-580",
+      "name": {
+        "from": "Marble Torso of a Man",
+        "to": "Anatomical Male Torso"
+      }
+    },
+    {
+      "sku": "RW-188",
+      "name": {
+        "from": "Pair of Iron Bird Cages, White",
+        "to": "Pair of Decorative Bird Cages, White"
+      }
+    },
+    {
+      "sku": "TBD-15",
+      "name": {
+        "from": "Eagle in Dive",
+        "to": "Bald Eagle in a Dive"
+      }
+    },
+    {
+      "sku": "NC-74",
+      "name": {
+        "from": "Graffiti Face Resting on Hand",
+        "to": "Graffiti Art Face Resting on Hand"
+      }
+    },
+    {
+      "sku": "TBA-253",
+      "name": {
+        "from": "Dancer in Arabesque",
+        "to": "Modern Bronze Dancer Holding Her Raised Foot"
+      },
+      "slug": {
+        "from": "dancer-in-arabesque",
+        "to": "modern-bronze-dancer-holding-her-raised-foot"
+      }
+    },
+    {
+      "sku": "TZ-45",
+      "name": {
+        "from": "Spread-Wing Owl on Branch",
+        "to": "Owl Wall Decor with Spread Wings"
+      }
+    },
+    {
+      "sku": "EX-11",
+      "name": {
+        "from": "Everlasting Love",
+        "to": "Everlasting Love, Man Kneeling to a Woman"
+      }
+    },
+    {
+      "sku": "TBA-115",
+      "name": {
+        "from": "Modernist Bull",
+        "to": "Large Modern Bull"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Bull"
+      }
+    },
+    {
+      "sku": "HL-320",
+      "name": {
+        "from": "Chinkara Skull on Stand",
+        "to": "Antelope Skull on Stand, Black"
+      },
+      "family": {
+        "from": "",
+        "to": "Chinkara Skull on Stand"
+      }
+    },
+    {
+      "sku": "TBA-252",
+      "name": {
+        "from": "Modernist Female Dancer",
+        "to": "Abstract Female Dancer Bending Sideways"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Female Dancer"
+      }
+    },
+    {
+      "sku": "BL-370",
+      "name": {
+        "from": "Tin Model Motorcycle",
+        "to": "Black Motorcycle Model with Red Case"
+      }
+    },
+    {
+      "sku": "GR-2",
+      "name": {
+        "from": "Square Gramophone Replica",
+        "to": "Square Wind-Up Gramophone"
+      }
+    },
+    {
+      "sku": "RZ-188",
+      "name": {
+        "from": "Pair of Bird Cages, Brown",
+        "to": "Pair of Decorative Bird Cages, Brown"
+      }
+    },
+    {
+      "sku": "RW-212",
+      "name": {
+        "from": "Musicians Wall Decoration",
+        "to": "Musicians Wall Decor, Band with Piano"
+      }
+    },
+    {
+      "sku": "TBB-109",
+      "name": {
+        "from": "Madonna in Hooded Robe",
+        "to": "Praying Virgin Mary in Hooded Robe"
+      }
+    },
+    {
+      "sku": "XT-92",
+      "name": {
+        "from": "Huntress with Bow and Hounds",
+        "to": "Huntress Archer with Two Hounds"
+      }
+    },
+    {
+      "sku": "LA-202",
+      "name": {
+        "from": "Tin Lantern, Silver and Green",
+        "to": "Ornate Globe Lantern, Silver and Green"
+      }
+    },
+    {
+      "sku": "HL-232",
+      "name": {
+        "from": "Bulldog in Sunglasses, Black",
+        "to": "French Bulldog in White Sunglasses, Black"
+      }
+    },
+    {
+      "sku": "DSFA-13",
+      "name": {
+        "from": "Reclining Female Nude",
+        "to": "Faceless Nude Woman Reclining"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Female Nude"
+      }
+    },
+    {
+      "sku": "PK-43",
+      "name": {
+        "from": "Pair of Angel Boxes",
+        "to": "Pair of Angel Trinket Boxes"
+      }
+    },
+    {
+      "sku": "TBD-19",
+      "name": {
+        "from": "Hoop Dancer",
+        "to": "Gymnast with Hoop, Standing Split"
+      },
+      "family": {
+        "from": "",
+        "to": "Hoop Dancer"
+      }
+    },
+    {
+      "sku": "DSEC-30",
+      "name": {
+        "from": "Standing Male Nude",
+        "to": "Erotic Male Nude, Standing"
+      }
+    },
+    {
+      "sku": "TBA-123",
+      "name": {
+        "from": "Seated Winged Figure",
+        "to": "Sitting Fairy Looking Up"
+      }
+    },
+    {
+      "sku": "RC-90",
+      "name": {
+        "from": "Crowing Rooster, Rusted",
+        "to": "Crowing Rooster Garden Statue, Rusty"
+      }
+    },
+    {
+      "sku": "PI-25",
+      "name": {
+        "from": "Ceremonial Hacha Sculpture",
+        "to": "Hacha Head with Scroll Headdress"
+      },
+      "family": {
+        "from": "",
+        "to": "Ceremonial Hacha Sculpture"
+      }
+    },
+    {
+      "sku": "TE-571",
+      "name": {
+        "from": "Bust of a Young Man",
+        "to": "Classical Male Bust"
+      }
+    },
+    {
+      "sku": "DSJC-10",
+      "name": {
+        "from": "Mounted Porcelain Claret Jug",
+        "to": "Art Nouveau Porcelain Claret Jug"
+      }
+    },
+    {
+      "sku": "LH-11",
+      "name": {
+        "from": "Cow, Pig and Rooster Stack",
+        "to": "Farm Animal Stack: Cow, Pig and Rooster"
+      }
+    },
+    {
+      "sku": "JA-30",
+      "name": {
+        "from": "Pair of Elephants Playing",
+        "to": "Pair of Elephant Shelf Sitters"
+      }
+    },
+    {
+      "sku": "YY-79",
+      "name": {
+        "from": "Stag on Rock",
+        "to": "Large Stag on a Rock"
+      }
+    },
+    {
+      "sku": "KL-69",
+      "name": {
+        "from": "Standing Man, Modernist Figure",
+        "to": "Slender Standing Man, Modern Figure"
+      }
+    },
+    {
+      "sku": "TBD-56",
+      "name": {
+        "from": "Standing Lion",
+        "to": "Walking Lion"
+      },
+      "slug": {
+        "from": "standing-lion",
+        "to": "walking-lion"
+      }
+    },
+    {
+      "sku": "TBF-29",
+      "name": {
+        "from": "Hippopotamus with Open Jaws",
+        "to": "Hippo with Open Mouth"
+      }
+    },
+    {
+      "sku": "MH-1002",
+      "name": {
+        "from": "Large Rooster Garden Ornament",
+        "to": "Giant Colourful Rooster Garden Statue"
+      }
+    },
+    {
+      "sku": "BG-20",
+      "name": {
+        "from": "Lion Attacking a Serpent",
+        "to": "Lion Attacking a Green Snake"
+      }
+    },
+    {
+      "sku": "RC-18",
+      "name": {
+        "from": "Pair of Rusted Ballet Dancers",
+        "to": "Pair of Ballerina Garden Statues, Rusted"
+      }
+    },
+    {
+      "sku": "TBA-129",
+      "name": {
+        "from": "Modernist Lion Standing",
+        "to": "Modern Standing Lion, Facing Right"
+      }
+    },
+    {
+      "sku": "BL-380",
+      "name": {
+        "from": "Bicycle Model with Milk Churns",
+        "to": "Bicycle Model with Two Pails"
+      },
+      "slug": {
+        "from": "bicycle-model-with-milk-churns",
+        "to": "bicycle-model-with-two-pails"
+      }
+    },
+    {
+      "sku": "RW-33",
+      "name": {
+        "from": "Pair of Chickens Wall Decor, White",
+        "to": "Chicken and Rooster Wall Decor, White"
+      }
+    },
+    {
+      "sku": "RC-40",
+      "name": {
+        "from": "Speak No Evil Figurine",
+        "to": "Speak No Evil Face, Rusted"
+      }
+    },
+    {
+      "sku": "TBA-179",
+      "name": {
+        "from": "Dancer with Raised Arms",
+        "to": "Tall Bronze Woman with Raised Arms"
+      }
+    },
+    {
+      "sku": "WB-26",
+      "name": {
+        "from": "Hunter on Camelback",
+        "to": "Arab Hunter on Camel Attacked by Lion"
+      }
+    },
+    {
+      "sku": "KF-29",
+      "name": {
+        "from": "Harlequinade Dancer on Marble Base",
+        "to": "Art Deco Harlequin Dancer, Leg Raised"
+      }
+    },
+    {
+      "sku": "ML-23",
+      "name": {
+        "from": "Thief and Robbery Mechanical Bank",
+        "to": "Policeman and Thief Mechanical Bank"
+      }
+    },
+    {
+      "sku": "TBE-38",
+      "name": {
+        "from": "Modernist Dancer",
+        "to": "Curvy Woman Doing a Handstand"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Dancer"
+      }
+    },
+    {
+      "sku": "BL-292",
+      "name": {
+        "from": "Tin Surf Bus Model, Red",
+        "to": "Camper Van Model with Surfboard, Red"
+      }
+    },
+    {
+      "sku": "TZ-80",
+      "name": {
+        "from": "Speak No Evil Figure",
+        "to": "Speak No Evil Face, Garden Sculpture"
+      }
+    },
+    {
+      "sku": "DSJK-11",
+      "name": {
+        "from": "Diana Victorious",
+        "to": "Diana Victorious, Goddess with Boar"
+      },
+      "family": {
+        "from": "",
+        "to": "Diana Victorious"
+      }
+    },
+    {
+      "sku": "BF-21",
+      "name": {
+        "from": "Bachante with Grapes",
+        "to": "Seated Bacchante with Grapes"
+      }
+    },
+    {
+      "sku": "KF-12",
+      "name": {
+        "from": "Mare and Foal",
+        "to": "Horse and Foal"
+      },
+      "slug": {
+        "from": "mare-and-foal",
+        "to": "horse-and-foal"
+      }
+    },
+    {
+      "sku": "RC-100",
+      "name": {
+        "from": "Seated Bulldog, Rusted",
+        "to": "Seated French Bulldog, Rusted"
+      }
+    },
+    {
+      "sku": "LA-203",
+      "name": {
+        "from": "Tin Lantern, Green",
+        "to": "Triple Lantern with Handle, Green"
+      }
+    },
+    {
+      "sku": "ML-81",
+      "name": {
+        "from": "Pumpkin Mechanical Bank",
+        "to": "Halloween Pumpkin Mechanical Bank"
+      }
+    },
+    {
+      "sku": "LZ-2",
+      "name": {
+        "from": "Lady in a Ruffled Cape",
+        "to": "Lady in a Ruffled Coat with Hidden Nude"
+      },
+      "slug": {
+        "from": "lady-in-a-ruffled-cape",
+        "to": "lady-in-a-ruffled-coat-with-hidden-nude"
+      }
+    },
+    {
+      "sku": "CBT-11",
+      "name": {
+        "from": "White Cedar Cylinder Churn",
+        "to": "Wooden Butter Churn with Hand Crank"
+      }
+    },
+    {
+      "sku": "HL-225",
+      "name": {
+        "from": "Bulldog in Sunglasses, Blue",
+        "to": "Large French Bulldog in Sunglasses, Blue"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Blue"
+      }
+    },
+    {
+      "sku": "DSJK-10",
+      "name": {
+        "from": "Little Dancer, Head Raised",
+        "to": "Little Dancer Aged Fourteen, Head Raised"
+      }
+    },
+    {
+      "sku": "BL-381",
+      "name": {
+        "from": "Tin Biplane Model, Cream",
+        "to": "Large Biplane Model, Cream"
+      }
+    },
+    {
+      "sku": "NG-58",
+      "name": {
+        "from": "Dog Says No Garden Stake",
+        "to": "No Dog Fouling Sign on Stake"
+      }
+    },
+    {
+      "sku": "KF-38",
+      "name": {
+        "from": "Figural Table Bell",
+        "to": "Lady in a Hat Table Bell"
+      }
+    },
+    {
+      "sku": "HA-63",
+      "name": {
+        "from": "Seated Thinker Figurine, Antique Green",
+        "to": "Small Seated Thinker Figurine, Green"
+      }
+    },
+    {
+      "sku": "RF-73",
+      "name": {
+        "from": "Round Iron Wire Basket",
+        "to": "Round Wire Basket with Lid"
+      }
+    },
+    {
+      "sku": "YY-119",
+      "name": {
+        "from": "Warrior Bust with Spear",
+        "to": "Native American Warrior Bust with Spear"
+      }
+    },
+    {
+      "sku": "CW-106",
+      "name": {
+        "from": "Standing Woman Statue",
+        "to": "Classical Woman Statue with a Lyre"
+      }
+    },
+    {
+      "sku": "MG-142",
+      "name": {
+        "from": "Art Glass Dancer, Red and Striped",
+        "to": "Art Glass Woman, Red and Striped"
+      }
+    },
+    {
+      "sku": "WB-2",
+      "name": {
+        "from": "Carpet Seller with Rug",
+        "to": "Arab Carpet Seller with Rug"
+      }
+    },
+    {
+      "sku": "NF-111",
+      "name": {
+        "from": "Octagonal Mirror Tray, Gold Border",
+        "to": "Octagonal Mirrored Tray, Gold Border"
+      }
+    },
+    {
+      "sku": "BX-21",
+      "name": {
+        "from": "Athena with Serpent Staff",
+        "to": "Greek Goddess with Winged Snake Staff"
+      }
+    },
+    {
+      "sku": "NB-7",
+      "name": {
+        "from": "Elephant Head Wall Console",
+        "to": "Elephant Head Decorative Wall Shelf"
+      }
+    },
+    {
+      "sku": "PM-6",
+      "name": {
+        "from": "Cache-Pot with Two Faces, Colour Blocks",
+        "to": "Plant Pot with Two Faces, Colour Blocks"
+      }
+    },
+    {
+      "sku": "TA-158",
+      "name": {
+        "from": "Tiffany-Style Grapevine Table Lamp",
+        "to": "Tiffany-Style Grapevine Table Lamp with Birds"
+      }
+    },
+    {
+      "sku": "TBE-51",
+      "name": {
+        "from": "Art Deco Nude with Glass Bowl",
+        "to": "Art Deco Nude Lady Lamp with Glass Globe"
+      }
+    },
+    {
+      "sku": "HA-49",
+      "name": {
+        "from": "Pair of Poppy Wall Brackets",
+        "to": "Pair of Flower Shelf Brackets, Bronze Look"
+      },
+      "slug": {
+        "from": "pair-of-poppy-wall-brackets",
+        "to": "pair-of-flower-shelf-brackets-bronze-look"
+      }
+    },
+    {
+      "sku": "LA-200",
+      "name": {
+        "from": "Oval Mirrored Lantern",
+        "to": "Oval Silver Lantern with Rosettes"
+      }
+    },
+    {
+      "sku": "DSTM-109",
+      "name": {
+        "from": "Bust of Napoleon",
+        "to": "Bust of Napoleon Bonaparte"
+      }
+    },
+    {
+      "sku": "PT-77",
+      "name": {
+        "from": "Bronze-Mounted Porcelain Bowl on Stand",
+        "to": "Fruit Bowl on Stand with Robed Woman"
+      }
+    },
+    {
+      "sku": "GV-63",
+      "name": {
+        "from": "Lily Pond Vase",
+        "to": "Round Lily Pond Vase, Orange"
+      }
+    },
+    {
+      "sku": "HA-54",
+      "name": {
+        "from": "Open-Mouthed Piggy Bank",
+        "to": "Yellow Piggy Bank with Tongue Out"
+      }
+    },
+    {
+      "sku": "VG-94",
+      "name": {
+        "from": "Hebe and the Eagle",
+        "to": "Goddess Hebe and the Eagle"
+      }
+    },
+    {
+      "sku": "NG-76",
+      "name": {
+        "from": "Pair of Pig Bookends",
+        "to": "Pair of Pink Pig Bookends, Green Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Pig Bookends"
+      }
+    },
+    {
+      "sku": "RC-14",
+      "name": {
+        "from": "Legionary Bust, Rusted",
+        "to": "Roman Legionary Bust, Rusted"
+      }
+    },
+    {
+      "sku": "MB-5",
+      "name": {
+        "from": "Garden Bench",
+        "to": "Ornate Garden Bench with Scrolling Leaves"
+      },
+      "family": {
+        "from": "",
+        "to": "Garden Bench"
+      }
+    },
+    {
+      "sku": "YY-92",
+      "name": {
+        "from": "Standing Madonna",
+        "to": "Virgin Mary with Hand on Heart"
+      }
+    },
+    {
+      "sku": "MG-227",
+      "name": {
+        "from": "Art Glass Bull, Brown and Amber",
+        "to": "Large Art Glass Bull, Brown and Amber"
+      }
+    },
+    {
+      "sku": "NF-100",
+      "name": {
+        "from": "Ornate Silver Rococo Mirror",
+        "to": "Ornate Silver Wall Mirror, Heart-Shaped Glass"
+      }
+    },
+    {
+      "sku": "BL-226",
+      "name": {
+        "from": "Tin Model Fire Engine",
+        "to": "Open-Cab Fire Engine Model with Ladder"
+      }
+    },
+    {
+      "sku": "BE-2",
+      "name": {
+        "from": "Modernist Female Nude",
+        "to": "Abstract Female Nude in Gold and Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Female Nude"
+      }
+    },
+    {
+      "sku": "TA-176",
+      "name": {
+        "from": "Tiffany-Style Tulip Table Lamp",
+        "to": "Tiffany-Style Tulip Table Lamp, Pink"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Tulip Table Lamp"
+      }
+    },
+    {
+      "sku": "JC-87",
+      "name": {
+        "from": "Porcelain Fruit Stand with Putti",
+        "to": "Porcelain Fruit Bowl on Stand, Two Cherubs"
+      }
+    },
+    {
+      "sku": "IM-8",
+      "name": {
+        "from": "Monocular in Wooden Box",
+        "to": "Brass Spyglass in Wooden Box"
+      }
+    },
+    {
+      "sku": "XW-28",
+      "name": {
+        "from": "Angel Wings, Antique White",
+        "to": "Pair of Large Angel Wings, Off-White"
+      }
+    },
+    {
+      "sku": "TBB-132G",
+      "name": {
+        "from": "Modernist Female Nude, Green",
+        "to": "Dancing Female Nude Garden Statue, Green"
+      }
+    },
+    {
+      "sku": "NH-40",
+      "name": {
+        "from": "Bird Bath",
+        "to": "Shell Bird Bath with Two Birds, White"
+      }
+    },
+    {
+      "sku": "NF-141",
+      "name": {
+        "from": "Cherub Mirror, Silver Frame",
+        "to": "Small Round Silver Mirror with Cherubs"
+      }
+    },
+    {
+      "sku": "TBA-174",
+      "name": {
+        "from": "Rearing Horse on Marble Base",
+        "to": "Prancing Horse, Right Foreleg Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Rearing Horse on Marble Base"
+      },
+      "slug": {
+        "from": "rearing-horse-on-marble-base",
+        "to": "prancing-horse-right-foreleg-raised"
+      }
+    },
+    {
+      "sku": "TBA-42",
+      "name": {
+        "from": "Standing Christ with Raised Hand",
+        "to": "Standing Jesus Christ with Raised Hand"
+      }
+    },
+    {
+      "sku": "TA-117",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Red Tiffany-Style Dragonfly Lamp, Lit Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "BG-48",
+      "name": {
+        "from": "Thoughtful Monkey on Books",
+        "to": "Monkey on Books Holding a Skull"
+      }
+    },
+    {
+      "sku": "TA-113",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Floral Dragonfly Table Lamp"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TBA-245",
+      "name": {
+        "from": "Crow Standing, Dark Patina",
+        "to": "Black Crow, Standing"
+      }
+    },
+    {
+      "sku": "BF-40",
+      "name": {
+        "from": "Crusader with Credo Banner",
+        "to": "Medieval Knight with Credo Banner"
+      }
+    },
+    {
+      "sku": "ML-4",
+      "name": {
+        "from": "Man in Tower Mechanical Bank",
+        "to": "Man in Castle Tower Mechanical Bank"
+      }
+    },
+    {
+      "sku": "HL-285",
+      "name": {
+        "from": "Bulldog in Sunglasses and Tie, White",
+        "to": "French Bulldog in Sunglasses, White"
+      }
+    },
+    {
+      "sku": "CC-5",
+      "name": {
+        "from": "Jewel Box with Snail",
+        "to": "Painted Trinket Box with Snail"
+      }
+    },
+    {
+      "sku": "DC-51",
+      "name": {
+        "from": "Dancer with Ball",
+        "to": "Art Deco Nude Dancer with Ball"
+      }
+    },
+    {
+      "sku": "HL-293",
+      "name": {
+        "from": "Bulldog with Sunglasses and Tie",
+        "to": "French Bulldog in Sunglasses, White and Tan"
+      }
+    },
+    {
+      "sku": "SL-28",
+      "name": {
+        "from": "Children Playing Leap-Frog",
+        "to": "Children Playing Leapfrog"
+      }
+    },
+    {
+      "sku": "TBE-25",
+      "name": {
+        "from": "Owl on a Column",
+        "to": "Modern Owl on a Column, Dark Brown"
+      }
+    },
+    {
+      "sku": "NN-63",
+      "name": {
+        "from": "Dragonfly Box and Cover",
+        "to": "Floral Trinket Box with Dragonfly"
+      }
+    },
+    {
+      "sku": "HL-281",
+      "name": {
+        "from": "Bulldog in Sunglasses, Lilac",
+        "to": "French Bulldog in Sunglasses, Pink"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Lilac"
+      }
+    },
+    {
+      "sku": "RA-11",
+      "name": {
+        "from": "Great Helm on Stand",
+        "to": "Knight Helmet with Plume on Stand"
+      }
+    },
+    {
+      "sku": "TX-39",
+      "name": {
+        "from": "Claw and Feather Letter Opener",
+        "to": "Pair of Claw and Feather Letter Openers"
+      }
+    },
+    {
+      "sku": "JM-4",
+      "name": {
+        "from": "Ornate Overmantle Mirror, Silver",
+        "to": "Ornate Overmantle Mirror with Roses, Silver"
+      }
+    },
+    {
+      "sku": "GM-1405",
+      "name": {
+        "from": "Gold Ornate Wall Mirror",
+        "to": "Ornate Wall Mirror, Satin Gold"
+      },
+      "family": {
+        "from": "",
+        "to": "Gold Ornate Wall Mirror"
+      }
+    },
+    {
+      "sku": "AX-69",
+      "name": {
+        "from": "Figure Double Mustard Pot",
+        "to": "Double Mustard Pot with Seated Lady"
+      }
+    },
+    {
+      "sku": "HP-199",
+      "name": {
+        "from": "Lobster Boot Jack",
+        "to": "Lobster Boot Jack, Red"
+      },
+      "family": {
+        "from": "",
+        "to": "Lobster Boot Jack"
+      }
+    },
+    {
+      "sku": "TBE-73",
+      "name": {
+        "from": "Dragon with Pearl, Old Silver",
+        "to": "Chinese Dragon with Pearl, Silver"
+      }
+    },
+    {
+      "sku": "LA-208",
+      "name": {
+        "from": "Two-Tier Cake Stand, Green",
+        "to": "Two-Tier Leaf Cake Stand, Green"
+      }
+    },
+    {
+      "sku": "MB-88",
+      "name": {
+        "from": "Tractor Seat Bar Stool, Sunshine Blue",
+        "to": "Tractor Seat Bar Stool, Navy Blue"
+      }
+    },
+    {
+      "sku": "XL-103",
+      "name": {
+        "from": "Wall Fountain",
+        "to": "Wall Fountain, Cream White"
+      }
+    },
+    {
+      "sku": "TZ-22",
+      "name": {
+        "from": "Demi Round Tree Bench, Brown",
+        "to": "Half-Round Tree Bench, Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Demi Round Tree Bench, Brown"
+      }
+    },
+    {
+      "sku": "PM-7",
+      "name": {
+        "from": "Art Deco Flower Vase",
+        "to": "Art Deco Vase, Orange and Blue Band, 40 cm"
+      },
+      "family": {
+        "from": "",
+        "to": "Art Deco Flower Vase"
+      }
+    },
+    {
+      "sku": "GI-9",
+      "name": {
+        "from": "Minerva Laguna Bar Globe",
+        "to": "Globe Bar on Wheels, Light Green"
+      }
+    },
+    {
+      "sku": "RW-14",
+      "name": {
+        "from": "White Garden Bench",
+        "to": "Small Garden Bench, White"
+      }
+    },
+    {
+      "sku": "SM-1407",
+      "name": {
+        "from": "Leaning Floor Mirror, Champagne Gold",
+        "to": "Ornate Full-Length Bedroom Mirror, Champagne"
+      }
+    },
+    {
+      "sku": "IM-10",
+      "name": {
+        "from": "Brass Telescope on Stand",
+        "to": "Floor-Standing Brass Telescope on Tripod"
+      },
+      "family": {
+        "from": "",
+        "to": "Brass Telescope on Stand"
+      }
+    },
+    {
+      "sku": "FD-15",
+      "name": {
+        "from": "Ornate Gold Overmantle Mirror",
+        "to": "Ornate Gold Overmantle Mirror with Cherubs"
+      },
+      "family": {
+        "from": "",
+        "to": "Ornate Gold Overmantle Mirror"
+      }
+    },
+    {
+      "sku": "IM-21",
+      "name": {
+        "from": "Pocket Compass, Green Dial",
+        "to": "Pocket Compass in Brown Case"
+      },
+      "slug": {
+        "from": "pocket-compass-green-dial",
+        "to": "pocket-compass-in-brown-case"
+      }
+    },
+    {
+      "sku": "RC-13",
+      "name": {
+        "from": "Putto Bird Bath, Rusted",
+        "to": "Cherub Bird Bath on Column, Rusted"
+      }
+    },
+    {
+      "sku": "PM-9",
+      "name": {
+        "from": "Hand-Painted Porcelain Vase",
+        "to": "Hand-Painted Vase with Abstract Shapes"
+      },
+      "family": {
+        "from": "",
+        "to": "Hand-Painted Porcelain Vase"
+      }
+    },
+    {
+      "sku": "CW-9",
+      "name": {
+        "from": "Gold Horse Head Sculpture",
+        "to": "Driftwood-Effect Horse Head, Gold"
+      }
+    },
+    {
+      "sku": "GV-85",
+      "name": {
+        "from": "Giraffe of the Savannah Vase",
+        "to": "Savannah Giraffe Vase"
+      }
+    },
+    {
+      "sku": "TBD-42",
+      "name": {
+        "from": "Elephant with Raised Trunk",
+        "to": "Large Elephant with Raised Trunk"
+      },
+      "family": {
+        "from": "",
+        "to": "Elephant with Raised Trunk"
+      }
+    },
+    {
+      "sku": "HA-36",
+      "name": {
+        "from": "Pair of Scroll Wall Brackets",
+        "to": "Pair of Spiral Scroll Wall Brackets, Rust"
+      }
+    },
+    {
+      "sku": "MB-133",
+      "name": {
+        "from": "Griffin Mounted Planter on Stand",
+        "to": "Planter on Stand with Three Griffins"
+      }
+    },
+    {
+      "sku": "BL-354",
+      "name": {
+        "from": "Tin Robot on a Scooter",
+        "to": "Scooter Robot on Two Wheels, Yellow"
+      },
+      "slug": {
+        "from": "tin-robot-on-a-scooter",
+        "to": "scooter-robot-on-two-wheels-yellow"
+      }
+    },
+    {
+      "sku": "TA-175",
+      "name": {
+        "from": "Tiffany-Style Tulip Table Lamp",
+        "to": "Tiffany-Style Tulip Table Lamp, Red"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Tulip Table Lamp"
+      }
+    },
+    {
+      "sku": "RC-47",
+      "name": {
+        "from": "Cast Iron Bust of Caesar",
+        "to": "Classical Bust with Draped Cloak"
+      }
+    },
+    {
+      "sku": "TBE-10",
+      "name": {
+        "from": "Birds on Branches, Circular Sculpture",
+        "to": "Golden Birds in a Ring of Branches"
+      }
+    },
+    {
+      "sku": "TBB-170",
+      "name": {
+        "from": "Crouching Panther",
+        "to": "Crouching Panther on Sloping Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Crouching Panther"
+      }
+    },
+    {
+      "sku": "BF-6",
+      "name": {
+        "from": "Seated Winged Angel",
+        "to": "Seated Winged Angel with Lyre"
+      }
+    },
+    {
+      "sku": "HL-324",
+      "name": {
+        "from": "Gazelle Skull Wall Mount",
+        "to": "Wall Mount Antelope Skull"
+      }
+    },
+    {
+      "sku": "DSXZ-37W",
+      "name": {
+        "from": "Scrolled Bird Bath, Old White",
+        "to": "Scrolled Bird Bath with Two Birds, Old White"
+      }
+    },
+    {
+      "sku": "BX-24",
+      "name": {
+        "from": "Diana the Huntress",
+        "to": "Diana the Huntress Seated on a Rock"
+      },
+      "family": {
+        "from": "",
+        "to": "Diana the Huntress"
+      }
+    },
+    {
+      "sku": "MG-234",
+      "name": {
+        "from": "Art Glass School of Fish",
+        "to": "Large Art Glass Fish with Three Small Fish"
+      },
+      "slug": {
+        "from": "art-glass-school-of-fish",
+        "to": "large-art-glass-fish-with-three-small-fish"
+      }
+    },
+    {
+      "sku": "GD-15",
+      "name": {
+        "from": "Tawny Owl Garden Ornament",
+        "to": "Owl Garden Statue, Weathered Grey"
+      }
+    },
+    {
+      "sku": "KL-20",
+      "name": {
+        "from": "Devil Face Door Knocker, Bronze Colour",
+        "to": "Horned Devil Face Door Knocker, Bronze Colour"
+      }
+    },
+    {
+      "sku": "DC-24",
+      "name": {
+        "from": "Art Deco Dancer",
+        "to": "Art Deco Dancer in Ruffled Skirt"
+      }
+    },
+    {
+      "sku": "BJ-96",
+      "name": {
+        "from": "Horse Head Sculpture",
+        "to": "Stylised Horse Head with Ribbed Mane"
+      }
+    },
+    {
+      "sku": "XZ-54",
+      "name": {
+        "from": "Bird Bath, Antique Blue",
+        "to": "Bird Bath with Two Birds, Blue"
+      }
+    },
+    {
+      "sku": "DSPT-182",
+      "name": {
+        "from": "Brass Mounted Porcelain Planter",
+        "to": "Yellow Porcelain Planter with Brass Handles"
+      }
+    },
+    {
+      "sku": "TBA-168",
+      "name": {
+        "from": "Standing Stag on a Rock",
+        "to": "Stag with Wide Antlers on a Rock"
+      }
+    },
+    {
+      "sku": "HL-109",
+      "name": {
+        "from": "Faceted Horse Figurine, Black",
+        "to": "Geometric Horse Figurine, Black"
+      }
+    },
+    {
+      "sku": "BF-33",
+      "name": {
+        "from": "Stretching Kangaroo",
+        "to": "Stretching Kangaroo, Pale Gold"
+      }
+    },
+    {
+      "sku": "TBD-30",
+      "name": {
+        "from": "Heron Garden Ornament",
+        "to": "Tall Heron Garden Statue"
+      }
+    },
+    {
+      "sku": "BF-32",
+      "name": {
+        "from": "Kangaroo on Marble Base",
+        "to": "Stretching Kangaroo on Marble Base, Brown"
+      }
+    },
+    {
+      "sku": "LC-1",
+      "name": {
+        "from": "Cast Iron Rooster, White",
+        "to": "Cast Iron Rooster Garden Statue, White"
+      }
+    },
+    {
+      "sku": "TBA-187",
+      "name": {
+        "from": "Rearing Horse",
+        "to": "Rearing Horse, Brown with Black Mane"
+      },
+      "family": {
+        "from": "",
+        "to": "Rearing Horse"
+      }
+    },
+    {
+      "sku": "TBA-110",
+      "name": {
+        "from": "Pheasant, Walking",
+        "to": "Pheasant with Long Tail Feathers"
+      },
+      "slug": {
+        "from": "pheasant-walking",
+        "to": "pheasant-with-long-tail-feathers"
+      }
+    },
+    {
+      "sku": "TBA-124",
+      "name": {
+        "from": "Ballerina en Pointe, Arm Raised",
+        "to": "Ballerina en Pointe in Ruffled Dress"
+      },
+      "family": {
+        "from": "",
+        "to": "Ballerina en Pointe, Arm Raised"
+      }
+    },
+    {
+      "sku": "DSSL-105",
+      "name": {
+        "from": "Golfer with Club, Standing",
+        "to": "Standing Golfer in a Flat Cap"
+      }
+    },
+    {
+      "sku": "LA-194",
+      "name": {
+        "from": "Tin Lantern, Gold Finish",
+        "to": "Geometric Gold Lantern with Dome"
+      }
+    },
+    {
+      "sku": "JC-102",
+      "name": {
+        "from": "Planter with Wading Birds",
+        "to": "Planter with Wading Birds, Pale Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Planter with Wading Birds"
+      }
+    },
+    {
+      "sku": "HL-110",
+      "name": {
+        "from": "Polygonal Horse Figurine, White",
+        "to": "Geometric Horse Figurine, White"
+      }
+    },
+    {
+      "sku": "HL-112",
+      "name": {
+        "from": "Faceted Bear, Matt Black",
+        "to": "Geometric Bear Figurine, Black"
+      }
+    },
+    {
+      "sku": "TBD-29",
+      "name": {
+        "from": "Standing Heron",
+        "to": "Standing Heron with Curved Neck"
+      }
+    },
+    {
+      "sku": "BE-68",
+      "name": {
+        "from": "Half Moon Mermaid",
+        "to": "Mermaid on a Crescent Moon"
+      },
+      "slug": {
+        "from": "half-moon-mermaid",
+        "to": "mermaid-on-a-crescent-moon"
+      }
+    },
+    {
+      "sku": "HA-12",
+      "name": {
+        "from": "Walter A. Wood Tractor Seat",
+        "to": "Tractor Seat, Green"
+      }
+    },
+    {
+      "sku": "PM-11",
+      "name": {
+        "from": "Figurative Vase, Blue and Yellow",
+        "to": "Tall Abstract Porcelain Vase, Blue and Yellow"
+      }
+    },
+    {
+      "sku": "HL-113",
+      "name": {
+        "from": "Polygonal Bear Figurine, White",
+        "to": "Geometric Bear Figurine, White"
+      }
+    },
+    {
+      "sku": "MA-316",
+      "name": {
+        "from": "Little Boy Fountain",
+        "to": "Little Peeing Boy Fountain, White"
+      }
+    },
+    {
+      "sku": "TBA-33",
+      "name": {
+        "from": "Stag Head Sculpture",
+        "to": "Stag Head Rising from a Rock"
+      }
+    },
+    {
+      "sku": "NG-86",
+      "name": {
+        "from": "Cast Iron Skull",
+        "to": "Human Skull, White"
+      }
+    },
+    {
+      "sku": "TBD-22",
+      "name": {
+        "from": "Seated Fairy Sitting on a Ledge",
+        "to": "Sitting Fairy with a Butterfly"
+      }
+    },
+    {
+      "sku": "HL-111",
+      "name": {
+        "from": "Faceted Horse Figurine, Red",
+        "to": "Geometric Horse Figurine, Red"
+      }
+    },
+    {
+      "sku": "XW-25",
+      "name": {
+        "from": "Seated Putto on a Plinth",
+        "to": "Seated Putto on a Ball"
+      },
+      "slug": {
+        "from": "seated-putto-on-a-plinth",
+        "to": "seated-putto-on-a-ball"
+      }
+    },
+    {
+      "sku": "TBF-41",
+      "name": {
+        "from": "David, Nude Youth in Wide-Brimmed Hat",
+        "to": "David Fragment, Nude Youth in Brimmed Hat"
+      }
+    },
+    {
+      "sku": "JA-35",
+      "name": {
+        "from": "Sitting Greyhound",
+        "to": "Sitting Greyhound with Broad Collar"
+      }
+    },
+    {
+      "sku": "DSBR-174",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Lady Justice Figurine with Scales"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady Justice with Scales"
+      }
+    },
+    {
+      "sku": "HL-108",
+      "name": {
+        "from": "Polygonal Elephant, Red",
+        "to": "Geometric Elephant Figurine, Red"
+      }
+    },
+    {
+      "sku": "TBD-74",
+      "name": {
+        "from": "Seated Rabbit",
+        "to": "Seated Rabbit with Spread Ears"
+      },
+      "family": {
+        "from": "",
+        "to": "Seated Rabbit"
+      }
+    },
+    {
+      "sku": "TBA-206",
+      "name": {
+        "from": "Monkey Leaping from a Branch",
+        "to": "Monkey on a Tree Branch"
+      }
+    },
+    {
+      "sku": "TE-569",
+      "name": {
+        "from": "Rose-Garlanded Bust of a Young Woman",
+        "to": "Bust of a Young Woman with Roses"
+      },
+      "slug": {
+        "from": "rose-garlanded-bust-of-a-young-woman",
+        "to": "bust-of-a-young-woman-with-roses"
+      }
+    },
+    {
+      "sku": "CL-122",
+      "name": {
+        "from": "Mysterieuse Kangaroo Clock",
+        "to": "Kangaroo Mystery Clock"
+      }
+    },
+    {
+      "sku": "DSXT-124",
+      "name": {
+        "from": "Icarus with Outstretched Wings",
+        "to": "Icarus with Outstretched Brown Wings"
+      },
+      "family": {
+        "from": "",
+        "to": "Icarus with Outstretched Wings"
+      }
+    },
+    {
+      "sku": "DZ-163",
+      "name": {
+        "from": "Iron Cross Wall Decor",
+        "to": "Cross Wall Decor with Gold Flower"
+      }
+    },
+    {
+      "sku": "TBE-60",
+      "name": {
+        "from": "Nude on a Crescent Moon",
+        "to": "Nude on Tiptoe in a Crescent Moon"
+      },
+      "family": {
+        "from": "",
+        "to": "Nude on a Crescent Moon"
+      }
+    },
+    {
+      "sku": "MG-175",
+      "name": {
+        "from": "Art Glass Rooster Figurine",
+        "to": "Art Glass Rooster Figurine, Green Tail"
+      }
+    },
+    {
+      "sku": "NH-21",
+      "name": {
+        "from": "Frog Garden Ornament",
+        "to": "Round Frog Garden Figurine"
+      }
+    },
+    {
+      "sku": "TBF-46",
+      "name": {
+        "from": "Boy with Aulos Fountain",
+        "to": "Boy Playing Pipes Fountain Statue, Dark Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Boy with Aulos Fountain"
+      }
+    },
+    {
+      "sku": "TBE-49",
+      "name": {
+        "from": "Standing Bull on Marble Base",
+        "to": "Abstract Gold Bull on Marble, Facing Left"
+      },
+      "family": {
+        "from": "",
+        "to": "Standing Bull on Marble Base"
+      }
+    },
+    {
+      "sku": "DSSL-32",
+      "name": {
+        "from": "Skeleton Thinker on Marble Base",
+        "to": "Skeleton Thinker Figurine on Marble Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Skeleton Thinker on Marble Base"
+      }
+    },
+    {
+      "sku": "YY-11",
+      "name": {
+        "from": "Europa and the Bull",
+        "to": "Europa and the Bull, Dark Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Europa and the Bull"
+      }
+    },
+    {
+      "sku": "HL-330",
+      "name": {
+        "from": "Bulldog, Red Splash",
+        "to": "French Bulldog in Sunglasses, Red Splash"
+      }
+    },
+    {
+      "sku": "DC-50",
+      "name": {
+        "from": "Starfish Dancer on Marble Base",
+        "to": "Kneeling Starfish Dancer on Marble Base"
+      }
+    },
+    {
+      "sku": "MG-63",
+      "name": {
+        "from": "Art Glass Rooster",
+        "to": "Art Glass Rooster, Black Beak"
+      }
+    },
+    {
+      "sku": "UP-55",
+      "name": {
+        "from": "Macaw on a Tree Stump",
+        "to": "Small Macaw Figurine on a Tree Stump"
+      },
+      "family": {
+        "from": "",
+        "to": "Macaw on a Tree Stump"
+      }
+    },
+    {
+      "sku": "KF-64",
+      "name": {
+        "from": "Reclining Huntress with Antelope",
+        "to": "Reclining Woman with Antelope"
+      }
+    },
+    {
+      "sku": "HL-105",
+      "name": {
+        "from": "Polygonal Polar Bear, Red",
+        "to": "Geometric Polar Bear Figurine, Red"
+      }
+    },
+    {
+      "sku": "YY-123",
+      "name": {
+        "from": "Eagle in Flight",
+        "to": "Eagle in Flight above a Branch"
+      },
+      "family": {
+        "from": "",
+        "to": "Eagle in Flight"
+      }
+    },
+    {
+      "sku": "DSFA-16",
+      "name": {
+        "from": "Skeleton Holding a Skull",
+        "to": "Skeleton Statue Holding a Skull"
+      }
+    },
+    {
+      "sku": "TZ-48",
+      "name": {
+        "from": "Seated Lion Statue",
+        "to": "White Garden Lion, Head Right"
+      }
+    },
+    {
+      "sku": "XW-21",
+      "name": {
+        "from": "Sun Face Wall Decor",
+        "to": "Gold Sun Face Wall Decor, Beaded Rim"
+      },
+      "family": {
+        "from": "",
+        "to": "Sun Face Wall Decor"
+      }
+    },
+    {
+      "sku": "TBF-35",
+      "name": {
+        "from": "Art Deco Figural Fountain",
+        "to": "Art Deco Fountain, Woman Arching Back"
+      }
+    },
+    {
+      "sku": "HL-115",
+      "name": {
+        "from": "Polygonal Penguin, Black",
+        "to": "Geometric Penguin, Black"
+      }
+    },
+    {
+      "sku": "SP-77",
+      "name": {
+        "from": "Steampunk Ram Skull",
+        "to": "Steampunk Skull with Ram Horns, Bronze Look"
+      },
+      "slug": {
+        "from": "steampunk-ram-skull",
+        "to": "steampunk-skull-with-ram-horns-bronze-look"
+      }
+    },
+    {
+      "sku": "TX-29B",
+      "name": {
+        "from": "Swan on a Pedestal, Bronze",
+        "to": "Swan on a Pedestal, Bronze Colour"
+      },
+      "slug": {
+        "from": "swan-on-a-pedestal-bronze",
+        "to": "swan-on-a-pedestal-bronze-colour"
+      }
+    },
+    {
+      "sku": "HA-69",
+      "name": {
+        "from": "Pair of Putto Swing Door Knockers",
+        "to": "Pair of Cherub Door Knockers with Swing"
+      }
+    },
+    {
+      "sku": "TBA-216",
+      "name": {
+        "from": "Art Bull Sculpture, Gold Finish",
+        "to": "Charging Bull, Gold Finish"
+      }
+    },
+    {
+      "sku": "XW-11",
+      "name": {
+        "from": "Lyre Music Stand, White",
+        "to": "Tabletop Lyre Music Stand, White"
+      }
+    },
+    {
+      "sku": "NH-76",
+      "name": {
+        "from": "Cast Iron Face Planter",
+        "to": "Smiling Face Planter with Wavy Rim"
+      }
+    },
+    {
+      "sku": "YY-42",
+      "name": {
+        "from": "Seated Thinker",
+        "to": "The Thinker, Seated on a Rock"
+      }
+    },
+    {
+      "sku": "DSXZ-36W",
+      "name": {
+        "from": "Scrollwork Bird Bath, Brown",
+        "to": "Scrolled Bird Bath with Two Birds, Brown"
+      }
+    },
+    {
+      "sku": "TBB-150",
+      "name": {
+        "from": "Goblin Playing Saxophone",
+        "to": "Garden Goblin Playing Saxophone"
+      },
+      "family": {
+        "from": "",
+        "to": "Goblin Playing Saxophone"
+      }
+    },
+    {
+      "sku": "MG-232",
+      "name": {
+        "from": "Art Glass Owl, Banded",
+        "to": "Art Glass Owl, Coloured Stripes"
+      }
+    },
+    {
+      "sku": "ST-1",
+      "name": {
+        "from": "Wooden Ship's Wheel",
+        "to": "Small Wooden Ship's Wheel, Six Spokes"
+      },
+      "family": {
+        "from": "",
+        "to": "Wooden Ship's Wheel"
+      }
+    },
+    {
+      "sku": "TBA-130",
+      "name": {
+        "from": "Standing Lion, Modernist",
+        "to": "Modern Standing Lion, Facing Left"
+      }
+    },
+    {
+      "sku": "TBB-106",
+      "name": {
+        "from": "Owl on a Branch",
+        "to": "Owl on a Forked Branch"
+      },
+      "family": {
+        "from": "",
+        "to": "Owl on a Branch"
+      }
+    },
+    {
+      "sku": "GR-8",
+      "name": {
+        "from": "Brass Mounted Gramophone",
+        "to": "Brass Mounted Round Gramophone, Gold Tone"
+      }
+    },
+    {
+      "sku": "NC-72",
+      "name": {
+        "from": "Gentleman Fox Figure",
+        "to": "Gentleman Fox Figure with Hat and Cane"
+      },
+      "family": {
+        "from": "",
+        "to": "Gentleman Fox Figure"
+      }
+    },
+    {
+      "sku": "TBB-172",
+      "name": {
+        "from": "Meditating Frog",
+        "to": "Round-Bellied Meditating Frog"
+      },
+      "family": {
+        "from": "",
+        "to": "Meditating Frog"
+      }
+    },
+    {
+      "sku": "NC-50",
+      "name": {
+        "from": "Pierced Jaguar Figurine",
+        "to": "Green Openwork Jaguar"
+      }
+    },
+    {
+      "sku": "DSBJ-50",
+      "name": {
+        "from": "Owl Bookend, Head Bowed",
+        "to": "Owl with Bowed Head"
+      }
+    },
+    {
+      "sku": "LZ-3",
+      "name": {
+        "from": "Lady in a Coat, Two Figures",
+        "to": "Lady in an Opening Coat, Nude Beneath"
+      },
+      "slug": {
+        "from": "lady-in-a-coat-two-figures",
+        "to": "lady-in-an-opening-coat-nude-beneath"
+      }
+    },
+    {
+      "sku": "DSPT-104/105",
+      "name": {
+        "from": "Pair of Parrot Candle Holders",
+        "to": "Pair of Parrot Candle Holders, Raised Wings"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Parrot Candle Holders"
+      }
+    },
+    {
+      "sku": "LC-2",
+      "name": {
+        "from": "Rooster Garden Ornament, Brown",
+        "to": "Cast Iron Rooster Garden Statue, Brown"
+      }
+    },
+    {
+      "sku": "TBF-31",
+      "name": {
+        "from": "Running Cougar",
+        "to": "Running Cougar with Green Veining"
+      },
+      "family": {
+        "from": "",
+        "to": "Running Cougar"
+      }
+    },
+    {
+      "sku": "TBD-23",
+      "name": {
+        "from": "Fairy Playing Flute",
+        "to": "Fairy Playing Flute, Pale Green"
+      }
+    },
+    {
+      "sku": "BG-32",
+      "name": {
+        "from": "Woman Embracing a Phallus",
+        "to": "Woman Embracing a Phallus, Painted"
+      },
+      "family": {
+        "from": "",
+        "to": "Woman Embracing a Phallus"
+      }
+    },
+    {
+      "sku": "MN-18",
+      "name": {
+        "from": "Art Glass Marlin Sculpture",
+        "to": "Leaping Art Glass Marlin, Black"
+      }
+    },
+    {
+      "sku": "HL-341",
+      "name": {
+        "from": "Bulldog, Pink Splash",
+        "to": "Large French Bulldog, Pink Splash"
+      }
+    },
+    {
+      "sku": "JC-101",
+      "name": {
+        "from": "Art Nouveau Candlestick with Acorns",
+        "to": "Art Nouveau Candlestick, Looped Stem"
+      },
+      "slug": {
+        "from": "art-nouveau-candlestick-with-acorns",
+        "to": "art-nouveau-candlestick-looped-stem"
+      }
+    },
+    {
+      "sku": "TZ-88",
+      "name": {
+        "from": "Rhinoceros with Head Lowered, Grey and Gold",
+        "to": "Large Rhinoceros, Grey and Gold"
+      }
+    },
+    {
+      "sku": "BB-48",
+      "name": {
+        "from": "Bronze Mounted Porcelain Candle Holder",
+        "to": "Tall Green Candle Holder with Flying Bird"
+      }
+    },
+    {
+      "sku": "BE-59",
+      "name": {
+        "from": "Europa and the Bull",
+        "to": "Europa and the Bull, Olive-Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Europa and the Bull"
+      }
+    },
+    {
+      "sku": "BE-67",
+      "name": {
+        "from": "Dancer with Outstretched Arms",
+        "to": "Dancing Nude Woman, Arms Outstretched"
+      }
+    },
+    {
+      "sku": "BF-23",
+      "name": {
+        "from": "Golfer Mid-Swing, Modernist",
+        "to": "Abstract Golfer in Mid-Swing"
+      }
+    },
+    {
+      "sku": "BF-31",
+      "name": {
+        "from": "Mercury Holding Aloft Electra",
+        "to": "Mercury Holding an Aeroplane Aloft"
+      }
+    },
+    {
+      "sku": "BF-36",
+      "name": {
+        "from": "The Secret, Two Figures on Marble",
+        "to": "The Secret, Woman and Winged Youth"
+      }
+    },
+    {
+      "sku": "BF-50",
+      "name": {
+        "from": "Roman Bull Fight",
+        "to": "Two Bulls Fighting"
+      }
+    },
+    {
+      "sku": "BG-16",
+      "name": {
+        "from": "Icarus with Outstretched Wings",
+        "to": "Icarus with Outstretched Gold Wings"
+      },
+      "family": {
+        "from": "",
+        "to": "Icarus with Outstretched Wings"
+      }
+    },
+    {
+      "sku": "BG-27",
+      "name": {
+        "from": "Napoleon with Arms Folded",
+        "to": "Napoleon in a Long Coat, Painted"
+      },
+      "family": {
+        "from": "",
+        "to": "Napoleon with Arms Folded"
+      }
+    },
+    {
+      "sku": "BG-54",
+      "name": {
+        "from": "Parrot Candle Holder, Full Colour",
+        "to": "Green Parrot Candle Holder, Looking Right"
+      }
+    },
+    {
+      "sku": "BG-55",
+      "name": {
+        "from": "Bronze Parrot Candle Holder, Full Colour",
+        "to": "Green Parrot Candle Holder, Looking Left"
+      }
+    },
+    {
+      "sku": "BG-57",
+      "name": {
+        "from": "Rider on a Vintage Motorcycle",
+        "to": "Rider on an Old Motorcycle"
+      }
+    },
+    {
+      "sku": "BJ-3",
+      "name": {
+        "from": "Figure with Vine, Bronze",
+        "to": "Woman with Grape Vine Garland"
+      }
+    },
+    {
+      "sku": "BJ-72",
+      "name": {
+        "from": "Eagle on Globe Mascot",
+        "to": "Eagle on Globe Car Mascot"
+      }
+    },
+    {
+      "sku": "BJ-84",
+      "name": {
+        "from": "Dancing Nude on Marble Base",
+        "to": "Dancing Woman in Beaded Top and Long Skirt"
+      }
+    },
+    {
+      "sku": "BJ-88C",
+      "name": {
+        "from": "Art Deco Spartan Car Mascot",
+        "to": "Art Deco Spartan Head Car Mascot, Silver"
+      }
+    },
+    {
+      "sku": "BL-353",
+      "name": {
+        "from": "Robot on a Scooter, Blue",
+        "to": "Scooter Robot on One Wheel, Blue"
+      },
+      "slug": {
+        "from": "robot-on-a-scooter-blue",
+        "to": "scooter-robot-on-one-wheel-blue"
+      }
+    },
+    {
+      "sku": "BL-361",
+      "name": {
+        "from": "Model Speedboat on Trailer, Yellow",
+        "to": "Model Racing Boat on Trailer, Yellow"
+      }
+    },
+    {
+      "sku": "BL-363",
+      "name": {
+        "from": "Military Motorcycle with Sidecar",
+        "to": "Military Motorcycle with Sidecar, Copper Tones"
+      },
+      "family": {
+        "from": "",
+        "to": "Military Motorcycle with Sidecar"
+      }
+    },
+    {
+      "sku": "BL-368",
+      "name": {
+        "from": "Red Oldtimer Model Car",
+        "to": "Red Classic Car Model with Black Roof"
+      }
+    },
+    {
+      "sku": "BR-1",
+      "name": {
+        "from": "Mare and Foal on a Marble Base",
+        "to": "Walking Horse and Foal on Marble Base"
+      }
+    },
+    {
+      "sku": "BR-100",
+      "name": {
+        "from": "Putto Playing the Drum",
+        "to": "Cherub Playing the Drum"
+      }
+    },
+    {
+      "sku": "BR-204",
+      "name": {
+        "from": "Thirteen-Light Figural Candelabrum",
+        "to": "Thirteen-Light Candelabra, Nude Woman"
+      },
+      "family": {
+        "from": "",
+        "to": "Thirteen-Light Figural Candelabrum"
+      }
+    },
+    {
+      "sku": "BX-57",
+      "name": {
+        "from": "Louis XV with Hounds",
+        "to": "Louis XV as a Huntsman with Dogs"
+      },
+      "family": {
+        "from": "",
+        "to": "Louis XV with Hounds"
+      }
+    },
+    {
+      "sku": "BX-63",
+      "name": {
+        "from": "Horned Figure Holding a Skull",
+        "to": "Horned Satan Holding a Skull"
+      }
+    },
+    {
+      "sku": "BX-65",
+      "name": {
+        "from": "Armed Peace",
+        "to": "Armed Peace, Winged Woman with Sword"
+      }
+    },
+    {
+      "sku": "BX-84",
+      "name": {
+        "from": "Seated Figure in a Ring",
+        "to": "Buddhist Figure Seated in a Large Ring"
+      }
+    },
+    {
+      "sku": "BX-89",
+      "name": {
+        "from": "Parrot Candlestick",
+        "to": "Bronze Parrot Candle Holder, Looking Right"
+      }
+    },
+    {
+      "sku": "BX-90",
+      "name": {
+        "from": "Parrot Candlestick on Marble Base",
+        "to": "Bronze Parrot Candle Holder, Looking Left"
+      }
+    },
+    {
+      "sku": "BX-94",
+      "name": {
+        "from": "Pair of Black-Tailed Godwits",
+        "to": "Pair of Long-Billed Wading Birds"
+      }
+    },
+    {
+      "sku": "BX-98",
+      "name": {
+        "from": "Winged Night on a Sphere",
+        "to": "Winged Night, Woman on a Sphere"
+      }
+    },
+    {
+      "sku": "CC-44",
+      "name": {
+        "from": "Bronze Mounted Porcelain Cornucopia",
+        "to": "Cornucopia with Dragons, Red Flowers"
+      },
+      "family": {
+        "from": "",
+        "to": "Bronze Mounted Porcelain Cornucopia"
+      }
+    },
+    {
+      "sku": "CC-75",
+      "name": {
+        "from": "Blue Urn with Figural Base",
+        "to": "Blue and Gold Urn Carried by Women"
+      }
+    },
+    {
+      "sku": "CC-85/86",
+      "name": {
+        "from": "Pair of Parrot Candle Holders",
+        "to": "Pair of Parrot Candle Holders, Red and Blue"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Parrot Candle Holders"
+      }
+    },
+    {
+      "sku": "CL-103",
+      "name": {
+        "from": "Pair of Six-Light Candelabra, Gilt",
+        "to": "Pair of Six-Light Candelabra with Women"
+      }
+    },
+    {
+      "sku": "CL-119",
+      "name": {
+        "from": "Figural Table Clock with Pendulum",
+        "to": "Mystery Table Clock, Boy with Fruit"
+      }
+    },
+    {
+      "sku": "CL-144",
+      "name": {
+        "from": "Six-Light Candelabrum with Winged Figure",
+        "to": "Six-Light Candelabra with Winged Woman"
+      }
+    },
+    {
+      "sku": "CM-102",
+      "name": {
+        "from": "Desk Lamp, Old Iron",
+        "to": "Cordless Industrial Desk Lamp, Gold-Brown"
+      }
+    },
+    {
+      "sku": "CM-105",
+      "name": {
+        "from": "Clamp-On Desk Lamp, Old Iron",
+        "to": "Clamp-On Desk Lamp, Gold-Brown"
+      }
+    },
+    {
+      "sku": "CW-101",
+      "name": {
+        "from": "Female Nude, Standing Figure",
+        "to": "Standing Female Nude Hiding Her Face"
+      }
+    },
+    {
+      "sku": "CW-105",
+      "name": {
+        "from": "Bearded Man with Crucifix",
+        "to": "Bearded Man Holding a Cross"
+      },
+      "slug": {
+        "from": "bearded-man-with-crucifix",
+        "to": "bearded-man-holding-a-cross"
+      }
+    },
+    {
+      "sku": "CW-112",
+      "name": {
+        "from": "Lady with a Harp",
+        "to": "Seated Lady with a Lyre, Blue"
+      },
+      "slug": {
+        "from": "lady-with-a-harp",
+        "to": "seated-lady-with-a-lyre-blue"
+      }
+    },
+    {
+      "sku": "CW-24",
+      "name": {
+        "from": "Retro Beach Girl Figurine",
+        "to": "Retro Beach Girl, Arms Folded, Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Retro Beach Girl Figurine"
+      }
+    },
+    {
+      "sku": "CW-25",
+      "name": {
+        "from": "Retro Beach Girl Figurine",
+        "to": "Retro Beach Girl, Arms Folded, Turquoise"
+      },
+      "family": {
+        "from": "",
+        "to": "Retro Beach Girl Figurine"
+      }
+    },
+    {
+      "sku": "CW-30",
+      "name": {
+        "from": "Retro Beach Girl Figurine",
+        "to": "Retro Bathing Beauty, Seated, Turquoise"
+      },
+      "family": {
+        "from": "",
+        "to": "Retro Beach Girl Figurine"
+      }
+    },
+    {
+      "sku": "DC-15",
+      "name": {
+        "from": "Tanara the Seated Dancer",
+        "to": "Tanara, Seated Dancer Tying Her Shoe"
+      }
+    },
+    {
+      "sku": "DC-25",
+      "name": {
+        "from": "Miss Kita",
+        "to": "Miss Kita, Golden Art Deco Dancer"
+      }
+    },
+    {
+      "sku": "DC-28",
+      "name": {
+        "from": "Standing Figure with Raised Arms",
+        "to": "Small Art Deco Starfish Dancer"
+      },
+      "family": {
+        "from": "",
+        "to": "Standing Figure with Raised Arms"
+      }
+    },
+    {
+      "sku": "DC-30",
+      "name": {
+        "from": "Dancing Woman on Marble Base",
+        "to": "Art Deco Dancing Woman on Marble Base"
+      }
+    },
+    {
+      "sku": "DC-38",
+      "name": {
+        "from": "Diana the Huntress, Green Patina",
+        "to": "Diana the Huntress with Deer, Green Patina"
+      }
+    },
+    {
+      "sku": "DC-43",
+      "name": {
+        "from": "Seated Dancer, Arm Raised",
+        "to": "Kneeling Art Deco Dancer, Arm Raised"
+      },
+      "slug": {
+        "from": "seated-dancer-arm-raised",
+        "to": "kneeling-art-deco-dancer-arm-raised"
+      }
+    },
+    {
+      "sku": "DSBB-53",
+      "name": {
+        "from": "Brass Mounted Porcelain Egg Box",
+        "to": "Yellow Egg Trinket Box with Crown"
+      }
+    },
+    {
+      "sku": "DSBG-28",
+      "name": {
+        "from": "Young Ballerina on Marble Base",
+        "to": "Little Ballerina in Yellow on Marble Base"
+      }
+    },
+    {
+      "sku": "DSBG-5",
+      "name": {
+        "from": "Seated Woman, Awakening",
+        "to": "Woman in a Hat on a Bar Stool, Orange"
+      }
+    },
+    {
+      "sku": "DSBG-8",
+      "name": {
+        "from": "Young Smoker",
+        "to": "Young Smoker in a Blue Cap"
+      }
+    },
+    {
+      "sku": "DSBJ-10",
+      "name": {
+        "from": "Lady on a Bar Stool",
+        "to": "Lady on a Bar Stool, Legs Crossed"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady on a Bar Stool"
+      }
+    },
+    {
+      "sku": "DSBJ-11",
+      "name": {
+        "from": "Lady on a Barstool",
+        "to": "Lady on a Bar Stool, Hugging Her Knee"
+      }
+    },
+    {
+      "sku": "DSBJ-12",
+      "name": {
+        "from": "Woman Seated on a Bar Stool",
+        "to": "Woman in a Slipped Robe on a Bar Stool"
+      },
+      "family": {
+        "from": "",
+        "to": "Woman Seated on a Bar Stool"
+      }
+    },
+    {
+      "sku": "DSBJ-13",
+      "name": {
+        "from": "Woman Seated on a Barstool",
+        "to": "Half-Draped Woman on a Bar Stool"
+      }
+    },
+    {
+      "sku": "DSBJ-14",
+      "name": {
+        "from": "Seated Lady on a Bar Stool",
+        "to": "Lady on a Bar Stool in a Loose Wrap"
+      }
+    },
+    {
+      "sku": "DSBJ-9",
+      "name": {
+        "from": "Lady on a Bar Stool",
+        "to": "Lady on a Bar Stool, Hands Behind Head"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady on a Bar Stool"
+      }
+    },
+    {
+      "sku": "DSDC-10",
+      "name": {
+        "from": "Dancer with Raised Arm",
+        "to": "Art Deco Hindu Dancer, Arm Outstretched"
+      }
+    },
+    {
+      "sku": "DSDC-11",
+      "name": {
+        "from": "A bronze sculpture called \"lazzarone\"",
+        "to": "Young Accordion Player"
+      }
+    },
+    {
+      "sku": "DSDC-13",
+      "name": {
+        "from": "Woman Seated on a Bar Stool",
+        "to": "A Little Rouge, Woman on a Bar Stool"
+      },
+      "family": {
+        "from": "",
+        "to": "Woman Seated on a Bar Stool"
+      }
+    },
+    {
+      "sku": "DSDC-14",
+      "name": {
+        "from": "Woman Seated on a Bar Stool",
+        "to": "Woman in a Hat on a Bar Stool, Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Woman Seated on a Bar Stool"
+      }
+    },
+    {
+      "sku": "DSDC-15",
+      "name": {
+        "from": "Seated Dancer Tanara",
+        "to": "Tanara, Seated Dancer in a Pleated Skirt"
+      }
+    },
+    {
+      "sku": "DSDC-4",
+      "name": {
+        "from": "Hoop Dancer",
+        "to": "Art Deco Hoop Dancer in Fringed Skirt"
+      },
+      "family": {
+        "from": "",
+        "to": "Hoop Dancer"
+      }
+    },
+    {
+      "sku": "DSEC-17",
+      "name": {
+        "from": "Seated Female Nude in Armchair",
+        "to": "Female Nude in Armchair, Arm Outstretched"
+      },
+      "family": {
+        "from": "",
+        "to": "Seated Female Nude in Armchair"
+      }
+    },
+    {
+      "sku": "DSEC-26",
+      "name": {
+        "from": "Two Reclining Nudes",
+        "to": "Two Nude Women in an Embrace"
+      },
+      "family": {
+        "from": "",
+        "to": "Two Reclining Nudes"
+      }
+    },
+    {
+      "sku": "DSFA-65",
+      "name": {
+        "from": "Standing Woman, Pensive",
+        "to": "Pensive Woman in a Short Dress"
+      }
+    },
+    {
+      "sku": "DSHP-144",
+      "name": {
+        "from": "Pair of Hounds on a Base",
+        "to": "Two Hounds Nose to Nose on a Base"
+      }
+    },
+    {
+      "sku": "DSHP-154",
+      "name": {
+        "from": "Pair of Easter Bunnies",
+        "to": "Pair of Easter Bunnies with Baskets"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Easter Bunnies"
+      }
+    },
+    {
+      "sku": "DSKF-13",
+      "name": {
+        "from": "Kneeling Nude with Necklace",
+        "to": "Kneeling Nude Trying On a Necklace"
+      },
+      "family": {
+        "from": "",
+        "to": "Kneeling Nude with Necklace"
+      }
+    },
+    {
+      "sku": "DSKF-37",
+      "name": {
+        "from": "Woman Embracing a Phallus",
+        "to": "Woman Embracing a Phallus, Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Woman Embracing a Phallus"
+      }
+    },
+    {
+      "sku": "DSKF-46",
+      "name": {
+        "from": "Seated Female Nude",
+        "to": "Female Nude Seated on a Column"
+      },
+      "family": {
+        "from": "",
+        "to": "Seated Female Nude"
+      }
+    },
+    {
+      "sku": "DSKF-49",
+      "name": {
+        "from": "Seated Female Nude",
+        "to": "Seated Female Nude, One Knee Drawn Up"
+      },
+      "family": {
+        "from": "",
+        "to": "Seated Female Nude"
+      }
+    },
+    {
+      "sku": "DSKF-68",
+      "name": {
+        "from": "Dancer Balancing on One Leg",
+        "to": "Smiling Dancer in High Heels"
+      }
+    },
+    {
+      "sku": "DSKF-76",
+      "name": {
+        "from": "Two Men Embracing",
+        "to": "Two Men Embracing and Kissing"
+      },
+      "family": {
+        "from": "",
+        "to": "Two Men Embracing"
+      }
+    },
+    {
+      "sku": "DSKF-80",
+      "name": {
+        "from": "Erotic Pair of Figures, Brown Patina",
+        "to": "Erotic Pair, Man Kneeling, Woman Reclining"
+      }
+    },
+    {
+      "sku": "DSKF-87",
+      "name": {
+        "from": "Napoleon with Arms Folded",
+        "to": "Napoleon Bonaparte Beside a Draped Pillar"
+      },
+      "family": {
+        "from": "",
+        "to": "Napoleon with Arms Folded"
+      }
+    },
+    {
+      "sku": "DSMB-900",
+      "name": {
+        "from": "Cast Iron Plant Table, White",
+        "to": "Plant Table on Scrolled Legs, White"
+      },
+      "family": {
+        "from": "",
+        "to": "Cast Iron Plant Table, White"
+      }
+    },
+    {
+      "sku": "DSMB-901",
+      "name": {
+        "from": "Scrolled Plant Table, Brown",
+        "to": "Plant Table on Scrolled Legs, Brown"
+      }
+    },
+    {
+      "sku": "DSMB-902",
+      "name": {
+        "from": "Pierced Plant Table, Black",
+        "to": "Plant Table on Scrolled Legs, Black"
+      }
+    },
+    {
+      "sku": "DSMB-903",
+      "name": {
+        "from": "Cast Iron Plant Table, Old Silver",
+        "to": "Plant Table on Scrolled Legs, Old Silver"
+      }
+    },
+    {
+      "sku": "DSMG-74",
+      "name": {
+        "from": "Art Glass Abstract Vase, Amber and Black",
+        "to": "Art Glass Abstract Face Vase, Amber and Black"
+      }
+    },
+    {
+      "sku": "DSML-60",
+      "name": {
+        "from": "Skeleton Mechanical Bank",
+        "to": "Skeleton Mechanical Bank with Bulging Eyes"
+      },
+      "family": {
+        "from": "",
+        "to": "Skeleton Mechanical Bank"
+      }
+    },
+    {
+      "sku": "DSML-74",
+      "name": {
+        "from": "Skeleton Mechanical Bank",
+        "to": "One-Eyed Skeleton Mechanical Bank"
+      },
+      "family": {
+        "from": "",
+        "to": "Skeleton Mechanical Bank"
+      }
+    },
+    {
+      "sku": "DSNC-14",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Lady Justice with Sword, Green Dress"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady Justice with Scales"
+      }
+    },
+    {
+      "sku": "DSNC-32",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Lady Justice with Sword, Olive Dress"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady Justice with Scales"
+      }
+    },
+    {
+      "sku": "DSNN-30/31",
+      "name": {
+        "from": "Pair of Parrot Candlesticks",
+        "to": "Pair of Parrot Candle Holders, Blue and Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Parrot Candlesticks"
+      }
+    },
+    {
+      "sku": "DSPT-171",
+      "name": {
+        "from": "Bronze-Mounted Porcelain Cornucopia",
+        "to": "Cornucopia with Dragons, Blue Flowers"
+      }
+    },
+    {
+      "sku": "DSPT-176",
+      "name": {
+        "from": "Greyhound and Spaniel Group",
+        "to": "Greyhound and Spaniel with a Fan"
+      }
+    },
+    {
+      "sku": "DSPT-215",
+      "name": {
+        "from": "Candle Stand with Porcelain Birds",
+        "to": "Candle Stand with Budgies"
+      }
+    },
+    {
+      "sku": "DSPT-89/90",
+      "name": {
+        "from": "Set of Two Parrot Candle Holders",
+        "to": "Pair of Green and Brass Parrot Candle Holders"
+      }
+    },
+    {
+      "sku": "DSSL-108",
+      "name": {
+        "from": "Modernist Dancing Nude",
+        "to": "Curvy Woman Dancing on a Ball"
+      }
+    },
+    {
+      "sku": "DSSL-53",
+      "name": {
+        "from": "Balancing Lady",
+        "to": "Balancing Lady, Handstand on a Ball"
+      }
+    },
+    {
+      "sku": "DSTM-116",
+      "name": {
+        "from": "Sleeping Nude",
+        "to": "Sleeping Nude on a Rock"
+      }
+    },
+    {
+      "sku": "DSTM-22",
+      "name": {
+        "from": "Kneeling Nude on a Rock",
+        "to": "Nude Woman Resting on a Rock"
+      }
+    },
+    {
+      "sku": "DSTX-25",
+      "name": {
+        "from": "Running Cougar",
+        "to": "Running Cougar Figurine, Dark Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Running Cougar"
+      }
+    },
+    {
+      "sku": "DSTX-28",
+      "name": {
+        "from": "Pair of Horsehead Bookends",
+        "to": "Pair of Horse Head Bookends, Stepped Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Horsehead Bookends"
+      }
+    },
+    {
+      "sku": "DSTZ-22",
+      "name": {
+        "from": "Demi Round Tree Bench, Brown",
+        "to": "Half-Round Tree Bench with Tall Back, Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Demi Round Tree Bench, Brown"
+      }
+    },
+    {
+      "sku": "DSTZ-54",
+      "name": {
+        "from": "Tree of Life Wall Decor",
+        "to": "Tree of Life Wall Decor, Olive Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Decor"
+      }
+    },
+    {
+      "sku": "DSTZ-99",
+      "name": {
+        "from": "Pair of Angel Wings",
+        "to": "Pair of Angel Wings with Layered Feathers"
+      }
+    },
+    {
+      "sku": "DSVG-100",
+      "name": {
+        "from": "Boy with Bird",
+        "to": "Boy with Bird on His Raised Hand"
+      },
+      "family": {
+        "from": "",
+        "to": "Boy with Bird"
+      }
+    },
+    {
+      "sku": "DSVG-75",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Lady Justice with One Foot on a Book"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady Justice with Scales"
+      }
+    },
+    {
+      "sku": "DSXT-116",
+      "name": {
+        "from": "Napoleon with Folded Arms",
+        "to": "Napoleon in a Long Coat, Arms Folded"
+      }
+    },
+    {
+      "sku": "DSXT-126",
+      "name": {
+        "from": "Skeleton Thinker",
+        "to": "Skeleton Thinker Seated on a Block"
+      }
+    },
+    {
+      "sku": "DW-118",
+      "name": {
+        "from": "Fruit Basket, Cream",
+        "to": "Flared Fruit Basket, Cream"
+      }
+    },
+    {
+      "sku": "DW-93",
+      "name": {
+        "from": "Set of Three Mesh Bins",
+        "to": "Set of Three Wire Mesh Bins, Gold"
+      }
+    },
+    {
+      "sku": "DZ-116",
+      "name": {
+        "from": "Iron Fruit Basket, Dark Brown",
+        "to": "Wire Fruit Basket, Dark Brown"
+      }
+    },
+    {
+      "sku": "DZ-118",
+      "name": {
+        "from": "Open Fruit Basket",
+        "to": "Flared Fruit Basket, Dark Brown"
+      }
+    },
+    {
+      "sku": "DZ-120",
+      "name": {
+        "from": "Iron Bread Basket with Cutlery Holder",
+        "to": "Bread Basket with Cutlery Holders, Dark Brown"
+      }
+    },
+    {
+      "sku": "DZ-158",
+      "name": {
+        "from": "Tree of Life Wall Diptych",
+        "to": "Two-Panel Tree of Life Wall Decor"
+      }
+    },
+    {
+      "sku": "DZ-201",
+      "name": {
+        "from": "Bistro Set, White",
+        "to": "Garden Bistro Set, White"
+      }
+    },
+    {
+      "sku": "DZ-202",
+      "name": {
+        "from": "Iron Bistro Set, Green",
+        "to": "Garden Bistro Set, Weathered Green"
+      }
+    },
+    {
+      "sku": "DZ-203",
+      "name": {
+        "from": "Bistro Set of Table and Two Chairs, Old Grey",
+        "to": "Garden Bistro Set, Old Grey"
+      }
+    },
+    {
+      "sku": "DZ-204A",
+      "name": {
+        "from": "Two-Seat Garden Bench, Olive Brown",
+        "to": "Two-Seater Garden Bench, Olive Brown"
+      }
+    },
+    {
+      "sku": "DZ-206",
+      "name": {
+        "from": "Garden Bench, Green Verdigris",
+        "to": "Two-Seater Garden Bench, Weathered Green"
+      }
+    },
+    {
+      "sku": "EC-16",
+      "name": {
+        "from": "Seated Female Nude, Reclining",
+        "to": "Female Nude Leaning Back in an Armchair"
+      }
+    },
+    {
+      "sku": "EX-22",
+      "name": {
+        "from": "Standing Figure with Raised Arms",
+        "to": "Wooden Starfish Dancer, Arms Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Standing Figure with Raised Arms"
+      }
+    },
+    {
+      "sku": "GD-3",
+      "name": {
+        "from": "Antique Style Garden Urn",
+        "to": "Large Garden Urn with Ribbed Bowl"
+      }
+    },
+    {
+      "sku": "GD-5",
+      "name": {
+        "from": "Antique Style Winged Face Planter",
+        "to": "Winged Face Planter"
+      }
+    },
+    {
+      "sku": "GM-1207",
+      "name": {
+        "from": "Gold Full-Length Mirror",
+        "to": "Gold and Dark Brown Full-Length Mirror"
+      },
+      "family": {
+        "from": "",
+        "to": "Gold Full-Length Mirror"
+      }
+    },
+    {
+      "sku": "GM-1705",
+      "name": {
+        "from": "Gold Ornate Wall Mirror",
+        "to": "Ornate Gold Wall Mirror with Leaf Scrolls"
+      },
+      "family": {
+        "from": "",
+        "to": "Gold Ornate Wall Mirror"
+      }
+    },
+    {
+      "sku": "GM-706",
+      "name": {
+        "from": "Tall Gold Overmantle Mirror",
+        "to": "Tall Ornate Gold Mirror with Flowers"
+      },
+      "slug": {
+        "from": "tall-gold-overmantle-mirror",
+        "to": "tall-ornate-gold-mirror-with-flowers"
+      }
+    },
+    {
+      "sku": "GR-10",
+      "name": {
+        "from": "Round Gramophone with Horn",
+        "to": "Brass Mounted Round Gramophone, Silver Tone"
+      }
+    },
+    {
+      "sku": "GR-3",
+      "name": {
+        "from": "Octagonal Gramophone Model",
+        "to": "Octagonal Gramophone"
+      }
+    },
+    {
+      "sku": "GR-6",
+      "name": {
+        "from": "Octagonal Brass Gramophone",
+        "to": "Brass Mounted Octagonal Gramophone"
+      }
+    },
+    {
+      "sku": "GR-7",
+      "name": {
+        "from": "Brass Mounted Square Gramophone",
+        "to": "Brass Mounted Square Gramophone, Gold Tone"
+      },
+      "family": {
+        "from": "",
+        "to": "Brass Mounted Square Gramophone"
+      }
+    },
+    {
+      "sku": "GR-9",
+      "name": {
+        "from": "Brass Mounted Square Gramophone",
+        "to": "Brass Mounted Square Gramophone, Silver Tone"
+      },
+      "family": {
+        "from": "",
+        "to": "Brass Mounted Square Gramophone"
+      }
+    },
+    {
+      "sku": "GV-65",
+      "name": {
+        "from": "Cameo Glass Vase with Flowers",
+        "to": "Amber Cameo Glass Vase with Flowers"
+      }
+    },
+    {
+      "sku": "HA-28",
+      "name": {
+        "from": "Diver on Wooden Base",
+        "to": "Deep-Sea Diver on Wooden Base"
+      }
+    },
+    {
+      "sku": "HA-4",
+      "name": {
+        "from": "Standing Hound Figurine",
+        "to": "Walking Hound Figurine"
+      },
+      "slug": {
+        "from": "standing-hound-figurine",
+        "to": "walking-hound-figurine"
+      }
+    },
+    {
+      "sku": "HA-70",
+      "name": {
+        "from": "Satyr and Putti Door Knocker",
+        "to": "Satyr and Cherubs Door Knocker, Green Tint"
+      },
+      "family": {
+        "from": "",
+        "to": "Satyr and Putti Door Knocker"
+      }
+    },
+    {
+      "sku": "HA-71",
+      "name": {
+        "from": "Satyr and Putti Door Knocker",
+        "to": "Satyr and Cherubs Door Knocker, Bronze Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Satyr and Putti Door Knocker"
+      }
+    },
+    {
+      "sku": "HA-73",
+      "name": {
+        "from": "Horse-Drawn Steam Pumper",
+        "to": "Horse-Drawn Steam Fire Engine"
+      }
+    },
+    {
+      "sku": "HA-81",
+      "name": {
+        "from": "Speak No Evil Sculpture, Antique White",
+        "to": "Speak No Evil Face, Cream White"
+      }
+    },
+    {
+      "sku": "HA-87",
+      "name": {
+        "from": "Lion Head Wall Console, Brown",
+        "to": "Lion Head Wall Console Shelf, Brown"
+      }
+    },
+    {
+      "sku": "HA-88",
+      "name": {
+        "from": "Lion Head Wall Console, Bronze Effect",
+        "to": "Lion Head Wall Console Shelf, Bronze Effect"
+      }
+    },
+    {
+      "sku": "HA-89",
+      "name": {
+        "from": "Cast Iron Wall Console, Brown",
+        "to": "Woman's Face Wall Console Shelf, Brown"
+      }
+    },
+    {
+      "sku": "HA-90",
+      "name": {
+        "from": "Mask Wall Console, Bronze Look",
+        "to": "Woman's Face Wall Console Shelf, Bronze Look"
+      }
+    },
+    {
+      "sku": "HA-94",
+      "name": {
+        "from": "Camper Van Coat Hooks",
+        "to": "Camper Van Coat Rack with Five Hooks"
+      }
+    },
+    {
+      "sku": "HL-100",
+      "name": {
+        "from": "Polygonal Rhinoceros, White",
+        "to": "Geometric Rhino, White"
+      }
+    },
+    {
+      "sku": "HL-114",
+      "name": {
+        "from": "Polygonal Bear, Red",
+        "to": "Geometric Bear Figurine, Red"
+      }
+    },
+    {
+      "sku": "HL-116",
+      "name": {
+        "from": "Polygonal Penguin, White",
+        "to": "Geometric Penguin, White"
+      }
+    },
+    {
+      "sku": "HL-201",
+      "name": {
+        "from": "Speak No Evil Mask, Drip Black",
+        "to": "Speak No Evil Mask, Gold Drips on Black"
+      },
+      "family": {
+        "from": "",
+        "to": "Speak No Evil Mask, Drip Black"
+      }
+    },
+    {
+      "sku": "HL-202",
+      "name": {
+        "from": "Speak No Evil Mask, Drip Blue",
+        "to": "Speak No Evil Mask, Gold Drips on Blue"
+      }
+    },
+    {
+      "sku": "HL-204",
+      "name": {
+        "from": "Speak No Evil Mask, Drip White",
+        "to": "Large Speak No Evil Mask, Drips on White"
+      },
+      "family": {
+        "from": "",
+        "to": "Speak No Evil Mask, Drip White"
+      }
+    },
+    {
+      "sku": "HL-207",
+      "name": {
+        "from": "Speak No Evil Mask, Drip Red",
+        "to": "Large Speak No Evil Mask, Gold Drips on Red"
+      },
+      "family": {
+        "from": "",
+        "to": "Speak No Evil Mask, Drip Red"
+      }
+    },
+    {
+      "sku": "HL-227",
+      "name": {
+        "from": "Bulldog in Sunglasses, Lilac",
+        "to": "French Bulldog in Sunglasses, Lilac"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Lilac"
+      }
+    },
+    {
+      "sku": "HL-228",
+      "name": {
+        "from": "Bulldog in Sunglasses",
+        "to": "French Bulldog in Sunglasses, Brushed Gold"
+      }
+    },
+    {
+      "sku": "HL-229",
+      "name": {
+        "from": "Bulldog in Sunglasses, Yellow",
+        "to": "French Bulldog in Sunglasses, Warm Yellow"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Yellow"
+      }
+    },
+    {
+      "sku": "HL-274",
+      "name": {
+        "from": "Silence Mask, White",
+        "to": "Large Speak No Evil Mask, White"
+      },
+      "family": {
+        "from": "",
+        "to": "Silence Mask, White"
+      }
+    },
+    {
+      "sku": "HL-275",
+      "name": {
+        "from": "Silence Mask, Red",
+        "to": "Large Speak No Evil Mask, Red"
+      }
+    },
+    {
+      "sku": "HL-301",
+      "name": {
+        "from": "Silence Mask, White",
+        "to": "Speak No Evil Mask, White"
+      },
+      "family": {
+        "from": "",
+        "to": "Silence Mask, White"
+      }
+    },
+    {
+      "sku": "HL-311",
+      "name": {
+        "from": "Splash Black Speak No Evil Mask",
+        "to": "Speak No Evil Mask, Colour Splash on Black"
+      }
+    },
+    {
+      "sku": "HL-315",
+      "name": {
+        "from": "Speak No Evil Mask, Drip White",
+        "to": "Speak No Evil Mask, Drips on White"
+      },
+      "family": {
+        "from": "",
+        "to": "Speak No Evil Mask, Drip White"
+      }
+    },
+    {
+      "sku": "HL-316",
+      "name": {
+        "from": "Speak No Evil Mask, Drip Red",
+        "to": "Speak No Evil Mask, Gold Drips on Red"
+      },
+      "family": {
+        "from": "",
+        "to": "Speak No Evil Mask, Drip Red"
+      }
+    },
+    {
+      "sku": "HL-321",
+      "name": {
+        "from": "Chinkara Skull on Stand",
+        "to": "Antelope Skull on Stand, Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Chinkara Skull on Stand"
+      }
+    },
+    {
+      "sku": "HL-322",
+      "name": {
+        "from": "Impala Skull on Stand",
+        "to": "Antelope Skull with Twisted Horns on Stand"
+      }
+    },
+    {
+      "sku": "HL-331",
+      "name": {
+        "from": "Bulldog with Sunglasses, Green Splash",
+        "to": "French Bulldog in Sunglasses, Green Splash"
+      }
+    },
+    {
+      "sku": "HL-332",
+      "name": {
+        "from": "Splash Bulldog, Blue",
+        "to": "French Bulldog in Sunglasses, Blue Splash"
+      },
+      "family": {
+        "from": "",
+        "to": "Splash Bulldog, Blue"
+      }
+    },
+    {
+      "sku": "HL-333",
+      "name": {
+        "from": "Splash Bulldog, Orange",
+        "to": "French Bulldog in Sunglasses, Orange Splash"
+      }
+    },
+    {
+      "sku": "HL-334",
+      "name": {
+        "from": "Splash Bulldog, Yellow",
+        "to": "French Bulldog in Sunglasses, Yellow Splash"
+      }
+    },
+    {
+      "sku": "HL-335",
+      "name": {
+        "from": "Pink Splash Bulldog",
+        "to": "French Bulldog in Sunglasses, Pink Splash"
+      }
+    },
+    {
+      "sku": "HL-337",
+      "name": {
+        "from": "Bulldog, Green Splash",
+        "to": "Large French Bulldog, Green Splash"
+      }
+    },
+    {
+      "sku": "HL-338",
+      "name": {
+        "from": "Splash Bulldog, Blue",
+        "to": "Large French Bulldog, Blue Splash"
+      },
+      "family": {
+        "from": "",
+        "to": "Splash Bulldog, Blue"
+      }
+    },
+    {
+      "sku": "HL-339",
+      "name": {
+        "from": "Bulldog in Sunglasses, Orange Splash",
+        "to": "Large French Bulldog, Orange Splash"
+      }
+    },
+    {
+      "sku": "HL-340",
+      "name": {
+        "from": "Seated Bulldog, Yellow Splash",
+        "to": "Large French Bulldog, Yellow Splash"
+      }
+    },
+    {
+      "sku": "HP-117",
+      "name": {
+        "from": "Set of Three Figures",
+        "to": "Set of 3 Money Boxes: Officer, Scout, Seaman"
+      }
+    },
+    {
+      "sku": "HP-144",
+      "name": {
+        "from": "Pair of Hounds Greeting",
+        "to": "Two Hunting Dogs Facing Each Other"
+      }
+    },
+    {
+      "sku": "JA-54",
+      "name": {
+        "from": "Set of Three Chess Pieces, Black",
+        "to": "Set of Three Chess Pieces, Black Resin"
+      },
+      "family": {
+        "from": "",
+        "to": "Set of Three Chess Pieces, Black"
+      }
+    },
+    {
+      "sku": "JM-3",
+      "name": {
+        "from": "Ornate Gold Overmantle Mirror",
+        "to": "Ornate Overmantle Mirror with Roses, Gold"
+      },
+      "family": {
+        "from": "",
+        "to": "Ornate Gold Overmantle Mirror"
+      }
+    },
+    {
+      "sku": "JT-1",
+      "name": {
+        "from": "Figural Table Bell, Man in Coat",
+        "to": "Man in Long Coat Table Bell"
+      }
+    },
+    {
+      "sku": "JT-14",
+      "name": {
+        "from": "Nude Pair Table Bell",
+        "to": "Man and Woman Table Bell"
+      },
+      "slug": {
+        "from": "nude-pair-table-bell",
+        "to": "man-and-woman-table-bell"
+      }
+    },
+    {
+      "sku": "JT-16",
+      "name": {
+        "from": "Table Bell of an Undressed Woman",
+        "to": "Nightdress on a Hanger Table Bell"
+      },
+      "slug": {
+        "from": "table-bell-of-an-undressed-woman",
+        "to": "nightdress-on-a-hanger-table-bell"
+      }
+    },
+    {
+      "sku": "JT-9",
+      "name": {
+        "from": "Nun Figural Table Bell",
+        "to": "Nun Table Bell"
+      }
+    },
+    {
+      "sku": "KL-21",
+      "name": {
+        "from": "Devil Face Door Knocker, Green",
+        "to": "Horned Devil Face Door Knocker, Green"
+      }
+    },
+    {
+      "sku": "KL-28",
+      "name": {
+        "from": "Foliate Face Door Knocker, Green",
+        "to": "Green Man Door Knocker, Green Finish"
+      }
+    },
+    {
+      "sku": "KL-56",
+      "name": {
+        "from": "Scottie Dogs Flanking a Card Holder",
+        "to": "Card Holder with Two Scottie Dogs"
+      }
+    },
+    {
+      "sku": "KL-66",
+      "name": {
+        "from": "Cavalier Spirit-Style Hitching Post",
+        "to": "Small Jockey Hitching Post, Red Jacket"
+      }
+    },
+    {
+      "sku": "KL-97",
+      "name": {
+        "from": "Embracing Couple, Rusty Finish",
+        "to": "Large Embracing Couple, Rust Finish"
+      }
+    },
+    {
+      "sku": "KL-98",
+      "name": {
+        "from": "Military Officer Figurine",
+        "to": "Military Officer in a Red Coat"
+      }
+    },
+    {
+      "sku": "LA-171",
+      "name": {
+        "from": "Diamond Lantern on Stand",
+        "to": "Diamond-Shaped Lantern on Stand"
+      }
+    },
+    {
+      "sku": "LA-177",
+      "name": {
+        "from": "Bird-Topped Lantern Stand, Green",
+        "to": "Lantern on Stand with Two Birds, Green"
+      }
+    },
+    {
+      "sku": "MB-107",
+      "name": {
+        "from": "Cast Iron Urn",
+        "to": "Cast Iron Urn Planter with Medallion"
+      }
+    },
+    {
+      "sku": "MB-112",
+      "name": {
+        "from": "James Brown Saddlery Hitching Post",
+        "to": "Jockey Hitching Post with Lettered Base"
+      }
+    },
+    {
+      "sku": "MB-86",
+      "name": {
+        "from": "Tractor Seat Bar Stool, Bronze",
+        "to": "Tractor Seat Bar Stool, Bronze, Plain Rim"
+      },
+      "family": {
+        "from": "",
+        "to": "Tractor Seat Bar Stool, Bronze"
+      }
+    },
+    {
+      "sku": "MB-89",
+      "name": {
+        "from": "Blackstone Tractor Bar Stool, Red",
+        "to": "Tractor Seat Bar Stool, Red and Cream"
+      }
+    },
+    {
+      "sku": "MB-9",
+      "name": {
+        "from": "Cast Iron Plant Table, White",
+        "to": "Ornate Round Side Table, White"
+      },
+      "family": {
+        "from": "",
+        "to": "Cast Iron Plant Table, White"
+      }
+    },
+    {
+      "sku": "MB-901",
+      "name": {
+        "from": "Cast Iron Plant Table, Brown",
+        "to": "Plant Stand with Round Table Top, Brown"
+      }
+    },
+    {
+      "sku": "MB-903",
+      "name": {
+        "from": "Plant Table, Silver",
+        "to": "Plant Stand with Round Table Top, Silver"
+      }
+    },
+    {
+      "sku": "MG-122",
+      "name": {
+        "from": "Art Glass Sunhead",
+        "to": "Art Glass Sun Face, Wavy Rays"
+      }
+    },
+    {
+      "sku": "MG-143",
+      "name": {
+        "from": "Art Glass Dancer, Bending Forward",
+        "to": "Art Glass Dancer Doing a Handstand"
+      },
+      "slug": {
+        "from": "art-glass-dancer-bending-forward",
+        "to": "art-glass-dancer-doing-a-handstand"
+      }
+    },
+    {
+      "sku": "ML-12",
+      "name": {
+        "from": "Doughboy Mechanical Bank",
+        "to": "Doughboy Chef Mechanical Bank"
+      }
+    },
+    {
+      "sku": "ML-84",
+      "name": {
+        "from": "Happy Sasquatch Mechanical Money Bank",
+        "to": "Happy Bigfoot Mechanical Bank"
+      }
+    },
+    {
+      "sku": "MN-13",
+      "name": {
+        "from": "Art Glass Marlin Figurine",
+        "to": "Art Glass Marlin over a Wave, Blue"
+      }
+    },
+    {
+      "sku": "NC-73",
+      "name": {
+        "from": "Gentleman Fox Figure",
+        "to": "Gentleman Fox Figure with Cane"
+      },
+      "family": {
+        "from": "",
+        "to": "Gentleman Fox Figure"
+      }
+    },
+    {
+      "sku": "ND-39",
+      "name": {
+        "from": "Seated Tea Drinker Ink Holder",
+        "to": "Ink Holder with Seated Man and Rifle"
+      }
+    },
+    {
+      "sku": "ND-44",
+      "name": {
+        "from": "Man at a Weapon Chest",
+        "to": "Arab with Weapon Chest on a Carpet"
+      }
+    },
+    {
+      "sku": "ND-54",
+      "name": {
+        "from": "Pug Chef Cooking Eggs",
+        "to": "Pug Chef Cooking an Egg"
+      }
+    },
+    {
+      "sku": "NG-55",
+      "name": {
+        "from": "Horsehead Towel Holder, Brown",
+        "to": "Horse Head Towel Ring Holder, Brown"
+      }
+    },
+    {
+      "sku": "NG-87",
+      "name": {
+        "from": "Skull, Bronze-Coloured",
+        "to": "Human Skull, Bronze-Coloured"
+      }
+    },
+    {
+      "sku": "NG-88",
+      "name": {
+        "from": "Silver Skull Pair",
+        "to": "Human Skull, Silver"
+      },
+      "slug": {
+        "from": "silver-skull-pair",
+        "to": "human-skull-silver"
+      }
+    },
+    {
+      "sku": "NH-74",
+      "name": {
+        "from": "Smiling Face Planter",
+        "to": "Small Smiling Face Planter"
+      }
+    },
+    {
+      "sku": "NH-75",
+      "name": {
+        "from": "Smiling Face Planter, Cream",
+        "to": "Laughing Face Planter, Cream"
+      }
+    },
+    {
+      "sku": "NH-83",
+      "name": {
+        "from": "Three-Tier Cast Iron Flower Table, Antique White",
+        "to": "Three-Tier Plant and Flower Stand, White"
+      }
+    },
+    {
+      "sku": "NH-85",
+      "name": {
+        "from": "Three-Tier Flower Table, Green",
+        "to": "Three-Tier Plant and Flower Stand, Green"
+      }
+    },
+    {
+      "sku": "NH-89",
+      "name": {
+        "from": "Frog with Welcome Sign",
+        "to": "Sitting Frog with Mint Welcome Sign"
+      }
+    },
+    {
+      "sku": "NH-90",
+      "name": {
+        "from": "Sitting Frog with Welcome Sign",
+        "to": "Sitting Frog with Green Welcome Sign"
+      }
+    },
+    {
+      "sku": "NM-1707",
+      "name": {
+        "from": "Ornate Full-Length Mirror, Gold",
+        "to": "Ornate Full-Length Mirror, Brown and Gold"
+      }
+    },
+    {
+      "sku": "NM-705",
+      "name": {
+        "from": "Ornate Overmantle Mirror, Gilt Frame",
+        "to": "Ornate Wall Mirror, Brown and Gold"
+      },
+      "slug": {
+        "from": "ornate-overmantle-mirror-gilt-frame",
+        "to": "ornate-wall-mirror-brown-and-gold"
+      }
+    },
+    {
+      "sku": "NM-706",
+      "name": {
+        "from": "Ornate Gilt Floor Mirror",
+        "to": "Tall Ornate Mirror, Brown and Gold"
+      }
+    },
+    {
+      "sku": "NN-15/16",
+      "name": {
+        "from": "Pair of Blue Parrot Candleholders",
+        "to": "Pair of Blue Parrot Candle Holders"
+      }
+    },
+    {
+      "sku": "NN-28",
+      "name": {
+        "from": "Bronze Mounted Porcelain Cornucopia",
+        "to": "Cornucopia with Dragons, Beige"
+      },
+      "family": {
+        "from": "",
+        "to": "Bronze Mounted Porcelain Cornucopia"
+      }
+    },
+    {
+      "sku": "NN-30/31",
+      "name": {
+        "from": "Pair of Parrot Candle Holders",
+        "to": "Pair of Parrot Candle Holders, Blue and Pink"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Parrot Candle Holders"
+      }
+    },
+    {
+      "sku": "NN-50",
+      "name": {
+        "from": "Bronze Mounted Egg Jar and Cover",
+        "to": "Egg-Shaped Jar with Lid on a Dolphin Stem"
+      }
+    },
+    {
+      "sku": "NN-68",
+      "name": {
+        "from": "Two-Light Wall Appliqué, Blue Porcelain",
+        "to": "Two-Light Wall Sconce with Child"
+      }
+    },
+    {
+      "sku": "NN-70",
+      "name": {
+        "from": "Two-Branch Wall Applique with Bird",
+        "to": "Two-Arm Blue Bird Wall Sconce"
+      }
+    },
+    {
+      "sku": "NN-72/73",
+      "name": {
+        "from": "A pair of bronze mounted porcelain two-branch wall applique",
+        "to": "Pair of Porcelain and Bronze Wall Sconces"
+      }
+    },
+    {
+      "sku": "PI-26",
+      "name": {
+        "from": "Ceremonial Hacha Sculpture",
+        "to": "Hacha Head with Bird Headdress"
+      },
+      "family": {
+        "from": "",
+        "to": "Ceremonial Hacha Sculpture"
+      }
+    },
+    {
+      "sku": "PM-10",
+      "name": {
+        "from": "Hand-Painted Porcelain Vase",
+        "to": "Hand-Painted Abstract Vase, Blue and Yellow"
+      },
+      "family": {
+        "from": "",
+        "to": "Hand-Painted Porcelain Vase"
+      }
+    },
+    {
+      "sku": "PM-8",
+      "name": {
+        "from": "Art Deco Flower Vase",
+        "to": "Art Deco Vase, Orange and Blue Band, 33 cm"
+      },
+      "family": {
+        "from": "",
+        "to": "Art Deco Flower Vase"
+      }
+    },
+    {
+      "sku": "PT-89/90",
+      "name": {
+        "from": "Pair of Parrot Candle Holders",
+        "to": "Pair of Parrot Candle Holders, Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Parrot Candle Holders"
+      }
+    },
+    {
+      "sku": "RB-10",
+      "name": {
+        "from": "Pair of Green Bird Cages",
+        "to": "Pair of Square Bird Cages, Green"
+      }
+    },
+    {
+      "sku": "RB-11",
+      "name": {
+        "from": "Pair of Iron Bird Cages",
+        "to": "Pair of Rectangular Bird Cages, Green"
+      }
+    },
+    {
+      "sku": "RC-2",
+      "name": {
+        "from": "Rooster with Raised Head",
+        "to": "Rusty Rooster Figurine, Head Raised"
+      }
+    },
+    {
+      "sku": "RC-61",
+      "name": {
+        "from": "Putto with Cornucopia, Rust Finish",
+        "to": "Cherub with Cornucopia, Rusted"
+      }
+    },
+    {
+      "sku": "RC-73",
+      "name": {
+        "from": "Rusted Female Nude",
+        "to": "Full-Figured Female Nude, Rusted"
+      }
+    },
+    {
+      "sku": "RF-78",
+      "name": {
+        "from": "Iron Butler Table, Cream",
+        "to": "Butler Tray Table, Cream"
+      }
+    },
+    {
+      "sku": "RV-122",
+      "name": {
+        "from": "Demi Round Tree Bench, Reddish Green",
+        "to": "Half-Round Tree Bench, Weathered Green"
+      }
+    },
+    {
+      "sku": "RW-15",
+      "name": {
+        "from": "Garden Armchair, White",
+        "to": "Garden Armchair with Scrolled Arms, White"
+      }
+    },
+    {
+      "sku": "RW-2",
+      "name": {
+        "from": "Scrolled Bar Chair, White",
+        "to": "Garden Bar Stool with Scrolled Back, White"
+      }
+    },
+    {
+      "sku": "RW-54",
+      "name": {
+        "from": "Pair of Planters on Stand, White",
+        "to": "Pair of Rectangular Planters on Stands, White"
+      }
+    },
+    {
+      "sku": "RW-9",
+      "name": {
+        "from": "Folding Armchair, White",
+        "to": "Folding Garden Armchair, White"
+      }
+    },
+    {
+      "sku": "RX-311",
+      "name": {
+        "from": "Resting Frog Wall Hook",
+        "to": "Resting Frog Wall Coat Rack, Three Hooks"
+      }
+    },
+    {
+      "sku": "RX-422",
+      "name": {
+        "from": "Kneeling Knight",
+        "to": "Kneeling Knight with Sword"
+      }
+    },
+    {
+      "sku": "RZ-152",
+      "name": {
+        "from": "Pair of Planters on Stands, Brown",
+        "to": "Pair of Oval Planters on Stands, Brown"
+      }
+    },
+    {
+      "sku": "RZ-53",
+      "name": {
+        "from": "Pair of Iron Music Stands, Brown",
+        "to": "Pair of Scrolled Music Stands, Brown"
+      }
+    },
+    {
+      "sku": "RZ-60",
+      "name": {
+        "from": "Sun Wall Decor",
+        "to": "Sun Face Wall Decor with Wavy Rays"
+      }
+    },
+    {
+      "sku": "SA-59",
+      "name": {
+        "from": "Indian Bottle Holder",
+        "to": "Bottle Holder with Feather Headdress"
+      }
+    },
+    {
+      "sku": "SM-1008",
+      "name": {
+        "from": "Ornate Overmantle Mirror, Champagne Gold",
+        "to": "Large Ornate Full-Length Mirror, Champagne"
+      },
+      "slug": {
+        "from": "ornate-overmantle-mirror-champagne-gold",
+        "to": "large-ornate-full-length-mirror-champagne"
+      }
+    },
+    {
+      "sku": "SM-1307",
+      "name": {
+        "from": "A silver mirror - glass size 60 x 180 cm.",
+        "to": "Tall Silver Mirror, Glass 60 x 180 cm"
+      }
+    },
+    {
+      "sku": "SM-705",
+      "name": {
+        "from": "Silver Ornate Wall Mirror",
+        "to": "Ornate Silver Wall Mirror, Baroque Style"
+      }
+    },
+    {
+      "sku": "SM-805",
+      "name": {
+        "from": "Ornate Silver Overmantle Mirror",
+        "to": "Ornate Silver Wall Mirror with Shell Corners"
+      },
+      "family": {
+        "from": "",
+        "to": "Ornate Silver Overmantle Mirror"
+      }
+    },
+    {
+      "sku": "SM-908",
+      "name": {
+        "from": "Ornate Rectangular Wall Mirror, Champagne Frame",
+        "to": "Ornate Full-Length Mirror with Shells, Champagne"
+      }
+    },
+    {
+      "sku": "SP-15",
+      "name": {
+        "from": "Steampunk Owl Head Figurine",
+        "to": "Steampunk Owl Head in Wizard Hat"
+      }
+    },
+    {
+      "sku": "SP-50",
+      "name": {
+        "from": "Steampunk Ram-Horned Skull",
+        "to": "Steampunk Skull with Ram Horns, Silver Look"
+      }
+    },
+    {
+      "sku": "ST-5",
+      "name": {
+        "from": "Ship's Wheel with Eight Spokes",
+        "to": "Wooden Ship's Wheel, Eight Spokes, 94 cm"
+      }
+    },
+    {
+      "sku": "ST-6",
+      "name": {
+        "from": "Wooden Steering Wheel",
+        "to": "Wooden Ship's Wheel, Eight Spokes, 107 cm"
+      }
+    },
+    {
+      "sku": "ST-7",
+      "name": {
+        "from": "Wooden Ship's Wheel",
+        "to": "Wooden Ship's Wheel, Eight Spokes, 126 cm"
+      },
+      "family": {
+        "from": "",
+        "to": "Wooden Ship's Wheel"
+      }
+    },
+    {
+      "sku": "TA-142",
+      "name": {
+        "from": "Tiffany-Style Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Red Glass Drops"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-144",
+      "name": {
+        "from": "Tiffany-Style Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Blue Glass Drops"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-145",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Dragonfly Table Lamp, Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-163",
+      "name": {
+        "from": "Tiffany-Style Table Lamp, Dragonfly",
+        "to": "Tiffany-Style Dragonfly Lamp with Nude Lady"
+      }
+    },
+    {
+      "sku": "TA-164",
+      "name": {
+        "from": "Tiffany-Style Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Cream and Amber"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-169",
+      "name": {
+        "from": "Tiffany-Style Table Lamp",
+        "to": "Tiffany-Style Tree Trunk Table Lamp, Blue"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-171",
+      "name": {
+        "from": "Tiffany-Style Twin Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Two Flower Shades"
+      }
+    },
+    {
+      "sku": "TA-83",
+      "name": {
+        "from": "Tiffany-Style Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Red Flowers"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-98",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Dragonfly Table Lamp, Orange"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TBA-134",
+      "name": {
+        "from": "Eagle in Flight",
+        "to": "Bald Eagle in Flight, One Wing Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Eagle in Flight"
+      }
+    },
+    {
+      "sku": "TBA-210",
+      "name": {
+        "from": "Dancing Woman in Flowing Dress",
+        "to": "Dancing Woman in Flowing Dress, Head Bowed"
+      }
+    },
+    {
+      "sku": "TBA-218",
+      "name": {
+        "from": "Reclining Goblin with Mask",
+        "to": "Reclining Goblin with Mask, Blue Top"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Goblin with Mask"
+      }
+    },
+    {
+      "sku": "TBA-247",
+      "name": {
+        "from": "Seated Rabbit",
+        "to": "Rabbit with Raised Ears, Green Patina"
+      },
+      "family": {
+        "from": "",
+        "to": "Seated Rabbit"
+      }
+    },
+    {
+      "sku": "TBA-26",
+      "name": {
+        "from": "Modernist Bull",
+        "to": "Modernist Bull with Golden Horns"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Bull"
+      }
+    },
+    {
+      "sku": "TBA-279",
+      "name": {
+        "from": "Eagle Taking Flight on Rock",
+        "to": "Large Bald Eagle on Rock, Wings Raised"
+      }
+    },
+    {
+      "sku": "TBA-58",
+      "name": {
+        "from": "Modernist Playbunny",
+        "to": "Modernist Bunny Girl on One Foot"
+      }
+    },
+    {
+      "sku": "TBA-72",
+      "name": {
+        "from": "Eagle Taking Flight",
+        "to": "Swooping Bald Eagle with Lowered Claws"
+      },
+      "family": {
+        "from": "",
+        "to": "Eagle Taking Flight"
+      },
+      "slug": {
+        "from": "eagle-taking-flight-2",
+        "to": "swooping-bald-eagle-with-lowered-claws"
+      }
+    },
+    {
+      "sku": "TBA-73",
+      "name": {
+        "from": "Adam with Raised Arm",
+        "to": "Adam with Raised Arm, Warm Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Adam with Raised Arm"
+      }
+    },
+    {
+      "sku": "TBA-74",
+      "name": {
+        "from": "Standing Male Nude, Arms Raised",
+        "to": "Adam with Raised Arm, Dark Patina"
+      }
+    },
+    {
+      "sku": "TBA-85",
+      "name": {
+        "from": "Marlin Fountain",
+        "to": "Two Leaping Marlins Fountain"
+      }
+    },
+    {
+      "sku": "TBB-120",
+      "name": {
+        "from": "Reclining Goblin with Mask",
+        "to": "Reclining Goblin with Mask, Pale Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Goblin with Mask"
+      }
+    },
+    {
+      "sku": "TBB-124",
+      "name": {
+        "from": "Goblin with Feet in the Air",
+        "to": "Goblin with Feet in the Air, Pale Green"
+      }
+    },
+    {
+      "sku": "TBB-128",
+      "name": {
+        "from": "Laughing Goblin on a Rock",
+        "to": "Laughing Goblin with Open Arms"
+      },
+      "family": {
+        "from": "",
+        "to": "Laughing Goblin on a Rock"
+      }
+    },
+    {
+      "sku": "TBB-139",
+      "name": {
+        "from": "Pair of Pelicans on a Log Fountains",
+        "to": "Pair of Pelican Fountains on Logs"
+      }
+    },
+    {
+      "sku": "TBB-178",
+      "name": {
+        "from": "Modernist Dancer",
+        "to": "Golden Curvy Dancer in a Short Skirt"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Dancer"
+      }
+    },
+    {
+      "sku": "TBB-18",
+      "name": {
+        "from": "Owl on a Gnarled Branch",
+        "to": "Owl on a Gnarled Branch with Two Mice"
+      }
+    },
+    {
+      "sku": "TBB-185",
+      "name": {
+        "from": "Recumbent Greyhound",
+        "to": "Reclining Greyhound"
+      }
+    },
+    {
+      "sku": "TBB-187",
+      "name": {
+        "from": "3 Fishing Children Fountain",
+        "to": "Fountain with 3 Children on a Tree"
+      },
+      "slug": {
+        "from": "3-fishing-children-fountain",
+        "to": "fountain-with-3-children-on-a-tree"
+      }
+    },
+    {
+      "sku": "TBB-39",
+      "name": {
+        "from": "Owls and Owlets in a Tree",
+        "to": "Owl Family in a Tree, Wings Spread"
+      }
+    },
+    {
+      "sku": "TBB-4",
+      "name": {
+        "from": "Heron and Turtle Fountain",
+        "to": "Resting Heron on a Turtle Fountain"
+      },
+      "family": {
+        "from": "",
+        "to": "Heron and Turtle Fountain"
+      }
+    },
+    {
+      "sku": "TBB-54",
+      "name": {
+        "from": "Ballerina with Raised Leg",
+        "to": "Ballet Dancer in Leg Warmers"
+      }
+    },
+    {
+      "sku": "TBB-74",
+      "name": {
+        "from": "Standing Woman, Modernist",
+        "to": "Tall Modernist Standing Nude, Green"
+      }
+    },
+    {
+      "sku": "TBB-74B",
+      "name": {
+        "from": "Standing Female Nude, Modernist",
+        "to": "Tall Modernist Standing Nude, Brown"
+      }
+    },
+    {
+      "sku": "TBB-89",
+      "name": {
+        "from": "Heron Fountain",
+        "to": "Two Herons and a Tree Fountain"
+      },
+      "family": {
+        "from": "",
+        "to": "Heron Fountain"
+      }
+    },
+    {
+      "sku": "TBB-95",
+      "name": {
+        "from": "Heron and Turtle Fountain",
+        "to": "Tall Heron on a Turtle Fountain"
+      },
+      "family": {
+        "from": "",
+        "to": "Heron and Turtle Fountain"
+      }
+    },
+    {
+      "sku": "TBD-20",
+      "name": {
+        "from": "Dancer Balancing a Ball",
+        "to": "Gymnast with Ball, Leaning Forward"
+      }
+    },
+    {
+      "sku": "TBD-21",
+      "name": {
+        "from": "Ballerina with Hoop",
+        "to": "Gymnast with Hoop, Leaning Forward"
+      }
+    },
+    {
+      "sku": "TBD-45",
+      "name": {
+        "from": "Seated Fairy Playing Flute",
+        "to": "Fairy Playing Flute, Gold and Green"
+      }
+    },
+    {
+      "sku": "TBD-51",
+      "name": {
+        "from": "Heron Fountain",
+        "to": "Upright Heron Fountain, Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Heron Fountain"
+      }
+    },
+    {
+      "sku": "TBD-52",
+      "name": {
+        "from": "Heron Fountain",
+        "to": "Heron with Curved Neck Fountain, Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Heron Fountain"
+      }
+    },
+    {
+      "sku": "TBD-69",
+      "name": {
+        "from": "Owl on a Branch",
+        "to": "Owl on a Broken Tree Trunk"
+      },
+      "family": {
+        "from": "",
+        "to": "Owl on a Branch"
+      }
+    },
+    {
+      "sku": "TBD-72",
+      "name": {
+        "from": "Saddled Horse, Standing",
+        "to": "Standing Horse with Saddle and Bridle"
+      }
+    },
+    {
+      "sku": "TBD-73",
+      "name": {
+        "from": "Sitting Rabbit, Looking Up",
+        "to": "Rabbit Sitting Up on Hind Legs"
+      }
+    },
+    {
+      "sku": "TBE-1",
+      "name": {
+        "from": "Speak No Evil",
+        "to": "Speak No Evil Face, Brown"
+      }
+    },
+    {
+      "sku": "TBE-15",
+      "name": {
+        "from": "Modernist Female Nude, Standing",
+        "to": "Abstract Female Nude with Wide Hips"
+      }
+    },
+    {
+      "sku": "TBE-17",
+      "name": {
+        "from": "Modernist Dancer, Female Figure",
+        "to": "Curvy Female Dancer with Crossed Legs"
+      }
+    },
+    {
+      "sku": "TBE-26",
+      "name": {
+        "from": "Eagle with Wings Spread",
+        "to": "Standing Eagle with Half-Open Wings"
+      },
+      "slug": {
+        "from": "eagle-with-wings-spread",
+        "to": "standing-eagle-with-half-open-wings"
+      }
+    },
+    {
+      "sku": "TBE-34G",
+      "name": {
+        "from": "Speak No Evil, Green",
+        "to": "Speak No Evil Face, Green"
+      }
+    },
+    {
+      "sku": "TBE-35",
+      "name": {
+        "from": "Modernist Female Dancer",
+        "to": "Curvy Female Dancer, Leg Raised Behind"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Female Dancer"
+      }
+    },
+    {
+      "sku": "TBE-36",
+      "name": {
+        "from": "Modernist Nude Dancer",
+        "to": "Curvy Nude Dancer, Both Arms Flung High"
+      }
+    },
+    {
+      "sku": "TBE-37",
+      "name": {
+        "from": "Female Dancer, Modernist Nude",
+        "to": "Curvy Female Dancer Holding Her Leg"
+      }
+    },
+    {
+      "sku": "TBE-39",
+      "name": {
+        "from": "Female Nude Dancer, Modernist",
+        "to": "Curvy Female Dancer in a Deep Lunge"
+      }
+    },
+    {
+      "sku": "TBE-59",
+      "name": {
+        "from": "Nude on a Crescent Moon",
+        "to": "Nude in a Crescent Moon, Head Bowed"
+      },
+      "family": {
+        "from": "",
+        "to": "Nude on a Crescent Moon"
+      }
+    },
+    {
+      "sku": "TBE-61",
+      "name": {
+        "from": "Nude on a Crescent Moon",
+        "to": "Nude Hanging from a Crescent Moon"
+      },
+      "family": {
+        "from": "",
+        "to": "Nude on a Crescent Moon"
+      },
+      "slug": {
+        "from": "nude-on-a-crescent-moon-3",
+        "to": "nude-hanging-from-a-crescent-moon"
+      }
+    },
+    {
+      "sku": "TBE-69",
+      "name": {
+        "from": "Trotting Horse",
+        "to": "Trotting Horse with Shaggy Coat"
+      },
+      "family": {
+        "from": "",
+        "to": "Trotting Horse"
+      }
+    },
+    {
+      "sku": "TBE-74",
+      "name": {
+        "from": "Stretching Jaguar, Silvered",
+        "to": "Walking Jaguar, Silver"
+      },
+      "slug": {
+        "from": "stretching-jaguar-silvered",
+        "to": "walking-jaguar-silver"
+      }
+    },
+    {
+      "sku": "TBE-84",
+      "name": {
+        "from": "Modernist Balancing Lady",
+        "to": "Balancing Lady in a One-Handed Handstand"
+      }
+    },
+    {
+      "sku": "TBE-9",
+      "name": {
+        "from": "Reclining Female Nude",
+        "to": "Female Nude Curled over Her Knees, Gold"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Female Nude"
+      },
+      "slug": {
+        "from": "reclining-female-nude-6",
+        "to": "female-nude-curled-over-her-knees-gold"
+      }
+    },
+    {
+      "sku": "TBF-26",
+      "name": {
+        "from": "Pigeon in Flight",
+        "to": "Geometric Pigeon in Flight, Wings Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Pigeon in Flight"
+      }
+    },
+    {
+      "sku": "TBF-36",
+      "name": {
+        "from": "Figural Art Deco Fountain",
+        "to": "Art Deco Fountain, Crouching Woman with Bowl"
+      }
+    },
+    {
+      "sku": "TBF-46G",
+      "name": {
+        "from": "Boy with Aulos Fountain",
+        "to": "Boy Playing Pipes Fountain Statue, Pale Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Boy with Aulos Fountain"
+      }
+    },
+    {
+      "sku": "TE-573",
+      "name": {
+        "from": "Turbaned Bust with Dark Head",
+        "to": "Marble Bust of a Turbaned Woman"
+      }
+    },
+    {
+      "sku": "TX-100",
+      "name": {
+        "from": "Set of Chess Pieces, Antique White",
+        "to": "Set of Three Chess Pieces, White"
+      }
+    },
+    {
+      "sku": "TX-25",
+      "name": {
+        "from": "Running Cougar Figurine",
+        "to": "Running Cougar Figurine, Dark Gold"
+      }
+    },
+    {
+      "sku": "TX-57",
+      "name": {
+        "from": "Pair of Bottle Openers",
+        "to": "Pair of Phallus Bottle Openers"
+      }
+    },
+    {
+      "sku": "TX-92",
+      "name": {
+        "from": "Pair of Cast Iron Wall Brackets",
+        "to": "Pair of Small Cream Wall Shelf Brackets"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Cast Iron Wall Brackets"
+      }
+    },
+    {
+      "sku": "TX-95",
+      "name": {
+        "from": "Set of Three Chess Pieces, Black",
+        "to": "Set of Three Chess Pieces, Black Cast Iron"
+      },
+      "family": {
+        "from": "",
+        "to": "Set of Three Chess Pieces, Black"
+      }
+    },
+    {
+      "sku": "TZ-28",
+      "name": {
+        "from": "Pair of Heart Tree Wall Decor",
+        "to": "Heart-Shaped Tree Wall Decor"
+      }
+    },
+    {
+      "sku": "TZ-39",
+      "name": {
+        "from": "Tree of Life Wall Panel",
+        "to": "Round Tree of Life Wall Panel"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Panel"
+      }
+    },
+    {
+      "sku": "TZ-49",
+      "name": {
+        "from": "Sitting Lion",
+        "to": "White Garden Lion, Head Left"
+      }
+    },
+    {
+      "sku": "TZ-49B",
+      "name": {
+        "from": "Sitting Lion, Old Black",
+        "to": "Black Garden Lion, Head Right"
+      }
+    },
+    {
+      "sku": "TZ-51",
+      "name": {
+        "from": "Tree of Life Wall Panel",
+        "to": "Tree of Life Wall Panel with Birds"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Panel"
+      }
+    },
+    {
+      "sku": "TZ-76",
+      "name": {
+        "from": "Tree of Life Wall Decor",
+        "to": "Tree of Life Wall Decor, Speckled Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Decor"
+      }
+    },
+    {
+      "sku": "TZ-91",
+      "name": {
+        "from": "Two-Tier Round Etagère, White",
+        "to": "Two-Tier Round Plant Stand, White"
+      }
+    },
+    {
+      "sku": "TZ-98",
+      "name": {
+        "from": "Rhinoceros Head, Wall Mount",
+        "to": "Rhino Head, Wall Mount"
+      }
+    },
+    {
+      "sku": "VG-112",
+      "name": {
+        "from": "First Shiver",
+        "to": "First Shiver, Large Standing Nude"
+      },
+      "family": {
+        "from": "",
+        "to": "First Shiver"
+      }
+    },
+    {
+      "sku": "VG-16",
+      "name": {
+        "from": "Standing Bull",
+        "to": "Standing Horned Bull on Marble Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Standing Bull"
+      }
+    },
+    {
+      "sku": "VG-40",
+      "name": {
+        "from": "Diana with Hound",
+        "to": "Diana, Goddess of the Hunt, with Hound"
+      },
+      "family": {
+        "from": "",
+        "to": "Diana with Hound"
+      }
+    },
+    {
+      "sku": "VG-67",
+      "name": {
+        "from": "Woman with Two Leaping Greyhounds",
+        "to": "Art Deco Lady with Two Leaping Greyhounds"
+      }
+    },
+    {
+      "sku": "WB-1",
+      "name": {
+        "from": "Reclining Nude with Attendant",
+        "to": "Reclining Nude with Man in a Fez"
+      }
+    },
+    {
+      "sku": "WB-16",
+      "name": {
+        "from": "Seated Woman in a Curule Chair",
+        "to": "Jewelled Woman Seated in a Green Chair"
+      }
+    },
+    {
+      "sku": "WC-101",
+      "name": {
+        "from": "Oval Wooden Dumbwaiter Tea Table",
+        "to": "Oval Wooden Tea Table with Glass Cabinet"
+      }
+    },
+    {
+      "sku": "WC-102",
+      "name": {
+        "from": "Oval Dumbwaiter Tea Table, Antique White",
+        "to": "Oval Tea Table with Glass Cabinet, White"
+      }
+    },
+    {
+      "sku": "WC-103",
+      "name": {
+        "from": "Kidney-Shaped Dumbwaiter Tea Table",
+        "to": "Kidney-Shaped Tea Table with Glass Cabinet"
+      }
+    },
+    {
+      "sku": "XW-13",
+      "name": {
+        "from": "Pair of Planters on Stands",
+        "to": "Pair of Planters on Stands with Leaves, Green"
+      }
+    },
+    {
+      "sku": "XW-20",
+      "name": {
+        "from": "Sun Face Wall Decor",
+        "to": "Round-Cheeked Sun Face Wall Decor"
+      },
+      "family": {
+        "from": "",
+        "to": "Sun Face Wall Decor"
+      }
+    },
+    {
+      "sku": "XW-32",
+      "name": {
+        "from": "Heart Tree of Life Wall Decor",
+        "to": "Heart Tree of Life Wall Decor in Bloom"
+      }
+    },
+    {
+      "sku": "XW-41",
+      "name": {
+        "from": "Standing Iron Stork",
+        "to": "Rusty Garden Stork Looking Back"
+      }
+    },
+    {
+      "sku": "XX-55",
+      "name": {
+        "from": "Seven-Light Candelabrum",
+        "to": "Seven-Light Candelabra, Green Base"
+      }
+    },
+    {
+      "sku": "XX-74",
+      "name": {
+        "from": "Oriental Style Figural Planter",
+        "to": "Planter with Woman Raising a Basket"
+      }
+    },
+    {
+      "sku": "XZ-76",
+      "name": {
+        "from": "Pair of Wall Mounted Angel Wings",
+        "to": "Pair of Wall Mounted Angel Wings, Silver"
+      }
+    },
+    {
+      "sku": "YY-24",
+      "name": {
+        "from": "Trotting Horse",
+        "to": "Trotting Horse with Short Mane"
+      },
+      "family": {
+        "from": "",
+        "to": "Trotting Horse"
+      }
+    },
+    {
+      "sku": "YY-41",
+      "name": {
+        "from": "Eagle with Spread Wings",
+        "to": "Eagle with Spread Wings and Talons Out"
+      }
+    },
+    {
+      "sku": "YY-68",
+      "name": {
+        "from": "Kneeling Female Nude",
+        "to": "Kneeling Female Nude, One Arm Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Kneeling Female Nude"
+      }
+    },
+    {
+      "sku": "YY-69",
+      "name": {
+        "from": "Kneeling Female Nude",
+        "to": "Kneeling Female Nude in Stockings"
+      },
+      "family": {
+        "from": "",
+        "to": "Kneeling Female Nude"
+      }
+    },
+    {
+      "sku": "YY-77",
+      "name": {
+        "from": "Pin-Up Figure on a Marble Base",
+        "to": "Pin-Up Girl in High-Heeled Boots"
+      }
+    },
+    {
+      "sku": "NH-68",
+      "name": {
+        "from": "Garden Bench",
+        "to": "White Garden Bench with Leafy Back"
+      },
+      "family": {
+        "from": "",
+        "to": "Garden Bench"
+      }
+    },
+    {
+      "sku": "BX-67",
+      "name": {
+        "from": "Hunting Hare Leaning on a Staff",
+        "to": "Hunting Hare with Net Bag"
+      }
+    },
+    {
+      "sku": "TM-52",
+      "name": {
+        "from": "Art Nouveau Candlestick",
+        "to": "Art Nouveau Flower Bud Candlestick"
+      }
+    },
+    {
+      "sku": "HP-197",
+      "name": {
+        "from": "Lobster Boot Jack",
+        "to": "Lobster Boot Jack, Bronze Colour"
+      },
+      "family": {
+        "from": "",
+        "to": "Lobster Boot Jack"
+      }
+    },
+    {
+      "sku": "FA-54",
+      "name": {
+        "from": "Standing Deer",
+        "to": "Standing Deer with Antlers"
+      }
+    },
+    {
+      "sku": "HL-235",
+      "name": {
+        "from": "Female Garden Gnome, Nude",
+        "to": "Female Garden Gnome, Topless"
+      },
+      "slug": {
+        "from": "female-garden-gnome-nude",
+        "to": "female-garden-gnome-topless"
+      }
+    },
+    {
+      "sku": "RA-3",
+      "name": {
+        "from": "Knight in Armour with Pollaxe",
+        "to": "Knight in Armour with Long Axe"
+      }
+    },
+    {
+      "sku": "TX-76",
+      "name": {
+        "from": "Standing Stag Figurine",
+        "to": "Standing Stag on Wooden Base"
+      }
+    },
+    {
+      "sku": "TX-64",
+      "name": {
+        "from": "Nipper Dog Bank",
+        "to": "Small Nipper Dog Bank"
+      }
+    },
+    {
+      "sku": "IM-12",
+      "name": {
+        "from": "Brass Theodolite Replica",
+        "to": "Brass Theodolite with Compass"
+      }
+    },
+    {
+      "sku": "MG-182",
+      "name": {
+        "from": "Art Glass Frog",
+        "to": "Art Glass Frog, Teal and Black"
+      }
+    },
+    {
+      "sku": "BR-122",
+      "name": {
+        "from": "Horse on a Marble Base",
+        "to": "Walking Horse on Marble Base"
+      }
+    },
+    {
+      "sku": "DSBR-4",
+      "name": {
+        "from": "Lion and Serpent",
+        "to": "Lion and Serpent, Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Lion and Serpent"
+      }
+    },
+    {
+      "sku": "DC-16",
+      "name": {
+        "from": "Diana with Hound",
+        "to": "Diana Striding with a Leaping Hound"
+      },
+      "family": {
+        "from": "",
+        "to": "Diana with Hound"
+      }
+    },
+    {
+      "sku": "LH-8",
+      "name": {
+        "from": "Cat Looking Down, Gold",
+        "to": "Cat Shelf Sitter Looking Down, Gold"
+      }
+    },
+    {
+      "sku": "TBE-63",
+      "name": {
+        "from": "Running Jaguar on Marble Base",
+        "to": "Running Jaguar on Marble Base, Golden Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Running Jaguar on Marble Base"
+      }
+    },
+    {
+      "sku": "TX-26",
+      "name": {
+        "from": "Owl Figurine",
+        "to": "Frowning Owl Figurine"
+      }
+    },
+    {
+      "sku": "TZ-17",
+      "name": {
+        "from": "Atlas Holding the Globe",
+        "to": "Atlas Holding the Globe, White"
+      },
+      "family": {
+        "from": "",
+        "to": "Atlas Holding the Globe"
+      }
+    },
+    {
+      "sku": "WB-18",
+      "name": {
+        "from": "Pair of Satyr and Woman Bronzes",
+        "to": "Satyr and Woman, Pair of Bronzes"
+      }
+    },
+    {
+      "sku": "HA-75",
+      "name": {
+        "from": "Rooster Figurine",
+        "to": "Colourful Rooster Figurine on a Stump"
+      }
+    },
+    {
+      "sku": "BE-1",
+      "name": {
+        "from": "Modernist Female Nude",
+        "to": "Female Nude on One Leg, Gold and Grey"
+      },
+      "family": {
+        "from": "",
+        "to": "Modernist Female Nude"
+      }
+    },
+    {
+      "sku": "BF-10",
+      "name": {
+        "from": "Art Nouveau Card Tray",
+        "to": "Art Nouveau Card Tray with Kneeling Woman"
+      }
+    },
+    {
+      "sku": "BF-12",
+      "name": {
+        "from": "Winged Figure with Wreath",
+        "to": "Winged Figure with Laurel Wreath"
+      }
+    },
+    {
+      "sku": "BF-27",
+      "name": {
+        "from": "Revue Dancer in Top Hat",
+        "to": "Revue Dancer in Hat and Bow Tie"
+      },
+      "slug": {
+        "from": "revue-dancer-in-top-hat",
+        "to": "revue-dancer-in-hat-and-bow-tie"
+      }
+    },
+    {
+      "sku": "BG-22",
+      "name": {
+        "from": "Kneeling Nude with Necklace",
+        "to": "Kneeling Nude with Necklace, Red Cushion"
+      },
+      "family": {
+        "from": "",
+        "to": "Kneeling Nude with Necklace"
+      }
+    },
+    {
+      "sku": "BG-44",
+      "name": {
+        "from": "Woman in Feather Headdress with Rifle",
+        "to": "Native American Woman with Rifle"
+      }
+    },
+    {
+      "sku": "BG-50",
+      "name": {
+        "from": "Bedtime Girl",
+        "to": "Art Deco Lady in Short Nightdress, Gold"
+      }
+    },
+    {
+      "sku": "BG-8",
+      "name": {
+        "from": "Boy Smoker Figure",
+        "to": "Boy Smoker in Blue Dungarees"
+      }
+    },
+    {
+      "sku": "BJ-4",
+      "name": {
+        "from": "Trickstress Juggling Three Balls",
+        "to": "Nude Woman Juggling Three Balls"
+      }
+    },
+    {
+      "sku": "BJ-47",
+      "name": {
+        "from": "Diana the Huntress",
+        "to": "Diana the Huntress Holding Her Bow"
+      },
+      "family": {
+        "from": "",
+        "to": "Diana the Huntress"
+      }
+    },
+    {
+      "sku": "BJ-48",
+      "name": {
+        "from": "Ring Dancer Mid-Leap",
+        "to": "Dancer Leaping in a Ring"
+      }
+    },
+    {
+      "sku": "BJ-60",
+      "name": {
+        "from": "Pigeon in Flight",
+        "to": "Pigeon in Flight, Both Wings Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Pigeon in Flight"
+      }
+    },
+    {
+      "sku": "BJ-78",
+      "name": {
+        "from": "Hoop Dancer",
+        "to": "Nude Hoop Dancer in Golden Headdress"
+      },
+      "family": {
+        "from": "",
+        "to": "Hoop Dancer"
+      }
+    },
+    {
+      "sku": "BL-201",
+      "name": {
+        "from": "Military Motorcycle with Sidecar",
+        "to": "Military Motorcycle with Sidecar, Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Military Motorcycle with Sidecar"
+      }
+    },
+    {
+      "sku": "BL-214",
+      "name": {
+        "from": "Red Fire Truck Model",
+        "to": "Red Fire Engine Model with Hose Reels"
+      }
+    },
+    {
+      "sku": "BL-323",
+      "name": {
+        "from": "Surfers Bus Model, Turquoise",
+        "to": "Camper Van Model with Surfboards, Turquoise"
+      }
+    },
+    {
+      "sku": "BL-374",
+      "name": {
+        "from": "Tin Army Off-Road Car Model",
+        "to": "Military Off-Road Vehicle Model, Small"
+      }
+    },
+    {
+      "sku": "BR-20",
+      "name": {
+        "from": "Bavaria, Personification on Marble Base",
+        "to": "Bavaria, Helmeted Woman with Stag's Head"
+      }
+    },
+    {
+      "sku": "BR-216",
+      "name": {
+        "from": "Diana Victorious",
+        "to": "Diana Victorious with Hunting Horn"
+      },
+      "family": {
+        "from": "",
+        "to": "Diana Victorious"
+      }
+    },
+    {
+      "sku": "BR-220",
+      "name": {
+        "from": "Young Smoker in Cap",
+        "to": "Young Smoker in a Bobble Hat"
+      }
+    },
+    {
+      "sku": "BR-222",
+      "name": {
+        "from": "Girl on a Chair with Cat",
+        "to": "Barefoot Girl on a Tall Chair with Cat"
+      },
+      "family": {
+        "from": "",
+        "to": "Girl on a Chair with Cat"
+      }
+    },
+    {
+      "sku": "BR-223",
+      "name": {
+        "from": "Laughing Girl on a Chair",
+        "to": "Laughing Girl on a Chair, Cat on the Floor"
+      }
+    },
+    {
+      "sku": "BR-52",
+      "name": {
+        "from": "Discobolus After Myron",
+        "to": "Discobolus on a Round Marble Base"
+      }
+    },
+    {
+      "sku": "BR-88",
+      "name": {
+        "from": "Crouching Panther",
+        "to": "Crouching Panther, Paw Outstretched"
+      },
+      "family": {
+        "from": "",
+        "to": "Crouching Panther"
+      }
+    },
+    {
+      "sku": "BX-13",
+      "name": {
+        "from": "Eagle in Flight",
+        "to": "Bald Eagle Taking Flight from a Tree Stump"
+      },
+      "family": {
+        "from": "",
+        "to": "Eagle in Flight"
+      }
+    },
+    {
+      "sku": "BX-29",
+      "name": {
+        "from": "Dancer Poised on One Leg",
+        "to": "Dancer in Short Dress, Leg Kicked Back"
+      }
+    },
+    {
+      "sku": "BX-4",
+      "name": {
+        "from": "First Shiver",
+        "to": "First Shiver, Small Standing Nude"
+      },
+      "family": {
+        "from": "",
+        "to": "First Shiver"
+      }
+    },
+    {
+      "sku": "BX-51",
+      "name": {
+        "from": "Winged Figure Descending Night",
+        "to": "Descending Night, Brown Winged Figure"
+      }
+    },
+    {
+      "sku": "BX-61",
+      "name": {
+        "from": "Mercury on Marble Base",
+        "to": "Flying Mercury on Marble Base, Gold"
+      },
+      "family": {
+        "from": "",
+        "to": "Mercury on Marble Base"
+      }
+    },
+    {
+      "sku": "BX-75",
+      "name": {
+        "from": "Peace in Arms",
+        "to": "Peace in Arms, Winged Woman in Helmet"
+      }
+    },
+    {
+      "sku": "BX-8",
+      "name": {
+        "from": "Adam, Seated on a Stone",
+        "to": "Adam with Bowed Head, Green"
+      },
+      "slug": {
+        "from": "adam-seated-on-a-stone",
+        "to": "adam-with-bowed-head-green"
+      }
+    },
+    {
+      "sku": "BX-80",
+      "name": {
+        "from": "Woman Gathering Her Hair",
+        "to": "Woman with Flowers in Her Hair"
+      },
+      "slug": {
+        "from": "woman-gathering-her-hair",
+        "to": "woman-with-flowers-in-her-hair"
+      }
+    },
+    {
+      "sku": "CC-77",
+      "name": {
+        "from": "Brass-Mounted Porcelain Dish with Cherubs",
+        "to": "Small Porcelain Dish with Three Cherubs"
+      }
+    },
+    {
+      "sku": "CL-117",
+      "name": {
+        "from": "Woman with Table Clock",
+        "to": "Mystery Table Clock, Woman with Roses"
+      }
+    },
+    {
+      "sku": "DC-19",
+      "name": {
+        "from": "Scarab Dancer",
+        "to": "Large Scarab Dancer, Olive-Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Scarab Dancer"
+      }
+    },
+    {
+      "sku": "DC-26",
+      "name": {
+        "from": "Scarab Dancer",
+        "to": "Golden Scarab Dancer"
+      },
+      "family": {
+        "from": "",
+        "to": "Scarab Dancer"
+      }
+    },
+    {
+      "sku": "DC-44",
+      "name": {
+        "from": "Dancer on a Bar Stool",
+        "to": "Lady on a Bar Stool Raising a Glass"
+      },
+      "slug": {
+        "from": "dancer-on-a-bar-stool",
+        "to": "lady-on-a-bar-stool-raising-a-glass"
+      }
+    },
+    {
+      "sku": "DC-53",
+      "name": {
+        "from": "Windswept Figure",
+        "to": "Windswept Crouching Figure with Cape"
+      }
+    },
+    {
+      "sku": "DSFA-36",
+      "name": {
+        "from": "Reclining Nude Paperweight",
+        "to": "Reclining Nude Woman Paperweight"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Nude Paperweight"
+      }
+    },
+    {
+      "sku": "DSKF-65",
+      "name": {
+        "from": "Entwined Couple on a Draped Rest",
+        "to": "Nude Lovers on Draped Cloth"
+      }
+    },
+    {
+      "sku": "DSPT-48",
+      "name": {
+        "from": "Brass-Mounted Porcelain Box",
+        "to": "Domed Porcelain Box with Painted Birds"
+      }
+    },
+    {
+      "sku": "DSTM-24",
+      "name": {
+        "from": "Dreams, Seated Figure",
+        "to": "Dreams, Draped Woman Crouching on a Rock"
+      }
+    },
+    {
+      "sku": "DSXT-117",
+      "name": {
+        "from": "Trotting Horse",
+        "to": "Trotting Horse, Olive Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Trotting Horse"
+      }
+    },
+    {
+      "sku": "EC-10",
+      "name": {
+        "from": "Reclining Nude",
+        "to": "Kneeling Nude Leaning Back on Her Hands"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Nude"
+      },
+      "slug": {
+        "from": "reclining-nude",
+        "to": "kneeling-nude-leaning-back-on-her-hands"
+      }
+    },
+    {
+      "sku": "EC-13",
+      "name": {
+        "from": "Reclining Nude",
+        "to": "Reclining Nude, Hand on Her Raised Leg"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Nude"
+      }
+    },
+    {
+      "sku": "EC-14",
+      "name": {
+        "from": "Reclining Female Nude",
+        "to": "Reclining Female Nude, One Leg Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Female Nude"
+      }
+    },
+    {
+      "sku": "EC-26",
+      "name": {
+        "from": "Two Reclining Nudes",
+        "to": "Two Reclining Female Nudes"
+      },
+      "family": {
+        "from": "",
+        "to": "Two Reclining Nudes"
+      }
+    },
+    {
+      "sku": "EC-27",
+      "name": {
+        "from": "Three Entwined Figures",
+        "to": "Three Nude Figures, Two Women and a Man"
+      }
+    },
+    {
+      "sku": "EC-33",
+      "name": {
+        "from": "Reclining Female Nude",
+        "to": "Female Nude Bending Backwards"
+      },
+      "family": {
+        "from": "",
+        "to": "Reclining Female Nude"
+      },
+      "slug": {
+        "from": "reclining-female-nude-3",
+        "to": "female-nude-bending-backwards"
+      }
+    },
+    {
+      "sku": "EX-1",
+      "name": {
+        "from": "Lady on Dice Base, Gilt Dress",
+        "to": "Art Deco Lady on a Dice, Gold Dress"
+      }
+    },
+    {
+      "sku": "EX-20",
+      "name": {
+        "from": "Starfish Dancer",
+        "to": "Starfish Dancer in Green and Gold"
+      }
+    },
+    {
+      "sku": "FA-38",
+      "name": {
+        "from": "Nude Figure on a Cross",
+        "to": "Nude Paperweight, Arms Raised"
+      },
+      "family": {
+        "from": "",
+        "to": "Nude Figure on a Cross"
+      },
+      "slug": {
+        "from": "nude-figure-on-a-cross-2",
+        "to": "nude-paperweight-arms-raised"
+      }
+    },
+    {
+      "sku": "FZ-100",
+      "name": {
+        "from": "Diving Helmet, Brass and Copper",
+        "to": "Diving Helmet, Silver Finish"
+      }
+    },
+    {
+      "sku": "GI-12",
+      "name": {
+        "from": "Nettuno Bar Globe",
+        "to": "Tabletop Drinks Globe"
+      }
+    },
+    {
+      "sku": "GI-3",
+      "name": {
+        "from": "Giunone Laguna Globe Bar",
+        "to": "Wooden Globe Drinks Cabinet, Sea Green"
+      }
+    },
+    {
+      "sku": "GV-74",
+      "name": {
+        "from": "Cameo Glass Vase with Peonies and Bird",
+        "to": "Cameo Glass Vase with Bird and Blue Flowers"
+      }
+    },
+    {
+      "sku": "HL-200",
+      "name": {
+        "from": "Speak No Evil Mask, Drip Black",
+        "to": "Speak No Evil Mask, Colour Drips on Black"
+      },
+      "family": {
+        "from": "",
+        "to": "Speak No Evil Mask, Drip Black"
+      }
+    },
+    {
+      "sku": "HL-222",
+      "name": {
+        "from": "Bulldog in Sunglasses, Red",
+        "to": "Large French Bulldog in Sunglasses, Red"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Red"
+      }
+    },
+    {
+      "sku": "HL-288",
+      "name": {
+        "from": "Bulldog in Sunglasses, Green",
+        "to": "French Bulldog in Sunglasses, Green"
+      }
+    },
+    {
+      "sku": "HL-290",
+      "name": {
+        "from": "Bulldog in Sunglasses, Blue",
+        "to": "Small French Bulldog in Sunglasses, Blue"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Blue"
+      }
+    },
+    {
+      "sku": "HL-291",
+      "name": {
+        "from": "Bulldog in Sunglasses, Red",
+        "to": "Small French Bulldog in Sunglasses, Red"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Red"
+      }
+    },
+    {
+      "sku": "HL-292",
+      "name": {
+        "from": "Bulldog in Sunglasses, Orange",
+        "to": "French Bulldog in Sunglasses, Orange"
+      }
+    },
+    {
+      "sku": "HL-295",
+      "name": {
+        "from": "Bulldog in Sunglasses, Yellow",
+        "to": "French Bulldog in Sunglasses, Lemon Yellow"
+      },
+      "family": {
+        "from": "",
+        "to": "Bulldog in Sunglasses, Yellow"
+      }
+    },
+    {
+      "sku": "HL-296",
+      "name": {
+        "from": "Bulldog in Sunglasses, Purple",
+        "to": "French Bulldog in Sunglasses, Purple"
+      }
+    },
+    {
+      "sku": "HL-297",
+      "name": {
+        "from": "Bulldog in Sunglasses and Tie",
+        "to": "French Bulldog in Sunglasses and Tie"
+      }
+    },
+    {
+      "sku": "IM-19",
+      "name": {
+        "from": "Brass Compass in Wooden Box",
+        "to": "Sundial Compass in Wooden Box"
+      },
+      "family": {
+        "from": "",
+        "to": "Brass Compass in Wooden Box"
+      }
+    },
+    {
+      "sku": "JC-103",
+      "name": {
+        "from": "Bronze Mounted Porcelain Box",
+        "to": "Porcelain Box with Wading Birds"
+      }
+    },
+    {
+      "sku": "JC-85",
+      "name": {
+        "from": "Bird-Finial Porcelain Box",
+        "to": "Black Porcelain Box with Brass Bird"
+      }
+    },
+    {
+      "sku": "JK-24",
+      "name": {
+        "from": "Iphigenia Seated on a Hand",
+        "to": "Iphigenia Kneeling in an Open Hand"
+      },
+      "slug": {
+        "from": "iphigenia-seated-on-a-hand",
+        "to": "iphigenia-kneeling-in-an-open-hand"
+      }
+    },
+    {
+      "sku": "JP-49",
+      "name": {
+        "from": "Stalking Panther",
+        "to": "Stalking Panther with Curved Tail"
+      },
+      "family": {
+        "from": "",
+        "to": "Stalking Panther"
+      }
+    },
+    {
+      "sku": "KF-14",
+      "name": {
+        "from": "Lion and Serpent",
+        "to": "Lion and Serpent, Olive Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Lion and Serpent"
+      }
+    },
+    {
+      "sku": "KF-49",
+      "name": {
+        "from": "Seated Female Nude",
+        "to": "Seated Female Nude, Hand on Her Foot"
+      },
+      "family": {
+        "from": "",
+        "to": "Seated Female Nude"
+      }
+    },
+    {
+      "sku": "KF-88",
+      "name": {
+        "from": "Ballerina en Pointe, Arm Raised",
+        "to": "Ballerina en Pointe, One Leg Raised High"
+      },
+      "family": {
+        "from": "",
+        "to": "Ballerina en Pointe, Arm Raised"
+      }
+    },
+    {
+      "sku": "LA-114",
+      "name": {
+        "from": "Tin Candle Holder",
+        "to": "Octagonal Candle Lantern"
+      }
+    },
+    {
+      "sku": "LA-179",
+      "name": {
+        "from": "Pair of Tin Lanterns, Antique Gold",
+        "to": "Pair of Round Lanterns with Flowers, Gold"
+      }
+    },
+    {
+      "sku": "LA-181",
+      "name": {
+        "from": "Pair of Tin Lanterns",
+        "to": "Pair of Crowned Lanterns, Verdigris Green"
+      }
+    },
+    {
+      "sku": "MG-224",
+      "name": {
+        "from": "Art Glass Frog Figurine",
+        "to": "Art Glass Dancing Frog"
+      }
+    },
+    {
+      "sku": "ML-93",
+      "name": {
+        "from": "Punch Money Bank",
+        "to": "Mr Punch Money Bank"
+      }
+    },
+    {
+      "sku": "NC-14",
+      "name": {
+        "from": "Lady Justice with Scales",
+        "to": "Lady Justice in a Green Dress"
+      },
+      "family": {
+        "from": "",
+        "to": "Lady Justice with Scales"
+      }
+    },
+    {
+      "sku": "NC-61",
+      "name": {
+        "from": "Lady Justice Torso",
+        "to": "Lady Justice Half Figure with Scales"
+      }
+    },
+    {
+      "sku": "NH-15",
+      "name": {
+        "from": "Pair of Pig Bookends",
+        "to": "Pair of Pink Pig Bookends, Brown Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Pig Bookends"
+      }
+    },
+    {
+      "sku": "NM-1307",
+      "name": {
+        "from": "Ornate Floor Mirror, Antique Gold",
+        "to": "Ornate Full-Length Mirror with Shells, Brown"
+      },
+      "slug": {
+        "from": "ornate-floor-mirror-antique-gold",
+        "to": "ornate-full-length-mirror-with-shells-brown"
+      }
+    },
+    {
+      "sku": "NN-86",
+      "name": {
+        "from": "Pair of Parrot Candlesticks",
+        "to": "Pair of Parrot Candle Holders on Black Vases"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Parrot Candlesticks"
+      }
+    },
+    {
+      "sku": "RV-95",
+      "name": {
+        "from": "Wall Mount Lantern, Green",
+        "to": "Wall Mounted Iron Lantern, Green"
+      }
+    },
+    {
+      "sku": "SM-1308",
+      "name": {
+        "from": "Ornate Silver Wall Mirror",
+        "to": "Wide Ornate Full-Length Wall Mirror, Silver"
+      }
+    },
+    {
+      "sku": "SP-46",
+      "name": {
+        "from": "Steampunk Squatting Angel",
+        "to": "Crouching Steampunk Angel with Tall Wings"
+      }
+    },
+    {
+      "sku": "TA-100",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Dragonfly Lamp, Cream and Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-119",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Green Tiffany-Style Dragonfly Lamp, Lit Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-120",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Blue Tiffany-Style Dragonfly Lamp, Lit Base"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-121",
+      "name": {
+        "from": "Tiffany-Style Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Orange Fan Pattern"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-122",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Dragonfly Table Lamp, Lilac"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-123",
+      "name": {
+        "from": "Tiffany-Style Grape Table Lamp",
+        "to": "Tiffany-Style Grape Table Lamp, Yellow"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Grape Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-143",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Dragonfly Lamp, Blue and Amber"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-146",
+      "name": {
+        "from": "Tiffany-Style Table Lamp",
+        "to": "Tiffany-Style Table Lamp, Amber Scrolls"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-147",
+      "name": {
+        "from": "Tiffany-Style Grape Table Lamp",
+        "to": "Tiffany-Style Grape Table Lamp, Cream"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Grape Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-150",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Dragonfly Lamp, Cone Shade"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-154",
+      "name": {
+        "from": "Tiffany-Style Dragonfly Table Lamp",
+        "to": "Tiffany-Style Dragonfly Lamp, Blue and White"
+      },
+      "family": {
+        "from": "",
+        "to": "Tiffany-Style Dragonfly Table Lamp"
+      }
+    },
+    {
+      "sku": "TA-168",
+      "name": {
+        "from": "Tiffany-Style Table Lamp, Amber",
+        "to": "Tiffany-Style Table Lamp with Urn Base, Amber"
+      }
+    },
+    {
+      "sku": "TBA-153",
+      "name": {
+        "from": "Pair of Leaping Swordfish",
+        "to": "Pair of Leaping Sailfish"
+      },
+      "slug": {
+        "from": "pair-of-leaping-swordfish",
+        "to": "pair-of-leaping-sailfish"
+      }
+    },
+    {
+      "sku": "TBA-157",
+      "name": {
+        "from": "Goblin with Legs Up",
+        "to": "Goblin with Legs Up, Blue Cap and Top"
+      }
+    },
+    {
+      "sku": "TBA-175",
+      "name": {
+        "from": "Prancing Horse, Head Lowered",
+        "to": "Prancing Horse, Left Foreleg Raised"
+      }
+    },
+    {
+      "sku": "TBA-273",
+      "name": {
+        "from": "Eagle Taking Flight",
+        "to": "Bald Eagle Catching Prey"
+      },
+      "family": {
+        "from": "",
+        "to": "Eagle Taking Flight"
+      },
+      "slug": {
+        "from": "eagle-taking-flight",
+        "to": "bald-eagle-catching-prey"
+      }
+    },
+    {
+      "sku": "TBA-5",
+      "name": {
+        "from": "Eve Standing Figure",
+        "to": "Eve with One Foot on a Rock"
+      }
+    },
+    {
+      "sku": "TBA-69",
+      "name": {
+        "from": "Adam with Raised Arm",
+        "to": "Adam with Arm Raised to His Forehead"
+      },
+      "family": {
+        "from": "",
+        "to": "Adam with Raised Arm"
+      }
+    },
+    {
+      "sku": "TBB-13",
+      "name": {
+        "from": "Woman Lifting a Drape",
+        "to": "Undressing Woman, Garment over Her Head"
+      },
+      "slug": {
+        "from": "woman-lifting-a-drape",
+        "to": "undressing-woman-garment-over-her-head"
+      }
+    },
+    {
+      "sku": "TBB-156",
+      "name": {
+        "from": "Hush",
+        "to": "Speak No Evil Face, Two Fingers on Lips"
+      }
+    },
+    {
+      "sku": "TBB-186",
+      "name": {
+        "from": "Mounted Warrior with Lance",
+        "to": "Warrior on a Horse with Lance"
+      }
+    },
+    {
+      "sku": "TBB-23",
+      "name": {
+        "from": "Diana the Huntress",
+        "to": "Diana the Huntress with Quiver, Large"
+      },
+      "family": {
+        "from": "",
+        "to": "Diana the Huntress"
+      }
+    },
+    {
+      "sku": "TBD-37",
+      "name": {
+        "from": "Woman with Arms Raised, Mosaic Base",
+        "to": "Woman Undressing on a Patterned Column"
+      }
+    },
+    {
+      "sku": "TBD-40",
+      "name": {
+        "from": "Striding Bull",
+        "to": "Striding Bull with Curled Tail"
+      },
+      "family": {
+        "from": "",
+        "to": "Striding Bull"
+      }
+    },
+    {
+      "sku": "TBE-47",
+      "name": {
+        "from": "Standing Bull on Marble Base",
+        "to": "Abstract Bull on Marble, Dark Brown"
+      },
+      "family": {
+        "from": "",
+        "to": "Standing Bull on Marble Base"
+      }
+    },
+    {
+      "sku": "TBE-72",
+      "name": {
+        "from": "Dragon with Pearl of Wisdom",
+        "to": "Chinese Dragon with Pearl, Brown"
+      }
+    },
+    {
+      "sku": "TBF-2",
+      "name": {
+        "from": "Descending Night, Winged Figure",
+        "to": "Descending Night, Dark Winged Figure"
+      }
+    },
+    {
+      "sku": "TM-69",
+      "name": {
+        "from": "Louis XV with Hounds",
+        "to": "Louis XV as a Huntsman with Dogs, Large"
+      },
+      "family": {
+        "from": "",
+        "to": "Louis XV with Hounds"
+      }
+    },
+    {
+      "sku": "UP-23",
+      "name": {
+        "from": "Eve Covering Herself",
+        "to": "Eve Covering Herself, Blue-Green"
+      }
+    },
+    {
+      "sku": "VG-26",
+      "name": {
+        "from": "Peter Pan Playing the Pipes",
+        "to": "Peter Pan Playing a Pipe"
+      }
+    },
+    {
+      "sku": "WB-24",
+      "name": {
+        "from": "Carpet Seller with Dish",
+        "to": "Carpet Seller Spreading a Green Rug"
+      }
+    },
+    {
+      "sku": "XT-27",
+      "name": {
+        "from": "Recumbent Stag on Marble Base",
+        "to": "Reclining Stag Looking Back"
+      }
+    },
+    {
+      "sku": "XW-14",
+      "name": {
+        "from": "Pair of Hanging Iron Baskets",
+        "to": "Pair of Shallow Hanging Baskets, Green"
+      },
+      "family": {
+        "from": "",
+        "to": "Pair of Hanging Iron Baskets"
+      }
+    },
+    {
+      "sku": "XW-33",
+      "name": {
+        "from": "Tree of Life Wall Decor",
+        "to": "Tree of Life Wall Decor, Heart in Trunk"
+      },
+      "family": {
+        "from": "",
+        "to": "Tree of Life Wall Decor"
+      }
+    },
+    {
+      "sku": "XW-55",
+      "name": {
+        "from": "Atlas Holding the Globe",
+        "to": "Atlas Holding the Globe, Blue-Grey"
+      },
+      "family": {
+        "from": "",
+        "to": "Atlas Holding the Globe"
+      }
+    },
+    {
+      "sku": "YY-1",
+      "name": {
+        "from": "Stag on a Rock",
+        "to": "Roaring Stag on a Rock"
+      }
+    },
+    {
+      "sku": "YY-115",
+      "name": {
+        "from": "Mare and Foal on Marble Base",
+        "to": "Nuzzling Horse and Foal on Marble Base"
+      }
+    },
+    {
+      "sku": "YY-132",
+      "name": {
+        "from": "Rhinoceros on Marble Base",
+        "to": "Walking Rhino on Marble Base"
+      }
+    },
+    {
+      "sku": "YY-28",
+      "name": {
+        "from": "Adam, Male Nude",
+        "to": "Adam, Male Nude with Bowed Head"
+      }
+    },
+    {
+      "sku": "YY-3",
+      "name": {
+        "from": "Deer Family Group",
+        "to": "Deer Family: Stag, Doe and Fawn"
+      }
+    },
+    {
+      "sku": "GM-1707",
+      "family": {
+        "from": "",
+        "to": "Gold Full-Length Mirror"
+      }
+    },
+    {
+      "sku": "MB-85",
+      "family": {
+        "from": "",
+        "to": "Tractor Seat Bar Stool, Bronze"
+      }
+    },
+    {
+      "sku": "HP-154",
+      "family": {
+        "from": "",
+        "to": "Pair of Easter Bunnies"
+      }
+    },
+    {
+      "sku": "NH-27",
+      "family": {
+        "from": "",
+        "to": "Stalking Panther"
+      }
+    },
+    {
+      "sku": "IM-7",
+      "family": {
+        "from": "",
+        "to": "Brass Compass in Wooden Box"
+      }
+    },
+    {
+      "sku": "VG-75",
+      "family": {
+        "from": "",
+        "to": "Lady Justice with Scales"
+      }
+    },
+    {
+      "sku": "GM-705",
+      "family": {
+        "from": "",
+        "to": "Ornate Gold Wall Mirror"
+      }
+    },
+    {
+      "sku": "BD-3",
+      "family": {
+        "from": "",
+        "to": "Laughing Goblin on a Rock"
+      }
+    },
+    {
+      "sku": "TBA-188",
+      "family": {
+        "from": "",
+        "to": "Rearing Horse on Marble Base"
+      }
+    },
+    {
+      "sku": "XT-126",
+      "family": {
+        "from": "",
+        "to": "Skeleton Thinker on Marble Base"
+      }
+    },
+    {
+      "sku": "TBB-159",
+      "family": {
+        "from": "",
+        "to": "Macaw on a Tree Stump"
+      }
+    },
+    {
+      "sku": "HP-137",
+      "slug": {
+        "from": "pair-of-squirrel-bookends",
+        "to": "squirrel-nutcracker-with-lever-tail"
+      }
+    },
+    {
+      "sku": "ML-60",
+      "family": {
+        "from": "",
+        "to": "Skeleton Mechanical Bank"
+      }
+    },
+    {
+      "sku": "DSBR-222",
+      "family": {
+        "from": "",
+        "to": "Girl on a Chair with Cat"
+      }
+    },
+    {
+      "sku": "DSRW-53W",
+      "slug": {
+        "from": "pair-of-white-music-stands",
+        "to": "white-music-stand"
+      }
+    },
+    {
+      "sku": "EC-17",
+      "family": {
+        "from": "",
+        "to": "Seated Female Nude in Armchair"
+      }
+    },
+    {
+      "sku": "MB-910",
+      "family": {
+        "from": "",
+        "to": "Art Nouveau Flower Table, White"
+      }
+    },
+    {
+      "sku": "VG-100",
+      "family": {
+        "from": "",
+        "to": "Boy with Bird"
+      }
+    },
+    {
+      "sku": "NC-8",
+      "slug": {
+        "from": "vitruvian-man-bookends",
+        "to": "vitruvian-man-figurine"
+      }
+    },
+    {
+      "sku": "FA-36",
+      "family": {
+        "from": "",
+        "to": "Reclining Nude Paperweight"
+      }
+    },
+    {
+      "sku": "GV-51",
+      "family": {
+        "from": "",
+        "to": "Winter Landscape Cameo Vase"
+      }
+    },
+    {
+      "sku": "KF-13",
+      "family": {
+        "from": "",
+        "to": "Kneeling Nude with Necklace"
+      }
+    },
+    {
+      "sku": "KF-76",
+      "family": {
+        "from": "",
+        "to": "Two Men Embracing"
+      }
+    },
+    {
+      "sku": "XZ-84",
+      "slug": {
+        "from": "standing-crane-bird-gold",
+        "to": "standing-flamingo-cream"
+      }
+    }
+  ]
+}

@@ -34,8 +34,10 @@ from transfer.services import store_photo
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
 CORRECTIONS = SEED_DIR / "corrections.json"
+NAMES = SEED_DIR / "names.json"
 PHOTOS = SEED_DIR / "photos"
-TEXT_FIELDS = ("name", "slug", "description")
+TEXT_FIELDS = ("name", "family", "slug", "description")
+PIECE_SECTIONS = ("pieces", "weights", "sizes", "filing", "unpublish", "photos")
 SIZE_FIELDS = ("height_mm", "width_mm", "depth_mm")
 CHANGED = "changed"
 RIGHT = "already right"
@@ -52,7 +54,8 @@ class Command(BaseCommand):
         "catalog/seed/corrections.json lists, on this machine or on the server. A "
         "value changes only while it is still the old one the file names; anything "
         "else is listed as kept, so the command can run again. Run --rename, then "
-        "the seed commands with --update, then --pieces."
+        "the seed commands with --update, then --pieces, and --names after it for the "
+        "names, families and addresses of catalog/seed/names.json."
     )
 
     def add_arguments(self, parser: CommandParser) -> None:
@@ -69,6 +72,13 @@ class Command(BaseCommand):
             help="Correct the pieces. Run it after the seed commands, which make the "
             "filter values it gives.",
         )
+        step.add_argument(
+            "--names",
+            action="store_true",
+            help="Give the pieces the names that catalog/seed/names.json lists, with "
+            "their family and address. Run it after --pieces, whose names it starts "
+            "from.",
+        )
         parser.add_argument(
             "--dry-run",
             action="store_true",
@@ -78,11 +88,14 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         self.is_dry_run = options["dry_run"]
         self.counts: dict[str, Counter[str]] = defaultdict(Counter)
-        self.data = json.loads(CORRECTIONS.read_text(encoding="utf-8"))
+        file = NAMES if options["names"] else CORRECTIONS
+        self.data = json.loads(file.read_text(encoding="utf-8"))
         try:
             with transaction.atomic():
                 if options["rename"]:
                     self._rename(rows=self.data["rename"])
+                elif options["names"]:
+                    self._correct_all_texts()
                 else:
                     self._correct_pieces()
         except BusinessError as exc:
@@ -99,8 +112,11 @@ class Command(BaseCommand):
     @cached_property
     def variants(self) -> dict[str, ProductVariant]:
         """Every variant the file names, by SKU."""
-        sections = ("pieces", "weights", "sizes", "filing", "unpublish", "photos")
-        skus = {row["sku"] for section in sections for row in self.data[section]}
+        skus = {
+            row["sku"]
+            for section in PIECE_SECTIONS
+            for row in self.data.get(section, [])
+        }
         return {
             variant.sku: variant
             for variant in ProductVariant.objects.filter(sku__in=skus)
@@ -180,12 +196,7 @@ class Command(BaseCommand):
 
     def _correct_pieces(self) -> None:
         """Correct every section of the file that is about pieces."""
-        written = [
-            product.pk
-            for row in self.data["pieces"]
-            if (product := self._correct_texts(row=row)) is not None
-        ]
-        update_search_vectors(products=Product.objects.filter(pk__in=written))
+        self._correct_all_texts()
         for row in self.data["weights"]:
             self._correct_weight(row=row)
         for row in self.data["sizes"]:
@@ -197,8 +208,17 @@ class Command(BaseCommand):
         for row in self.data["photos"]:
             self._replace_photo(row=row)
 
+    def _correct_all_texts(self) -> None:
+        """Correct the texts of every piece of the file, and find it by the new ones."""
+        written = [
+            product.pk
+            for row in self.data["pieces"]
+            if (product := self._correct_texts(row=row)) is not None
+        ]
+        update_search_vectors(products=Product.objects.filter(pk__in=written))
+
     def _correct_texts(self, *, row: Row) -> Product | None:
-        """Correct a piece's name, address and texts; return it if it was written."""
+        """Correct a piece's name, family, address and texts; return it if written."""
         variant = self._variant(section="Texts", sku=row["sku"])
         if variant is None:
             return None

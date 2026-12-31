@@ -323,6 +323,15 @@ class Product(TimestampedModel):
         editable=False,
         help_text="The supplier's name for the product, kept once another replaced it.",
     )
+    family = models.CharField(
+        "same subject",
+        max_length=255,
+        blank=True,
+        db_default="",
+        help_text="Pieces with the same text here are shown together under "
+        '"The same subject" on their pages, such as "Lady Justice with Scales" for '
+        "every size and material of her. Shoppers never see the text.",
+    )
     writer = models.CharField(
         max_length=50,
         blank=True,
