@@ -7,5 +7,6 @@ Disallow: /payments/
 Disallow: /mailer/
 Disallow: /search/
 Disallow: /blog/draft/
+Disallow: /cdn-cgi/
 
 Sitemap: {{ site_url }}{% url 'django.contrib.sitemaps.views.sitemap' %}

@@ -7,7 +7,8 @@
 {% endif %}- Prices: in {{ currency }}, VAT included
 {% if rates_sentence %}- Delivery: {{ rates_sentence }}{% if asked %} For {{ asked.values|name_list }}, and for a piece too heavy for a parcel or without a weight on file, we work out the price on request.{% endif %}
 {% endif %}- Returns: tell us within {{ return_days }} days of delivery, without a reason; the buyer pays for the way back, to the Netherlands
-- Faults: a legal guarantee of two years
+- Broken or faulty pieces: a piece that arrives broken is replaced or refunded, and every piece has a legal guarantee of two years; neither costs the buyer anything
+- Product pages: each states the price, the size, the material and whether the piece is in stock, also as schema.org Product data, and the [sitemap]({{ site_url }}{% url 'django.contrib.sitemaps.views.sitemap' %}) lists them; check the page before quoting a price
 {% if contact_email %}- Contact: {{ contact_email }}
 {% endif %}
 ## Shop
@@ -41,7 +42,7 @@
 - [All stories]({{ site_url }}{% url 'blog:index' %})
 {% for post in posts %}- [{{ post.title }}]({{ site_url }}{% url 'blog:post' post.slug %}){% if post.standfirst %}: {{ post.standfirst }}{% endif %}
 {% endfor %}{% endif %}
-## Optional
+## Legal
 
 - [Terms & conditions]({{ site_url }}{% url 'shop:terms' %})
 - [Privacy]({{ site_url }}{% url 'shop:privacy' %})
