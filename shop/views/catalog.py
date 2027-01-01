@@ -119,11 +119,11 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
 
     Delivery is quoted to the visitor's country. htmx receives the "cart_state"
     fragment, which says whether the piece is in the cart. A former slug redirects
-    permanently to the current one, and an unpublished product redirects to its nearest
-    active category.
+    permanently to the current one, and an unpublished product redirects to the piece
+    that replaced it or to its nearest active category.
     """
     product = (
-        Product.objects.select_related("category", "product_type")
+        Product.objects.select_related("category", "product_type", "replaced_by")
         .filter(slug=slug)
         .first()
     )
@@ -304,13 +304,14 @@ def _moved_product(
 
     A former slug redirects permanently, keeping the query string, and so does an
     address of an earlier shop that ends in a SKU. An unpublished product redirects
-    temporarily to its nearest active category, since it may be published again.
+    permanently to the published piece that replaced it, and otherwise temporarily to
+    its nearest active category, since it may be published again.
 
     Raises:
         Http404: when there is no redirect target.
     """
     if product is None:
-        pieces = Product.objects.select_related("category")
+        pieces = Product.objects.select_related("category", "replaced_by")
         product = find_moved(rows=pieces, slug=slug) or _find_by_sku(slug=slug)
         if product is None:
             raise Http404
@@ -318,6 +319,11 @@ def _moved_product(
             return moved_permanently(
                 request, reverse("shop:product", args=[product.slug])
             )
+    successor = product.replaced_by
+    if successor is not None and successor.is_published:
+        return moved_permanently(
+            request, reverse("shop:product", args=[successor.slug])
+        )
     if product.category is not None:
         path = get_active_category_path(category=product.category)
         if path:

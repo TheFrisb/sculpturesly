@@ -113,9 +113,11 @@ class Command(BaseCommand):
     def variants(self) -> dict[str, ProductVariant]:
         """Every variant the file names, by SKU."""
         skus = {
-            row["sku"]
+            row[key]
             for section in PIECE_SECTIONS
             for row in self.data.get(section, [])
+            for key in ("sku", "replaced_by")
+            if key in row
         }
         return {
             variant.sku: variant
@@ -381,25 +383,42 @@ class Command(BaseCommand):
         Product.objects.filter(pk=product.pk).update(last_updated_at=timezone.now())
 
     def _unpublish(self, *, row: Row) -> None:
-        """Take a piece off the shop while it has the name the file knows."""
+        """Take a piece off the shop while it has the name the file knows.
+
+        Its address then leads to the piece the row names under "replaced_by", also
+        when it was off the shop already.
+        """
         variant = self._variant(section="Unpublished", sku=row["sku"])
         if variant is None:
             return
         product = Product.objects.get(pk=variant.product_id)
-        if not product.is_published:
+        successor = None
+        if "replaced_by" in row:
+            kept = self._variant(section="Unpublished", sku=row["replaced_by"])
+            if kept is None:
+                return
+            successor = Product.objects.get(pk=kept.product_id)
+        is_led = successor is None or product.replaced_by_id == successor.pk
+        if not product.is_published and is_led:
             self._count(section="Unpublished", outcome=RIGHT)
             return
-        if product.name != row["name"]:
+        if product.is_published and product.name != row["name"]:
             self._count(section="Unpublished", outcome=KEPT)
             self._warn(f"{row['sku']}: {KEPT}, its name is {product.name}")
             return
+        state = "unpublished"
+        if successor is not None:
+            state = f"{state}, leads to {row['replaced_by']} {successor.name}"
         self._say_change(
             section="Unpublished",
             label=f"{row['sku']} {product.name}",
-            change={"from": "published", "to": "unpublished"},
+            change={
+                "from": "published" if product.is_published else "unpublished",
+                "to": state,
+            },
         )
         if not self.is_dry_run:
-            unpublish_product(product=product)
+            unpublish_product(product=product, replaced_by=successor)
 
     def _replace_photo(self, *, row: Row) -> None:
         """Show the corrected copy of a photo, under the same name everywhere.

@@ -114,10 +114,19 @@ def publish_product(*, product: Product) -> Product:
     return product
 
 
-def unpublish_product(*, product: Product) -> Product:
-    """Hide the product from the store and make it unavailable to carts."""
+def unpublish_product(
+    *, product: Product, replaced_by: Product | None = None
+) -> Product:
+    """Hide the product from the store and make it unavailable to carts.
+
+    Args:
+        replaced_by: Piece that its address leads to from now on; None keeps the one
+            it has.
+    """
     product.is_published = False
-    product.save(update_fields=["is_published", "last_updated_at"])
+    if replaced_by is not None:
+        product.replaced_by = replaced_by
+    product.save(update_fields=["is_published", "replaced_by", "last_updated_at"])
     logger.info("Product %s unpublished", product.pk)
     return product
 

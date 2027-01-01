@@ -430,7 +430,7 @@ class ProductAdmin(SlugRedirectMixin, admin.ModelAdmin):
     ]
     list_select_related = ["product_type", "category"]
     search_fields = ["name", "family", "original_name", "slug", "variants__sku"]
-    autocomplete_fields = ["product_type", "category"]
+    autocomplete_fields = ["product_type", "category", "replaced_by"]
     readonly_fields = ["original_name", "writer", "is_published", "published_at"]
     prepopulated_fields = {"slug": ["name"]}
     date_hierarchy = "published_at"

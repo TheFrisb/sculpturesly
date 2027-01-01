@@ -1549,6 +1549,256 @@
     {
       "sku": "SA-59",
       "name": "Indian Bottle Holder"
+    },
+    {
+      "sku": "HP-144",
+      "name": "Two Hunting Dogs Facing Each Other",
+      "replaced_by": "DSHP-144"
+    },
+    {
+      "sku": "MG-51",
+      "name": "Art Glass Pelican, Black Crest",
+      "replaced_by": "DSMG-51"
+    },
+    {
+      "sku": "NN-30/31",
+      "name": "Pair of Parrot Candle Holders, Blue and Pink",
+      "replaced_by": "DSNN-30/31"
+    },
+    {
+      "sku": "TX-25",
+      "name": "Running Cougar Figurine, Dark Gold",
+      "replaced_by": "DSTX-25"
+    },
+    {
+      "sku": "BB-53",
+      "name": "Egg-Shaped Trinket Box with Lions",
+      "replaced_by": "DSBB-53"
+    },
+    {
+      "sku": "BE-12",
+      "name": "Little Girl Seated in a Hat",
+      "replaced_by": "DSBE-12"
+    },
+    {
+      "sku": "BG-12",
+      "name": "The Whistler, Boy in Cap",
+      "replaced_by": "DSBG-12"
+    },
+    {
+      "sku": "BG-8",
+      "name": "Boy Smoker in Blue Dungarees",
+      "replaced_by": "DSBG-8"
+    },
+    {
+      "sku": "BL-201",
+      "name": "Military Motorcycle with Sidecar, Green",
+      "replaced_by": "DSBL-201"
+    },
+    {
+      "sku": "BR-222",
+      "name": "Barefoot Girl on a Tall Chair with Cat",
+      "replaced_by": "DSBR-222"
+    },
+    {
+      "sku": "BR-87",
+      "name": "Swan on Marble Base",
+      "replaced_by": "DSBR-87"
+    },
+    {
+      "sku": "DC-15",
+      "name": "Tanara, Seated Dancer Tying Her Shoe",
+      "replaced_by": "DSDC-15"
+    },
+    {
+      "sku": "DC-26",
+      "name": "Golden Scarab Dancer",
+      "replaced_by": "DSDC-26"
+    },
+    {
+      "sku": "EC-17",
+      "name": "Seated Female Nude in Armchair",
+      "replaced_by": "DSEC-17"
+    },
+    {
+      "sku": "EC-26",
+      "name": "Two Reclining Female Nudes",
+      "replaced_by": "DSEC-26"
+    },
+    {
+      "sku": "EC-27",
+      "name": "Three Nude Figures, Two Women and a Man",
+      "replaced_by": "DSEC-27"
+    },
+    {
+      "sku": "FA-36",
+      "name": "Reclining Nude Paperweight",
+      "replaced_by": "DSFA-36"
+    },
+    {
+      "sku": "FA-38",
+      "name": "Nude Paperweight, Arms Raised",
+      "replaced_by": "DSFA-38"
+    },
+    {
+      "sku": "HP-154",
+      "name": "Pair of Easter Bunnies",
+      "replaced_by": "DSHP-154"
+    },
+    {
+      "sku": "JC-1",
+      "name": "Two-Light Candelabra with Floral Crest",
+      "replaced_by": "DSJC-1"
+    },
+    {
+      "sku": "JP-49",
+      "name": "Stalking Panther with Curved Tail",
+      "replaced_by": "DSJP-49"
+    },
+    {
+      "sku": "KF-13",
+      "name": "Kneeling Nude with Necklace",
+      "replaced_by": "DSKF-13"
+    },
+    {
+      "sku": "KF-49",
+      "name": "Seated Female Nude, Hand on Her Foot",
+      "replaced_by": "DSKF-49"
+    },
+    {
+      "sku": "KF-76",
+      "name": "Two Men Embracing",
+      "replaced_by": "DSKF-76"
+    },
+    {
+      "sku": "KF-80",
+      "name": "Pair of Erotic Bronzes",
+      "replaced_by": "DSKF-80"
+    },
+    {
+      "sku": "MB-900",
+      "name": "Plant Stand with Round Table Top, White",
+      "replaced_by": "DSMB-900"
+    },
+    {
+      "sku": "MB-901",
+      "name": "Plant Stand with Round Table Top, Brown",
+      "replaced_by": "DSMB-901"
+    },
+    {
+      "sku": "MB-902",
+      "name": "Plant Stand with Round Table Top, Black",
+      "replaced_by": "DSMB-902"
+    },
+    {
+      "sku": "MB-903",
+      "name": "Plant Stand with Round Table Top, Silver",
+      "replaced_by": "DSMB-903"
+    },
+    {
+      "sku": "MG-74",
+      "name": "Art Glass Abstract Vase, Face in Profile",
+      "replaced_by": "DSMG-74"
+    },
+    {
+      "sku": "ML-60",
+      "name": "Skeleton Mechanical Bank",
+      "replaced_by": "DSML-60"
+    },
+    {
+      "sku": "NC-14",
+      "name": "Lady Justice in a Green Dress",
+      "replaced_by": "DSNC-14"
+    },
+    {
+      "sku": "NC-32",
+      "name": "Blindfolded Lady Justice, Olive Dress",
+      "replaced_by": "DSNC-32"
+    },
+    {
+      "sku": "NC-61",
+      "name": "Lady Justice Half Figure with Scales",
+      "replaced_by": "DSNC-61"
+    },
+    {
+      "sku": "PT-215",
+      "name": "Bird Candle Holder with Two Budgies",
+      "replaced_by": "DSPT-215"
+    },
+    {
+      "sku": "PT-89/90",
+      "name": "Pair of Parrot Candle Holders, Green",
+      "replaced_by": "DSPT-89/90"
+    },
+    {
+      "sku": "RW-188",
+      "name": "Pair of Decorative Bird Cages, White",
+      "replaced_by": "DSRW-188"
+    },
+    {
+      "sku": "SL-25",
+      "name": "Tennis Player with Racket",
+      "replaced_by": "DSSL-25"
+    },
+    {
+      "sku": "TX-28",
+      "name": "Pair of Horse Head Bookends, Wavy Mane",
+      "replaced_by": "DSTX-28"
+    },
+    {
+      "sku": "TZ-22",
+      "name": "Half-Round Tree Bench, Brown",
+      "replaced_by": "DSTZ-22"
+    },
+    {
+      "sku": "TZ-54",
+      "name": "Tree of Life Wall Decor with Two Birds",
+      "replaced_by": "DSTZ-54"
+    },
+    {
+      "sku": "TZ-99",
+      "name": "Pair of Angel Wings Wall Decor, Dark Silver",
+      "replaced_by": "DSTZ-99"
+    },
+    {
+      "sku": "VG-100",
+      "name": "Boy with Bird",
+      "replaced_by": "DSVG-100"
+    },
+    {
+      "sku": "VG-75",
+      "name": "Lady Justice with Scales",
+      "replaced_by": "DSVG-75"
+    },
+    {
+      "sku": "XT-126",
+      "name": "Skeleton Thinker on Marble Base",
+      "replaced_by": "DSXT-126"
+    },
+    {
+      "sku": "NH-27",
+      "name": "Stalking Panther",
+      "replaced_by": "DSJP-49"
+    },
+    {
+      "sku": "MB-91",
+      "name": "Ornate Round Side Table, Brown",
+      "replaced_by": "DSMB-901"
+    },
+    {
+      "sku": "MB-90",
+      "name": "Ornate Round Side Table, Black",
+      "replaced_by": "DSMB-902"
+    },
+    {
+      "sku": "MB-92",
+      "name": "Ornate Round Side Table, Silver",
+      "replaced_by": "DSMB-903"
+    },
+    {
+      "sku": "MB-68",
+      "name": "Art Nouveau Side Table with Shelf, White",
+      "replaced_by": "MB-910"
     }
   ],
   "photos": [

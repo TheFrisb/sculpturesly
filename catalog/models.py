@@ -339,6 +339,16 @@ class Product(TimestampedModel):
         help_text="What wrote the product's copy; empty for a product as it came.",
     )
     is_published = models.BooleanField(default=False)
+    replaced_by = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="replaces",
+        help_text="While this piece is unpublished, its address leads to the piece "
+        "chosen here, such as the one kept of two double listings. Empty leads to "
+        "its category.",
+    )
     published_at = models.DateTimeField(null=True, blank=True)
     has_free_shipping = models.BooleanField(default=False)
     is_adult = models.BooleanField(

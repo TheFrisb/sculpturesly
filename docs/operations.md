@@ -145,7 +145,7 @@ uv run python manage.py correct_catalogue --names              # names.json: a n
 - **Addresses**: a piece or a collection that gets another one keeps a redirect from the old. An address that another piece has or had is listed as kept.
 - **Order**: `--rename` stops when a seed command already made the new filter value or collection beside the old one. `--pieces` stops when a filter value it gives does not exist yet. `--names` starts from the names that `--pieces` gives, so it runs last; after it, `--pieces` lists the pieces that got a second name as kept.
 - **Photos**: a corrected photo is in `catalog/seed/photos/` under the name it has in storage, so both sides show the same file. The replaced file stays in `media/`.
-- **Taking a piece off the shop** depends on its name: once it has another name, a run leaves it published.
+- **Taking a piece off the shop** depends on its name: once it has another name, a run leaves it published. With `replaced_by`, the SKU of the piece that stays, its address leads to that piece.
 - **With a push**: correct both sides before the next `make push`. A push then sends the corrected pieces once, and production, which reads the same, changes nothing. While only production is corrected, a push of a piece that also changed here is listed as kept; `--force` would put the old texts back. While only this machine is corrected, a push makes the new filter value on production, and `--rename` stops there. A supplier import does not touch any of these values.
 
 ## Pushing to production
