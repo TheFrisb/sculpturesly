@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import cache
@@ -45,6 +46,8 @@ VOCABULARY_LIMIT = 60
 BRIEFS = Path(__file__).resolve().parent / "seed" / "briefs.json"
 NEIGHBOURS = 6
 OPENING_WORDS = 8
+RECENT_ENDINGS = 24
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,9 +265,9 @@ def get_texts_request(*, product: Product) -> TextsRequest:
     """Build the question that gets a product new descriptions and a new alt text.
 
     The provider sees the photo and the names get_copy_request shows, what the product
-    has on file, its brief when there is one, and how the texts of the NEIGHBOURS
-    products of its category that were saved last begin. The instructions are the same
-    for every product.
+    has on file, its brief when there is one, how the texts of the NEIGHBOURS products
+    of its category that were saved last begin, and how the RECENT_ENDINGS texts saved
+    last in the whole shop end. The instructions are the same for every product.
 
     Raises:
         ProductHasNoPhotoError: when the product has no photo.
@@ -284,7 +287,11 @@ def get_texts_request(*, product: Product) -> TextsRequest:
             [
                 *_facts(product=product, image=image, variant=variant),
                 *_filing(product=product),
-                *_brief_lines(brief=brief, openings=_openings(product=product)),
+                *_brief_lines(
+                    brief=brief,
+                    openings=_openings(product=product),
+                    endings=_endings(product=product),
+                ),
             ]
         ),
         photo=_photo(image=image),
@@ -357,7 +364,7 @@ def _briefs() -> dict[str, Brief]:
     }
 
 
-def _brief_lines(*, brief: Brief, openings: list[str]) -> list[str]:
+def _brief_lines(*, brief: Brief, openings: list[str], endings: list[str]) -> list[str]:
     """Return the brief under its heading, leaving out what it does not hold."""
     rows = (
         ("Lead phrase", brief.lead),
@@ -368,6 +375,7 @@ def _brief_lines(*, brief: Brief, openings: list[str]) -> list[str]:
         ("Place", brief.place),
         ("Do not claim", brief.avoid),
         ("Similar pieces already begin with", " / ".join(openings)),
+        ("The latest texts end with", " / ".join(endings)),
     )
     lines = [f"{label}: {text}" for label, text in rows if text]
     return ["", "Brief", *lines] if lines else []
@@ -383,6 +391,18 @@ def _openings(*, product: Product) -> list[str]:
         .values_list("long_description", flat=True)[:NEIGHBOURS]
     )
     return [" ".join(text.split()[:OPENING_WORDS]) for text in texts]
+
+
+def _endings(*, product: Product) -> list[str]:
+    """Return the last sentences of the texts saved last, whatever the category."""
+    texts = (
+        Product.objects.filter(is_published=True)
+        .exclude(pk=product.pk)
+        .exclude(long_description="")
+        .order_by("-last_updated_at", "pk")
+        .values_list("long_description", flat=True)[:RECENT_ENDINGS]
+    )
+    return [SENTENCE_END.split(text.strip())[-1] for text in texts]
 
 
 def _first_photo(*, product: Product) -> ProductImage:

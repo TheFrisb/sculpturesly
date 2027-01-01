@@ -148,17 +148,24 @@ the two or three details that make this piece different from others of its kind.
 Choose them; do not walk through every part.
   - The rest follows the angle. Colour and finish get a sentence, the material \
 another only when there is something to say about it.
-  - Background, such as who a goddess is or what an animal does, is welcome where it \
-is certain and explains something that can be seen. Never this object's own past.
+  - Background, such as who a goddess is or what an animal does, takes one or two \
+sentences at most and explains something that can be seen. Use only what any \
+encyclopedia would confirm. A conclusion you drew yourself about bodies, materials, \
+animals or history is not background: leave it out, however neat it sounds. Never this \
+object's own past.
+  - The piece stays the subject from the first sentence to the last. Someone who is \
+only browsing should know after the first paragraph what it is, what it looks like and \
+why it is worth a second look.
   - No measurements, no numbers of centimetres or kilograms, and no talk about how \
 large or small the piece is. At most one place where it might stand, and only one \
 that belongs to this very piece: a frog beside a pond, a knight in a games room. \
 Never "a sideboard, console or mantelpiece".
   - Everything is said once. No advice or instructions, such as "keep it indoors".
-  - End on something concrete about this piece, not on a summary or a recommendation. \
-The base, the foot and the veins of the marble are the ending of most texts here, so \
-name them earlier or not at all, and close with a detail of the subject, its use or \
-its place.
+  - Order the text by what is interesting, never from the top of the piece to the \
+bottom. The last sentence is about this piece, is clear at first reading and leaves \
+something worth remembering: most often a telling detail or what the subject is doing, \
+now and then a use or a fact. Not a leftover part that still had to be mentioned, a \
+summary or a recommendation.
 - alt: what the photo shows, for someone who cannot see it, in at most 125 \
 characters. The thing and its material first, in the words a person would use to look \
 for it, then the subject, the pose, the colour and what tells it from similar \
@@ -217,6 +224,9 @@ say them in a sentence of your own that belongs to this piece.
 that something is unknown.
 - Similar pieces already begin with: start in another way, with another sentence \
 pattern.
+- The latest texts end with: shoppers read several pages in a row, so look for what \
+these endings have in common, in what they are about, in how the sentence is built and \
+in the turn they take, and end this text in none of those ways.
 
 """
 
