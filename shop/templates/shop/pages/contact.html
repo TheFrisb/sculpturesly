@@ -44,8 +44,13 @@
                 {% partialdef form inline %}
                     {% csrf_token %}
                     {% if sent_to %}
-                        <div id="contact-sent" data-arrive tabindex="-1" class="help-sent">
-                            <h2>Message sent</h2>
+                        <div id="contact-sent"
+                             data-arrive
+                             tabindex="-1"
+                             role="group"
+                             aria-labelledby="contact-sent-title"
+                             class="help-sent">
+                            <h2 id="contact-sent-title">Message sent</h2>
                             <p>
                                 One of the two <a class="link" href="{% url 'shop:our-story' %}">Aleksandars</a> answers within 24 hours, to <b class="wrap-anywhere">{{ sent_to }}</b>.
                             </p>
@@ -99,6 +104,7 @@
                                                    value="{{ topic.key }}"
                                                    {% if form.subject.value == topic.key %}checked{% endif %}
                                                    required
+                                                   aria-invalid="false"
                                                    data-contact-topic
                                                    data-missing="Choose a subject">
                                             {{ topic.label }}

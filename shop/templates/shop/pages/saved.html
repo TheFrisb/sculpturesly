@@ -37,7 +37,6 @@
                                             data-save="{{ product.pk }}"
                                             data-save-text="Save"
                                             data-saved-text="Remove"
-                                            aria-pressed="true"
                                             class="relative link mt-2 text-sm text-muted-foreground after:absolute after:-inset-x-2 after:-top-2 after:-bottom-5">
                                         <span data-save-label>Remove</span>
                                         <span class="sr-only">{{ product.name }}</span>
@@ -60,7 +59,7 @@
                             <h2 id="viewed-title" class="heading-section max-md:text-subheading">Recently viewed</h2>
                             <button type="button"
                                     data-viewed-clear
-                                    class="relative link text-sm text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-3.5">Clear</button>
+                                    class="relative link text-sm text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-3.5">Clear<span class="sr-only"> recently viewed pieces</span></button>
                         </div>
                         <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-8 md:gap-y-12 lg:grid-cols-4">
                             {% for product in viewed %}

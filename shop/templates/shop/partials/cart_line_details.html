@@ -2,7 +2,7 @@
 {% with detail=variant|variant_specs %}
     {% if detail %}<p class="mt-0.5 text-sm text-muted-foreground">{{ detail }}</p>{% endif %}
 {% endwith %}
-{% if line.quantity > 1 %}<p class="text-sm text-muted-foreground">{{ priced.unit_price|amount }} each</p>{% endif %}
+{% if line.quantity > 1 %}<p class="relative text-sm text-muted-foreground">{{ priced.unit_price|amount }}<span class="sr-only"> {{ currency }}</span> each</p>{% endif %}
 {% if priced.available == 0 %}
     <p class="mt-1 text-sm">
         {% if product.is_published %}
@@ -26,21 +26,22 @@
         <button type="submit"
                 name="quantity"
                 value="{{ priced.available }}"
-                class="cart-text-button">Change to {{ priced.available }}</button>
+                class="cart-text-button relative">Change to {{ priced.available }}<span class="sr-only"> of {{ name }}</span></button>
     {% else %}
         <div role="group"
              aria-label="Number of {{ name }}"
+             {% if priced.available and line.quantity == priced.available %}aria-describedby="cart-stock-{{ line.pk }}"{% endif %}
              class="-ml-3.5 flex items-center">
             <button type="submit"
                     name="quantity"
                     value="{{ line.quantity|add:'-1' }}"
-                    aria-label="{% if line.quantity == 1 %}Remove {{ name }}{% else %}One less{% endif %}"
+                    aria-label="{% if line.quantity == 1 %}Remove {{ name }}{% else %}One less {{ name }}{% endif %}"
                     class="cart-step">{% icon 'minus' class="size-4.5" %}</button>
             <span class="min-w-5 text-center font-medium tabular-nums">{{ line.quantity }}</span>
             <button type="submit"
                     name="quantity"
                     value="{{ line.quantity|add:'1' }}"
-                    aria-label="One more"
+                    aria-label="One more {{ name }}"
                     {% if priced.available is not None and line.quantity >= priced.available %}disabled{% endif %}
                     class="cart-step">{% icon 'plus' class="size-4.5" %}</button>
         </div>
@@ -52,5 +53,6 @@
             class="cart-text-button">Remove</button>
 </form>
 {% if priced.available and line.quantity == priced.available %}
-    <p class="mt-1 text-sm text-muted-foreground">That is all we have in stock.</p>
+    <p id="cart-stock-{{ line.pk }}"
+       class="mt-1 text-sm text-muted-foreground">That is all we have in stock.</p>
 {% endif %}

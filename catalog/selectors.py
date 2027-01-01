@@ -1,3 +1,4 @@
+import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ MATERIAL_SLUG = "material"
 COLOUR_SLUG = "colour"
 KIND_SLUG = "kind"
 SKU_PARTS = 3
+MULTICOLOURED_SLUG = "multicoloured"
+MOST_NAMES = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,6 +240,24 @@ def get_exact_names(*, values: Sequence[AttributeValue]) -> list[str]:
         for name in names
         if not any(other.endswith(f" {name.lower()}") for other in exact)
     ]
+
+
+def get_colour_names(*, values: Sequence[AttributeValue]) -> list[str]:
+    """Return colour values as single colours, such as Brown, Bronze and Green.
+
+    A value that names several colours is taken apart; when that makes more than
+    MOST_NAMES, each value gives its first one. Multicoloured names no colour and is
+    left out.
+    """
+    groups = [
+        [capfirst(name) for name in re.split(r",\s*|\s*&\s*", value.name) if name]
+        for value in values
+        if value.slug != MULTICOLOURED_SLUG
+    ]
+    names = [name for group in groups for name in group]
+    if len(names) > MOST_NAMES:
+        return [group[0] for group in groups][:MOST_NAMES]
+    return names
 
 
 def get_product_title(

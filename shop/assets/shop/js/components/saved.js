@@ -34,7 +34,9 @@ export function saveButton(button, { signal }) {
 
   const render = () => {
     const saved = readIds(SAVED_KEY).includes(id());
-    button.setAttribute("aria-pressed", String(saved));
+    if (button.hasAttribute("aria-pressed")) {
+      button.setAttribute("aria-pressed", String(saved));
+    }
     label.textContent = saved
       ? button.dataset.savedText
       : button.dataset.saveText;
@@ -43,7 +45,7 @@ export function saveButton(button, { signal }) {
   button.addEventListener(
     "click",
     () => {
-      const saving = button.getAttribute("aria-pressed") !== "true";
+      const saving = !readIds(SAVED_KEY).includes(id());
       const ids = readIds(SAVED_KEY).filter((saved) => saved !== id());
       if (saving) ids.unshift(id());
       writeList(SAVED_KEY, ids.slice(0, SAVED_LIMIT));
@@ -70,7 +72,9 @@ export function savedLink(link, { signal }) {
     count.hidden = total === 0;
     link.setAttribute(
       "aria-label",
-      total ? `${link.dataset.label}, ${total}` : link.dataset.label,
+      total
+        ? `Saved, ${total} ${total === 1 ? "piece" : "pieces"}`
+        : link.dataset.label,
     );
   };
 

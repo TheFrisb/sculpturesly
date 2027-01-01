@@ -9,6 +9,7 @@
                 {% include "accounts/partials/setting.html" with title="Name" note="Printed on your orders." %}
                 {% with form=name_form %}
                     <form id="name-form"
+                          aria-label="Name"
                           method="post"
                           action="{% url 'accounts:details-name' %}"
                           novalidate
@@ -53,6 +54,7 @@
                 </div>
                 {% with form=email_form %}
                     <form id="email-form"
+                          aria-label="Change email"
                           method="post"
                           action="{% url 'accounts:details-email' %}"
                           novalidate
@@ -74,9 +76,10 @@
         <section id="password-detail"
                  class="grid gap-x-12 gap-y-5 py-8 lg:grid-cols-[13rem_minmax(0,26rem)]">
             {% partialdef password inline %}
-                {% include "accounts/partials/setting.html" with title="Password" note="At least 8 characters." %}
+                {% include "accounts/partials/setting.html" with title="Password" note="At least 8 characters." note_id="password-rule" %}
                 {% with form=password_form %}
                     <form id="password-form"
+                          aria-label="Change password"
                           method="post"
                           action="{% url 'accounts:details-password' %}"
                           novalidate
@@ -89,7 +92,7 @@
                         {% csrf_token %}
                         {% include "accounts/partials/notice.html" with notice="" %}
                         {% include "common/partials/field.html" with name="current_password" type="password" label="Current password" autocomplete="current-password" missing="Enter your current password" %}
-                        {% include "common/partials/field.html" with name="new_password" type="password" label="New password" autocomplete="new-password" minlength="8" missing="Choose a new password" invalid="Use at least 8 characters" %}
+                        {% include "common/partials/field.html" with name="new_password" type="password" label="New password" autocomplete="new-password" minlength="8" missing="Choose a new password" invalid="Use at least 8 characters" described_by="password-rule" %}
                         {% include "accounts/partials/save.html" with label="Change password" saved_label="Password changed" row="password" %}
                     </form>
                 {% endwith %}
@@ -109,6 +112,7 @@
             </summary>
             {% with form=delete_form %}
                 <form id="delete-form"
+                      aria-label="Delete my account"
                       method="post"
                       action="{% url 'accounts:delete' %}"
                       novalidate

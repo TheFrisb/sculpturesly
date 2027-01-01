@@ -1,5 +1,6 @@
 {% load shop %}
 <table class="help-rates">
+    <caption class="sr-only">Delivery prices in euros and working days, {{ rows.0.name }} to {% with last=rows|last %}{{ last.name }}{% endwith %}</caption>
     <thead>
         <tr>
             <th scope="col">Country</th>
@@ -9,7 +10,7 @@
     </thead>
     <tbody>
         {% for row in rows %}
-            <tr {% if row.country == guide.country %}class="help-chosen"{% endif %}>
+            <tr {% if row.country == guide.country %}class="help-chosen" aria-current="true"{% endif %}>
                 <th scope="row">{{ row.name }}</th>
                 {% for price in row.prices %}
                     <td>

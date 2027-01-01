@@ -106,7 +106,7 @@
     {% endif %}
 {% endblock %}
 {% partialdef home %}
-    <p class="j-home">
+    <nav class="j-home" aria-label="Breadcrumb">
         <a href="{% url 'blog:index' %}">The Journal</a>
-    </p>
+    </nav>
 {% endpartialdef %}

@@ -28,6 +28,12 @@ export function checkout(root, { signal }) {
     outcome?.focus();
   };
 
+  const keepDiscountFocus = (event) => {
+    if (!summary.contains(event.detail.ctx?.target)) return;
+    if (document.activeElement !== document.body) return;
+    summary.querySelector("[data-discount-focus]")?.focus();
+  };
+
   form.addEventListener(
     "change",
     (event) => {
@@ -62,5 +68,6 @@ export function checkout(root, { signal }) {
   );
 
   document.addEventListener("htmx:after:swap", focusOutcome, { signal });
+  document.addEventListener("htmx:after:swap", keepDiscountFocus, { signal });
   onRequestFailure(document, showFailure, { signal });
 }

@@ -89,6 +89,7 @@
                 <button type="button"
                         id="clear-{{ facet.key }}"
                         data-filters-clear
+                        aria-label="Clear {{ facet.label }}"
                         {% if not chosen %}aria-disabled="true"{% endif %}
                         class="filter-clear">Clear</button>
                 <button type="button"

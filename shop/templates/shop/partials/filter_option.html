@@ -15,5 +15,5 @@
         {{ option.label }}
         {% if option.hint %}<span class="sr-only">, </span><small>{{ option.hint }}</small>{% endif %}
     </span>
-    <span class="filter-option-count">{{ option.count|intcomma }}<span class="sr-only"> in stock</span></span>
+    <span class="filter-option-count"><span class="sr-only">, </span>{{ option.count|intcomma }}<span class="sr-only"> in stock</span></span>
 </label>

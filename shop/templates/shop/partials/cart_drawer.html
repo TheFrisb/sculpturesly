@@ -28,8 +28,8 @@
                     {% endif %}
                 {% endpartialdef %}
             </h2>
-            <button type="button" data-cart-close class="cart-keep">
-                Keep looking
+            <button type="button" data-cart-close class="cart-keep relative">
+                Keep looking<span class="sr-only">, close the cart</span>
                 {% icon 'close' class="size-5 shrink-0" %}
             </button>
         </div>
@@ -51,6 +51,8 @@
                                 Total without delivery:
                             {% endif %}
                             {{ cart_offer.total|money }}.
+                        {% elif cart_offer.can_ask and not cart_offer.is_short %}
+                            Delivery on request. Total without delivery: {{ cart_offer.subtotal|money }}.
                         {% endif %}
                     </p>
                     <p data-cart-error

@@ -1,4 +1,4 @@
-<figure class="j-compare">
+<div class="j-compare">
     <div class="j-table-box"
          role="region"
          tabindex="0"
@@ -9,9 +9,13 @@
                 <thead>
                     <tr>
                         {% for cell in head %}
-                            <th scope="col">
-                                {% for line in cell.lines %}<p>{{ line }}</p>{% endfor %}
-                            </th>
+                            {% if cell.lines|join:"" %}
+                                <th scope="col">
+                                    {% for line in cell.lines %}<p>{{ line }}</p>{% endfor %}
+                                </th>
+                            {% else %}
+                                <td></td>
+                            {% endif %}
                         {% endfor %}
                     </tr>
                 </thead>
@@ -35,4 +39,4 @@
             </tbody>
         </table>
     </div>
-</figure>
+</div>

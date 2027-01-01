@@ -18,6 +18,7 @@
                               hx-sync="this:replace"
                               hx-replace-url="true"
                               autocomplete="off"
+                              aria-label="Delivery price"
                               class="help-pick">
                             <label for="to" class="help-label">Deliver to</label>
                             <span class="help-select">
@@ -34,7 +35,7 @@
                                 {% icon "chevron-down" class="help-icon" %}
                             </span>
                             {% if guide.bands %}
-                                <fieldset class="help-weights">
+                                <fieldset class="help-weights" aria-describedby="weight-hint">
                                     <legend class="help-label">Weight of the parcel</legend>
                                     <div>
                                         {% for band in guide.bands %}
@@ -49,7 +50,8 @@
                                         {% endfor %}
                                     </div>
                                 </fieldset>
-                                <p class="help-hint-line">The weight is on each piece’s page. Up to three pieces share a parcel.</p>
+                                <p id="weight-hint"
+                                   class="help-hint-line">The weight is on each piece’s page. Up to three pieces share a parcel.</p>
                             {% endif %}
                             <noscript>
                                 <button type="submit" class="btn btn-outline btn-plain mt-4">Show the price</button>
@@ -183,11 +185,12 @@
                                 {% icon "chevron-down" class="help-icon" %}
                             </summary>
                             <div class="help-fold-body">
-                                <p>In euros per parcel, VAT included. Working days from your payment to your door.</p>
+                                <p id="rates-units">In euros per parcel, VAT included. Working days from your payment to your door.</p>
                                 <div class="help-halves"
                                      tabindex="0"
                                      role="region"
-                                     aria-label="Prices and days by country">
+                                     aria-label="Prices and days by country"
+                                     aria-describedby="rates-units">
                                     {% include "shop/partials/help_rates.html" with rows=halves.0 %}
                                     {% if halves.1 %}
                                         {% include "shop/partials/help_rates.html" with rows=halves.1 %}

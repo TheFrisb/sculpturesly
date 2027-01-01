@@ -16,8 +16,11 @@
     </p>
 {% endif %}
 {% if cart_summary.lines and not cart_summary.discount %}
-    <details {% if discount_error %}open{% endif %} class="group/discount mt-5">
-        <summary class="link -my-2 w-fit list-none py-2 text-sm text-foreground group-open/discount:hidden [&::-webkit-details-marker]:hidden">
+    <details {% if discount_error %}open{% endif %}
+             data-unfold
+             class="group/discount mt-5">
+        <summary data-discount-focus
+                 class="link -my-2 w-fit list-none py-2 text-sm text-foreground group-open/discount:hidden [&::-webkit-details-marker]:hidden">
             Add a discount code
         </summary>
         <form method="post"
@@ -38,7 +41,7 @@
                        autocapitalize="characters"
                        {% if discount_error %}aria-invalid="true" aria-describedby="discount_code-error"{% endif %}
                        class="input min-w-0 uppercase">
-                <button class="btn btn-sm btn-outline">Apply</button>
+                <button aria-label="Apply discount code" class="btn btn-sm btn-outline">Apply</button>
             </div>
             {% if discount_error %}
                 <p id="discount_code-error" role="alert" class="field-error">{{ discount_error }}</p>
@@ -69,7 +72,9 @@
                           class="inline">
                         {% csrf_token %}
                         <input type="hidden" name="discount_code" value="">
-                        <button class="link ml-1 py-1 text-sm">Remove</button>
+                        <button data-discount-focus
+                                aria-label="Remove discount code {{ discount.code }}"
+                                class="link ml-1 py-1 text-sm">Remove</button>
                     </form>
                     {% if discount.error %}
                         <span role="status" class="field-error mt-1 block">{{ discount.error.messages.0 }}</span>

@@ -20,7 +20,7 @@ from blog.listing import (
     get_newest_context,
     get_topic_context,
 )
-from blog.markup import list_data
+from blog.markup import how_data, list_data
 from blog.origin import read_origin
 from blog.story import get_story_context
 from common.htmx import redirect_page, render_page
@@ -133,6 +133,7 @@ def how_we_write(request: HttpRequest) -> HttpResponse:
     context = {
         **get_newest_context(),
         "has_unsourced": has_stories_without_sources(),
+        "structured_data": how_data(title="How the Journal is written"),
     }
     return render(request, "blog/pages/how.html", context)
 

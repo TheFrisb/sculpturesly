@@ -11,14 +11,14 @@
                 <li>
                     <h2 id="switch-statistics">Statistics</h2>
                     {% include "shop/partials/help_switch.html" with purpose="statistics" group="statistics" %}
-                    <p>Which pages are opened, and a replay of your visit, so that we can mend what does not work.</p>
+                    <p id="switch-statistics-use">Which pages are opened, and a replay of your visit, so that we can mend what does not work.</p>
                 </li>
             {% endif %}
             {% if pixels %}
                 <li>
                     <h2 id="switch-ads">Ads</h2>
                     {% include "shop/partials/help_switch.html" with purpose=pixels.purpose group="ads" %}
-                    <p>{{ ad_platforms }} learn what you look at and buy here.</p>
+                    <p id="switch-ads-use">{{ ad_platforms }} learn what you look at and buy here.</p>
                 </li>
             {% endif %}
             <li>
@@ -28,7 +28,9 @@
             </li>
         </ul>
         {% if posthog or pixels %}
-            <div class="help-actions help-even">
+            <div role="group"
+                 aria-label="{% if posthog and pixels %}Statistics and ads{% elif posthog %}Statistics{% else %}Ads{% endif %}"
+                 class="help-actions help-even">
                 <button type="button"
                         data-consent-all="false"
                         class="btn btn-outline btn-plain">Refuse {% if posthog and pixels %}both{% else %}it{% endif %}</button>

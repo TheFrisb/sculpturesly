@@ -8,7 +8,7 @@
             </a>
         </p>
         <p class="mt-1 text-caption text-muted-foreground">
-            #{{ detail.order.pk }} · {{ detail.order.created_at|date:"j F Y" }}
+            #{{ detail.order.pk }} · <time datetime="{{ detail.order.created_at|date:'Y-m-d' }}">{{ detail.order.created_at|date:"j F Y" }}</time>
         </p>
         {% if detail.stage == "awaiting_payment" %}
             <p class="mt-1 text-sm font-medium text-foreground">{% include "accounts/partials/held.html" %}</p>
@@ -26,13 +26,16 @@
                 <form method="post" action="{% url 'checkout:resume' detail.order.token %}">
                     {% csrf_token %}
                     <button type="submit"
+                            aria-label="Complete payment for order #{{ detail.order.pk }}"
                             class="btn btn-sm btn-action max-xl:flex max-xl:w-full">Complete payment</button>
                 </form>
             {% elif detail.stage == "shipped" and detail.parcels|length == 1 and parcel.fulfillment.tracking_url %}
                 <a href="{{ parcel.fulfillment.tracking_url }}"
+                   aria-label="Track parcel of order #{{ detail.order.pk }}"
                    class="btn btn-sm btn-action max-xl:flex">Track parcel</a>
             {% else %}
                 <a href="{% url 'accounts:order' detail.order.pk %}"
+                   aria-label="View order #{{ detail.order.pk }}"
                    class="link text-sm">View order</a>
             {% endif %}
         </div>

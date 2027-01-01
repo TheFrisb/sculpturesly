@@ -361,15 +361,15 @@
     {% if page.selected %}
         <section class="band band-muted py-section">
             {% url 'shop:catalog' as catalog_url %}
-            {% include "shop/partials/section_heading.html" with lead="Four we would" tail="keep." label="View all" href=catalog_url %}
-            <div data-reveal
-                 class="-mx-6 mt-head flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
+            {% include "shop/partials/section_heading.html" with lead="Four we would" tail="keep." label="View all" label_more="pieces" href=catalog_url %}
+            <ul data-reveal
+                class="-mx-6 mt-head flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-x-8 md:overflow-visible md:px-0">
                 {% for piece in page.selected %}
-                    <div class="w-[62%] shrink-0 snap-start md:w-auto">
+                    <li class="w-[62%] shrink-0 snap-start md:w-auto">
                         {% include "shop/partials/product_card.html" with product=piece.product cover=piece tile="bg-(--tile)" sizes="(min-width: 768px) 22vw, 62vw" %}
-                    </div>
+                    </li>
                 {% endfor %}
-            </div>
+            </ul>
         </section>
     {% endif %}
     {% if pairs %}

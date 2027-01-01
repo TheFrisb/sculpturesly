@@ -11,6 +11,7 @@ from django.utils.cache import patch_cache_control
 from django.utils.safestring import SafeString, mark_safe
 
 SITE_NAME = "sculpturesly"
+LANGUAGE = "en"
 JSON_ESCAPES = {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
 
 
@@ -48,6 +49,40 @@ def breadcrumbs(*, crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:
                 [("Home", reverse("shop:home")), *crumbs], start=1
             )
         ],
+    }
+
+
+def website() -> dict[str, Any]:
+    """Return the site's WebSite node by name and address, the same on every page."""
+    return {
+        "@type": "WebSite",
+        "@id": absolute_url("/#website"),
+        "name": SITE_NAME,
+        "url": absolute_url(reverse("shop:home")),
+        "inLanguage": LANGUAGE,
+    }
+
+
+def web_page(
+    *, kind: str, name: str, path: str, description: str = "", **facts: Any
+) -> dict[str, Any]:
+    """Return a page of the site as a schema.org WebPage of a kind.
+
+    Args:
+        kind: WebPage or a type below it, such as CollectionPage or ContactPage.
+        path: The page's canonical path.
+        facts: Other properties, such as mainEntity.
+    """
+    url = absolute_url(path)
+    return {
+        "@type": kind,
+        "@id": f"{url}#page",
+        "url": url,
+        "name": name,
+        **({"description": description} if description else {}),
+        "inLanguage": LANGUAGE,
+        "isPartOf": website(),
+        **facts,
     }
 
 

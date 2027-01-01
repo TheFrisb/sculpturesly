@@ -34,6 +34,7 @@ import {
 import { search } from "./components/search.js";
 import { slider } from "./components/slider.js";
 import { story } from "./components/story.js";
+import { unfold } from "./components/unfold.js";
 import { validate } from "./components/validate.js";
 import { viewer } from "./components/viewer.js";
 import { reportEvents } from "./core/analytics.js";
@@ -61,6 +62,7 @@ register("[data-password-toggle]", passwordToggle);
 register("[data-contents]", contents);
 register("[data-page-contents]", pageContents);
 register("[data-fold]", fold);
+register("[data-unfold]", unfold);
 register("[data-deadline]", deadline);
 register("[data-arrive]", arrive);
 register("[data-story]", story);

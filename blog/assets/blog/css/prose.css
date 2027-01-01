@@ -240,7 +240,7 @@
   }
 }
 
-.j-table thead th {
+.j-table thead :is(th, td) {
   background: var(--own);
   color: var(--own-on);
   font-weight: 700;

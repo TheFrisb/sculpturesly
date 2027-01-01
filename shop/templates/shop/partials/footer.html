@@ -96,7 +96,10 @@
             {% include "shop/partials/footer_link.html" with name="Cookies" %}
             {% if posthog or pixels %}
                 <li>
-                    <button type="button" data-consent-open class="footer-link">Cookie settings</button>
+                    <button type="button"
+                            data-consent-open
+                            aria-haspopup="dialog"
+                            class="footer-link">Cookie settings</button>
                 </li>
             {% endif %}
         </ul>

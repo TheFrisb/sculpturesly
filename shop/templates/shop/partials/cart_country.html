@@ -9,7 +9,11 @@
         <div class="flex min-w-0 flex-wrap items-center gap-x-1.5">
             <label for="cart-country">Delivery to</label>
             <span class="country-pick">
-                <select id="cart-country" name="country" autocomplete="off" data-country>
+                <select id="cart-country"
+                        name="country"
+                        autocomplete="off"
+                        {% if cart_offer.delivery or cart_offer.problem %}aria-describedby="cart-delivery-price"{% endif %}
+                        data-country>
                     {% if not cart_offer.country %}<option value=""
                                                            selected
                                                            disabled>Choose a country</option>{% endif %}
@@ -29,15 +33,15 @@
             </noscript>
         </div>
         {% if cart_offer.delivery %}
-            <p class="tabular-nums">
+            <p id="cart-delivery-price" class="relative tabular-nums">
                 {% if cart_offer.delivery.price %}
-                    {{ cart_offer.delivery.price|amount }}
+                    {{ cart_offer.delivery.price|amount }}<span class="sr-only"> {{ currency }}</span>
                 {% else %}
                     Free
                 {% endif %}
             </p>
         {% elif cart_offer.problem %}
-            <p>On request</p>
+            <p id="cart-delivery-price">On request</p>
         {% endif %}
     </div>
 </form>

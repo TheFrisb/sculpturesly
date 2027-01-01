@@ -28,7 +28,7 @@
                class="ph-no-capture peer min-w-0 flex-1 bg-transparent text-lg leading-none text-ellipsis caret-inverse-accent outline-none placeholder:text-inverse-muted-foreground @max-[22.5rem]/search:pl-6 md:text-2xl">
         <button type="button"
                 data-search-clear
-                class="bar-cell border-r-0 border-l px-[3.5cqi] peer-placeholder-shown:hidden md:px-7">Clear</button>
+                class="bar-cell relative border-r-0 border-l px-[3.5cqi] peer-placeholder-shown:hidden md:px-7">Clear<span class="sr-only"> the search</span></button>
         <button type="button"
                 data-search-close
                 aria-label="Close search"
@@ -51,7 +51,7 @@
                     <h2 class="subtitle text-inverse-accent">Recent searches</h2>
                     <button type="button"
                             data-search-recent-clear
-                            class="link link-inverse -m-3 p-3 text-sm">Clear</button>
+                            class="link link-inverse relative -m-3 p-3 text-sm">Clear<span class="sr-only"> recent searches</span></button>
                 </div>
                 <ul data-search-recent-list
                     class="ph-no-capture mt-4 flex flex-wrap gap-2">

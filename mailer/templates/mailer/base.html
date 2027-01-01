@@ -11,7 +11,7 @@
               content="telephone=no, date=no, address=no, email=no, url=no">
         <meta name="color-scheme" content="light">
         <meta name="supported-color-schemes" content="light">
-        <title>sculpturesly</title>
+        <title>{{ email_subject|default:"sculpturesly" }}</title>
         <!--[if mso]>
 <noscript><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
 <style>table,td,p,a,span,div,h1,h2,h3{font-family:Arial,Helvetica,sans-serif!important}.serif{font-family:Georgia,'Times New Roman',serif!important}</style>
@@ -46,6 +46,7 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
                  background-color:#1a1511">
         <div role="article"
              aria-roledescription="email"
+             aria-label="{{ email_subject|default:'sculpturesly' }}"
              lang="en"
              dir="ltr"
              style="font-size:medium;

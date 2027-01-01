@@ -11,7 +11,7 @@
                 Order <em class="text-accent">#{{ detail.order.pk }}</em>
             </h1>
             <p class="mt-3 text-sm text-muted-foreground">
-                Placed {{ detail.order.created_at|date:"j F Y" }} ·
+                Placed <time datetime="{{ detail.order.created_at|date:'Y-m-d' }}">{{ detail.order.created_at|date:"j F Y" }}</time> ·
                 {% filter lower %}
                     {% include "accounts/partials/contents.html" %}
                 {% endfilter %}
@@ -58,7 +58,7 @@
                     <h2 class="subtitle">Payment</h2>
                     <p class="mt-4 text-sm leading-relaxed">
                         {% if detail.paid_at %}
-                            Paid on {{ detail.paid_at|date:"j F Y" }}
+                            Paid on <time datetime="{{ detail.paid_at|date:'Y-m-d' }}">{{ detail.paid_at|date:"j F Y" }}</time>
                         {% elif detail.stage == "canceled" %}
                             Cancelled before payment. Nothing was charged.
                         {% elif detail.stage == "awaiting_payment" %}

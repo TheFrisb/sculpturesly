@@ -32,7 +32,7 @@ from catalog.templatetags.pieces import centimetres, names
 from common.countries import EU_COUNTRIES
 from common.htmx import redirect_page, render_page, wants_fragment
 from common.requests import read_id
-from common.seo import SITE_NAME, absolute_url, moved_permanently, structured_data
+from common.seo import moved_permanently, structured_data, website
 from common.slugs import find_by_slug, find_moved
 from common.templatetags.formats import without_article
 from content.models import Post
@@ -96,14 +96,7 @@ def home(request: HttpRequest) -> HttpResponse:
         if picker is not None:
             response["HX-Replace-Url"] = f"{picker.pick.limit.url}#places"
         return response
-    home_url = absolute_url(reverse("shop:home"))
-    site = {
-        "@type": "WebSite",
-        "@id": absolute_url("/#website"),
-        "name": SITE_NAME,
-        "url": home_url,
-        "publisher": {"@id": markup.store_id()},
-    }
+    site = website() | {"publisher": {"@id": markup.store_id()}}
     store = markup.store(
         countries=[place.country for place in list_delivery_destinations()]
     )
@@ -217,6 +210,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
                 quantities=quantities,
                 description=description,
                 reviews=reviews,
+                facts=links.facts,
             )
             if variant is not None
             else None

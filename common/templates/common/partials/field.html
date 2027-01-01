@@ -2,7 +2,7 @@
 {% with field=form|bound:name %}
     {% firstof id name as field_id %}
     <div data-field class="{{ class }}">
-        <label for="{{ field_id }}" class="label">
+        <label id="{{ field_id }}-label" for="{{ field_id }}" class="label">
             {{ label }}
             {% if optional %}
                 <span class="ml-1.5 text-xs font-normal text-muted-foreground">Optional</span>
@@ -20,7 +20,7 @@
                           rows="{{ rows }}"
                           {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
                           {% if not optional %}required{% endif %}
-                          aria-describedby="{{ field_id }}-error"
+                          aria-describedby="{% if described_by %}{{ described_by }} {% endif %}{% if hint %}{{ field_id }}-hint {% endif %}{{ field_id }}-error"
                           {% if field.errors %}aria-invalid="true"{% endif %}
                           data-missing="{{ missing }}"
                           class="input block resize-y">{{ current }}</textarea>
@@ -34,7 +34,7 @@
                        {% if minlength %}minlength="{{ minlength }}"{% endif %}
                        {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
                        {% if not optional %}required{% endif %}
-                       aria-describedby="{{ field_id }}-error"
+                       aria-describedby="{% if described_by %}{{ described_by }} {% endif %}{% if hint %}{{ field_id }}-hint {% endif %}{{ field_id }}-error"
                        {% if field.errors %}aria-invalid="true"{% endif %}
                        data-missing="{{ missing }}"
                        {% if invalid %}data-invalid="{{ invalid }}"{% endif %}
@@ -42,13 +42,14 @@
             {% endif %}
             {% if type == "password" %}
                 <button type="button"
+                        id="{{ field_id }}-toggle"
                         data-password-toggle
                         aria-controls="{{ field_id }}"
-                        aria-pressed="false"
+                        aria-labelledby="{{ field_id }}-toggle {{ field_id }}-label"
                         class="link absolute inset-y-0 right-0 px-4 text-sm font-medium text-foreground">Show</button>
             {% endif %}
         </div>
-        {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+        {% if hint %}<p id="{{ field_id }}-hint" class="hint">{{ hint }}</p>{% endif %}
         <p data-error
            {% if not field.errors %}hidden{% endif %}
            id="{{ field_id }}-error"

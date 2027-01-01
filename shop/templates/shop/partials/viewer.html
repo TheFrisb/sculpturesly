@@ -7,9 +7,10 @@
             <span class="truncate">{{ name }}</span>
         </p>
         <p data-viewer-count
-           aria-live="polite"
+           aria-hidden="true"
            class="flex items-center border-l [&[hidden]]:hidden border-inverse-line px-[min(1.25rem,5vw)] text-row whitespace-nowrap text-inverse-accent tabular-nums xl:px-7">
         </p>
+        <p data-viewer-status role="status" class="sr-only"></p>
         {% if is_piece %}
             <button type="button"
                     data-viewer-scale="-1"
@@ -37,7 +38,7 @@
         <div data-viewer-track
              role="group"
              aria-label="Photograph"
-             tabindex="-1"
+             tabindex="0"
              class="flex min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 {% if is_piece %}focus-visible:outline-foreground{% else %}focus-visible:outline-inverse-accent{% endif %} [scrollbar-width:none] group-data-zoomed/viewer:overflow-hidden">
         </div>
         {% if is_piece and photos|length > 1 %}

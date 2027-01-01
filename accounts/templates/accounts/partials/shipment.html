@@ -3,13 +3,13 @@
         {% with fulfillment=parcel.fulfillment %}
             <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-b border-line-strong px-5 py-5 lg:px-8">
                 <div>
-                    <h3 class="subtitle">
+                    <h2 class="subtitle">
                         {% if detail.parcels|length > 1 %}
                             Parcel {{ forloop.counter }} <span class="text-muted-foreground">of {{ detail.parcels|length }}</span>
                         {% else %}
                             Your parcel{{ fulfillment.package_count|pluralize }}
                         {% endif %}
-                    </h3>
+                    </h2>
                     <p class="mt-2 text-base leading-snug text-foreground">
                         {% if fulfillment.status == "pending" %}
                             {% if detail.is_agreed %}
@@ -18,7 +18,7 @@
                                 Usually leaves within 1 to 2 working days
                             {% endif %}
                         {% elif fulfillment.status == "shipped" %}
-                            Left the workshop on {{ fulfillment.shipped_at|date:"j F" }}
+                            Left the workshop on <time datetime="{{ fulfillment.shipped_at|date:'Y-m-d' }}">{{ fulfillment.shipped_at|date:"j F" }}</time>
                         {% elif fulfillment.status == "delivered" %}
                             Delivered
                         {% else %}
@@ -55,7 +55,7 @@
             {% endfor %}
         </ul>
     {% else %}
-        <ul class="divide-y divide-line-strong">
+        <ul aria-label="Pieces in this order" class="divide-y divide-line-strong">
             {% for line in detail.lines %}
                 {% include "orders/partials/line_row.html" with quantity=line.quantity total=line.total_price %}
             {% endfor %}

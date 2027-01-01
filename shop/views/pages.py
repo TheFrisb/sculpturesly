@@ -5,6 +5,7 @@ from django.db.models import Count, Max, Min
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from analytics.conversions import Conversion
@@ -14,7 +15,7 @@ from catalog.models import Collection, ProductVariant
 from catalog.selectors import list_products, prefetch_materials
 from common.htmx import render_page
 from common.requests import read_id
-from common.seo import structured_data
+from common.seo import structured_data, web_page
 from common.turnstile import human_required
 from content.selectors import get_room_photos, list_posts
 from content.services import report_mistake
@@ -55,7 +56,6 @@ def our_story(request: HttpRequest) -> HttpResponse:
     pieces = {sku: listed[pk] for sku, pk in pks.items() if pk in listed}
     countries = [place.country for place in list_delivery_destinations()]
     store = markup.store(countries=countries) | {
-        "description": story.DESCRIPTION,
         "founder": [
             {"@type": "Person", "name": name, "jobTitle": "Founder"}
             for name in story.FOUNDERS
@@ -77,7 +77,15 @@ def our_story(request: HttpRequest) -> HttpResponse:
         ],
         "rooms": _list_rooms(),
         "page_description": story.DESCRIPTION,
-        "structured_data": structured_data(store),
+        "structured_data": structured_data(
+            web_page(
+                kind="AboutPage",
+                name="Our story",
+                path=reverse("shop:our-story"),
+                description=story.DESCRIPTION,
+                mainEntity=store,
+            )
+        ),
     }
     return render(request, "shop/pages/our_story.html", context)
 
@@ -200,6 +208,17 @@ def contact(request: HttpRequest) -> HttpResponse:
         "piece": piece,
         "story": asked_story,
         "sent_to": sent_to,
+        "structured_data": structured_data(
+            web_page(
+                kind="ContactPage",
+                name=CONTACT["title"],
+                path=reverse("shop:contact"),
+                description=CONTACT["description"],
+                mainEntity=markup.store(
+                    countries=[place.country for place in list_delivery_destinations()]
+                ),
+            )
+        ),
     }
     response = render_page(request, "shop/pages/contact.html", context, partial="form")
     if sent_to:

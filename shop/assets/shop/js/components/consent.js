@@ -21,6 +21,13 @@ export function consent(root, { signal }) {
     for (const element of steps) {
       element.hidden = element.dataset.consentStep !== step;
     }
+    const isAsked = step === "ask";
+    root.setAttribute(
+      "aria-labelledby",
+      isAsked ? "consent-title" : "consent-choices",
+    );
+    if (isAsked) root.setAttribute("aria-describedby", "consent-about");
+    else root.removeAttribute("aria-describedby");
     if (!root.matches(":modal")) return;
     root
       .querySelector(

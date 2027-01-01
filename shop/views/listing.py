@@ -28,7 +28,7 @@ from catalog.models import (
 from catalog.selectors import DEFAULT_SORT, FEATURED, SORTS, list_products
 from common.htmx import fragment_target, redirect_page, render_page, wants_fragment
 from common.requests import MIN_QUERY_LENGTH, read_id, read_page, read_query
-from common.seo import absolute_url, breadcrumbs, moved_permanently, structured_data
+from common.seo import absolute_url, moved_permanently
 from common.slugs import find_by_slug, get_present_slugs
 from content.prose import to_html
 from content.selectors import list_posts
@@ -62,6 +62,7 @@ from discovery.selectors import (
     read_typed,
     suggest,
 )
+from shop import markup
 from shop.journal import FoundStories, find_stories, list_foot_stories
 from shop.picture_row import get_picture_row
 from suppliers.selectors import annotate_sold_out, count_in_stock
@@ -314,7 +315,10 @@ def _page_context(
     )
     if context["is_more"]:
         return context
-    context |= _heading(page=page)
+    is_first_view = context["is_plain"] and not wants_fragment(request)
+    context |= _heading(
+        page=page, products=list(context["products"]) if is_first_view else []
+    )
     context["stories"] = list_foot_stories(page=page) if context["is_plain"] else []
     if context["is_plain"] and isinstance(page, Category | Collection):
         context["long_text"] = to_html(page.long_text)
@@ -331,11 +335,15 @@ def _page_context(
     return context
 
 
-def _heading(*, page: Page | None) -> dict[str, Any]:
+def _heading(*, page: Page | None, products: Sequence[Product] = ()) -> dict[str, Any]:
     """Return a page's title, breadcrumb and its own photo, if it has one.
 
     trail holds the name and the address of every page over it, below the home page, and
     current the name of the page itself.
+
+    Args:
+        products: The pieces the page shows before anything is filtered, sorted or
+            paged, for its structured data.
     """
     parents = list_parent_pages(page=page) if page is not None else []
     trail = [(row.name, get_page_url(page=row)) for row in parents]
@@ -353,7 +361,13 @@ def _heading(*, page: Page | None) -> dict[str, Any]:
         "current": own[0],
         "section_url": trail[0][1] if trail else own[1],
         "page_photo": photo,
-        "structured_data": structured_data(breadcrumbs(crumbs=[*trail, own])),
+        "structured_data": markup.list_data(
+            name=own[0],
+            path=own[1],
+            description=page.description if page is not None else "",
+            trail=trail,
+            products=products,
+        ),
     }
 
 

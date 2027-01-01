@@ -7,7 +7,7 @@
     </h2>
     {% if href %}
         <a href="{{ href }}" class="group link-more ml-auto {{ link_class }}">
-            {{ label }}
+            {{ label }}{% if label_more %}<span class="sr-only"> {{ label_more }}</span>{% endif %}
             {% icon "arrow-right" class="size-4.5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" %}
         </a>
     {% endif %}

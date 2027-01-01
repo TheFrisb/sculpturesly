@@ -1692,7 +1692,7 @@ class CartDrawerTests(TestCase):
             self.add(variant)
         drawer = self.change(self.heron, 0)
         self.assertIn("Standing Heron removed.", self.status(drawer))
-        self.assertIn("Put The Standing Heron back", drawer)
+        self.assertIn("Put back The Standing Heron", drawer)
         self.assertNotIn("Added to your cart", drawer)
         self.assertLess(
             drawer.index("Dancing Crane"), drawer.index("data-cart-removed")
@@ -1731,7 +1731,7 @@ class CartDrawerTests(TestCase):
         self.add(self.heron)
         drawer = self.change(self.heron, 0)
         self.assertIn("Your cart is", drawer)
-        self.assertIn("Put The Standing Heron back", drawer)
+        self.assertIn("Put back The Standing Heron", drawer)
 
     def test_a_sold_out_piece_stays_visible_and_out_of_the_total(self) -> None:
         for variant in (self.heron, self.crane):

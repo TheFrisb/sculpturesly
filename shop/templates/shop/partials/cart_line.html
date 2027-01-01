@@ -14,7 +14,7 @@
                 <div class="cart-pair">
                     <a {% if product.is_published %}href="{% url 'shop:product' product.slug %}"{% endif %}
                        class="cart-name">{{ name }}</a>
-                    <p class="font-medium tabular-nums {% if priced.available == 0 %}text-muted-foreground line-through{% endif %}">{{ priced.total|amount }}</p>
+                    <p class="relative font-medium tabular-nums {% if priced.available == 0 %}text-muted-foreground line-through{% endif %}">{{ priced.total|amount }}<span class="sr-only"> {{ currency }}</span></p>
                 </div>
                 {% include "shop/partials/cart_line_details.html" %}
             </div>

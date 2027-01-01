@@ -50,8 +50,8 @@
                     </p>
                     <ol class="help-steps help-down">
                         <li>
-                            <h3 role="status">
-                                Tell us <span data-deadline-day>within 14 days</span>
+                            <h3>
+                                <output for="arrived">Tell us <span data-deadline-day>within 14 days</span></output>
                             </h3>
                             <p>
                                 Use this form. You need no account and no reason, and you get a receipt with the date and time.
@@ -83,18 +83,26 @@
                     {% partialdef withdrawal inline %}
                         {% csrf_token %}
                         {% if step == "done" %}
-                            <div id="withdrawal-done" data-arrive tabindex="-1">
-                                <h3>We have your withdrawal</h3>
+                            <div id="withdrawal-done"
+                                 data-arrive
+                                 tabindex="-1"
+                                 role="group"
+                                 aria-labelledby="withdrawal-done-title">
+                                <h3 id="withdrawal-done-title">We have your withdrawal</h3>
                                 <p>
-                                    {% timezone "Europe/Sofia" %}Received on {{ received_at|date:"l j F Y" }} at {{ received_at|date:"H:i" }}, time in Bulgaria.{% endtimezone %}
+                                    {% timezone "Europe/Sofia" %}Received on <time datetime="{{ received_at|date:'c' }}">{{ received_at|date:"l j F Y" }} at {{ received_at|date:"H:i" }}</time>, time in Bulgaria.{% endtimezone %}
                                 </p>
                                 <p>
                                     A copy is on its way to <b class="wrap-anywhere">{{ form.cleaned_data.email }}</b>. We answer with the address to send the piece to. You have 14 days from today to send it.
                                 </p>
                             </div>
                         {% elif step == "review" %}
-                            <div id="withdrawal-review" data-arrive tabindex="-1">
-                                <h3>Is this right?</h3>
+                            <div id="withdrawal-review"
+                                 data-arrive
+                                 tabindex="-1"
+                                 role="group"
+                                 aria-labelledby="withdrawal-review-title">
+                                <h3 id="withdrawal-review-title">Is this right?</h3>
                                 <dl class="help-rows">
                                     <div>
                                         <dt>Order number</dt>

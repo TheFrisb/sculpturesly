@@ -16,7 +16,10 @@
             </li>
             {% if posthog or pixels %}
                 <li>
-                    <button type="button" data-consent-open class="footer-link text-caption">Cookie settings</button>
+                    <button type="button"
+                            data-consent-open
+                            aria-haspopup="dialog"
+                            class="footer-link text-caption">Cookie settings</button>
                 </li>
             {% endif %}
         </ul>

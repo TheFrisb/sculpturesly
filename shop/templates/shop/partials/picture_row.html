@@ -30,9 +30,9 @@
                     <span class="picture-tile-name">
                         {{ picture.name|unbroken }}
                         {% if picture.is_whole %}
-                            <span class="sr-only">{{ picture.total|intcomma }} piece{{ picture.total|pluralize }}</span>
+                            <span class="sr-only">, {{ picture.total|intcomma }} piece{{ picture.total|pluralize }}</span>
                         {% else %}
-                            <span class="font-normal text-muted-foreground tabular-nums">{{ picture.total|intcomma }}<span class="sr-only"> piece{{ picture.total|pluralize }}</span></span>
+                            <span class="font-normal text-muted-foreground tabular-nums"><span class="sr-only">, </span>{{ picture.total|intcomma }}<span class="sr-only"> piece{{ picture.total|pluralize }}</span></span>
                         {% endif %}
                     </span>
                 </a>
@@ -44,7 +44,7 @@
                         data-filters-open="facet-{{ picture_row.key }}"
                         class="picture-tile">
                     <span class="picture-tile-photo">{% icon "plus" class="size-4.5" %}</span>
-                    <span class="picture-tile-name">{{ picture_row.more }} more</span>
+                    <span class="picture-tile-name">{{ picture_row.more }} more<span class="sr-only"> in {{ picture_row.label }}</span></span>
                 </button>
             </li>
         {% endif %}

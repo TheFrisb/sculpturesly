@@ -3,6 +3,7 @@
 {% block content %}
     <div data-checkout
          class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,42rem)_minmax(0,34rem)_minmax(0,1fr)]">
+        <p id="checkout-status" role="status" class="sr-only">{% include "checkout/partials/status.html" %}</p>
         <aside data-summary
                aria-label="Order summary"
                class="group/summary border-b border-line-strong bg-muted lg:col-span-2 lg:col-start-3 lg:row-start-1 lg:border-b-0 lg:border-l">

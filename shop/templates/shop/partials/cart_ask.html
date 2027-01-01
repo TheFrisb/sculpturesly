@@ -51,7 +51,7 @@
             </div>
             <div class="border-t border-inverse-line px-6 pt-3 pb-3.5 sm:px-8 sm:py-4">
                 {% if cart_offer.is_short %}
-                    <p class="text-sm">Change the number of the marked piece to go on.</p>
+                    <p id="cart-blocked" class="text-sm">Change the number of the marked piece to go on.</p>
                 {% else %}
                     {% include "shop/partials/cart_total.html" with label="Total without delivery" total=cart_offer.subtotal %}
                     <p class="cart-fact mt-1 text-xs">VAT included.</p>

@@ -9,9 +9,22 @@ from django.urls import reverse
 from django.utils.safestring import SafeString
 
 from catalog.models import Category, Product, ProductVariant
-from catalog.selectors import COLOUR_SLUG, ProductDetail, get_exact_names
-from common.seo import SITE_NAME, absolute_url, breadcrumbs, structured_data
+from catalog.selectors import (
+    COLOUR_SLUG,
+    ProductDetail,
+    get_colour_names,
+    get_exact_names,
+)
+from common.seo import (
+    LANGUAGE,
+    SITE_NAME,
+    absolute_url,
+    breadcrumbs,
+    structured_data,
+    web_page,
+)
 from common.templatetags.formats import without_article
+from discovery.selectors import Fact
 from reviews.models import MAX_RATING
 from reviews.selectors import ProductReviews
 from shipping.selectors import (
@@ -36,7 +49,8 @@ DESCRIPTION = (
 )
 RETURN_DAYS = 14
 RETURN_COUNTRY = "NL"
-LOGO = "shop/favicon.svg"
+LOGO = "shop/android-chrome-512x512.png"
+OWN_PROPERTIES = frozenset({"material", "colour"})
 ADULT = "https://schema.org/SexualContentConsideration"
 
 
@@ -54,7 +68,16 @@ def store(*, countries: Sequence[str]) -> dict[str, Any]:
     Args:
         countries: Codes of the countries delivered to.
     """
-    contact = {"email": settings.CONTACT_EMAIL, "telephone": settings.CONTACT_PHONE}
+    reached = {"email": settings.CONTACT_EMAIL, "telephone": settings.CONTACT_PHONE}
+    contact = {key: value for key, value in reached.items() if value}
+    if contact:
+        contact["contactPoint"] = {
+            "@type": "ContactPoint",
+            "contactType": "customer service",
+            "url": absolute_url(reverse("shop:contact")),
+            "availableLanguage": LANGUAGE,
+            **contact,
+        }
     return {
         **seller(),
         "legalName": LEGAL_NAME,
@@ -62,7 +85,7 @@ def store(*, countries: Sequence[str]) -> dict[str, Any]:
         "logo": absolute_url(static(LOGO)),
         "address": ADDRESS,
         "vatID": VAT_NUMBER,
-        **{key: value for key, value in contact.items() if value},
+        **contact,
         "hasMerchantReturnPolicy": return_policy(countries=countries),
     }
 
@@ -199,6 +222,7 @@ def product_data(
     quantities: Mapping[int, int | None],
     description: str,
     reviews: ProductReviews,
+    facts: Sequence[Fact] = (),
 ) -> SafeString:
     """Return the product, its offers and its breadcrumb trail as schema.org JSON.
 
@@ -213,6 +237,8 @@ def product_data(
         path: Categories from the root down to the product's own.
         quantities: Available units per variant pk, from get_available_quantities.
         reviews: The published reviews the page shows.
+        facts: The facts the page shows. What they say beside the material and the
+            colour, which have properties of their own, is added by name.
     """
     name = without_article(product.name)
     url = absolute_url(reverse("shop:product", args=[product.slug]))
@@ -224,6 +250,8 @@ def product_data(
             destinations[weight] = list_delivery_destinations(weight_grams=weight)
     piece = {
         "@type": "Product",
+        "@id": f"{url}#product",
+        "mainEntityOfPage": url,
         "name": name,
         "url": url,
         "description": description,
@@ -254,14 +282,24 @@ def product_data(
         (row.values for row in detail.attributes if row.attribute.slug == COLOUR_SLUG),
         [],
     )
-    facts = {
+    others = [
+        {
+            "@type": "PropertyValue",
+            "name": fact.name,
+            "value": ", ".join(value.name for value in fact.values),
+        }
+        for fact in facts
+        if fact.name.lower() not in OWN_PROPERTIES
+    ]
+    known = {
         "image": [absolute_url(image.picture.src) for image in detail.gallery],
         "material": "/".join(get_exact_names(values=detail.materials)),
-        "color": "/".join(get_exact_names(values=colours)),
+        "color": "/".join(get_colour_names(values=colours)),
         "category": " > ".join(category.name for category in path),
+        "additionalProperty": others,
         "hasAdultConsideration": ADULT if product.is_adult else "",
     }
-    piece.update({key: value for key, value in facts.items() if value})
+    piece.update({key: value for key, value in known.items() if value})
     trail = breadcrumbs(
         crumbs=[
             *category_crumbs(path=path),
@@ -269,6 +307,67 @@ def product_data(
         ]
     )
     return structured_data({"@graph": [piece, trail]})
+
+
+def list_data(
+    *,
+    name: str,
+    path: str,
+    description: str,
+    trail: Sequence[tuple[str, str]],
+    products: Sequence[Product] = (),
+) -> SafeString:
+    """Return a page of pieces as a schema.org CollectionPage with its trail as JSON.
+
+    Its list names and links the pieces and says nothing else about them: what a piece
+    costs is on its own page, and Google takes Product data from there only.
+
+    Args:
+        trail: Label and path of each page over it, below the home page.
+        products: The pieces that stand on the page, in their order.
+    """
+    facts = {}
+    if products:
+        facts["mainEntity"] = {
+            "@type": "ItemList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": position,
+                    "name": without_article(product.name),
+                    "url": absolute_url(reverse("shop:product", args=[product.slug])),
+                }
+                for position, product in enumerate(products, start=1)
+            ],
+        }
+    page = web_page(
+        kind="CollectionPage", name=name, path=path, description=description, **facts
+    )
+    return structured_data(
+        {"@graph": [page, breadcrumbs(crumbs=[*trail, (name, path)])]}
+    )
+
+
+def questions_data(*, questions: Sequence[tuple[str, str]]) -> SafeString:
+    """Return questions and answers as a schema.org FAQPage with its text as JSON.
+
+    Args:
+        questions: Each question with its answer in plain words, as the page shows them.
+    """
+    page = web_page(
+        kind="FAQPage",
+        name="Questions",
+        path=reverse("shop:questions"),
+        mainEntity=[
+            {
+                "@type": "Question",
+                "name": question,
+                "acceptedAnswer": {"@type": "Answer", "text": answer},
+            }
+            for question, answer in questions
+        ],
+    )
+    return structured_data(page)
 
 
 def category_crumbs(*, path: Sequence[Category]) -> list[tuple[str, str]]:

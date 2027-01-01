@@ -9,11 +9,13 @@ const KEY_PAN = 0.1;
 const SCALE_STEP = 1.6;
 const WHEEL_PIXELS = 400;
 const DRAG_FROM = 4;
+const SETTLE_MS = 400;
 
 export function viewer(dialog, { signal }) {
   const openers = [...document.querySelectorAll("[data-viewer-open]")];
   const track = dialog.querySelector("[data-viewer-track]");
   const count = dialog.querySelector("[data-viewer-count]");
+  const status = dialog.querySelector("[data-viewer-status]");
   const caption = dialog.querySelector("[data-viewer-caption]");
   const template = dialog.querySelector("[data-viewer-slide]");
   const steps = [...dialog.querySelectorAll("[data-viewer-step]")];
@@ -29,6 +31,7 @@ export function viewer(dialog, { signal }) {
   let lastTouch = 0;
   let drag = null;
   let hasDragged = false;
+  let settling = null;
 
   const slides = openers.map((opener) => {
     const slide = template.content.firstElementChild.cloneNode(true);
@@ -118,11 +121,17 @@ export function viewer(dialog, { signal }) {
   const render = () => {
     count.hidden = slides.length < 2;
     count.textContent = `${current + 1} / ${slides.length}`;
-    if (caption) {
-      const mark = openers[current].querySelector("[data-viewer-mark]");
-      const { alt } = slides[current].querySelector("img");
-      caption.textContent = mark ? `${mark.textContent}. ${alt}` : alt;
-    }
+    const mark = openers[current].querySelector("[data-viewer-mark]");
+    const { alt } = slides[current].querySelector("img");
+    const words = mark ? `${mark.textContent}. ${alt}` : alt;
+    if (caption) caption.textContent = words;
+    slides.forEach((slide, index) =>
+      slide.setAttribute("aria-hidden", String(index !== current)),
+    );
+    clearTimeout(settling);
+    settling = setTimeout(() => {
+      status.textContent = `Photograph ${current + 1} of ${slides.length}: ${words}`;
+    }, SETTLE_MS);
     thumbnails?.mark(current);
     for (const step of steps) {
       const next = current + Number(step.dataset.viewerStep);
@@ -143,6 +152,8 @@ export function viewer(dialog, { signal }) {
     });
     render();
   };
+
+  signal.addEventListener("abort", () => clearTimeout(settling));
 
   const thumbnails = list
     ? picks(list, {

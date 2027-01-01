@@ -26,16 +26,16 @@
             <p class="mt-5 max-w-xl leading-relaxed text-inverse-muted-foreground">
                 {% if state == "requested" %}
                     {% if is_own %}
-                        We email the delivery price to <span class="ph-no-capture text-inverse-foreground">{{ quote.email }}</span> by <span class="font-medium text-inverse-foreground">{{ quote.due_on|date:"l j F" }}</span>. You have not ordered anything.
+                        We email the delivery price to <span class="ph-no-capture text-inverse-foreground">{{ quote.email }}</span> by <span class="font-medium text-inverse-foreground"><time datetime="{{ quote.due_on|date:'Y-m-d' }}">{{ quote.due_on|date:"l j F" }}</time></span>. You have not ordered anything.
                     {% else %}
-                        The delivery price is due by <span class="font-medium text-inverse-foreground">{{ quote.due_on|date:"l j F" }}</span>. Nothing is ordered yet.
+                        The delivery price is due by <span class="font-medium text-inverse-foreground"><time datetime="{{ quote.due_on|date:'Y-m-d' }}">{{ quote.due_on|date:"l j F" }}</time></span>. Nothing is ordered yet.
                     {% endif %}
                 {% elif state == "priced" %}
-                    Delivery included, within <span class="font-medium text-inverse-foreground">{{ detail.days }} working days</span> of your payment. The prices are fixed until <span class="font-medium text-inverse-foreground">{{ quote.expires_on|date:"l j F" }}</span>; the pieces are not reserved.
+                    Delivery included, within <span class="font-medium text-inverse-foreground">{{ detail.days }} working days</span> of your payment. The prices are fixed until <span class="font-medium text-inverse-foreground"><time datetime="{{ quote.expires_on|date:'Y-m-d' }}">{{ quote.expires_on|date:"l j F" }}</time></span>; the pieces are not reserved.
                 {% elif state == "paying" %}
                     A payment for this quote was started and is not finished. If it is not completed, the quote opens again.
                 {% elif state == "expired" %}
-                    It was fixed until <span class="font-medium text-inverse-foreground">{{ quote.expires_on|date:"j F Y" }}</span>. Ask again and we work out a new one for the same pieces and postcode.
+                    It was fixed until <span class="font-medium text-inverse-foreground"><time datetime="{{ quote.expires_on|date:'Y-m-d' }}">{{ quote.expires_on|date:"j F Y" }}</time></span>. Ask again and we work out a new one for the same pieces and postcode.
                 {% elif state == "refused" %}
                     We looked for a way to bring {{ detail.lines|length|pluralize:"this piece,these pieces" }} to you and found none. We're sorry.
                 {% elif state == "closed" %}
@@ -193,7 +193,7 @@
                     <section class="panel p-6">
                         <h2 class="subtitle">Something to change?</h2>
                         {% if is_own %}
-                            <details class="group/email mt-4">
+                            <details data-unfold class="group/email mt-4">
                                 <summary class="link w-fit list-none text-sm group-open/email:hidden [&::-webkit-details-marker]:hidden">
                                     Correct the email address
                                 </summary>
@@ -227,6 +227,7 @@
                             {% csrf_token %}
                             <input type="hidden" name="action" value="close">
                             <button type="submit"
+                                    {% if state == "priced" %}aria-label="No, thank you: close this delivery price"{% endif %}
                                     class="link link-destructive py-1 text-sm text-muted-foreground">
                                 {% if state == "requested" %}
                                     Cancel the request

@@ -1,18 +1,22 @@
 from datetime import datetime
+from html import unescape
 from typing import Any
 
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.utils.html import strip_tags
 from django.views.decorators.http import require_http_methods
 
 from common.htmx import render_page
 from common.turnstile import human_required
 from orders.services import receive_withdrawal
 from shipping.session import get_visitor_country
+from shop import markup
 from shop.copy.help import HELP_PAGES, QUESTIONS
 from shop.delivery_guide import get_delivery_guide, get_rates_sentence
 from shop.forms import WithdrawalForm
 from shop.journal import get_named_story
+from shop.templatetags.shop import help_text
 
 FORM = "form"
 REVIEW = "review"
@@ -117,7 +121,14 @@ def questions(request: HttpRequest) -> HttpResponse:
         }
         for group in QUESTIONS
     ]
-    return render_help(request, "questions", groups=groups)
+    data = markup.questions_data(
+        questions=[
+            (item["question"], unescape(strip_tags(help_text(item["answer"]))))
+            for group in groups
+            for item in group["questions"]
+        ]
+    )
+    return render_help(request, "questions", groups=groups, structured_data=data)
 
 
 def _find_post(item: dict[str, Any]) -> dict[str, Any]:

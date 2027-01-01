@@ -44,9 +44,9 @@
             <div class="j-top">
                 <div class="j-wrap">
                     {% include "blog/partials/topics.html" with wall=topic.colour current="true" %}
-                    <p class="j-home">
+                    <nav class="j-home" aria-label="Breadcrumb">
                         <a href="{% url 'blog:index' %}">The Journal</a>
-                    </p>
+                    </nav>
                     {% if note %}<p class="j-note" role="status">{{ note }}</p>{% endif %}
                 </div>
             </div>
@@ -78,10 +78,10 @@
                         </span>
                     </div>
                 {% elif opening.kind == "photo" %}
-                    <div class="j-photo">
+                    <figure class="j-photo"{% if post.photo_line or opening.credit_words %} aria-labelledby="photo-line"{% endif %}>
                         {% include "common/partials/picture.html" with picture=opening.photo.picture sizes="(min-width: 43.75rem) 50vw, 100vw" eager=True alt=post.photo_alt width=opening.photo.width height=opening.photo.height style=opening.focus %}
                         {% if opening.credit.mark %}<span class="j-mark">{{ opening.credit.mark }}<span class="sr-only"> picture</span></span>{% endif %}
-                    </div>
+                    </figure>
                 {% endif %}
             </div>
         </header>
@@ -104,7 +104,7 @@
                 {% endwith %}
             {% elif opening.photo %}
                 {% if post.photo_line or opening.credit_words %}
-                    <p class="is-piece-line is-caption">
+                    <p id="photo-line" class="is-piece-line is-caption">
                         {% if post.photo_line %}{{ post.photo_line }}{% endif %}
                         {% if opening.credit_words %}
                             <span>{{ opening.credit|credit_line }}</span>

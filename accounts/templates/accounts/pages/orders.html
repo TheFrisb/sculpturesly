@@ -9,18 +9,19 @@
                 {% for quote in quotes %}
                     <li class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 py-4">
                         <div class="min-w-0">
-                            <p class="font-display text-name">
+                            <p id="quote-{{ quote.pk }}" class="font-display text-name">
                                 {% for line in quote.lines.all %}{{ line.variant.product.name|without_article }}{% if not forloop.last %}, {% endif %}{% endfor %}
                             </p>
                             <p class="mt-1 text-sm {% if quote.status == "priced" %}font-medium text-foreground{% else %}text-muted-foreground{% endif %}">
                                 {% if quote.status == "priced" %}
-                                    Price sent, fixed until {{ quote.expires_on|date:"j F" }}
+                                    Price sent, fixed until <time datetime="{{ quote.expires_on|date:'Y-m-d' }}">{{ quote.expires_on|date:"j F" }}</time>
                                 {% else %}
-                                    Price by {{ quote.due_on|date:"l j F" }}
+                                    Price by <time datetime="{{ quote.due_on|date:'Y-m-d' }}">{{ quote.due_on|date:"l j F" }}</time>
                                 {% endif %}
                             </p>
                         </div>
                         <a href="{% url 'checkout:quote' quote.token %}"
+                           aria-describedby="quote-{{ quote.pk }}"
                            class="{% if quote.status == "priced" %}btn btn-sm btn-action max-sm:w-full{% else %}link ml-auto text-sm{% endif %}">
                             {% if quote.status == "priced" %}
                                 See the price

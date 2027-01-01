@@ -1,4 +1,3 @@
-import re
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from decimal import Decimal
@@ -7,13 +6,14 @@ from typing import Any
 from django.conf import settings
 from django.db.models import Prefetch, Q
 from django.urls import reverse
-from django.utils.text import capfirst
 
 from analytics.conversions import META, PINTEREST, TIKTOK
 from catalog.models import AttributeValue, Category, ProductImage, ProductVariant
 from catalog.selectors import (
     COLOUR_SLUG,
+    MOST_NAMES,
     get_active_category_path,
+    get_colour_names,
     get_exact_names,
     get_gallery,
     get_product_title,
@@ -80,8 +80,6 @@ AI_SOURCE = "trained_algorithmic_media"
 OTHER_SOURCE = "default"
 SUBJECT_SLUG = "subject"
 NUDES_SLUG = "nudes"
-MULTICOLOURED_SLUG = "multicoloured"
-MOST_NAMES = 3
 LEAST_SIDE_MM = 10
 TITLE_LENGTH = 150
 PHOTO_RENDITION = "picture_jpeg_1200"
@@ -188,8 +186,8 @@ def list_feed_rows() -> list[dict[str, Any]]:
                 "adult": product.is_adult,
                 "is_nude": len(colours) < len(values),
                 "is_ai_written": bool(product.writer),
-                "color": _colour_names(values=colours),
-                "main_color": _colour_names(values=colours[:1]),
+                "color": "/".join(get_colour_names(values=colours)),
+                "main_color": "/".join(get_colour_names(values=colours[:1])),
                 "material": "/".join(get_exact_names(values=materials)[:MOST_NAMES]),
                 "shipping_weight": f"{weight / 1000:g} kg",
                 "product_height": _side(variant.height_mm),
@@ -307,24 +305,6 @@ def _structured_text(*, text: str, is_ai_written: bool) -> str:
     source = AI_SOURCE if is_ai_written else OTHER_SOURCE
     quoted = text.replace('"', '""')
     return f'{source}:"{quoted}"'
-
-
-def _colour_names(*, values: Sequence[AttributeValue]) -> str:
-    """Return colour values as single colours, such as "Brown/Bronze/Green".
-
-    A value that names several colours is taken apart; when that makes more than
-    MOST_NAMES, each value gives its first one. Multicoloured names no colour and is
-    left out.
-    """
-    groups = [
-        [capfirst(name) for name in re.split(r",\s*|\s*&\s*", value.name) if name]
-        for value in values
-        if value.slug != MULTICOLOURED_SLUG
-    ]
-    names = [name for group in groups for name in group]
-    if len(names) > MOST_NAMES:
-        names = [group[0] for group in groups][:MOST_NAMES]
-    return "/".join(names)
 
 
 def _side(millimetres: int | None) -> str:

@@ -61,7 +61,7 @@
                 <div class="border-b border-inverse-line px-4 py-4 lg:border-r lg:border-b-0 lg:px-8 lg:py-5">
                     <dt class="text-sm text-inverse-muted-foreground">Placed</dt>
                     <dd class="mt-0.5 font-medium tabular-nums lg:whitespace-nowrap">
-                        {{ order.created_at|date:"j F Y" }}
+                        <time datetime="{{ order.created_at|date:'Y-m-d' }}">{{ order.created_at|date:"j F Y" }}</time>
                     </dd>
                 </div>
                 <div class="border-r border-inverse-line py-4 pr-4 pl-gutter lg:px-8 lg:py-5">
@@ -101,7 +101,8 @@
             {% if is_paid or is_confirming %}
                 {% include "common/partials/section_title.html" with lead="What happens" tail="next" %}
                 <ol class="mt-head grid gap-x-1.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-                    <li class="border-t-3 pt-4 {% if is_paid %}border-accent{% else %}border-line-strong{% endif %}">
+                    <li {% if is_paid %}aria-current="step"{% endif %}
+                        class="border-t-3 pt-4 {% if is_paid %}border-accent{% else %}border-line-strong{% endif %}">
                         <p class="font-semibold">Confirmed</p>
                         <p class="mt-2 text-sm font-medium">
                             {% if is_paid %}

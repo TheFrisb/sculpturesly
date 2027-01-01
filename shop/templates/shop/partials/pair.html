@@ -27,9 +27,9 @@
                 </button>
                 <div class="choose-caption">
                     {% if result or kept == side.choice %}
-                        <p class="choose-share">
+                        <p class="choose-share relative">
                             {% if result %}
-                                {% if side.choice == "left" %}{{ result.left }}{% else %}{{ result.right }}{% endif %}%
+                                {% if side.choice == "left" %}{{ result.left }}{% else %}{{ result.right }}{% endif %}%<span class="sr-only"> of votes</span>
                             {% else %}
                                 Yours
                             {% endif %}

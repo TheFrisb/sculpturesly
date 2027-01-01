@@ -5,6 +5,7 @@
       hx-post="{% url 'shop:stock-alert' %}"
       hx-target="#stock-alert"
       hx-swap="outerMorph"
+      {% if not alert_state or alert_state == "malformed" %}aria-labelledby="stock-alert-title"{% endif %}
       class="panel mt-3 scroll-mt-header p-5">
     {% csrf_token %}
     <input type="hidden"
@@ -23,7 +24,7 @@
         {% endif %}
     </div>
     {% if not alert_state or alert_state == "malformed" %}
-        <p class="subtitle">Tell me when it's back</p>
+        <p id="stock-alert-title" class="subtitle">Tell me when it's back</p>
         <label for="stock-alert-email" class="label mt-3">Email address</label>
         <div class="mt-2 flex flex-wrap gap-2">
             <input type="email"

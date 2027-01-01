@@ -17,6 +17,6 @@
         </button>
     </form>
 {% else %}
-    <a {% if href %}href="{{ href }}"{% else %}role="link" aria-disabled="true"{% endif %}
+    <a {% if href %}href="{{ href }}"{% else %}role="link" aria-disabled="true" aria-describedby="cart-blocked"{% endif %}
        class="{% if is_quiet %}cart-quiet{% else %}cart-go{% endif %}">{% partial content %}</a>
 {% endif %}

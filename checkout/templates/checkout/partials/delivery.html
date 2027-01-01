@@ -12,7 +12,7 @@
     {% else %}
         {% include "common/partials/country.html" with name="shipping_country" section="shipping" refresh=checkout_url %}
     {% endif %}
-    <div id="delivery-method">{% include "checkout/partials/delivery_method.html" %}</div>
+    <div id="delivery-method" role="status">{% include "checkout/partials/delivery_method.html" %}</div>
 </div>
 {% include "checkout/partials/address.html" with section="shipping" is_fixed=quote %}
 {% include "common/partials/field.html" with name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
@@ -33,7 +33,9 @@
         {% include "checkout/partials/address.html" with section="billing" %}
     </fieldset>
     {% include "common/partials/company.html" %}
-    <details {% if form.customer_note.value %}open{% endif %} class="group/note">
+    <details {% if form.customer_note.value %}open{% endif %}
+             data-unfold
+             class="group/note">
         <summary class="link -my-2 w-fit list-none py-2 text-sm text-foreground group-open/note:hidden [&::-webkit-details-marker]:hidden">
             Add a note to your order
         </summary>

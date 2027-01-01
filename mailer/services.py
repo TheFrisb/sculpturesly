@@ -56,14 +56,15 @@ def send_email(
         TemplateDoesNotExist: when subject.txt or body.txt is missing.
     """
     values = {"site_url": settings.SITE_URL, **context}
+    subject = " ".join(render_to_string(f"{template}/subject.txt", values).split())
     email = OutboundEmail.objects.create(
         to=normalize_email(to),
         template=template,
-        subject=" ".join(render_to_string(f"{template}/subject.txt", values).split())[
-            :SUBJECT_LENGTH
-        ],
+        subject=subject[:SUBJECT_LENGTH],
         body_text=render_to_string(f"{template}/body.txt", values).strip(),
-        body_html=_render_html(template=template, context=values),
+        body_html=_render_html(
+            template=template, context={**values, "email_subject": subject}
+        ),
         is_sensitive=is_sensitive,
     )
     enqueue_on_commit(tasks.deliver_email_task, email_id=email.pk)

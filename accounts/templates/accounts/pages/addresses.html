@@ -8,8 +8,8 @@
                 <li>
                     <a href="{% url 'accounts:address-edit' saved.pk %}"
                        {% if saved.pk == address.pk %}aria-current="true"{% endif %}
-                       class="chip ph-no-capture">
-                        {{ saved.street_address_1 }}, {{ saved.city }}
+                       class="chip ph-no-capture relative">
+                        <span class="sr-only">Edit </span>{{ saved.street_address_1 }}, {{ saved.city }}
                         {% if saved.is_default_shipping %}<span>· default</span>{% endif %}
                     </a>
                 </li>
@@ -31,6 +31,7 @@
           hx-target="this"
           hx-swap="innerMorph"
           hx-sync="this:drop"
+          aria-label="{% if is_new %}New address{% else %}Edit address{% endif %}"
           class="panel mt-5 max-w-2xl space-y-8 p-5 lg:p-8">
         {% partialdef form inline %}
             {% csrf_token %}
@@ -46,7 +47,9 @@
                 {% include "common/partials/field.html" with class="col-span-2" name="street_address_2" label="Apartment, floor or building" autocomplete="address-line2" optional=True %}
                 {% include "common/partials/field.html" with name="postal_code" label="Postcode" autocomplete="postal-code" missing="Enter the postcode" %}
                 {% include "common/partials/field.html" with name="city" label="City" autocomplete="address-level2" missing="Enter the city" %}
-                <div class="col-span-2">{% include "common/partials/country.html" with name="country" %}</div>
+                <div class="col-span-2">
+                    {% include "common/partials/country.html" with name="country" section="" %}
+                </div>
             </div>
             {% include "common/partials/field.html" with class="border-t border-line-strong pt-8" name="phone" type="tel" label="Phone" autocomplete="tel" inputmode="tel" missing="Enter a phone number for the carrier" hint="The carrier calls before delivering large pieces." %}
             <div class="space-y-3 border-t border-line-strong pt-8">

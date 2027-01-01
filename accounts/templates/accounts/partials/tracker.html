@@ -1,14 +1,14 @@
-<ol class="grid grid-cols-4 gap-1.5">
+<ol aria-label="Order progress" class="grid grid-cols-4 gap-1.5">
     <li {% if not detail.paid_at and not detail.shipped_count and detail.stage != "delivered" %}aria-current="step"{% endif %}
         class="group border-t-3 border-accent pt-3">
         <p class="text-sm leading-none group-aria-[current=step]:font-semibold sm:text-base">Placed</p>
-        <p class="mt-1.5 text-caption text-muted-foreground group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground">{{ detail.order.created_at|date:"j M" }}</p>
+        <p class="mt-1.5 text-caption text-muted-foreground group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground"><time datetime="{{ detail.order.created_at|date:'Y-m-d' }}">{{ detail.order.created_at|date:"j M" }}</time></p>
     </li>
     <li {% if detail.paid_at and not detail.shipped_count and detail.stage != "delivered" %}aria-current="step"{% endif %}
         class="group border-t-3 pt-3 {% if detail.paid_at %}border-accent{% else %}border-line-strong text-muted-foreground{% endif %}">
         <p class="text-sm leading-none group-aria-[current=step]:font-semibold sm:text-base">Paid</p>
         <p class="mt-1.5 text-caption group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground {% if detail.paid_at %}text-muted-foreground{% endif %}">
-            {{ detail.paid_at|date:"j M"|default:"Not yet" }}
+            {% if detail.paid_at %}<time datetime="{{ detail.paid_at|date:'Y-m-d' }}">{{ detail.paid_at|date:"j M" }}</time>{% else %}Not yet{% endif %}
         </p>
     </li>
     <li {% if detail.shipped_count and detail.stage != "delivered" %}aria-current="step"{% endif %}
@@ -18,7 +18,7 @@
             {% if detail.stage == "partly_shipped" %}
                 {{ detail.shipped_count }} of {{ detail.piece_count }} pieces
             {% else %}
-                {{ detail.shipped_at|date:"j M"|default:"Not yet" }}
+                {% if detail.shipped_at %}<time datetime="{{ detail.shipped_at|date:'Y-m-d' }}">{{ detail.shipped_at|date:"j M" }}</time>{% else %}Not yet{% endif %}
             {% endif %}
         </p>
     </li>
@@ -27,7 +27,7 @@
         <p class="text-sm leading-none group-aria-[current=step]:font-semibold sm:text-base">Delivered</p>
         <p class="mt-1.5 text-caption group-aria-[current=step]:font-medium group-aria-[current=step]:text-foreground {% if detail.stage == 'delivered' %}text-muted-foreground{% endif %}">
             {% if detail.stage == "delivered" %}
-                {{ detail.delivered_at|date:"j M"|default:"Arrived" }}
+                {% if detail.delivered_at %}<time datetime="{{ detail.delivered_at|date:'Y-m-d' }}">{{ detail.delivered_at|date:"j M" }}</time>{% else %}Arrived{% endif %}
             {% else %}
                 Not yet
             {% endif %}

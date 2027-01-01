@@ -3,7 +3,7 @@
     <li class="flex items-start gap-4 border-b border-line-strong py-4">
         <div class="relative w-18 shrink-0">
             {% include "common/partials/tile.html" with image=product.images.all.0 tone=tone|default:"bg-card" sizes="4.5rem" %}
-            <span class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-semibold tabular-nums text-primary-foreground">{{ priced.line.quantity }}</span>
+            <span class="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-semibold tabular-nums text-primary-foreground"><span class="sr-only">Quantity </span>{{ priced.line.quantity }}</span>
         </div>
         <div class="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4">
             <div class="min-w-0">

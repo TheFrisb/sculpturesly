@@ -7,7 +7,7 @@ from django import template
 from django.conf import settings
 from django.contrib.humanize.templatetags.humanize import apnumber
 from django.urls import reverse
-from django.utils.html import escape
+from django.utils.html import escape, format_html
 from django.utils.safestring import SafeString, mark_safe
 
 from catalog.models import Category, Collection, CollectionGroup, ProductImage
@@ -155,14 +155,23 @@ def arrival(estimate: DeliveryEstimate, month: str = "%b") -> str:
 
 
 @register.simple_tag
-def day_span(first: date, last: date) -> str:
-    """Write out one day or a range, as "4 January" or "29 December to 4 January"."""
-    ends = f"{last.day}\N{NO-BREAK SPACE}{last:%B}"
+def day_span(first: date, last: date) -> SafeString:
+    """Write out one day or a range, as "4 January" or "29 December to 4 January".
+
+    Each day is a time element that carries its full date.
+    """
+    ends = _day(last, f"{last.day}\N{NO-BREAK SPACE}{last:%B}")
     if first == last:
         return ends
+    words = f"{first.day}\N{NO-BREAK SPACE}{first:%B}"
     if (first.year, first.month) == (last.year, last.month):
-        return f"{first.day} to {ends}"
-    return f"{first.day}\N{NO-BREAK SPACE}{first:%B} to {ends}"
+        words = str(first.day)
+    return format_html("{} to {}", _day(first, words), ends)
+
+
+def _day(day: date, words: str) -> SafeString:
+    """Return the words for a day as a time element."""
+    return format_html('<time datetime="{}">{}</time>', day.isoformat(), words)
 
 
 @register.filter

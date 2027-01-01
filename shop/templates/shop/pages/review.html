@@ -75,12 +75,12 @@
                     {% endwith %}
                 </a>
                 <div class="min-w-0">
-                    <h2 class="subtitle">{{ item.line.product_name|without_article }}</h2>
+                    <h2 id="piece-{{ item.line.pk }}" class="subtitle">{{ item.line.product_name|without_article }}</h2>
                     {% if item.line.variant_name %}<p class="mt-1 text-sm text-muted-foreground">{{ item.line.variant_name }}</p>{% endif %}
                 </div>
                 <div class="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
-                    {% if item.review %}
-                        <div role="status">
+                    <div role="status">
+                        {% if item.review %}
                             {% include "shop/partials/stars.html" with rating=item.review.rating size="size-5" %}
                             <p class="subtitle mt-3">Thank you.</p>
                             <p class="mt-1 text-sm text-muted-foreground">
@@ -90,21 +90,26 @@
                                     It appears on the piece's page once we've read it.
                                 {% endif %}
                             </p>
-                        </div>
-                    {% else %}
+                        {% endif %}
+                    </div>
+                    {% if not item.review %}
                         <form method="post"
                               action="{% url 'shop:review' detail.invite.token %}"
                               hx-post="{% url 'shop:review' detail.invite.token %}"
                               hx-target="#review-{{ item.line.pk }}"
                               hx-swap="outerMorph"
+                              aria-labelledby="piece-{{ item.line.pk }}"
                               class="ph-no-capture space-y-5">
                             {% csrf_token %}
                             <input type="hidden" name="line" value="{{ item.line.pk }}">
                             {% if form.non_field_errors %}
                                 <p role="alert" class="field-error">{{ form.non_field_errors.0 }}</p>
                             {% endif %}
-                            <fieldset aria-describedby="rating-{{ item.line.pk }}-error">
-                                <legend class="label">Your rating</legend>
+                            <fieldset role="radiogroup"
+                                      aria-labelledby="rating-{{ item.line.pk }}-label"
+                                      aria-required="true"
+                                      aria-describedby="rating-{{ item.line.pk }}-error">
+                                <legend id="rating-{{ item.line.pk }}-label" class="label">Your rating</legend>
                                 <div class="mt-2 flex w-fit flex-row-reverse gap-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
                                     {% for value in ratings %}
                                         <input type="radio"
@@ -121,6 +126,7 @@
                                     {% endfor %}
                                 </div>
                                 <p id="rating-{{ item.line.pk }}-error"
+                                   role="alert"
                                    {% if not form.rating.errors %}hidden{% endif %}
                                    class="field-error">{{ form.rating.errors.0 }}</p>
                             </fieldset>

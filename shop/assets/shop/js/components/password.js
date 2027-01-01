@@ -8,7 +8,6 @@ export function passwordToggle(toggle, { signal }) {
       const reveal = input.type === "password";
 
       input.type = reveal ? "text" : "password";
-      toggle.setAttribute("aria-pressed", reveal);
       toggle.textContent = reveal ? "Hide" : "Show";
     },
     { signal },

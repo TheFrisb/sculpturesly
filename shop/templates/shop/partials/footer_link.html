@@ -1,3 +1,5 @@
 <li>
-    <a href="{{ url }}" class="footer-link">{{ name }}</a>
+    <a href="{{ url }}"
+       {% if url == request.path %}aria-current="page"{% endif %}
+       class="footer-link">{{ name }}</a>
 </li>

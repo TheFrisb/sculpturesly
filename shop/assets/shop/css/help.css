@@ -659,6 +659,9 @@ main details[open] > summary .help-icon {
 .help-fold-body {
   padding: 0 0 1.75rem;
 }
+.help-fold-body :is(p + h4, h4 + p) {
+  margin-top: 1rem;
+}
 .help-notes .help-folds {
   margin-top: 1.5rem;
 }
@@ -707,8 +710,11 @@ main details[open] > summary .help-icon {
   .help-rates tr > *:nth-child(n + 2) {
     width: 21.33%;
   }
-  .help-rates + .help-rates thead {
-    visibility: collapse;
+  .help-rates + .help-rates thead th {
+    padding-block: 0;
+    border: 0;
+    font-size: 0;
+    line-height: 0;
   }
   .help-rates th {
     min-width: 3.5rem;

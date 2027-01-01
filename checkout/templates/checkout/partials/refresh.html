@@ -1,5 +1,8 @@
 {% include "checkout/partials/summary.html" %}
-<hx-partial hx-target="#delivery-method">
+<hx-partial hx-target="#checkout-status" hx-swap="innerMorph">
+{% include "checkout/partials/status.html" %}
+</hx-partial>
+<hx-partial hx-target="#delivery-method" hx-swap="innerMorph">
 {% include "checkout/partials/delivery_method.html" %}
 </hx-partial>
 <hx-partial hx-target="#checkout-submit">

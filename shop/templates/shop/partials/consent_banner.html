@@ -4,6 +4,7 @@
             {% if is_quiet %}data-consent-quiet{% endif %}
             {% if is_on_page %}data-consent-here{% endif %}
             aria-labelledby="consent-title"
+            aria-describedby="consent-about"
             class="fixed inset-x-0 bottom-0 z-40 m-0 mt-auto w-full max-w-none translate-y-3 flex-col border-t-2 border-inverse-accent bg-inverse p-0 text-inverse-foreground opacity-0 shadow-rise transition-[translate,opacity,overlay,display] transition-discrete duration-300 ease-out backdrop:bg-scrim backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:opacity-100 open:backdrop:opacity-100 starting:open:translate-y-3 starting:open:opacity-0 starting:open:backdrop:opacity-0">
         <div data-consent-step="ask" class="lg:flex lg:items-stretch">
             <div class="px-gutter py-6 lg:flex-1">
@@ -11,7 +12,8 @@
                 <h2 id="consent-title" class="mt-2 font-display text-subheading">
                     We use <em class="text-inverse-accent">cookies.</em>
                 </h2>
-                <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-pretty text-inverse-muted-foreground">
+                <p id="consent-about"
+                   class="mt-1.5 max-w-prose text-sm leading-relaxed text-pretty text-inverse-muted-foreground">
                     {% if posthog and pixels %}
                         They show us how the shop is used, and tell {{ ad_platforms }} which of their ads brought you here.
                     {% elif posthog %}
@@ -43,7 +45,7 @@
         <div data-consent-step="manage" hidden>
             <div class="px-gutter py-6">
                 <p class="eyebrow text-inverse-accent">Cookies</p>
-                <h2 class="mt-2 font-display text-subheading">
+                <h2 id="consent-choices" class="mt-2 font-display text-subheading">
                     Your <em class="text-inverse-accent">choices.</em>
                 </h2>
                 <p class="mt-1.5 text-sm leading-relaxed text-pretty text-inverse-muted-foreground">
@@ -57,11 +59,14 @@
                     <label class="flex cursor-pointer items-start gap-4 px-6 py-5 transition-colors hover:bg-inverse-wash md:px-12 lg:px-10 lg:py-6 lg:first:pl-gutter lg:last:pr-gutter">
                         <input type="checkbox"
                                value="statistics"
+                               aria-labelledby="consent-statistics"
+                               aria-describedby="consent-statistics-about"
                                data-consent-purpose
                                class="check mt-1.5 shrink-0 cursor-pointer accent-inverse-accent">
                         <span class="min-w-0">
-                            <span class="block text-row font-semibold">Statistics</span>
-                            <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-pretty text-inverse-muted-foreground lg:text-balance">PostHog records the pages you open, what you click and a replay of your visit, with everything you type hidden. Without it we still count pages, clicks and stories read to the end, with no cookie and no replay.</span>
+                            <span id="consent-statistics" class="block text-row font-semibold">Statistics</span>
+                            <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-pretty text-inverse-muted-foreground lg:text-balance"
+                                  id="consent-statistics-about">PostHog records the pages you open, what you click and a replay of your visit, with everything you type hidden. Without it we still count pages, clicks and stories read to the end, with no cookie and no replay.</span>
                         </span>
                     </label>
                 {% endif %}
@@ -69,11 +74,14 @@
                     <label class="flex cursor-pointer items-start gap-4 px-6 py-5 transition-colors hover:bg-inverse-wash md:px-12 lg:px-10 lg:py-6 lg:first:pl-gutter lg:last:pr-gutter">
                         <input type="checkbox"
                                value="{{ pixels.purpose }}"
+                               aria-labelledby="consent-ads"
+                               aria-describedby="consent-ads-about"
                                data-consent-purpose
                                class="check mt-1.5 shrink-0 cursor-pointer accent-inverse-accent">
                         <span class="min-w-0">
-                            <span class="block text-row font-semibold">Ads</span>
-                            <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-pretty text-inverse-muted-foreground lg:text-balance">Lets {{ ad_platforms }} see which of their ads brought you here, what you looked at and what you bought, so they can show our pieces to people like you.</span>
+                            <span id="consent-ads" class="block text-row font-semibold">Ads</span>
+                            <span class="mt-1.5 block max-w-xl text-sm leading-relaxed text-pretty text-inverse-muted-foreground lg:text-balance"
+                                  id="consent-ads-about">Lets {{ ad_platforms }} see which of their ads brought you here, what you looked at and what you bought, so they can show our pieces to people like you.</span>
                         </span>
                     </label>
                 {% endif %}

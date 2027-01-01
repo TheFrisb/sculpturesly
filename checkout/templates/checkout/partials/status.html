@@ -1,0 +1,5 @@
+{% load shop %}
+{% with discount=cart_summary.discount %}
+    {% if discount and not discount.error %}Discount {{ discount.code }}: −{{ discount.amount|money }}.{% endif %}
+{% endwith %}
+{% if total is not None %}Total {{ total|money }}, VAT included.{% endif %}
