@@ -26,12 +26,12 @@
   },
   "dependencies": {
     "@tailwindcss/cli": "^4.3.5",
-    "@tiptap/pm": "3.35.3",
+    "@tiptap/pm": "3.35.4",
     "htmx.org": "^4.0.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "prettier": "3.10.1"
+    "prettier": "3.10.3"
   }
 }
