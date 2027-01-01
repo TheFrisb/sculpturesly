@@ -89,7 +89,7 @@ A page whose slug can change keeps its former ones, and each leads to the page f
 
 The seed files of the categories and the collections name the former slugs of a page themselves (`former_slugs`, see [setup.md](setup.md)): `common.commands.find_seeded_page` finds the page and `rename_seeded_page` gives it the new slug.
 
-Nothing watches the models: code that writes a slug calls `remember_slug` itself, and a slug changed with `queryset.update()` is lost.
+Nothing watches the models: code that writes a slug calls `remember_slug` itself, and a slug changed with `queryset.update()` is lost. A filter value has no redirect table: when its slug changes, name the former one in `FORMER_VALUES` of `shop/views/listing.py`, so that an address that filters by it still does.
 
 ## Guidelines
 

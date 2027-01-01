@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from catalog.models import Collection, Product, ProductAttributeValue
 from catalog.selectors import FEATURED, KIND_SLUG, list_products
+from common.slugs import get_present_slugs
 from content.selectors import RoomPhoto, get_room_photos
 from discovery.selectors.filters import filter_products
 from discovery.selectors.pages import (
@@ -184,7 +185,11 @@ def _get_key(page: Collection) -> str:
 
 
 def _find(pages: Iterable[Collection], *, slug: str) -> Collection | None:
-    return next((page for page in pages if page.slug == slug), None)
+    """Return the page that has a slug, or else the one that had it before."""
+    found = {page.slug: page for page in pages}
+    if slug and slug not in found:
+        [slug] = get_present_slugs(model=Collection, slugs=[slug])
+    return found.get(slug)
 
 
 def _get_first(
