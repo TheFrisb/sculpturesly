@@ -1,12 +1,27 @@
 from typing import Any
 
 from django.contrib import admin
-from django.db.models import Model
+from django.db.models import Count, IntegerField, Model, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 from django.forms import ModelForm
 from django.http import HttpRequest
 
 from common.forms import SlugRedirectForm
 from common.slugs import remember_slug
+
+
+def count_rows(*, model: type[Model], name: str) -> Coalesce:
+    """Return the number of rows of a model that point at each row of a list.
+
+    Unlike Count over a join, it is worked out for the rows of the page only, and the
+    list's own COUNT(*) leaves it out.
+
+    Args:
+        name: The model's foreign key to the model of the list.
+    """
+    rows = model._default_manager.filter(**{name: OuterRef("pk")}).order_by()
+    counted = rows.values(name).annotate(count=Count("pk")).values("count")
+    return Coalesce(Subquery(counted, output_field=IntegerField()), 0)
 
 
 class NoAddMixin:

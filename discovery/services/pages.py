@@ -96,10 +96,11 @@ def count_collection(*, collection: Collection) -> Collection:
     Call it after its lines or pinned products change, so that its page opens or
     closes without waiting for the night.
     """
+    ids = get_collection_product_ids(collection=collection)
     _count(
         pages=[collection],
-        held={collection.pk: get_collection_product_ids(collection=collection)},
-        stock=_read_stock(),
+        held={collection.pk: ids},
+        stock=_read_stock(product_ids=ids),
     )
     logger.info(
         "Collection %s counted: %s in stock", collection.pk, collection.stock_count
@@ -107,9 +108,15 @@ def count_collection(*, collection: Collection) -> Collection:
     return collection
 
 
-def _read_stock() -> _Stock:
-    """Read the listed products in stock, their photos and how many values they have."""
+def _read_stock(*, product_ids: Iterable[int] | None = None) -> _Stock:
+    """Read the listed products in stock, their photos and how many values they have.
+
+    Args:
+        product_ids: The products to look at; None for every listed one.
+    """
     in_stock = annotate_sold_out(products=list_products()).filter(is_sold_out=False)
+    if product_ids is not None:
+        in_stock = in_stock.filter(pk__in=product_ids)
     rows = list(in_stock.values_list("pk", "category_id", "is_out_of_collections"))
     products = {pk: category_id for pk, category_id, _ in rows}
     left_out = {pk for pk, _, is_left_out in rows if is_left_out}

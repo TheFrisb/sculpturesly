@@ -89,7 +89,9 @@ def request_quote(
     with transaction.atomic():
         if not Cart.objects.select_for_update().filter(pk=cart.pk).exists():
             raise CartGoneError()
-        summary = get_cart_summary(cart=cart, is_orderable=not is_whole_cart)
+        summary = get_cart_summary(
+            cart=cart, is_orderable=not is_whole_cart, is_shown=False
+        )
         asked = summary.lines if is_whole_cart else summary.waiting
         if not asked:
             raise NothingToQuoteError()
@@ -498,8 +500,9 @@ def _delay_quote(*, quote: Quote) -> None:
                 "last_updated_at",
             ]
         )
-        _email_buyer(quote=quote, template="quote_delayed")
-        _email_store(quote=quote, template="price_due")
+        context = _context(quote=quote)
+        _email_buyer(quote=quote, template="quote_delayed", context=context)
+        _email_store(quote=quote, template="price_due", context=context)
     logger.info("Quote %s delayed to %s", quote.pk, quote.due_on)
 
 
@@ -562,23 +565,39 @@ def _parcel_terms(
 
 def _announce_request(*, quote: Quote) -> None:
     """Tell the buyer, the store and Discord that a delivery price was asked for."""
-    _email_buyer(quote=quote, template="request_received")
-    _email_store(quote=quote, template="new_request")
+    context = _context(quote=quote)
+    _email_buyer(quote=quote, template="request_received", context=context)
+    _email_store(quote=quote, template="new_request", context=context)
     notify_quote_requested(quote=quote)
 
 
-def _email_buyer(*, quote: Quote, template: str) -> None:
+def _email_buyer(
+    *, quote: Quote, template: str, context: dict[str, Any] | None = None
+) -> None:
+    """Email the buyer.
+
+    Args:
+        context: What _context returned for the quote, when two emails share it.
+    """
     send_email(
-        to=quote.email, template=f"{EMAILS}/{template}", context=_context(quote=quote)
+        to=quote.email,
+        template=f"{EMAILS}/{template}",
+        context=context or _context(quote=quote),
     )
 
 
-def _email_store(*, quote: Quote, template: str) -> None:
-    """Email the store at NEW_ORDER_EMAIL, or at its inbox while that is empty."""
+def _email_store(
+    *, quote: Quote, template: str, context: dict[str, Any] | None = None
+) -> None:
+    """Email the store at NEW_ORDER_EMAIL, or at its inbox while that is empty.
+
+    Args:
+        context: As for _email_buyer.
+    """
     send_email(
         to=settings.NEW_ORDER_EMAIL or settings.STORE_INBOX_EMAIL,
         template=f"{EMAILS}/{template}",
-        context=_context(quote=quote),
+        context=context or _context(quote=quote),
     )
 
 

@@ -6,6 +6,7 @@ from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Upper
 from imagekit.models import ImageSpecField
 from imagekit.processors import ResizeToFit
 
@@ -394,6 +395,7 @@ class Product(TimestampedModel):
         indexes = [
             models.Index(fields=["is_published", "published_at"]),
             models.Index(fields=["category", "is_published"]),
+            models.Index(Upper("name"), name="catalog_product_name_upper"),
             GinIndex(fields=["search_vector"]),
             GinIndex(
                 fields=["name"],

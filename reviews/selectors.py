@@ -80,8 +80,8 @@ def get_product_reviews(
     )
 
 
-def get_invite_detail(*, token: str) -> InviteDetail:
-    """Return the review invite with the token and its order's reviewable lines.
+def get_invite(*, token: str) -> ReviewInvite:
+    """Return the review invite with the token, and its order with the address.
 
     Raises:
         ReviewLinkInvalidError: when the token is unknown or the invite is older than
@@ -94,6 +94,16 @@ def get_invite_detail(*, token: str) -> InviteDetail:
     )
     if invite is None or invite.created_at < timezone.now() - INVITE_TTL:
         raise ReviewLinkInvalidError()
+    return invite
+
+
+def get_invite_detail(*, token: str) -> InviteDetail:
+    """Return the review invite with the token and its order's reviewable lines.
+
+    Raises:
+        ReviewLinkInvalidError: as get_invite does.
+    """
+    invite = get_invite(token=token)
     order = invite.order
     lines = list_reviewable_lines(order=order)
     reviews = {

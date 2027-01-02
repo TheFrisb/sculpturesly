@@ -50,7 +50,7 @@
                             {% csrf_token %}
                             {% include "common/partials/action.html" with label="Never ask me" width="max-sm:w-full" %}
                         </form>
-                        <a href="{% url 'shop:review' detail.invite.token %}"
+                        <a href="{% url 'shop:review' invite.token %}"
                            class="link font-medium">Write a review instead</a>
                     {% else %}
                         {% url 'shop:catalog' as catalog_url %}

@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods
 from common.htmx import render_page
 from common.turnstile import human_required
 from orders.services import receive_withdrawal
+from shipping.selectors import read_rate_table
 from shipping.session import get_visitor_country
 from shop import markup
 from shop.copy.help import HELP_PAGES, QUESTIONS
@@ -51,9 +52,11 @@ def delivery(request: HttpRequest) -> HttpResponse:
     and the lightest parcel. htmx receives the "guide" fragment, which is everything
     that depends on the choice.
     """
+    rates = read_rate_table()
     guide = get_delivery_guide(
         country=request.GET.get("country") or get_visitor_country(request),
         weight=request.GET.get("weight", ""),
+        rates=rates,
     )
     half = (len(guide.rows) + 1) // 2
     return render_help(
@@ -62,7 +65,7 @@ def delivery(request: HttpRequest) -> HttpResponse:
         partial="guide",
         guide=guide,
         halves=[guide.rows[:half], guide.rows[half:]],
-        rates_sentence=get_rates_sentence(),
+        rates_sentence=get_rates_sentence(rates=rates),
     )
 
 
@@ -109,7 +112,7 @@ def questions(request: HttpRequest) -> HttpResponse:
     {rates} in an answer stands for what a parcel costs, and an answer loses its link
     to a Journal story that is not public.
     """
-    rates = get_rates_sentence()
+    rates = get_rates_sentence(rates=read_rate_table())
     groups = [
         {
             **group,

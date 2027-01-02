@@ -50,11 +50,13 @@ from discovery.selectors.pages import (
 )
 from discovery.selectors.ranges import SIZE_KEY, get_option
 from discovery.selectors.vocabulary import (
+    LoadedPages,
     Meaning,
     Option,
     Place,
     Vocabulary,
     load_page,
+    load_pages,
     read_vocabulary,
 )
 from suppliers.selectors import annotate_sold_out, count_in_stock
@@ -151,7 +153,7 @@ class Finding:
     """What a search finds: a page, or pieces, or neither.
 
     The fields are those of the SearchAnswer that it becomes. phrases are the words
-    with a meaning.
+    with a meaning. within are the products of the page of target, None without one.
     """
 
     phrases: list[Phrase]
@@ -162,6 +164,7 @@ class Finding:
     step: SearchStep
     read_as: str = ""
     misspelt: str = ""
+    within: QuerySet[Product] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,6 +307,7 @@ def look_up(*, query: str, vocabulary: Vocabulary) -> Finding:
         target=target,
         products=products,
         step=step,
+        within=within if target is not None else None,
     )
 
 
@@ -371,6 +375,7 @@ def combine(
     meanings: Sequence[Meaning],
     measures: Mapping[str, list[str]],
     vocabulary: Vocabulary,
+    loaded: LoadedPages | None = None,
 ) -> SearchTarget | None:
     """Return the page that meanings open together, or None when there is none.
 
@@ -380,6 +385,9 @@ def combine(
     of piece: a bathroom mirror opens Mirrors, and a study clock Clocks. Then come the
     subject, the category, the style and the material; what does not become the page is
     set as a filter. Unrelated categories have no page together.
+
+    Args:
+        loaded: Pages that are at hand, which are then not read again.
     """
     if len(meanings) > 1 or measures:
         meanings = [row for row in meanings if not (row.place and row.place.is_index)]
@@ -394,7 +402,7 @@ def combine(
     if ruled:
         place = ruled.pop()
         parts = [part for part in parts if part.place not in groups - {place}]
-        target = _on_page(parts=parts, place=place, chosen=chosen)
+        target = _on_page(parts=parts, place=place, chosen=chosen, loaded=loaded)
         others = [replace(row, joined=None) for row in meanings if row.place != place]
         is_kind = place.group == ROOMS_GROUP and KIND_KEY in chosen
         if others and (is_kind or not list_target_products(target=target).exists()):
@@ -403,7 +411,7 @@ def combine(
         return target
     for key in (SUBJECT_KEY, CATEGORY_KEY, STYLE_KEY, MATERIAL_KEY):
         if key == CATEGORY_KEY and places:
-            return _on_category(parts=parts, chosen=chosen)
+            return _on_category(parts=parts, chosen=chosen, loaded=loaded)
         opened = _option_place(key=key, parts=parts, vocabulary=vocabulary)
         if opened is None:
             continue
@@ -423,8 +431,8 @@ def combine(
         if key == SUBJECT_KEY and place.model is Collection:
             chosen = _set_kinds(parts=parts, place=place, chosen=chosen)
         elif place.model is not Category:
-            return _on_page(parts=parts, place=place, chosen=chosen)
-        return _open(parts=parts, place=place, chosen=chosen)
+            return _on_page(parts=parts, place=place, chosen=chosen, loaded=loaded)
+        return _open(parts=parts, place=place, chosen=chosen, loaded=loaded)
     if not chosen:
         return None
     name = ", ".join(part.name for part in parts)
@@ -434,19 +442,36 @@ def combine(
 
 
 def open_targets(
-    *, readings: Iterable[Sequence[Meaning]], vocabulary: Vocabulary, limit: int
+    *,
+    readings: Iterable[Sequence[Meaning]],
+    vocabulary: Vocabulary,
+    limit: int,
+    loaded: LoadedPages | None = None,
 ) -> list[SearchTarget]:
     """Return the first open pages with a piece that readings lead to, each once.
 
     Args:
         readings: What each of the pages has to stand for: one meaning, or several
-            together.
+            together. The pages of the first ones are loaded at once.
+        loaded: As for combine.
     """
     targets: dict[str, SearchTarget] = {}
+    readings = list(readings)
+    loaded = dict(loaded or {})
+    first = [
+        vocabulary.final_place(place)
+        for meanings in readings[:limit]
+        if len(meanings) == 1 and (place := vocabulary.get_place(meanings[0]))
+    ]
+    loaded |= load_pages(
+        places=[row for row in first if (row.model, row.pk) not in loaded]
+    )
     for meanings in readings:
         if len(targets) >= limit:
             break
-        target = combine(meanings=meanings, measures={}, vocabulary=vocabulary)
+        target = combine(
+            meanings=meanings, measures={}, vocabulary=vocabulary, loaded=loaded
+        )
         if target is None or target.url in targets:
             continue
         page = target.page
@@ -661,7 +686,10 @@ def _option_place(
 
 
 def _on_category(
-    *, parts: Sequence[_Part], chosen: Mapping[str, list[str]]
+    *,
+    parts: Sequence[_Part],
+    chosen: Mapping[str, list[str]],
+    loaded: LoadedPages | None = None,
 ) -> SearchTarget | None:
     """Return the deepest category of parts as the page, or None for unrelated ones."""
     places = dict.fromkeys(part.place for part in parts if part.place is not None)
@@ -673,6 +701,7 @@ def _on_category(
         parts=[part for part in parts if part.place not in over],
         place=next(place for place in places if place not in over),
         chosen=chosen,
+        loaded=loaded,
     )
 
 
@@ -719,7 +748,11 @@ def _showing_group(
 
 
 def _on_page(
-    *, parts: Sequence[_Part], place: Place, chosen: Mapping[str, list[str]]
+    *,
+    parts: Sequence[_Part],
+    place: Place,
+    chosen: Mapping[str, list[str]],
+    loaded: LoadedPages | None = None,
 ) -> SearchTarget:
     """Return a page that mixes themes, with categories set as its filter Category."""
     chosen = _without(chosen, KIND_KEY)
@@ -730,7 +763,7 @@ def _on_page(
     )
     if slugs:
         chosen[CATEGORY_KEY] = list(slugs)
-    return _open(parts=parts, place=place, chosen=chosen)
+    return _open(parts=parts, place=place, chosen=chosen, loaded=loaded)
 
 
 def _set_kinds(
@@ -761,13 +794,17 @@ def _set_kinds(
 
 
 def _open(
-    *, parts: Sequence[_Part], place: Place, chosen: Mapping[str, list[str]]
+    *,
+    parts: Sequence[_Part],
+    place: Place,
+    chosen: Mapping[str, list[str]],
+    loaded: LoadedPages | None = None,
 ) -> SearchTarget:
     """Return the page of place, named with what is set on it: "Horses: Bronze".
 
     A part that stands for the page and sets a filter gives the name: "Vases: Blue".
     """
-    page = load_page(place=place)
+    page = (loaded or {}).get((place.model, place.pk)) or load_page(place=place)
     names = dict.fromkeys(part.name for part in parts)
     own = {part.name for part in parts if part.place == place}
     title = own.pop() if len(own) == 1 else page.name

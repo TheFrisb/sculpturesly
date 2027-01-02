@@ -5,7 +5,6 @@ from django.views.decorators.http import require_GET
 
 from accounts.views.base import account_context, account_required
 from catalog.models import Product
-from catalog.selectors import list_products
 from content.models import Craft
 from orders.models import Order
 from orders.selectors import (
@@ -16,7 +15,7 @@ from orders.selectors import (
 )
 from quotes.selectors import list_open_quotes
 from quotes.session import get_quote_tokens, get_request_user
-from suppliers.selectors import annotate_sold_out
+from suppliers.selectors import list_first_in_stock
 
 SUGGESTION_LIMIT = 4
 
@@ -28,7 +27,9 @@ def orders(request: HttpRequest) -> HttpResponse:
 
     A visitor without orders sees a few pieces from the shop instead.
     """
-    details = get_order_details(orders=list(list_account_orders(user=request.user)))
+    details = get_order_details(
+        orders=list(list_account_orders(user=request.user)), with_materials=False
+    )
     context = {
         **account_context(request, section="orders"),
         "order_count": len(details),
@@ -37,11 +38,7 @@ def orders(request: HttpRequest) -> HttpResponse:
             user=get_request_user(request), tokens=get_quote_tokens(request)
         ).prefetch_related("lines__variant__product"),
         "now": timezone.now(),
-        "suggestions": []
-        if details
-        else annotate_sold_out(products=list_products()).filter(is_sold_out=False)[
-            :SUGGESTION_LIMIT
-        ],
+        "suggestions": [] if details else list_first_in_stock(limit=SUGGESTION_LIMIT),
     }
     return render(request, "accounts/pages/orders.html", context)
 

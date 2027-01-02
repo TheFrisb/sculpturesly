@@ -6,6 +6,7 @@ from django.core.exceptions import BadRequest
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils.functional import SimpleLazyObject
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -13,10 +14,9 @@ from accounts.models import Address
 from analytics.events import Event, page_events
 from cart.exceptions import ProductUnavailableError, QuantityUnavailableError
 from cart.models import CartLine
-from cart.selectors import get_cart_summary, get_cart_totals
+from cart.selectors import get_cart_summary, get_cart_totals, price_cart_lines
 from cart.services import add_to_cart
 from cart.session import get_or_create_request_cart, get_request_cart
-from catalog.selectors import list_products
 from checkout.forms import QuoteEmailForm, QuotePieceForm, QuoteRequestForm
 from common.countries import EU_COUNTRIES, country_name
 from common.exceptions import BusinessError
@@ -47,7 +47,7 @@ from quotes.session import (
 )
 from shipping.selectors import estimate_shipping
 from shipping.session import get_visitor_country, remember_visitor_country
-from suppliers.selectors import annotate_sold_out
+from suppliers.selectors import list_first_in_stock
 
 logger = logging.getLogger(__name__)
 
@@ -224,10 +224,11 @@ def _render_request(
     country = request.GET.get("country") or form["country"].value() or ""
     if country not in EU_COUNTRIES:
         country = ""
-    offer = get_cart_offer(cart=cart, country=country)
+    priced = price_cart_lines(cart=cart)
+    offer = get_cart_offer(cart=cart, country=country, priced=priced)
     if not offer.summary.waiting:
         is_whole_cart = True
-    summary = get_cart_summary(cart=cart)
+    summary = get_cart_summary(cart=cart, priced=priced)
     lines = summary.lines if is_whole_cart else offer.summary.waiting
     is_priced_online = (
         is_whole_cart and offer.can_order and not offer.can_ask and bool(country)
@@ -236,6 +237,14 @@ def _render_request(
         get_cart_totals(summary=summary, country=country) if is_priced_online else None
     )
     context = {
+        "cart_offer": SimpleLazyObject(
+            lambda: get_cart_offer(
+                cart=cart,
+                country=get_visitor_country(request),
+                leaves_sold_out=True,
+                priced=priced,
+            )
+        ),
         "form": form,
         "countries": EU_COUNTRIES.items(),
         "country": country_name(country),
@@ -305,9 +314,7 @@ def _render_quote(
         "error": error,
         "email_form": email_form or QuoteEmailForm(initial={"email": quote.email}),
         "suggestions": (
-            annotate_sold_out(products=list_products()).filter(is_sold_out=False)[
-                :SUGGESTION_LIMIT
-            ]
+            list_first_in_stock(limit=SUGGESTION_LIMIT)
             if detail.state == QuoteState.REFUSED
             else []
         ),

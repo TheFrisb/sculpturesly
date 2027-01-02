@@ -10,7 +10,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
-from django.db.models import ProtectedError, Q
+from django.db.models import ProtectedError, Q, QuerySet
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils import timezone
@@ -390,10 +390,11 @@ def delete_user(*, user: User) -> None:
         typed = user.carts.select_for_update().values_list(
             "shipping_address", "billing_address"
         )
-        for address in Address.objects.filter(
-            Q(user=user) | Q(user=None, pk__in=[*chain.from_iterable(typed)])
-        ):
-            _drop_address(address=address)
+        _drop_addresses(
+            addresses=Address.objects.filter(
+                Q(user=user) | Q(user=None, pk__in=[*chain.from_iterable(typed)])
+            )
+        )
         user.delete()
         if pending is not None:
             delete_emails_to(
@@ -450,6 +451,16 @@ def delete_address(*, address: Address) -> None:
             Address.objects.filter(pk=heir.pk).update(
                 **dict.fromkeys(flags, True), last_updated_at=timezone.now()
             )
+
+
+def _drop_addresses(*, addresses: QuerySet[Address]) -> None:
+    """Do what _drop_address does for several, at once when no order refers to one."""
+    rows = list(addresses)
+    try:
+        Address.objects.filter(pk__in=[address.pk for address in rows]).delete()
+    except ProtectedError:
+        for address in rows:
+            _drop_address(address=address)
 
 
 def _drop_address(*, address: Address) -> None:

@@ -3,8 +3,7 @@ from dataclasses import dataclass, replace
 from django.db.models import Q
 from django.utils import timezone
 
-from catalog.models import Category, Collection, CollectionGroup
-from catalog.selectors import list_products
+from catalog.models import Category, Collection, CollectionGroup, Product
 from discovery.selectors.menu import Menu
 from discovery.selectors.pages import (
     PageLink,
@@ -96,7 +95,9 @@ def get_home_links(*, menu: Menu) -> HomeLinks:
         ],
         season=_name_season([pages[slug] for slug in season.pages if slug in pages]),
         season_lead=season.lead,
-        total=count_in_stock(products=list_products()),
+        total=count_in_stock(
+            products=Product.objects.filter(is_published=True, is_adult=False)
+        ),
     )
 
 

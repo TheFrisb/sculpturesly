@@ -95,7 +95,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.csp",
                 "shop.context_processors.menu",
-                "shop.context_processors.cart_summary",
+                "shop.context_processors.cart_offer",
                 "shop.context_processors.site",
                 "analytics.context_processors.analytics",
             ],

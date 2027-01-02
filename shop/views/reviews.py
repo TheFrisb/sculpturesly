@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -7,7 +9,7 @@ from common.exceptions import BusinessError
 from common.htmx import redirect_page, render_page
 from reviews.exceptions import ReviewLinkInvalidError
 from reviews.models import MAX_RATING
-from reviews.selectors import InviteDetail, get_invite_detail
+from reviews.selectors import InviteDetail, get_invite, get_invite_detail
 from reviews.services import opt_out_of_review_invites, submit_review
 from shop.forms import ReviewForm
 
@@ -50,7 +52,13 @@ def review(request: HttpRequest, token: str) -> HttpResponse:
         except BusinessError as exc:
             form.add_error(None, exc)
         else:
-            detail = get_invite_detail(token=token)
+            lines = tuple(
+                replace(item, review=submitted)
+                if item.line.pk == submitted.order_line_id
+                else item
+                for item in detail.lines
+            )
+            detail = replace(detail, lines=lines)
             return _render(request, detail=detail, line_id=submitted.order_line_id)
     return _render(request, detail=detail, line_id=line_id, form=form)
 
@@ -63,13 +71,13 @@ def review_stop(request: HttpRequest, token: str) -> HttpResponse:
     A GET changes nothing because mail scanners open links.
     """
     try:
-        detail = get_invite_detail(token=token)
+        invite = get_invite(token=token)
     except ReviewLinkInvalidError:
         return render(request, PAGE_TEMPLATE, {"state": "invalid"})
     if request.method == "GET":
-        return render(request, PAGE_TEMPLATE, {"state": "stop", "detail": detail})
-    opt_out_of_review_invites(email=detail.order.email)
-    return render(request, PAGE_TEMPLATE, {"state": "stopped", "detail": detail})
+        return render(request, PAGE_TEMPLATE, {"state": "stop", "invite": invite})
+    opt_out_of_review_invites(email=invite.order.email)
+    return render(request, PAGE_TEMPLATE, {"state": "stopped"})
 
 
 def _render(

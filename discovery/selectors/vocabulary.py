@@ -1,8 +1,9 @@
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, QuerySet
 
 from catalog.models import (
     AttributeValue,
@@ -24,6 +25,9 @@ from discovery.selectors.filters import (
 )
 from discovery.selectors.pages import SUBJECT_KEY, Page
 
+type PageModel = type[Category | Collection | CollectionGroup]
+type LoadedPages = dict[tuple[PageModel, int], Page]
+
 LANGUAGES = (SearchWord.Language.ENGLISH,)
 NAMED_FILTERS = (
     KIND_KEY,
@@ -44,7 +48,7 @@ class Place:
     index page that lists no pieces has is_index.
     """
 
-    model: type[Category] | type[Collection] | type[CollectionGroup]
+    model: PageModel
     pk: int
     name: str
     slug: str
@@ -283,15 +287,32 @@ def read_vocabulary() -> Vocabulary:
     )
 
 
-def load_page(*, place: Place) -> Page:
-    """Load the page of a place, with what its link and its address read."""
-    if place.model is Category:
-        return Category.objects.select_related("cover", "parent").get(pk=place.pk)
-    if place.model is Collection:
+def load_pages(*, places: Iterable[Place]) -> LoadedPages:
+    """Load the pages of several places as load_page does, in one query per model."""
+    places = list(places)
+    found: LoadedPages = {}
+    for model in (Category, Collection, CollectionGroup):
+        ids = {place.pk for place in places if place.model is model}
+        if ids:
+            rows = _list_pages(model).in_bulk(ids)
+            found |= {(model, pk): row for pk, row in rows.items()}
+    return found
+
+
+def _list_pages(model: PageModel) -> QuerySet[Any]:
+    """Return the pages of a model with what their link and their address read."""
+    if model is Category:
+        return Category.objects.select_related("cover", "parent")
+    if model is Collection:
         return Collection.objects.select_related(
             "cover", "group__attribute", "opens_category", "opens_collection"
-        ).get(pk=place.pk)
-    return CollectionGroup.objects.select_related("listed_collection").get(pk=place.pk)
+        )
+    return CollectionGroup.objects.select_related("listed_collection")
+
+
+def load_page(*, place: Place) -> Page:
+    """Load the page of a place, with what its link and its address read."""
+    return _list_pages(place.model).get(pk=place.pk)
 
 
 def _read_options() -> dict[int, Option]:

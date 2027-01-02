@@ -103,7 +103,9 @@ def remove_sold_out_lines(*, cart: Cart) -> int:
     """
     with transaction.atomic():
         _lock_cart(cart_id=cart.pk)
-        sold_out = get_cart_summary(cart=cart, leaves_sold_out=True).sold_out
+        sold_out = get_cart_summary(
+            cart=cart, leaves_sold_out=True, is_shown=False
+        ).sold_out
         for priced in sold_out:
             priced.line.delete()
     return len(sold_out)
@@ -247,7 +249,9 @@ def set_discount_code(*, cart: Cart, code: str) -> Cart:
     if code:
         discount = get_voucher_discount(
             code=code,
-            subtotal=get_cart_summary(cart=cart, is_orderable=True).subtotal,
+            subtotal=get_cart_summary(
+                cart=cart, is_orderable=True, is_shown=False
+            ).subtotal,
             user=cart.user,
             email=get_cart_email(cart=cart),
         )

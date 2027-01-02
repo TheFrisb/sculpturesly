@@ -365,15 +365,28 @@ def pick_telling_parts(
     return picked
 
 
-def get_category_path(*, category: Category) -> list[Category]:
-    """Return the category's ancestors from the root down, ending with itself."""
-    categories = Category.objects.in_bulk()
-    path = [category]
-    parent = categories.get(category.parent_id)
-    while parent is not None and parent not in path:
-        path.append(parent)
-        parent = categories.get(parent.parent_id)
-    return path[::-1]
+def get_category_path(
+    *, category: Category, categories: Mapping[int, Category] | None = None
+) -> list[Category]:
+    """Return the category's ancestors from the root down, ending with itself.
+
+    Args:
+        categories: Every category by its id, for a caller that asks for many paths;
+            None to read the ones above category here.
+    """
+    if category.parent_id is None:
+        return [category]
+    if categories is None:
+        parents = dict(Category.objects.order_by().values_list("pk", "parent_id"))
+    else:
+        parents = {pk: row.parent_id for pk, row in categories.items()}
+    over: list[int] = []
+    parent_id = category.parent_id
+    while parent_id is not None and parent_id not in (category.pk, *over):
+        over.append(parent_id)
+        parent_id = parents.get(parent_id)
+    rows = Category.objects.in_bulk(over) if categories is None else categories
+    return [*(rows[pk] for pk in reversed(over) if pk in rows), category]
 
 
 def get_value_collection_ids(*, value_ids: Iterable[int]) -> dict[int, int]:
@@ -427,9 +440,19 @@ def get_value_collections(*, values: Iterable[AttributeValue]) -> dict[int, Coll
     return {value_id: pages[page_id] for value_id, page_id in ids.items()}
 
 
-def get_active_category_path(*, category: Category) -> list[Category]:
-    """Return get_category_path without the inactive categories."""
-    return [row for row in get_category_path(category=category) if row.is_active]
+def get_active_category_path(
+    *, category: Category, categories: Mapping[int, Category] | None = None
+) -> list[Category]:
+    """Return get_category_path without the inactive categories.
+
+    Args:
+        categories: As for get_category_path.
+    """
+    return [
+        row
+        for row in get_category_path(category=category, categories=categories)
+        if row.is_active
+    ]
 
 
 def read_category_children(*, only_active: bool = True) -> dict[int | None, list[int]]:

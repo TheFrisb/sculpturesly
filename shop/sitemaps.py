@@ -83,10 +83,11 @@ class CollectionGroupSitemap(SiteSitemap):
 class ProductSitemap(SiteSitemap):
     """Sitemap of the published products that are not adult.
 
-    lastmod is the latest change to the product, its variants or its images.
+    lastmod is the latest change to the product, its variants or its images. The items
+    are plain rows, because there is one for every piece of the shop.
     """
 
-    def items(self) -> QuerySet[Product]:
+    def items(self) -> QuerySet[Product, Any]:
         return (
             Product.objects.filter(is_published=True, is_adult=False)
             .annotate(
@@ -96,11 +97,11 @@ class ProductSitemap(SiteSitemap):
                     Max("images__last_updated_at"),
                 )
             )
-            .only("slug", "last_updated_at")
             .order_by("pk")
+            .values_list("slug", "changed_at", named=True)
         )
 
-    def location(self, item: Product) -> str:
+    def location(self, item: Any) -> str:
         return reverse("shop:product", args=[item.slug])
 
     def lastmod(self, item: Any) -> datetime:

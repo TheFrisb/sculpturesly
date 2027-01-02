@@ -22,7 +22,11 @@ from content.services import report_mistake
 from discovery.selectors import get_page_url
 from mailer.services import send_email
 from notifications.services import notify_contact_message
-from shipping.selectors import get_delivery_choices, list_delivery_destinations
+from shipping.selectors import (
+    get_delivery_choices,
+    list_delivery_destinations,
+    read_rate_table,
+)
 from shop import markup
 from shop.copy import story
 from shop.copy.help import CONTACT, HELP_PAGES
@@ -130,6 +134,7 @@ def llms(request: HttpRequest) -> HttpResponse:
     It names the newest public stories, and leaves the Journal out without any.
     """
     in_stock = annotate_sold_out(products=list_products()).filter(is_sold_out=False)
+    rates = read_rate_table()
     context = {
         "currency": settings.STORE_CURRENCY,
         "stock": in_stock.aggregate(
@@ -140,8 +145,8 @@ def llms(request: HttpRequest) -> HttpResponse:
         "shop": markup.DESCRIPTION,
         "legal_name": markup.LEGAL_NAME,
         "return_days": markup.RETURN_DAYS,
-        "rates_sentence": get_rates_sentence(),
-        "asked": get_delivery_choices().asked,
+        "rates_sentence": get_rates_sentence(rates=rates),
+        "asked": get_delivery_choices(priced=rates.destinations).asked,
         "posts": list_posts()[:LISTED_STORIES],
     }
     return render(

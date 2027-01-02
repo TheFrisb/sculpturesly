@@ -8,7 +8,14 @@ from typing import Any
 from urllib.parse import urlencode
 
 from django.contrib.postgres.expressions import ArraySubquery
-from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery
+from django.db.models import (
+    Exists,
+    OuterRef,
+    Q,
+    QuerySet,
+    Subquery,
+    prefetch_related_objects,
+)
 from django.urls import reverse
 from django.utils import timezone
 
@@ -26,6 +33,7 @@ from catalog.selectors import (
     get_category_branch_ids,
     get_category_path,
     list_products,
+    read_category_children,
 )
 from common.images import Picture
 from discovery.selectors.ranges import PRICE_KEY, Span
@@ -152,7 +160,12 @@ def get_collection_product_ids(*, collection: Collection) -> list[int]:
     that names nothing holds nothing, and a product that is_out_of_collections belongs
     to none.
     """
-    condition = get_collection_condition(collection=collection)
+    prefetch_related_objects([collection], "lines__values", "lines__categories")
+    names_category = any(line.categories.all() for line in collection.lines.all())
+    condition = get_collection_condition(
+        collection=collection,
+        children=read_category_children() if names_category else None,
+    )
     fitting = list_line_products().filter(condition).order_by("pk")
     return list(fitting.values_list("pk", flat=True))
 
@@ -161,6 +174,8 @@ def get_collection_condition(
     *,
     collection: Collection,
     children: Mapping[int | None, Sequence[int]] | None = None,
+    pinned_ids: Sequence[int] | None = None,
+    parcel: Q | None = None,
 ) -> Q:
     """Return the condition on list_line_products that the pieces of a collection meet.
 
@@ -169,15 +184,19 @@ def get_collection_condition(
     Args:
         children: What read_category_children returned, to read it once for many
             collections.
+        pinned_ids: The ids of its pinned products, to read them once for many
+            collections.
+        parcel: The condition that a product goes in a parcel, when the queryset is
+            annotated with it.
     """
     pinned = CollectionProduct.objects.filter(collection=collection)
     return reduce(
         or_,
         (
-            get_line_condition(line=line, children=children)
+            get_line_condition(line=line, children=children, parcel=parcel)
             for line in collection.lines.all()
         ),
-        Q(pk__in=pinned.values("product")),
+        Q(pk__in=pinned.values("product") if pinned_ids is None else pinned_ids),
     )
 
 
@@ -192,8 +211,17 @@ def list_line_products() -> QuerySet[Product]:
     )
 
 
-def get_piece_traits(*, product: Product) -> PieceTraits | None:
-    """Return what decides which pages hold a piece, or None for one not listed."""
+def get_piece_traits(
+    *, product: Product, path: Sequence[Category] | None = None
+) -> PieceTraits | None:
+    """Return what decides which pages hold a piece, or None for one not listed.
+
+    Args:
+        path: The answer of get_category_path for the product's category, the inactive
+            ones included; None to read it here.
+    """
+    if path is None:
+        path = get_category_path(category=product.category) if product.category else []
     chosen = ProductAttributeValue.objects.filter(product=OuterRef("pk"))
     pinned = CollectionProduct.objects.filter(product=OuterRef("pk"))
     parcels = list_parcel_variants().filter(product=OuterRef("pk"))
@@ -218,7 +246,7 @@ def get_piece_traits(*, product: Product) -> PieceTraits | None:
     if row is None:
         return None
     return PieceTraits(
-        category_ids=frozenset(_list_ids_over(category=product.category)),
+        category_ids=frozenset(_list_ids_over(path=path)),
         value_ids=frozenset(row.pop("value_ids")),
         pinned_ids=frozenset(row.pop("pinned_ids")),
         **row,
@@ -273,6 +301,7 @@ def get_line_condition(
     *,
     line: CollectionLine,
     children: Mapping[int | None, Sequence[int]] | None = None,
+    parcel: Q | None = None,
 ) -> Q:
     """Return the condition on list_line_products that everything a line names holds.
 
@@ -280,9 +309,10 @@ def get_line_condition(
 
     Args:
         children: What read_category_children returned, or None to read it here.
+        parcel: As for get_collection_condition.
     """
     conditions = [
-        _get_condition(demand=demand, children=children)
+        _get_condition(demand=demand, children=children, parcel=parcel)
         for demand in list_demands(line=line)
     ]
     return reduce(and_, conditions) if conditions else Q(pk__in=[])
@@ -529,16 +559,19 @@ def _is_met(*, demand: Demand, trait: Any) -> bool:
     return trait is not None and TESTS[demand.test](trait, demand.wanted)
 
 
-def _list_ids_over(*, category: Category | None) -> Iterator[int]:
-    """Yield the ids of the categories whose active branch holds a category."""
-    for row in reversed(get_category_path(category=category) if category else []):
+def _list_ids_over(*, path: Sequence[Category]) -> Iterator[int]:
+    """Yield the ids of the categories whose active branch holds the last of a path."""
+    for row in reversed(path):
         yield row.pk
         if not row.is_active:
             return
 
 
 def _get_condition(
-    *, demand: Demand, children: Mapping[int | None, Sequence[int]] | None
+    *,
+    demand: Demand,
+    children: Mapping[int | None, Sequence[int]] | None,
+    parcel: Q | None,
 ) -> Q:
     """Return the condition on list_line_products that a demand holds."""
     match demand.trait:
@@ -550,6 +583,8 @@ def _get_condition(
                 category_ids=demand.wanted, children=children
             )
             return Q(category_id__in=branch)
+        case "is_parcel" if parcel is not None:
+            return parcel
         case "is_parcel":
             return Q(pk__in=list_parcel_variants().values("product"))
         case trait:

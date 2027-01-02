@@ -3,13 +3,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from django.contrib.postgres.expressions import ArraySubquery
-from django.db.models import Count, OuterRef, Q, prefetch_related_objects
+from django.db.models import Count, Exists, OuterRef, Q, prefetch_related_objects
 
 from catalog.models import (
     AttributeValue,
     Category,
     Collection,
     CollectionGroup,
+    CollectionProduct,
     ProductAttributeValue,
 )
 from catalog.selectors import (
@@ -28,10 +29,10 @@ from discovery.selectors.filters import (
     Piece,
     ProductList,
     get_choice_condition,
-    get_first_categories,
     get_option_noun,
     is_rest,
 )
+from discovery.selectors.menu import Menu
 from discovery.selectors.pages import (
     SUBJECT_KEY,
     LinkSection,
@@ -55,6 +56,7 @@ from discovery.selectors.pages import (
     read_group_sections,
 )
 from discovery.selectors.ranges import PRICE_KEY, get_overlap
+from shipping.selectors import list_parcel_variants
 from suppliers.selectors import annotate_sold_out
 
 MOST_PICTURES = 11
@@ -130,7 +132,7 @@ def get_quick_links(
     if page is None and not is_search:
         return _pages_row(
             label="All themes",
-            pages=get_first_categories(),
+            pages=listing.categories,
             page=page,
             listing=listing,
             whole=_whole_link(name="All", key=CATEGORY_KEY, listing=listing),
@@ -212,20 +214,26 @@ def get_whole_subject(*, page: Page | None, listing: ProductList) -> PageLink | 
     )
 
 
-def get_next_pages(*, page: Page | None, listing: ProductList) -> list[LinkSection]:
+def get_next_pages(
+    *, page: Page | None, listing: ProductList, menu: Menu | None = None
+) -> list[LinkSection]:
     """Return the links that follow the pieces of a page: where to look next.
 
     On a subcategory they are the kinds of piece in other themes that show the same
     subject, unless a filter is set, and the other subcategories of the theme. On a
     collection they are its neighbours. The links within a theme set the filters of the
     page again, without those of PAGE_KEYS, which say what a page shows.
+
+    Args:
+        menu: The menu of the page, whose themes name their subcategories; None to read
+            these here, for a fragment without a menu.
     """
     if isinstance(page, Category):
         sections = [] if listing.selected else _other_forms(page=page, listing=listing)
-        beside = _theme_neighbours(page=page)
+        beside = _theme_neighbours(page=page, menu=menu)
         return [*sections, *_keep_filters(sections=beside, listing=listing)]
     if isinstance(page, Collection):
-        beside = _collection_neighbours(collection=page)
+        beside = _collection_neighbours(collection=page, menu=menu)
         if page.theme_id is None:
             return beside
         return _keep_filters(sections=beside, listing=listing)
@@ -567,7 +575,11 @@ def _count_pages(*, pages: Sequence[tuple[Page, Selected]]) -> list[int]:
     """Return the number of pieces in stock on pages with filters set, in one query."""
     if not pages:
         return []
-    collections = [page for page, _ in pages if isinstance(page, Collection)]
+    held = [
+        page.listed_collection if isinstance(page, CollectionGroup) else page
+        for page, _ in pages
+    ]
+    collections = [page for page in held if isinstance(page, Collection)]
     prefetch_related_objects(collections, "lines")
     lines = [line for collection in collections for line in collection.lines.all()]
     prefetch_related_objects(lines, "categories", "values")
@@ -577,22 +589,36 @@ def _count_pages(*, pages: Sequence[tuple[Page, Selected]]) -> list[int]:
         for _, filters in pages
         for key, options in filters.items()
     }
+    pinned = defaultdict(list)
+    for collection_id, product_id in CollectionProduct.objects.filter(
+        collection__in=collections
+    ).values_list("collection_id", "product_id"):
+        pinned[collection_id].append(product_id)
     counts = {}
     for n, (page, filters) in enumerate(pages):
-        condition = _get_condition(page=page, children=children)
+        condition = _get_condition(page=page, children=children, pinned=pinned)
         for key, options in filters.items():
             condition &= choices[key, *options]
         counts[f"page_{n}"] = Count("pk", filter=condition)
     products = annotate_sold_out(products=list_products()).filter(is_sold_out=False)
+    if any(line.is_parcel for line in lines):
+        parcels = list_parcel_variants().filter(product=OuterRef("pk"))
+        products = products.annotate(goes_in_parcel=Exists(parcels))
     totals = products.order_by().aggregate(**counts)
     return [totals[name] for name in counts]
 
 
-def _get_condition(*, page: Page, children: Mapping[int | None, Sequence[int]]) -> Q:
+def _get_condition(
+    *,
+    page: Page,
+    children: Mapping[int | None, Sequence[int]],
+    pinned: Mapping[int, Sequence[int]],
+) -> Q:
     """Return the condition on list_products that the pieces of a page meet.
 
     Args:
         children: What read_category_children returned.
+        pinned: The ids of the pinned products of each collection, by its id.
     """
     if isinstance(page, CollectionGroup):
         listed = page.listed_collection
@@ -600,7 +626,12 @@ def _get_condition(*, page: Page, children: Mapping[int | None, Sequence[int]]) 
             return Q(pk__in=[])
         page = listed
     if isinstance(page, Collection):
-        belonging = get_collection_condition(collection=page, children=children)
+        belonging = get_collection_condition(
+            collection=page,
+            children=children,
+            pinned_ids=pinned.get(page.pk, ()),
+            parcel=Q(goes_in_parcel=True),
+        )
         return belonging & Q(is_out_of_collections=False)
     ids = get_category_branch_ids(category_ids=[page.pk], children=children)
     return Q(category_id__in=ids)
@@ -735,7 +766,7 @@ def _part_photos(
     }
 
 
-def _theme_neighbours(*, page: Category) -> list[LinkSection]:
+def _theme_neighbours(*, page: Category, menu: Menu | None) -> list[LinkSection]:
     """Return the other subcategories of the theme, and what the category lists.
 
     A theme has its own subcategories over its pieces, so nothing follows them.
@@ -743,7 +774,8 @@ def _theme_neighbours(*, page: Category) -> list[LinkSection]:
     if page.parent is None or not page.parent.is_active:
         return []
     own = get_page_url(page=page)
-    links = [link for link in list_theme_links(theme=page.parent) if link.url != own]
+    beside = _read_theme_links(theme=page.parent, menu=menu)
+    links = [link for link in beside if link.url != own]
     links += [
         get_page_link(page=collection)
         for collection in list_open_collections().filter(listed_in=page)
@@ -753,7 +785,17 @@ def _theme_neighbours(*, page: Category) -> list[LinkSection]:
     )
 
 
-def _collection_neighbours(*, collection: Collection) -> list[LinkSection]:
+def _read_theme_links(*, theme: Category, menu: Menu | None) -> list[PageLink]:
+    """Return list_theme_links, from the menu when that lists the theme."""
+    for row in menu.themes if menu else ():
+        if row.slug == theme.slug:
+            return row.subcategories
+    return list_theme_links(theme=theme)
+
+
+def _collection_neighbours(
+    *, collection: Collection, menu: Menu | None
+) -> list[LinkSection]:
     """Return the pages beside a collection: its theme's, its parent's or its group's.
 
     Of a group these are the ones of its section, those with the most pieces first.
@@ -761,7 +803,8 @@ def _collection_neighbours(*, collection: Collection) -> list[LinkSection]:
     own = get_page_url(page=collection)
     theme, wider = _online_over(collection=collection)
     if theme is not None:
-        links = [link for link in list_theme_links(theme=theme) if link.url != own]
+        beside = _read_theme_links(theme=theme, menu=menu)
+        links = [link for link in beside if link.url != own]
         return _section(name=get_more_label(page=theme), links=links, all_of=theme)
     if wider is not None:
         siblings = list_open_collections().filter(parent=wider)

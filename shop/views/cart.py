@@ -14,7 +14,6 @@ from cart.exceptions import (
     QuantityUnavailableError,
 )
 from cart.models import Cart, CartLine
-from cart.selectors import get_cart_summary
 from cart.services import (
     add_to_cart,
     remove_sold_out_lines,
@@ -250,10 +249,8 @@ def _render_cart(
         is_changed: Trigger cart:change on an htmx response.
         opens: Trigger cart:open on an htmx response.
     """
-    summary = get_cart_summary(cart=cart)
     changed = added or restored
     context = {
-        "cart_summary": summary,
         "cart_offer": get_cart_offer(
             cart=cart, country=get_visitor_country(request), leaves_sold_out=True
         ),

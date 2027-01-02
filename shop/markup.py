@@ -223,6 +223,7 @@ def product_data(
     description: str,
     reviews: ProductReviews,
     facts: Sequence[Fact] = (),
+    rates: Mapping[int, list[DeliveryDestination]] | None = None,
 ) -> SafeString:
     """Return the product, its offers and its breadcrumb trail as schema.org JSON.
 
@@ -239,11 +240,13 @@ def product_data(
         reviews: The published reviews the page shows.
         facts: The facts the page shows. What they say beside the material and the
             colour, which have properties of their own, is added by name.
+        rates: Answers of list_delivery_destinations that the page has already, by the
+            weight in grams they were asked for.
     """
     name = without_article(product.name)
     url = absolute_url(reverse("shop:product", args=[product.slug]))
     countries = [place.country for place in list_delivery_destinations()]
-    destinations: dict[int, list[DeliveryDestination]] = {}
+    destinations = dict(rates or {})
     for offered in detail.variants:
         weight = offered.weight_grams
         if not offered.is_freight_only and weight and weight not in destinations:

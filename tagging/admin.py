@@ -9,6 +9,7 @@ from django.utils.html import format_html
 
 from catalog.admin import ProductAdmin
 from catalog.models import Product
+from common.admin import count_rows
 from tagging.models import ProductTag, Tag
 from tagging.services import (
     make_collection,
@@ -95,7 +96,7 @@ class TagAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Tag]:
         queryset = super().get_queryset(request)
-        return queryset.annotate(product_count=Count("product_tags"))
+        return queryset.annotate(product_count=count_rows(model=ProductTag, name="tag"))
 
     @admin.display(description="Products", ordering="product_count")
     def product_count(self, obj: Tag) -> str:

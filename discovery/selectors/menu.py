@@ -1,12 +1,18 @@
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
 from django.db.models import OuterRef, Subquery
 from django.urls import reverse
 
-from catalog.models import Category, Collection, CollectionGroup, CollectionLine
+from catalog.models import (
+    Category,
+    Collection,
+    CollectionGroup,
+    CollectionLine,
+    CollectionLineCategory,
+)
 from discovery.selectors.pages import (
     LinkSection,
     PageLink,
@@ -18,12 +24,22 @@ from discovery.selectors.pages import (
     get_page_link,
     get_page_photo,
     get_page_url,
-    list_open_collections,
-    read_theme_pages,
 )
 
 MENU_COLLECTIONS = 10
 MENU_PANELS = 3
+CATEGORY_FIELDS = (
+    "name",
+    "slug",
+    "menu_line",
+    "all_label",
+    "description",
+    "parent_id",
+    "image",
+    "cover__image",
+    "cover__is_styled",
+)
+COLLECTION_FIELDS = ("image", "cover__image", "cover__is_styled")
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,9 +95,11 @@ class _Entry:
     """An open collection as the menu names it.
 
     short is its link under the name that the group leaves it, such as Under €50.
+    theme_id is the theme among whose subcategories it stands.
     """
 
     pk: int
+    theme_id: int | None
     link: PageLink
     short: PageLink
     group_id: int | None
@@ -92,22 +110,44 @@ class _Entry:
 def get_menu() -> Menu:
     """Return the themes, collections and index pages that the menus list.
 
-    Every page shows the menu, so only what has a photo there is loaded whole.
+    Every page shows the menu, so each table is read once and only for what the menu
+    says: a category and a photo are loaded with those columns, the rest as plain rows.
     """
     categories = list(
-        Category.objects.filter(is_active=True, is_open=True).select_related("cover")
+        Category.objects.filter(is_active=True, is_open=True)
+        .select_related("cover")
+        .only(*CATEGORY_FIELDS)
     )
-    among_subcategories = list(
-        list_open_collections()
-        .filter(theme__isnull=False)
-        .prefetch_related("lines__categories")
+    groups = list(CollectionGroup.objects.all())
+    listed = {group.listed_collection_id for group in groups}
+    rows = _read_entries()
+    entries = [row for row in rows if row.pk not in listed]
+    filled = {entry.group_id for entry in entries}
+    groups = [group for group in groups if group.pk in filled]
+    in_panels = {group.pk for group in groups[:MENU_PANELS]}
+    placed = [row for row in rows if row.theme_id is not None]
+    photos = _read_photos(
+        [
+            entry.pk
+            for entry in entries
+            if entry.group_id in in_panels and not entry.section
+        ]
+        + [row.pk for row in placed]
     )
-    entries = _read_entries()
+    shared = defaultdict(set)
+    for category_id, collection_id in CollectionLineCategory.objects.filter(
+        line__collection__in=[row.pk for row in placed]
+    ).values_list("category_id", "line__collection_id"):
+        shared[category_id].add(collection_id)
     named_by = defaultdict(set)
     for category_id, collection_id in Collection.listed_in.through.objects.values_list(
         "category_id", "collection_id"
     ):
         named_by[category_id].add(collection_id)
+
+    def link(row: _Entry) -> PageLink:
+        return replace(row.link, photo=photos.get(row.pk))
+
     return Menu(
         themes=[
             MenuTheme(
@@ -117,12 +157,17 @@ def get_menu() -> Menu:
                 all_label=get_all_label(page=theme),
                 more_label=get_more_label(page=theme),
                 subcategories=[
-                    get_page_link(page=page)
-                    for page in read_theme_pages(
-                        theme=theme,
-                        subcategories=categories,
-                        collections=among_subcategories,
-                    )
+                    *(link(row) for row in placed if row.theme_id == theme.pk),
+                    *(
+                        get_page_link(page=page)
+                        for page in categories
+                        if page.parent_id == theme.pk
+                    ),
+                    *(
+                        link(row)
+                        for row in placed
+                        if row.theme_id != theme.pk and row.pk in shared[theme.pk]
+                    ),
                 ],
                 collections=[
                     entry.link for entry in entries if entry.pk in named_by[theme.pk]
@@ -132,25 +177,33 @@ def get_menu() -> Menu:
             if theme.parent_id is None
         ],
         collections=[entry.link for entry in entries if entry.is_in_menu],
-        groups=_read_groups(entries),
+        groups=_list_groups(
+            groups=groups, entries=entries, photos=photos, in_panels=in_panels
+        ),
     )
 
 
-def _read_groups(entries: list[_Entry]) -> list[MenuGroup]:
-    """Return the groups that have an entry, each with its entries by section."""
-    filled = {entry.group_id for entry in entries}
-    groups = [group for group in CollectionGroup.objects.all() if group.pk in filled]
-    in_panels = {group.pk for group in groups[:MENU_PANELS]}
-    photos = _read_photos(
-        [
-            entry.pk
-            for entry in entries
-            if entry.group_id in in_panels and not entry.section
-        ]
-    )
+def _list_groups(
+    *,
+    groups: Iterable[CollectionGroup],
+    entries: Iterable[_Entry],
+    photos: Mapping[int, Photo | None],
+    in_panels: Container[int | None],
+) -> list[MenuGroup]:
+    """Return the groups, each with its entries by section.
+
+    Args:
+        photos: The photo of a collection by its id.
+        in_panels: The ids of the groups that have a panel of their own.
+    """
     sections = defaultdict(lambda: defaultdict(list))
     for entry in entries:
-        link = replace(entry.short, photo=photos.get(entry.pk))
+        has_photo = entry.group_id in in_panels and not entry.section
+        link = (
+            replace(entry.short, photo=photos.get(entry.pk))
+            if has_photo
+            else entry.short
+        )
         sections[entry.group_id][entry.section].append(link)
     return [
         MenuGroup(
@@ -179,22 +232,20 @@ def _read_photos(collection_ids: list[int]) -> Mapping[int, Photo | None]:
     return {
         collection.pk: get_page_photo(page=collection)
         for collection in collections.select_related("cover")
+        .only(*COLLECTION_FIELDS)
+        .order_by()
     }
 
 
 def _read_entries() -> list[_Entry]:
-    """Return the open collections in their order, as plain rows of the database.
-
-    One whose pieces stand on an index page is left out: that page is its link.
-    """
+    """Return the open collections in their order, as plain rows of the database."""
     line = CollectionLine.objects.filter(collection=OuterRef("pk"))
-    listed = CollectionGroup.objects.filter(listed_collection__isnull=False)
     rows = (
         Collection.objects.filter(is_published=True, is_open=True)
-        .exclude(pk__in=listed.values("listed_collection"))
         .annotate(price_below=Subquery(line.values("price_below")[:1]))
         .values_list(
             "pk",
+            "theme_id",
             "name",
             "short_name",
             "slug",
@@ -218,6 +269,7 @@ def _read_entries() -> list[_Entry]:
         entries.append(
             _Entry(
                 pk=row.pk,
+                theme_id=row.theme_id,
                 link=link,
                 short=replace(link, name=row.short_name or row.name),
                 group_id=row.group_id,

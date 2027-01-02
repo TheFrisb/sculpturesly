@@ -162,6 +162,7 @@ def get_story_context(
         shown=[piece.product.pk] if piece else [],
         is_preview=is_preview,
     )
+    stocked = list_stocked_pages(keys=keys)
     following = list_next_stories(post=post, keys=keys)
     context = {
         "post": post,
@@ -171,12 +172,14 @@ def get_story_context(
         "text": text,
         "title_length": title_length(title=post.title),
         "first_words": _get_first_words(post),
-        "shop_page": _get_shop_page(list_stocked_pages(keys=keys)),
+        "shop_page": _get_shop_page(stocked),
         "sources": [_read_source(row) for row in list_sources(post=post)],
         "has_pieces": text.has_pieces
         or (piece is not None and piece.state != PieceState.GONE),
         "has_viewer": text.has_pictures,
-        "crowd": list_crowd(keys=keys, more=following, limit=SHOP_PAGES),
+        "crowd": list_crowd(
+            keys=keys, stocked=stocked, more=following, limit=SHOP_PAGES
+        ),
         "next": set_ledge(cards=list_story_cards(posts=following)),
         "is_preview": is_preview,
         "canonical": absolute_url(reverse("blog:post", args=[post.slug])),

@@ -3,10 +3,10 @@
    id="cart-button"
    data-cart-open
    {% if oob %}hx-swap-oob="outerMorph"{% endif %}
-   aria-label="Cart, {{ cart_summary.quantity }} piece{{ cart_summary.quantity|pluralize }}"
-   class="header-icon header-cart{% if cart_summary.quantity %} header-cart-filled{% endif %}">
+   aria-label="Cart, {{ cart_offer.cart_quantity }} piece{{ cart_offer.cart_quantity|pluralize }}"
+   class="header-icon header-cart{% if cart_offer.cart_quantity %} header-cart-filled{% endif %}">
     {% icon "cart" class="size-5.5 xl:size-4.5" %}
     <span class="max-xl:hidden">Cart</span>
-    <span {% if not cart_summary.quantity %}hidden{% endif %}
-          class="header-count bg-action">{{ cart_summary.quantity }}</span>
+    <span {% if not cart_offer.cart_quantity %}hidden{% endif %}
+          class="header-count bg-action">{{ cart_offer.cart_quantity }}</span>
 </a>

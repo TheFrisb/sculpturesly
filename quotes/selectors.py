@@ -1,4 +1,4 @@
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -73,6 +73,12 @@ class CartOffer:
     def quantity(self) -> int:
         """The number of units that can be bought."""
         return sum(priced.line.quantity for priced in self.lines)
+
+    @property
+    def cart_quantity(self) -> int:
+        """The number of units in the cart, those sold out included."""
+        sold_out = sum(priced.line.quantity for priced in self.summary.sold_out)
+        return self.quantity + sold_out
 
     @property
     def subtotal(self) -> Decimal:
@@ -181,7 +187,11 @@ def is_heavy(*, variant: ProductVariant) -> bool:
 
 
 def get_cart_offer(
-    *, cart: Cart | None, country: str, leaves_sold_out: bool = False
+    *,
+    cart: Cart | None,
+    country: str,
+    leaves_sold_out: bool = False,
+    priced: Sequence[CartSummaryLine] | None = None,
 ) -> CartOffer:
     """Return which pieces of a cart can be ordered and which need a delivery price.
 
@@ -191,9 +201,10 @@ def get_cart_offer(
             a rate, for which no price can be asked either.
         leaves_sold_out: Leave the pieces of which none can be bought out of the offer,
             as get_cart_summary does.
+        priced: As for get_cart_summary.
     """
     summary = get_cart_summary(
-        cart=cart, is_orderable=True, leaves_sold_out=leaves_sold_out
+        cart=cart, is_orderable=True, leaves_sold_out=leaves_sold_out, priced=priced
     )
     if not summary.lines or not country:
         return CartOffer(summary=summary, country=country)

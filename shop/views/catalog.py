@@ -24,6 +24,7 @@ from catalog.models import (
 from catalog.selectors import (
     find_product_by_sku_ending,
     get_active_category_path,
+    get_category_path,
     get_distinct_title,
     get_product_detail,
     get_product_title,
@@ -138,9 +139,10 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         return render_page(
             request, "shop/pages/product.html", context, partial="cart_state"
         )
-    path = []
+    whole_path = []
     if product.category is not None:
-        path = get_active_category_path(category=product.category)
+        whole_path = get_category_path(category=product.category)
+    path = [row for row in whole_path if row.is_active]
     stance = get_stance(image=detail.cutout) if detail.cutout else None
     namesakes = list_namesakes(detail=detail)
     lies_flat = (
@@ -157,7 +159,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
     description = product.description or _summary(
         name=name, material=material, variant=variant
     )
-    traits = get_piece_traits(product=product)
+    traits = get_piece_traits(product=product, path=whole_path)
     links = get_piece_links(
         detail=detail,
         path=path,
@@ -174,6 +176,10 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
             traits=traits,
         )
     title = get_product_title(name=name, materials=detail.materials, path=path)
+    delivery = _delivery_context(request, product=product, variant=variant)
+    rates = {}
+    if variant is not None and variant.weight_grams and delivery["destinations"]:
+        rates = {variant.weight_grams: delivery["destinations"]}
     context = {
         "product": product,
         "description": description,
@@ -182,7 +188,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
         "title": get_distinct_title(title=title, name=name, detail=detail),
         "is_available": is_available,
         "units_left": _units_left(variant, quantities),
-        **_delivery_context(request, product=product, variant=variant),
+        **delivery,
         **_quote_context(request, product=product, variant=variant),
         **in_cart,
         "sold_out_ids": {
@@ -211,6 +217,7 @@ def product(request: HttpRequest, slug: str) -> HttpResponse:
                 description=description,
                 reviews=reviews,
                 facts=links.facts,
+                rates=rates,
             )
             if variant is not None
             else None

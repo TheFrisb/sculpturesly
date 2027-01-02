@@ -112,11 +112,14 @@ def get_order_detail(*, order: Order) -> OrderDetail:
     return get_order_details(orders=[order])[0]
 
 
-def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
+def get_order_details(
+    *, orders: Sequence[Order], with_materials: bool = True
+) -> list[OrderDetail]:
     """Return the lines, parcels, progress and delivery days of several orders.
 
     Args:
         orders: Load shipping_address to save a query per order.
+        with_materials: Load the material values, which a list of orders does not show.
 
     Returns:
         One OrderDetail per order, in the same order. Lines have their variant,
@@ -132,7 +135,7 @@ def get_order_details(*, orders: Sequence[Order]) -> list[OrderDetail]:
         .select_related("variant__product")
         .prefetch_related(
             "variant__product__images",
-            prefetch_materials("variant__product__"),
+            *([prefetch_materials("variant__product__")] if with_materials else []),
         )
         .order_by("pk")
     ):

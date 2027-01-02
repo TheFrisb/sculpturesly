@@ -294,10 +294,14 @@ def get_piece_row(
     if page is None:
         return PieceRow(pieces=[], total=0, page=None)
     products = list_row_products(attrs=attrs, page=page.page)
-    total = products.count()
-    rows = products.exclude(pk__in=list(shown))[: attrs["count"]]
+    fitting = list(products.values_list("pk", flat=True))
+    left_out = set(shown)
+    ids = [pk for pk in fitting if pk not in left_out][: attrs["count"]]
+    pieces = get_story_pieces(ids=ids)
     return PieceRow(
-        pieces=[_story_piece(product) for product in rows], total=total, page=page
+        pieces=[pieces[pk] for pk in ids if pk in pieces],
+        total=len(fitting),
+        page=page,
     )
 
 
@@ -541,7 +545,11 @@ def list_stocked_pages(*, keys: Sequence[PageKey]) -> list[StoryPage]:
 
 
 def list_crowd(
-    *, keys: Sequence[PageKey], more: Iterable[Post] = (), limit: int = CROWD_SIZE
+    *,
+    keys: Sequence[PageKey],
+    stocked: Sequence[StoryPage] | None = None,
+    more: Iterable[Post] = (),
+    limit: int = CROWD_SIZE,
 ) -> list[CrowdPage]:
     """Return the pages in the shop that stories are about, for the end of a page.
 
@@ -550,13 +558,21 @@ def list_crowd(
 
     Args:
         keys: The pages, as list_page_keys returns them.
+        stocked: The answer of list_stocked_pages for keys; None to read it here.
         more: Stories whose pages fill the places that keys leave empty.
     """
-    listed = {page.url: page for page in list_stocked_pages(keys=keys)}
+    if stocked is None:
+        stocked = list_stocked_pages(keys=keys)
+    listed = {page.url: page for page in stocked}
     if len(listed) < limit:
         for page in list_stocked_pages(keys=list_page_keys(posts=more)):
             listed.setdefault(page.url, page)
     pages = list(listed.values())[:limit]
+    prefetch_related_objects(
+        [page.page for page in pages if isinstance(page.page, Collection)],
+        "lines__values",
+        "lines__categories",
+    )
     covers = [page.page.cover.product_id for page in pages if page.page.cover]
     clean = PieceCutout.objects.filter(
         cut=Post.Cut.USUAL, is_rough=False, product__is_adult=False
@@ -569,7 +585,8 @@ def list_crowd(
         cutout = by_piece.get(cover) if cover not in used else None
         if cutout is None:
             choice = list_crowd_pieces(page=page.page).exclude(pk__in=used)
-            piece = choice.filter(pk__in=clean.values("product")).first()
+            choice = choice.filter(pk__in=clean.values("product"))
+            piece = choice.values_list("pk", flat=True).first()
             cutout = clean.filter(product=piece).first() if piece else None
         if cutout is not None:
             used.add(cutout.product_id)

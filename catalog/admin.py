@@ -5,7 +5,8 @@ from typing import Any
 from django.contrib import admin, messages
 from django.contrib.admin import ActionLocation
 from django.core.exceptions import ValidationError
-from django.db.models import Count, QuerySet, TextField
+from django.db.models import QuerySet, TextField
+from django.db.models.fields.related import RelatedField
 from django.forms import ModelForm, Textarea
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
@@ -43,7 +44,7 @@ from catalog.services import (
     update_search_vectors,
     update_search_vectors_of,
 )
-from common.admin import SlugRedirectMixin
+from common.admin import SlugRedirectMixin, count_rows
 from common.forms import SlugRedirectForm
 
 NO_CATEGORY = "none"
@@ -211,6 +212,9 @@ class AttributeValueInline(admin.TabularInline):
     formfield_overrides = {TextField: {"widget": Textarea({"rows": 2, "cols": 60})}}
     prepopulated_fields = {"slug": ["name"]}
 
+    def get_queryset(self, request: HttpRequest) -> QuerySet[AttributeValue]:
+        return super().get_queryset(request).select_related("attribute")
+
 
 @admin.register(Attribute)
 class AttributeAdmin(admin.ModelAdmin):
@@ -252,7 +256,10 @@ class AttributeValueAdmin(admin.ModelAdmin):
     actions = ["retire"]
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[AttributeValue]:
-        return super().get_queryset(request).annotate(product_count=Count("products"))
+        rows = super().get_queryset(request)
+        return rows.annotate(
+            product_count=count_rows(model=ProductAttributeValue, name="value")
+        )
 
     @admin.display(description="Products", ordering="product_count")
     def product_count(self, obj: AttributeValue) -> int:
@@ -285,6 +292,10 @@ class ProductTypeAttributeInline(admin.TabularInline):
     extra = 0
     autocomplete_fields = ["attribute"]
 
+    def get_queryset(self, request: HttpRequest) -> QuerySet[ProductTypeAttribute]:
+        rows = super().get_queryset(request)
+        return rows.select_related("product_type", "attribute")
+
 
 @admin.register(ProductType)
 class ProductTypeAdmin(admin.ModelAdmin):
@@ -294,7 +305,21 @@ class ProductTypeAdmin(admin.ModelAdmin):
     inlines = [ProductTypeAttributeInline]
 
 
-class ProductAttributeValueInline(admin.TabularInline):
+class ValueInline(admin.TabularInline):
+    """Inline that picks an attribute value, whose name says its attribute."""
+
+    def get_field_queryset(
+        self, db: str | None, db_field: RelatedField, request: HttpRequest
+    ) -> QuerySet[Any] | None:
+        rows = super().get_field_queryset(db, db_field, request)
+        if db_field.name != "value":
+            return rows
+        if rows is None:
+            rows = AttributeValue.objects.using(db)
+        return rows.select_related("attribute")
+
+
+class ProductAttributeValueInline(ValueInline):
     model = ProductAttributeValue
     formset = ProductAttributeValueFormSet
     extra = 0
@@ -514,7 +539,7 @@ class ProductAdmin(SlugRedirectMixin, admin.ModelAdmin):
         self.message_user(request, f"{count} products listed again.", messages.SUCCESS)
 
 
-class VariantAttributeValueInline(admin.TabularInline):
+class VariantAttributeValueInline(ValueInline):
     model = VariantAttributeValue
     formset = VariantAttributeValueFormSet
     extra = 0

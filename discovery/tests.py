@@ -1008,7 +1008,7 @@ class MenuTests(PagesTestCase):
         for name in ("Cats", "Frogs", "Bears"):
             make_category(name, parent=self.sculptures)
             make_collection(f"{name} & co", group=self.by_subject)
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(6):
             get_menu()
 
     def test_the_first_index_pages_have_panels_with_photos(self) -> None:

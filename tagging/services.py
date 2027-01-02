@@ -83,18 +83,31 @@ def replace_product_tags(
     """
     with transaction.atomic():
         sources = {}
+        rows = list(rows)
+        known = {
+            (tag.kind, tag.slug): tag
+            for tag in Tag.objects.filter(slug__in={row[1] for row in rows})
+        }
         for kind, slug, name, source in rows:
-            tag, _ = Tag.objects.get_or_create(
-                kind=kind, slug=slug, defaults={"name": name}
-            )
+            tag = known.get((kind, slug))
+            if tag is None:
+                tag, _ = Tag.objects.get_or_create(
+                    kind=kind, slug=slug, defaults={"name": name}
+                )
             sources[tag] = source
         ProductTag.objects.filter(product=product).exclude(
             tag__in=list(sources)
         ).delete()
-        for tag, source in sources.items():
-            ProductTag.objects.update_or_create(
-                product=product, tag=tag, defaults={"source": source}
-            )
+        list(ProductTag.objects.select_for_update().filter(product=product))
+        ProductTag.objects.bulk_create(
+            [
+                ProductTag(product=product, tag=tag, source=source)
+                for tag, source in sources.items()
+            ],
+            update_conflicts=True,
+            unique_fields=["product", "tag"],
+            update_fields=["source", "last_updated_at"],
+        )
     return list(sources)
 
 

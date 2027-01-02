@@ -344,9 +344,10 @@ def plan_highlights(*, bundle: dict[str, Any]) -> PlannedHighlights:
         MissingPhotosError: when a photo file the bundle names is not in storage.
     """
     _check_highlights(bundle)
-    rows, notes = _receivable(bundle)
+    present = get_highlights_bundle()
+    rows, notes = _receivable(bundle, present=present)
     _check_photos(name for _, _, name in get_highlight_photos(bundle=rows))
-    differences = get_highlight_differences(source=rows, target=get_highlights_bundle())
+    differences = get_highlight_differences(source=rows, target=present)
     return PlannedHighlights(bundle=rows, notes=notes, differences=differences)
 
 
@@ -575,6 +576,12 @@ def _values(
         )
     }
     values = []
+    known = {
+        (value.attribute_id, value.slug): value
+        for value in AttributeValue.objects.filter(
+            attribute__in=attributes.values(), slug__in={row[1] for row in rows}
+        )
+    }
     for attribute_slug, value_slug, name in rows:
         attribute = attributes.get(attribute_slug)
         if attribute is None:
@@ -582,9 +589,11 @@ def _values(
             if note not in notes:
                 notes.append(note)
             continue
-        value, created = AttributeValue.objects.get_or_create(
-            attribute=attribute, slug=value_slug, defaults={"name": name}
-        )
+        value, created = known.get((attribute.pk, value_slug)), False
+        if value is None:
+            value, created = AttributeValue.objects.get_or_create(
+                attribute=attribute, slug=value_slug, defaults={"name": name}
+            )
         if created:
             make_value_collections(attribute=attribute, values=[value])
         values.append(value)
@@ -615,7 +624,9 @@ def _mirror_photos(*, product: Product, rows: list[dict[str, Any]]) -> None:
         enqueue_on_commit(generate_product_image_renditions_task, image_id=photo.pk)
 
 
-def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+def _receivable(
+    bundle: dict[str, Any], *, present: dict[str, Any] | None = None
+) -> tuple[dict[str, Any], list[str]]:
     """Return a checked highlights bundle as this side can hold it, with notes.
 
     Pieces are renamed to this side's SKU for them. A category this side lacks is
@@ -623,6 +634,9 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     focus, a selected piece, a pair and a piece of Good company are dropped, and a room
     keeps the row this side has under its title, if any. A room's unknown category or
     collection is cleared.
+
+    Args:
+        present: The answer of get_highlights_bundle; None to read it here.
     """
     notes: list[str] = []
     sections = [
@@ -647,7 +661,9 @@ def _receivable(bundle: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
         "category": slugs,
         "collection": set(Collection.objects.values_list("slug", flat=True)),
     }
-    current = {row["title"]: row for row in get_highlights_bundle()["rooms"]}
+    current = {
+        row["title"]: row for row in (present or get_highlights_bundle())["rooms"]
+    }
 
     def lacks(label: str, sku: str | None) -> bool:
         if sku is None or sku in skus:

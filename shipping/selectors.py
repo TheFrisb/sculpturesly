@@ -1,9 +1,11 @@
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from functools import cache
+from typing import Any
 
 from django.db.models import Max, Min, QuerySet, Subquery
 from django.utils import timezone
@@ -172,6 +174,18 @@ class DeliveryDestination:
 
 
 @dataclass(frozen=True, slots=True)
+class RateTable:
+    """The countries with a rate: for any weight, and for each weight limit in grams.
+
+    by_limit holds the limits in ascending order. A country stands under a limit when a
+    rate of it goes at least that far.
+    """
+
+    destinations: list[DeliveryDestination]
+    by_limit: dict[int, list[DeliveryDestination]]
+
+
+@dataclass(frozen=True, slots=True)
 class DeliveryChoices:
     """The countries a buyer can pick, before the weight of the delivery is known.
 
@@ -250,9 +264,62 @@ def list_delivery_destinations(
     return sorted(destinations, key=lambda destination: destination.name)
 
 
-def get_delivery_choices() -> DeliveryChoices:
-    """Return every country to choose from, in one query."""
-    priced = list_delivery_destinations()
+def read_rate_table() -> RateTable:
+    """Return list_delivery_destinations without a weight and for every limit.
+
+    In one query, for a page that shows several weights.
+    """
+    rows = list(
+        ShippingRate.objects.filter(method__is_active=True)
+        .values("country", "max_weight_grams")
+        .annotate(
+            min_days=Min("min_delivery_days"),
+            max_days=Max("max_delivery_days"),
+            lowest_price=Min("price"),
+        )
+        .order_by("country")
+    )
+    limits = sorted({row["max_weight_grams"] for row in rows})
+    return RateTable(
+        destinations=_merge_rates(rows),
+        by_limit={
+            limit: _merge_rates(
+                [row for row in rows if row["max_weight_grams"] >= limit]
+            )
+            for limit in limits
+        },
+    )
+
+
+def _merge_rates(rows: Iterable[Mapping[str, Any]]) -> list[DeliveryDestination]:
+    """Return a destination per country from its rates, ordered by country name."""
+    countries = defaultdict(list)
+    for row in rows:
+        countries[row["country"]].append(row)
+    destinations = [
+        DeliveryDestination(
+            country=country,
+            name=country_name(country),
+            min_delivery_days=min(row["min_days"] for row in rates),
+            max_delivery_days=max(row["max_days"] for row in rates),
+            price=min(row["lowest_price"] for row in rates),
+        )
+        for country, rates in countries.items()
+    ]
+    return sorted(destinations, key=lambda destination: destination.name)
+
+
+def get_delivery_choices(
+    *, priced: list[DeliveryDestination] | None = None
+) -> DeliveryChoices:
+    """Return every country to choose from, in one query.
+
+    Args:
+        priced: The answer of list_delivery_destinations without a weight; None to read
+            it here.
+    """
+    if priced is None:
+        priced = list_delivery_destinations()
     known = {place.country for place in priced}
     return DeliveryChoices(
         priced=priced,

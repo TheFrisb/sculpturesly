@@ -110,7 +110,9 @@ def place_order(*, cart: Cart, user: User | None = None) -> Order:
     with transaction.atomic():
         cart = _lock_cart(cart_id=cart.pk)
         buyer = cart.user or user
-        summary = get_cart_summary(cart=cart, lock=True, is_orderable=True)
+        summary = get_cart_summary(
+            cart=cart, lock=True, is_orderable=True, is_shown=False
+        )
         if not summary.lines:
             raise EmptyCartError()
         email = get_cart_email(cart=cart)

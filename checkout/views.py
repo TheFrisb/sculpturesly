@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -10,6 +11,7 @@ from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import SimpleLazyObject
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
@@ -33,10 +35,15 @@ from cart.exceptions import (
     QuantityUnavailableError,
 )
 from cart.models import Cart
-from cart.selectors import CartSummary, get_cart_summary, get_cart_totals
+from cart.selectors import (
+    CartSummary,
+    CartSummaryLine,
+    get_cart_summary,
+    get_cart_totals,
+    price_cart_lines,
+)
 from cart.services import set_checkout_details, set_discount_code
 from cart.session import adopt_guest_cart, get_request_cart
-from catalog.selectors import list_products
 from checkout.forms import (
     CheckoutForm,
     DiscountForm,
@@ -77,11 +84,12 @@ from quotes.exceptions import (
     QuoteExpiredError,
 )
 from quotes.models import Quote
+from quotes.selectors import get_cart_offer
 from quotes.services import open_quote_cart, order_quote, release_quote_order
 from quotes.session import get_request_user, is_own_quote
 from shipping.selectors import HANDLING_DAYS, estimate_shipping
 from shipping.session import get_visitor_country, remember_visitor_country
-from suppliers.selectors import annotate_sold_out
+from suppliers.selectors import list_first_in_stock
 
 logger = logging.getLogger(__name__)
 
@@ -155,13 +163,15 @@ def quote_checkout(request: HttpRequest, token: UUID) -> HttpResponse:
     """
     quote = get_object_or_404(Quote, token=token)
     try:
-        open_quote_cart(quote=quote)
+        cart = open_quote_cart(quote=quote)
     except BusinessError:
         return redirect_page(request, "checkout:quote", quote.token)
     quote.refresh_from_db()
     if request.method == "POST":
         return _place(request, quote=quote)
-    return _render(request, quote=quote, is_opening=not wants_fragment(request))
+    return _render(
+        request, quote=quote, cart=cart, is_opening=not wants_fragment(request)
+    )
 
 
 @require_POST
@@ -202,6 +212,7 @@ def discount(request: HttpRequest, token: UUID | None = None) -> HttpResponse:
     response = _render(
         request,
         quote=quote,
+        cart=cart,
         country=request.POST.get("shipping_country", ""),
         discount_error=error,
     )
@@ -359,9 +370,9 @@ def _render_thank_you(
             "is_mismatch": state == PaymentState.MISMATCH,
             "is_confirming": state == PaymentState.CONFIRMING,
             "piece_names": [line.product_name for line in detail.lines],
-            "suggestions": annotate_sold_out(
-                products=list_products().exclude(pk__in=ordered)
-            ).filter(is_sold_out=False)[:SUGGESTION_LIMIT],
+            "suggestions": list_first_in_stock(
+                limit=SUGGESTION_LIMIT, excluded=ordered
+            ),
         }
     return render_page(
         request, "checkout/pages/thank_you.html", context, partial="account"
@@ -699,9 +710,13 @@ def _open(request: HttpRequest, *, gives_up: bool = False) -> HttpResponse:
                 return redirect("checkout:thank-you", token=order.token)
         except PaymentUnavailableError:
             error = UNCHECKED_ERROR
-    if not notice and not error and _only_waits(cart=get_request_cart(request)):
+    cart = get_request_cart(request)
+    priced = price_cart_lines(cart=cart)
+    if not notice and not error and _only_waits(cart=cart, priced=priced):
         return redirect("checkout:quote-request")
-    return _render(request, notice=notice, error=error, is_opening=True)
+    return _render(
+        request, cart=cart, priced=priced, notice=notice, error=error, is_opening=True
+    )
 
 
 def _render_approval(
@@ -819,6 +834,8 @@ def _render(
     request: HttpRequest,
     *,
     quote: Quote | None = None,
+    cart: Cart | None = None,
+    priced: Sequence[CartSummaryLine] | None = None,
     form: CheckoutForm | None = None,
     country: str = "",
     notice: str = "",
@@ -833,6 +850,8 @@ def _render(
 
     Args:
         quote: The quote being accepted; None for the visitor's own cart.
+        cart: The cart to show when this request has just read it; None to read it here.
+        priced: What price_cart_lines returned for cart; None to read the lines here.
         form: Bound form to render with its errors; None for one prefilled from the
             cart, the signed-in user and the visitor's country.
         country: Delivery country to quote for, read from the form when empty;
@@ -848,11 +867,14 @@ def _render(
         partial: Fragment for htmx: "refresh" for the order summary and what depends
             on it, "form" for the checkout form.
     """
-    if quote is None:
-        cart = get_request_cart(request)
-    else:
-        cart = open_quote_cart(quote=quote)
+    if quote is not None:
         country = quote.country
+    if cart is None and priced is None:
+        cart = (
+            get_request_cart(request) if quote is None else open_quote_cart(quote=quote)
+        )
+    if priced is None:
+        priced = price_cart_lines(cart=cart)
     if form is None and quote is not None:
         form = CheckoutForm(initial=_quote_details(request, quote=quote))
     elif form is None:
@@ -861,7 +883,7 @@ def _render(
             "shipping_country"
         ) or get_visitor_country(request)
         form = CheckoutForm(initial=initial)
-    summary = get_cart_summary(cart=cart, is_orderable=True)
+    summary = get_cart_summary(cart=cart, is_orderable=True, priced=priced)
     country = country or form["shipping_country"].value() or ""
     if quote is None:
         remember_visitor_country(request, country)
@@ -900,6 +922,15 @@ def _render(
         "payment_error": payment_error,
         "payment": _payment_context(payment_form=get_payment_form(), amount=total),
     }
+    if quote is None:
+        context["cart_offer"] = SimpleLazyObject(
+            lambda: get_cart_offer(
+                cart=cart,
+                country=get_visitor_country(request),
+                leaves_sold_out=True,
+                priced=priced,
+            )
+        )
     if is_opening and summary.lines:
         items = _cart_items(summary=summary)
         context["conversion"] = page_conversion(
@@ -937,9 +968,13 @@ def _quote_url(*, quote: Quote | None) -> str:
     return reverse("checkout:quote", args=[quote.token])
 
 
-def _only_waits(*, cart: Cart | None) -> bool:
-    """Return whether the cart holds pieces, none of them with a delivery price."""
-    summary = get_cart_summary(cart=cart, is_orderable=True)
+def _only_waits(*, cart: Cart | None, priced: Sequence[CartSummaryLine]) -> bool:
+    """Return whether the cart holds pieces, none of them with a delivery price.
+
+    Args:
+        priced: What price_cart_lines returned for cart.
+    """
+    summary = get_cart_summary(cart=cart, is_orderable=True, priced=priced)
     return bool(summary.waiting) and not summary.lines
 
 

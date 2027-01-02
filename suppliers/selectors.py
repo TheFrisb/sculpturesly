@@ -7,6 +7,7 @@ from django.db.models import Exists, OuterRef, Q, QuerySet, Sum
 from django.utils import timezone
 
 from catalog.models import Product, ProductVariant
+from catalog.selectors import FEATURED, list_products
 from suppliers.models import Supplier, SupplierFeed, SupplierFeedRun, SupplierStock
 
 FEED_RUN_MINUTES = 30
@@ -164,6 +165,27 @@ def get_sold_out_variant(*, variant_id: int | None) -> ProductVariant | None:
 def count_in_stock(*, products: QuerySet[Product]) -> int:
     """Return how many of the products can be bought."""
     return annotate_sold_out(products=products).filter(is_sold_out=False).count()
+
+
+def list_first_in_stock(
+    *, limit: int, excluded: Iterable[int] = ()
+) -> QuerySet[Product]:
+    """Return the first listed products in stock, as list_products gives them.
+
+    Their ids are picked before prices and sizes are worked out, which for every
+    product of the shop takes longer than the rest of the query.
+
+    Args:
+        excluded: The ids of products to leave out.
+    """
+    listed = Product.objects.filter(is_published=True, is_adult=False)
+    picked = (
+        annotate_sold_out(products=listed.exclude(pk__in=excluded))
+        .filter(is_sold_out=False)
+        .order_by(*FEATURED)
+        .values("pk")[:limit]
+    )
+    return annotate_sold_out(products=list_products().filter(pk__in=picked))
 
 
 def annotate_sold_out(*, products: QuerySet[Product]) -> QuerySet[Product]:

@@ -120,7 +120,7 @@ def category(request: HttpRequest, slug: str | None = None) -> HttpResponse:
         and context["shown_from"] == 1
     )
     lead = None
-    if category is not None and is_curated:
+    if category is not None and is_curated and category.lead_product_id is not None:
         pieces = annotate_sold_out(products=list_products(category=category))
         lead = pieces.filter(pk=category.lead_product_id, is_sold_out=False).first()
     context |= {"category": category, "is_curated": is_curated, "lead": lead}
@@ -137,13 +137,10 @@ def collection(request: HttpRequest, slug: str) -> HttpResponse:
     Raises:
         Http404: when no published collection has or had the slug.
     """
-    collections = Collection.objects.filter(is_published=True).select_related(
-        "group__attribute",
-        "link_attribute",
-        "opens_category",
-        "opens_collection",
-        "parent__group",
-        "theme",
+    collections = (
+        Collection.objects.filter(is_published=True)
+        .select_related("group__attribute", "opens_category", "opens_collection")
+        .prefetch_related("link_attribute", "parent__group", "theme")
     )
     collection = _find_page(rows=collections, slug=slug)
     url = _get_present_url(collection=collection)
@@ -244,7 +241,6 @@ def search(request: HttpRequest) -> HttpResponse:
             if not found.stories:
                 context["title"] = f"Nothing matches “{query}”"
                 context["has_journal"] = list_posts().exists()
-            context["menu"] = get_menu()
             context["entries"] = get_home_links(menu=context["menu"]).entries
             context["nearest_pages"] = [target.link for target in answer.nearest]
             context["nearest_products"] = list_nearest_products(targets=answer.nearest)
@@ -450,6 +446,9 @@ def _listing(
 ) -> dict[str, Any]:
     """Sort and page a list from the query string into the context of its grid.
 
+    In the shop's own order the ids of the page are known from counting, so that only
+    these products are read; any other order is sorted by the database.
+
     The pieces in stock come first in every order, and the sold-out ones that fit follow
     them. A request that targets the grid gets only page n; any other gets pages 1 to n,
     up to MAX_RESTORED_PAGES. sold_out_from is the place of the first sold-out piece
@@ -479,13 +478,18 @@ def _listing(
         holding = holds_words(words=first_words)
         ordering.insert(0, Case(When(holding, then=Value(0)), default=Value(1)))
     products: QuerySet[Product] = annotate_sold_out(products=listing.products)
+    rows = products.order_by("is_sold_out", *ordering)
+    if listing.fitting and ordering == list(FEATURED):
+        rows = rows.filter(pk__in=listing.fitting[start:shown])
+    else:
+        rows = rows[start:shown]
     url = partial(
         _listing_url, request.path, sort=sort, default_sort=default_sort, kept=kept
     )
     is_whole = sort == default_sort and not listing.selected and not kept
     is_own_page = is_whole and opened == number
     context = {
-        "products": products.order_by("is_sold_out", *ordering)[start:shown],
+        "products": rows,
         "total": listing.total,
         "sold_out": listing.sold_out,
         "shown": shown,
@@ -516,9 +520,12 @@ def _listing(
     }
     if is_more:
         return context
+    menu = None if wants_fragment(request) else get_menu()
     links = get_quick_links(page=page, listing=listing, is_search=is_search)
     whole_subject = get_whole_subject(page=page, listing=listing)
     is_subject_chosen = SUBJECT_KEY in listing.selected
+    if menu is not None:
+        context["menu"] = menu
     return context | {
         "kept": kept,
         "sort": sort,
@@ -544,7 +551,7 @@ def _listing(
             }
             for row in listing.wider
         ],
-        "next_sections": get_next_pages(page=page, listing=listing),
+        "next_sections": get_next_pages(page=page, listing=listing, menu=menu),
     }
 
 

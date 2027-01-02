@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -103,6 +104,8 @@ def get_cart_summary(
     lock: bool = False,
     is_orderable: bool = False,
     leaves_sold_out: bool = False,
+    priced: Sequence[CartSummaryLine] | None = None,
+    is_shown: bool = True,
 ) -> CartSummary:
     """Price the cart's lines and validate them against stock and its discount code.
 
@@ -114,36 +117,20 @@ def get_cart_summary(
         leaves_sold_out: Leave the lines of which none can be bought out of lines,
             waiting and subtotal, into sold_out. An order is never priced this way: it
             is refused instead, so that it cannot lose a piece unseen.
+        priced: What price_cart_lines returned for the cart in this request, for a page
+            that shows it more than once; None to read the lines here. An order is
+            always priced with None.
+        is_shown: As for price_cart_lines, when the lines are read here.
 
     Returns:
-        A CartSummary with lines in the order they were added. Each line's variant,
-        product, product type and product images are loaded, and the product's
-        material values are loaded as materials. discount is None when the cart
-        has no lines or no code.
+        A CartSummary with lines in the order they were added, each loaded as
+        price_cart_lines does. discount is None when the cart has no lines or no code.
     """
     if cart is None:
         return CartSummary()
-    cart_lines = list(
-        CartLine.objects.filter(cart=cart)
-        .select_related("variant__product__product_type")
-        .prefetch_related(
-            "variant__product__images",
-            prefetch_materials("variant__product__"),
-        )
-        .order_by("pk")
+    lines = list(
+        price_cart_lines(cart=cart, is_shown=is_shown) if priced is None else priced
     )
-    available = get_available_quantities(variants=[line.variant for line in cart_lines])
-    lines = [
-        CartSummaryLine(
-            line=line,
-            unit_price=_unit_price(line=line),
-            total=quantize(_unit_price(line=line) * line.quantity),
-            available=(
-                available[line.variant_id] if line.variant.product.is_published else 0
-            ),
-        )
-        for line in cart_lines
-    ]
     sold_out = [priced for priced in lines if leaves_sold_out and priced.available == 0]
     lines = [priced for priced in lines if priced not in sold_out]
     waiting = [
@@ -168,6 +155,44 @@ def get_cart_summary(
         sold_out=sold_out,
         delivery=_agreed_delivery(cart=cart),
     )
+
+
+def price_cart_lines(
+    *, cart: Cart | None, is_shown: bool = True
+) -> list[CartSummaryLine]:
+    """Return the lines of a cart at their current price, with their stock.
+
+    Each line's variant, product and product type are loaded.
+
+    Args:
+        is_shown: Load the product images too, and the product's material values as
+            materials. False is for a service that reads only prices and names.
+    """
+    if cart is None:
+        return []
+    rows = (
+        CartLine.objects.filter(cart=cart)
+        .select_related("variant__product__product_type")
+        .order_by("pk")
+    )
+    if is_shown:
+        rows = rows.prefetch_related(
+            "variant__product__images",
+            prefetch_materials("variant__product__"),
+        )
+    cart_lines = list(rows)
+    available = get_available_quantities(variants=[line.variant for line in cart_lines])
+    return [
+        CartSummaryLine(
+            line=line,
+            unit_price=_unit_price(line=line),
+            total=quantize(_unit_price(line=line) * line.quantity),
+            available=(
+                available[line.variant_id] if line.variant.product.is_published else 0
+            ),
+        )
+        for line in cart_lines
+    ]
 
 
 def get_cart_totals(

@@ -11,13 +11,14 @@ from django.db.models import OuterRef, Q, QuerySet
 from catalog.models import (
     AttributeValue,
     Category,
+    Collection,
     Product,
     ProductAttributeValue,
 )
 from catalog.selectors import (
     KIND_SLUG,
     get_category_branch_ids,
-    get_value_collections,
+    get_value_collection_ids,
 )
 from discovery.selectors.pages import (
     SUBJECT_KEY,
@@ -247,8 +248,10 @@ class ProductList:
     names every option they can have, also of filters that are not offered, and headings
     what some of them stand under, such as Animals. selected holds the choices in effect
     by filter key; removed names the ones no product of the page has, which were taken
-    off. wider is filled while fewer than FEW_PRODUCTS are in stock. A list that was not
-    counted has only the first six fields.
+    off. wider is filled while fewer than FEW_PRODUCTS are in stock. categories are the
+    ones the filter Category was made from. fitting are the ids of products, those in
+    stock first and each part in the order of list_products. A list that was not counted
+    has only the first six fields.
     """
 
     products: QuerySet[Product]
@@ -261,6 +264,8 @@ class ProductList:
     removed: list[str] = field(default_factory=list)
     wider: list[WiderList] = field(default_factory=list)
     pieces: list[Piece] = field(default_factory=list)
+    categories: Sequence[Category] = ()
+    fitting: list[int] = field(default_factory=list)
 
     @property
     def selected_facets(self) -> list[Facet]:
@@ -274,7 +279,8 @@ class _Filter:
 
     headings names what an option stands under. themes are the options that hold others:
     they are not offered, but an address can choose one. steps are the ranges worth
-    choosing of a price or a size. values and categories hold what has a photo. One that
+    choosing of a price or a size. values holds the id of each attribute value, and
+    categories what has a photo of its own. One that
     is_spare is not offered on this page, and only shows a choice that came along from
     another one.
     """
@@ -285,7 +291,7 @@ class _Filter:
     headings: dict[str, str] = field(default_factory=dict)
     themes: frozenset[str] = frozenset()
     steps: tuple[str, ...] = ()
-    values: dict[str, AttributeValue] = field(default_factory=dict)
+    values: dict[str, int] = field(default_factory=dict)
     categories: dict[str, Category] = field(default_factory=dict)
     is_spare: bool = False
 
@@ -367,21 +373,21 @@ def get_product_list(
     counts: Counter[tuple[str, str]] = Counter()
     freed: Counter[str] = Counter()
     matching = []
-    sold_out = 0
+    gone = []
     for piece in pieces:
         failed = [
             key for key, options in chosen.items() if not options & piece.options[key]
         ]
         if not failed:
-            matching.append(piece.pk)
-            sold_out += piece.is_sold_out
+            (gone if piece.is_sold_out else matching).append(piece.pk)
         if piece.is_sold_out or len(failed) > 1:
             continue
         for key, options in piece.options.items():
             if not failed or failed == [key]:
                 counts.update((key, option) for option in options)
         freed.update(failed)
-    total = len(matching) - sold_out
+    total = len(matching)
+    fitting = [*matching, *gone]
     totals = {key: total + freed[key] for key in chosen}
     photos = _read_photos(filters=filters)
     facets = [
@@ -398,9 +404,9 @@ def get_product_list(
         for row in filters
     ]
     result = ProductList(
-        products=products.filter(pk__in=matching) if chosen else products,
+        products=products.filter(pk__in=fitting) if chosen else products,
         total=total,
-        sold_out=sold_out,
+        sold_out=len(gone),
         facets=facets,
         selected={
             facet.key: [option.value for option in facet.selected_options]
@@ -409,6 +415,8 @@ def get_product_list(
         },
         removed=removed,
         pieces=pieces,
+        categories=categories,
+        fitting=fitting,
         labels=labels,
         headings=headings,
     )
@@ -531,24 +539,24 @@ def _read_filters(
     A page has the filter Category or the kind of piece. The other one is spare, and
     Category is read only when it is among selected.
     """
-    attributes: dict[int, _Filter] = {}
-    for value in (
+    attributes: dict[str, _Filter] = {}
+    for pk, slug, name, group, key, attribute in (
         AttributeValue.objects.filter(attribute__is_filterable=True)
         .exclude(attribute__slug__in=RESERVED_KEYS)
-        .select_related("attribute")
         .order_by(
             "attribute__sortable_order", "attribute__name", "sortable_order", "name"
         )
-    ):
-        key = value.attribute.slug
-        row = attributes.setdefault(
-            value.attribute_id,
-            _Filter(key=key, label=FILTER_LABELS.get(key, value.attribute.name)),
+        .values_list(
+            "pk", "slug", "name", "group", "attribute__slug", "attribute__name"
         )
-        row.labels[value.slug] = OPTION_LABELS.get((key, value.slug), value.name)
-        row.values[value.slug] = value
+    ):
+        row = attributes.setdefault(
+            key, _Filter(key=key, label=FILTER_LABELS.get(key, attribute))
+        )
+        row.labels[slug] = OPTION_LABELS.get((key, slug), name)
+        row.values[slug] = pk
         if key == SUBJECT_KEY:
-            row.headings[value.slug] = value.group
+            row.headings[slug] = group
     filters = [
         _Filter(key=PRICE_KEY, label="Price"),
         _Filter(key=SIZE_KEY, label="Size"),
@@ -608,9 +616,9 @@ def _read_pieces(
     category = next((row for row in filters if row.key == CATEGORY_KEY), None)
     places = _category_places(labels=category.labels) if category else {}
     options = {
-        value.pk: (row.key, slug)
+        value_id: (row.key, slug)
         for row in filters
-        for slug, value in row.values.items()
+        for slug, value_id in row.values.items()
     }
     values = ProductAttributeValue.objects.filter(product=OuterRef("pk"))
     pieces = []
@@ -652,17 +660,21 @@ def _category_places(*, labels: Container[str]) -> dict[int, set[str]]:
 
     A category under one that is no option itself counts for the nearest option above.
     """
-    categories = {row.pk: row for row in Category.objects.filter(is_active=True)}
+    rows = Category.objects.filter(is_active=True)
+    categories = {
+        pk: (slug, parent_id)
+        for pk, slug, parent_id in rows.values_list("pk", "slug", "parent_id")
+    }
     places = {}
-    for pk, category in categories.items():
+    for pk in categories:
         found: set[str] = set()
         seen = set()
-        current: Category | None = category
-        while current is not None and current.pk not in seen:
-            seen.add(current.pk)
-            if current.slug in labels:
-                found.add(current.slug)
-            current = categories.get(current.parent_id)
+        current = pk
+        while current in categories and current not in seen:
+            seen.add(current)
+            slug, current = categories[current]
+            if slug in labels:
+                found.add(slug)
         places[pk] = found
     return places
 
@@ -953,14 +965,15 @@ def _get_span_place(option: str) -> tuple[int, int]:
 def _read_photos(*, filters: Sequence[_Filter]) -> dict[tuple[str, str], Photo]:
     """Return a photo for each option that has a page, by filter key and option."""
     places = {
-        value.pk: (row.key, slug)
+        value_id: (row.key, slug)
         for row in filters
-        for slug, value in row.values.items()
+        for slug, value_id in row.values.items()
     }
-    pages = get_value_collections(
-        values=[value for row in filters for value in row.values.values()]
-    )
-    photos = {places[pk]: get_page_photo(page=page) for pk, page in pages.items()}
+    ids = get_value_collection_ids(value_ids=places)
+    pages = Collection.objects.select_related("cover").in_bulk(set(ids.values()))
+    photos = {
+        places[pk]: get_page_photo(page=pages[page_id]) for pk, page_id in ids.items()
+    }
     for row in filters:
         for slug, category in row.categories.items():
             photos[row.key, slug] = get_page_photo(page=category)

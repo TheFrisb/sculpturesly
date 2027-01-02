@@ -55,6 +55,9 @@ class OrderLineInline(FixedRowsInline):
     ]
     readonly_fields = fields
 
+    def get_queryset(self, request: HttpRequest) -> QuerySet[OrderLine]:
+        return super().get_queryset(request).select_related("variant")
+
 
 class FulfillmentInline(FixedRowsInline):
     model = Fulfillment
@@ -149,6 +152,10 @@ class FulfillmentLineInline(FixedRowsInline):
     model = FulfillmentLine
     fields = ["order_line", "stock", "quantity", "unit_cost_price"]
     readonly_fields = fields
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[FulfillmentLine]:
+        rows = super().get_queryset(request)
+        return rows.select_related("order_line", "stock__supplier", "stock__variant")
 
 
 @admin.register(Fulfillment)

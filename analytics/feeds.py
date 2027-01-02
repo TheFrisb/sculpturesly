@@ -111,8 +111,10 @@ def list_feed_rows() -> list[dict[str, Any]]:
             product__is_out_of_collections=False,
             is_freight_only=False,
         )
-        .select_related("product__product_type", "product__category")
+        .select_related("product")
+        .defer("product__search_vector", "product__search_words")
         .prefetch_related(
+            "product__product_type",
             "product__images__variants",
             prefetch_materials("product__"),
             Prefetch(
@@ -120,7 +122,7 @@ def list_feed_rows() -> list[dict[str, Any]]:
                 queryset=AttributeValue.objects.filter(
                     Q(attribute__slug=COLOUR_SLUG)
                     | Q(attribute__slug=SUBJECT_SLUG, slug=NUDES_SLUG)
-                ).select_related("attribute"),
+                ).prefetch_related("attribute"),
                 to_attr="feed_values",
             ),
         )
@@ -128,6 +130,7 @@ def list_feed_rows() -> list[dict[str, Any]]:
     )
     quantities = get_available_quantities(variants=variants)
     siblings = Counter(variant.product_id for variant in variants)
+    categories = Category.objects.in_bulk()
     paths: dict[int, list[Category]] = {}
     limits = list_rate_weight_limits()
     destinations: dict[int | None, list[DeliveryDestination]] = {}
@@ -144,7 +147,7 @@ def list_feed_rows() -> list[dict[str, Any]]:
             link += f"?variant={variant.pk}"
         if product.category_id is not None and product.category_id not in paths:
             paths[product.category_id] = get_active_category_path(
-                category=product.category
+                category=categories[product.category_id], categories=categories
             )
         path = paths.get(product.category_id, [])
         materials = product.materials

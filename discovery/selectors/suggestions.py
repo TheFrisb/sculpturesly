@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from django.db.models import Count
+from django.db.models import Count, QuerySet
 
 from catalog.models import Collection, Product, ProductAttributeValue
 from common.search import search_keys, search_words
@@ -119,10 +119,12 @@ def _suggest_targets(
         finding.step == SearchStep.NAMES or finding.target.selected
     ):
         found.append(finding.target)
+    page = finding.target.page if finding.target is not None else None
     found += open_targets(
         readings=([row] for row in _begin(query=query, vocabulary=vocabulary)),
         vocabulary=vocabulary,
         limit=SUGGESTED_PAGES,
+        loaded={(type(page), page.pk): page} if page is not None else None,
     )
     if len(found) < SUGGESTED_PAGES and finding.step != SearchStep.NAMES:
         found += _join(query=query, vocabulary=vocabulary)
@@ -137,7 +139,13 @@ def _suggest_targets(
         )
     targets = list({target.url: target for target in found}.values())
     if len(targets) == 1:
-        targets += _suggest_kinds(target=targets[0], vocabulary=vocabulary)
+        own = finding.target
+        is_own = own is not None and own.url == targets[0].url
+        targets += _suggest_kinds(
+            target=targets[0],
+            vocabulary=vocabulary,
+            within=finding.within if is_own else None,
+        )
     return targets[:SUGGESTED_PAGES]
 
 
@@ -224,7 +232,10 @@ def _join(*, query: str, vocabulary: Vocabulary) -> list[SearchTarget]:
 
 
 def _suggest_kinds(
-    *, target: SearchTarget, vocabulary: Vocabulary
+    *,
+    target: SearchTarget,
+    vocabulary: Vocabulary,
+    within: QuerySet[Product] | None = None,
 ) -> list[SearchTarget]:
     """Return the page of a subject with each of its kinds of piece, most used first.
 
@@ -237,7 +248,7 @@ def _suggest_kinds(
         return []
     kinds = [
         meaning
-        for meaning in _list_values(target=target, vocabulary=vocabulary)
+        for meaning in _list_values(target=target, vocabulary=vocabulary, within=within)
         if meaning.options[0].key == KIND_KEY
     ]
     return [
@@ -250,12 +261,22 @@ def _suggest_kinds(
     ]
 
 
-def _list_values(*, target: SearchTarget, vocabulary: Vocabulary) -> list[Meaning]:
+def _list_values(
+    *,
+    target: SearchTarget,
+    vocabulary: Vocabulary,
+    within: QuerySet[Product] | None = None,
+) -> list[Meaning]:
     """Return the filter values that the pieces in stock on a page have.
 
     They come in the order of NAMED_FILTERS, and within a filter by number of pieces.
+
+    Args:
+        within: The products of the page when they are at hand; None to list them here.
     """
-    products = annotate_sold_out(products=list_target_products(target=target))
+    products = annotate_sold_out(
+        products=list_target_products(target=target) if within is None else within
+    )
     in_stock = products.filter(is_sold_out=False).values_list("pk", flat=True)
     rows = (
         ProductAttributeValue.objects.filter(product__in=list(in_stock))

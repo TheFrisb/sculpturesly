@@ -4,7 +4,7 @@ from typing import Any
 from django.contrib import admin, messages
 from django.contrib.admin.widgets import AutocompleteSelectMultiple
 from django.core.validators import MaxLengthValidator
-from django.db.models import QuerySet
+from django.db.models import Prefetch, QuerySet
 from django.forms import CharField, ModelForm, ModelMultipleChoiceField, Textarea
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
@@ -369,7 +369,11 @@ class SearchEntryAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[SearchEntry]:
         rows = super().get_queryset(request)
-        return rows.prefetch_related("words", "values__attribute")
+        english = SearchWord.objects.filter(language=SearchWord.Language.ENGLISH)
+        return rows.prefetch_related(
+            Prefetch("words", queryset=english, to_attr="english_words"),
+            "values__attribute",
+        )
 
     @admin.display(description="opens")
     def opens(self, obj: SearchEntry) -> str:
@@ -383,12 +387,9 @@ class SearchEntryAdmin(admin.ModelAdmin):
         return ", ".join(str(value) for value in obj.values.all())
 
     @admin.display(description="words")
-    def words(self, obj: SearchEntry) -> str:
+    def words(self, obj: Any) -> str:
         """Return the English words."""
-        english = SearchWord.Language.ENGLISH
-        return ", ".join(
-            word.text for word in obj.words.all() if word.language == english
-        )
+        return ", ".join(word.text for word in obj.english_words)
 
     def save_related(
         self,

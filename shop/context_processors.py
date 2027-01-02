@@ -3,7 +3,6 @@ from django.http import HttpRequest
 from django.utils.functional import SimpleLazyObject
 
 from cart.models import Cart
-from cart.selectors import get_cart_summary
 from cart.session import get_request_cart
 from common.seo import absolute_url
 from discovery.selectors import get_menu
@@ -17,18 +16,14 @@ def menu(request: HttpRequest) -> dict[str, SimpleLazyObject]:
     return {"menu": SimpleLazyObject(get_menu)}
 
 
-def cart_summary(request: HttpRequest) -> dict[str, SimpleLazyObject]:
-    """Expose the visitor's cart summary and what it can do next to templates.
+def cart_offer(request: HttpRequest) -> dict[str, SimpleLazyObject]:
+    """Expose what the visitor's cart can do next to templates.
 
-    cart_summary is a CartSummary of every piece, cart_offer the CartOffer for the
-    visitor's country, without the sold-out pieces, and cart_destinations the
-    DeliveryChoices to pick another country from. All are lazy, and a view's own context
-    overrides them.
+    cart_offer is the CartOffer for the visitor's country, with the sold-out pieces
+    apart, and cart_destinations the DeliveryChoices to pick another country from. Both
+    are lazy, and a view's own context overrides them.
     """
     return {
-        "cart_summary": SimpleLazyObject(
-            lambda: get_cart_summary(cart=_visitor_cart(request))
-        ),
         "cart_offer": SimpleLazyObject(
             lambda: get_cart_offer(
                 cart=_visitor_cart(request),

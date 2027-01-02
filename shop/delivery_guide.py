@@ -10,11 +10,10 @@ from shipping.selectors import (
     HANDLING_DAYS,
     DeliveryDestination,
     DeliveryEstimate,
+    RateTable,
     estimate_delivery,
     get_delivery_choices,
     get_dispatch_window,
-    list_delivery_destinations,
-    list_rate_weight_limits,
 )
 
 OVER = "over"
@@ -79,22 +78,19 @@ class DeliveryGuide:
     shared_country: str
 
 
-def get_delivery_guide(*, country: str, weight: str) -> DeliveryGuide:
+def get_delivery_guide(*, country: str, weight: str, rates: RateTable) -> DeliveryGuide:
     """Return the delivery page's prices and dates.
 
     Args:
         country: Two-letter code; one the shop does not deliver to gives Germany.
         weight: Value of a band; an unknown one gives the lightest.
+        rates: The answer of read_rate_table.
     """
-    limits = list_rate_weight_limits()
+    limits = list(rates.by_limit)
     bands = _list_bands(limits=limits)
-    choices = get_delivery_choices()
+    choices = get_delivery_choices(priced=rates.destinations)
     by_limit = [
-        {
-            place.country: place
-            for place in list_delivery_destinations(weight_grams=limit)
-        }
-        for limit in limits
+        {place.country: place for place in places} for places in rates.by_limit.values()
     ]
     places = {place.country: place for place in choices.priced}
     if country not in places and country not in choices.asked:
@@ -144,18 +140,18 @@ def get_delivery_guide(*, country: str, weight: str) -> DeliveryGuide:
     )
 
 
-def get_rates_sentence() -> str:
+def get_rates_sentence(*, rates: RateTable) -> str:
     """Return what a parcel costs across all countries, and its days, in words.
 
     Empty when the shop has no rates.
+
+    Args:
+        rates: The answer of read_rate_table.
     """
-    bands = _list_bands(limits=(limits := list_rate_weight_limits()))
+    bands = _list_bands(limits=list(rates.by_limit))
     costs = []
     days: list[int] = []
-    for band, limit in zip(bands, limits, strict=False):
-        places = list_delivery_destinations(weight_grams=limit)
-        if not places:
-            continue
+    for band, places in zip(bands, rates.by_limit.values(), strict=False):
         prices = [place.price for place in places]
         least, most = (f"{price:.2f}".removesuffix(".00") for price in _ends(prices))
         costs.append(
