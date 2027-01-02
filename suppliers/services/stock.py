@@ -1,4 +1,8 @@
+from collections import Counter
+from collections.abc import Iterable
+
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import User
 from suppliers.exceptions import InsufficientStockError
@@ -116,6 +120,90 @@ def deallocate_stock(
             reason=Reason.DEALLOCATE,
             reference=reference,
         )
+
+
+def allocate_stocks(
+    *, items: Iterable[tuple[SupplierStock, int]], reference: str = ""
+) -> None:
+    """Reserve units of several stock rows at once, as allocate_stock does for one.
+
+    Args:
+        items: Each stock row with the units to reserve.
+
+    Raises:
+        InsufficientStockError: when allocated would exceed quantity on one of them;
+            nothing is reserved then.
+    """
+    _reserve_units(items=items, sign=1, reason=Reason.ALLOCATE, reference=reference)
+
+
+def deallocate_stocks(
+    *, items: Iterable[tuple[SupplierStock, int]], reference: str = ""
+) -> None:
+    """Release units of several stock rows at once, as deallocate_stock does for one.
+
+    Args:
+        items: Each stock row with the units to release.
+
+    Raises:
+        InsufficientStockError: when the units exceed the allocated ones on one of
+            them; nothing is released then.
+    """
+    _reserve_units(items=items, sign=-1, reason=Reason.DEALLOCATE, reference=reference)
+
+
+def _reserve_units(
+    *,
+    items: Iterable[tuple[SupplierStock, int]],
+    sign: int,
+    reason: str,
+    reference: str,
+) -> None:
+    """Lock the stock rows in primary key order, change them and record each movement.
+
+    Args:
+        sign: 1 to reserve the units, -1 to release them.
+    """
+    units: Counter[int] = Counter()
+    for stock, quantity in items:
+        units[stock.pk] += quantity
+    if not units:
+        return
+    with transaction.atomic():
+        rows = list(
+            SupplierStock.objects.select_for_update()
+            .filter(pk__in=units)
+            .order_by("pk")
+        )
+        movements = []
+        now = timezone.now()
+        for locked in rows:
+            allocated_delta = sign * units[locked.pk]
+            quantity_delta = 0
+            if sign < 0:
+                quantity_delta = -_unbacked_units(
+                    stock=locked, released=units[locked.pk]
+                )
+            quantity = locked.quantity + quantity_delta
+            allocated = locked.quantity_allocated + allocated_delta
+            if quantity < 0 or allocated < 0 or allocated > quantity:
+                raise InsufficientStockError(stock=locked)
+            locked.quantity = quantity
+            locked.quantity_allocated = allocated
+            locked.last_updated_at = now
+            movements.append(
+                StockMovement(
+                    stock=locked,
+                    quantity_delta=quantity_delta,
+                    allocated_delta=allocated_delta,
+                    reason=reason,
+                    reference=reference,
+                )
+            )
+        SupplierStock.objects.bulk_update(
+            rows, ["quantity", "quantity_allocated", "last_updated_at"]
+        )
+        StockMovement.objects.bulk_create(movements)
 
 
 def _unbacked_units(*, stock: SupplierStock, released: int) -> int:

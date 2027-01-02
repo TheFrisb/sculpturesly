@@ -10,7 +10,9 @@ from suppliers.services.review import (
 from suppliers.services.stock import (
     adjust_stock,
     allocate_stock,
+    allocate_stocks,
     deallocate_stock,
+    deallocate_stocks,
     fulfill_stock,
     set_stock_quantity,
 )
@@ -20,8 +22,10 @@ __all__ = [
     "PARCEL_MAX_WEIGHT_GRAMS",
     "adjust_stock",
     "allocate_stock",
+    "allocate_stocks",
     "check_item_status",
     "deallocate_stock",
+    "deallocate_stocks",
     "fulfill_stock",
     "import_feed",
     "remind_stale_feeds",

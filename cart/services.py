@@ -1,6 +1,6 @@
 import logging
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from contextlib import suppress
 from datetime import datetime, timedelta
 
@@ -19,6 +19,7 @@ from cart.exceptions import (
 from cart.models import Cart, CartLine
 from cart.selectors import get_cart_email, get_cart_summary
 from catalog.models import ProductVariant
+from common.exceptions import BusinessError
 from discounts.selectors import get_voucher_discount
 from suppliers.selectors import get_available_quantities
 
@@ -53,6 +54,62 @@ def add_to_cart(*, cart: Cart, variant: ProductVariant, quantity: int = 1) -> Ca
         return _set_line(
             cart_id=cart.pk, variant=variant, quantity=(current or 0) + quantity
         )
+
+
+def add_several_to_cart(
+    *, cart: Cart, pieces: Sequence[tuple[ProductVariant, int]]
+) -> list[BusinessError | None]:
+    """Add several variants to the cart, each as add_to_cart does.
+
+    A piece that cannot be added whole is skipped and the others still go in.
+
+    Args:
+        cart: Saved cart.
+        pieces: Each variant with its units; load product__product_type of them.
+
+    Returns:
+        For each piece None, or the ProductUnavailableError or
+        QuantityUnavailableError that kept it out.
+
+    Raises:
+        InvalidQuantityError: when a quantity is below 1.
+        CartGoneError: when the cart was ordered or deleted meanwhile.
+    """
+    for _, quantity in pieces:
+        _check_quantity(quantity=quantity, minimum=1)
+    variants = [variant for variant, _ in pieces]
+    with transaction.atomic():
+        _lock_cart(cart_id=cart.pk)
+        held = dict(
+            CartLine.objects.filter(cart=cart, variant__in=variants).values_list(
+                "variant_id", "quantity"
+            )
+        )
+        available = get_available_quantities(variants=variants)
+        added: dict[int, CartLine] = {}
+        refusals: list[BusinessError | None] = []
+        for variant, units in pieces:
+            quantity = held.get(variant.pk, 0) + units
+            limit = available[variant.pk]
+            if not variant.product.is_published:
+                refusals.append(ProductUnavailableError(variant=variant))
+            elif limit is not None and quantity > limit:
+                refusals.append(
+                    QuantityUnavailableError(available=limit, variant=variant)
+                )
+            else:
+                refusals.append(None)
+                held[variant.pk] = quantity
+                added[variant.pk] = CartLine(
+                    cart=cart, variant=variant, quantity=quantity
+                )
+        CartLine.objects.bulk_create(
+            added.values(),
+            update_conflicts=True,
+            unique_fields=["cart", "variant"],
+            update_fields=["quantity", "last_updated_at"],
+        )
+    return refusals
 
 
 def restore_cart_line(

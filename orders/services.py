@@ -1,6 +1,5 @@
 import logging
 from collections.abc import Iterable
-from contextlib import suppress
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -27,7 +26,7 @@ from cart.selectors import (
     get_cart_summary,
     get_cart_totals,
 )
-from cart.services import add_to_cart, empty_ordered_lines, set_checkout_details
+from cart.services import add_several_to_cart, empty_ordered_lines, set_checkout_details
 from common.emails import normalize_email
 from common.money import ZERO, format_money
 from common.tasks import enqueue_on_commit
@@ -53,7 +52,7 @@ from orders.selectors import (
 )
 from shipping.selectors import ShippingQuote
 from suppliers.models import StockMovement
-from suppliers.services import allocate_stock, deallocate_stock, fulfill_stock
+from suppliers.services import allocate_stocks, deallocate_stocks, fulfill_stock
 
 logger = logging.getLogger(__name__)
 
@@ -317,12 +316,15 @@ def reopen_checkout(*, order: Order) -> Cart:
             .select_related("variant__product__product_type")
             .order_by("pk")
         )
-        restored = 0
-        for line in lines:
-            if line.variant is not None:
-                with suppress(ProductUnavailableError, QuantityUnavailableError):
-                    add_to_cart(cart=cart, variant=line.variant, quantity=line.quantity)
-                    restored += 1
+        refusals = add_several_to_cart(
+            cart=cart,
+            pieces=[
+                (line.variant, line.quantity)
+                for line in lines
+                if line.variant is not None
+            ],
+        )
+        restored = refusals.count(None)
         shipping_address = order.shipping_address
         billing_address = order.billing_address
         if billing_address == shipping_address:
@@ -742,13 +744,12 @@ def _release_pending_fulfillments(*, order: Order) -> None:
         .order_by("stock_id")
     )
     reserved = _reserved_stock_ids(order=order, lines=lines)
-    for line in lines:
-        if line.stock_id in reserved:
-            deallocate_stock(
-                stock=line.stock,
-                quantity=line.quantity,
-                reference=f"order:{order.pk}",
-            )
+    deallocate_stocks(
+        items=[
+            (line.stock, line.quantity) for line in lines if line.stock_id in reserved
+        ],
+        reference=f"order:{order.pk}",
+    )
     Fulfillment.objects.filter(order=order, status=Fulfillment.Status.PENDING).update(
         status=Fulfillment.Status.CANCELED, last_updated_at=timezone.now()
     )
@@ -857,13 +858,14 @@ def _create_fulfillments(
                 for item in shipment.items
             ]
         )
-        for item in shipment.items:
-            if item.variant.track_inventory:
-                allocate_stock(
-                    stock=item.stock,
-                    quantity=item.quantity,
-                    reference=f"order:{order.pk}",
-                )
+        allocate_stocks(
+            items=[
+                (item.stock, item.quantity)
+                for item in shipment.items
+                if item.variant.track_inventory
+            ],
+            reference=f"order:{order.pk}",
+        )
 
 
 def _fulfillment_status(*, order: Order) -> str:

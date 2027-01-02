@@ -15,7 +15,7 @@ from cart.exceptions import (
 )
 from cart.models import Cart, CartLine
 from cart.selectors import CartSummaryLine, get_cart_summary
-from cart.services import add_to_cart, delete_cart, set_checkout_details
+from cart.services import add_several_to_cart, delete_cart, set_checkout_details
 from common.emails import normalize_email
 from mailer.services import send_email
 from notifications.services import notify_quote_requested
@@ -206,11 +206,13 @@ def take_pieces_back(*, quote: Quote, cart: Cart) -> Quote:
         quote, state = _lock_quote(quote_id=quote.pk)
         if state in (QuoteState.PAYING, QuoteState.ORDERED):
             raise QuoteBeingPaidError()
-        for line in quote.lines.select_related("variant__product__product_type"):
-            try:
-                add_to_cart(cart=cart, variant=line.variant, quantity=line.quantity)
-            except (ProductUnavailableError, QuantityUnavailableError) as exc:
-                logger.info("Quote line %s stays out of the cart: %s", line.pk, exc)
+        lines = list(quote.lines.select_related("variant__product__product_type"))
+        refusals = add_several_to_cart(
+            cart=cart, pieces=[(line.variant, line.quantity) for line in lines]
+        )
+        for line, refusal in zip(lines, refusals, strict=True):
+            if refusal is not None:
+                logger.info("Quote line %s stays out of the cart: %s", line.pk, refusal)
         if state in OPEN_STATES:
             _end_quote(quote=quote, status=Quote.Status.CLOSED)
     logger.info("Quote %s given back as cart %s", quote.pk, cart.pk)
