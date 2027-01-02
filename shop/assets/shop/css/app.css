@@ -1785,6 +1785,30 @@
     }
   }
 
+  .list-text {
+    @apply grid gap-y-10 lg:grid-cols-2 lg:gap-x-20 xl:gap-x-28;
+  }
+
+  .list-text-prose {
+    @apply max-w-prose space-y-4 text-base leading-relaxed text-pretty text-prose;
+
+    a {
+      @apply link;
+    }
+
+    ul {
+      @apply list-disc space-y-1 pl-5;
+    }
+  }
+
+  .list-text-questions {
+    @apply max-w-prose space-y-7;
+
+    > div {
+      @apply border-t border-line-strong pt-6 lg:first:border-t-0 lg:first:pt-2.5;
+    }
+  }
+
   .listing-note {
     margin-inline: calc(var(--spacing-gutter) * -1);
     @apply col-span-full row-start-8 grid gap-8 bg-inverse px-gutter py-14 text-inverse-foreground md:row-start-6 md:py-16 lg:row-start-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-end lg:gap-20;

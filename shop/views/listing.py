@@ -30,7 +30,7 @@ from common.htmx import fragment_target, redirect_page, render_page, wants_fragm
 from common.requests import MIN_QUERY_LENGTH, read_id, read_page, read_query
 from common.seo import absolute_url, moved_permanently
 from common.slugs import find_by_slug, get_present_slugs
-from content.prose import to_html
+from content.prose import split_headings, to_html
 from content.selectors import list_posts
 from discovery.selectors import (
     CATEGORY_KEY,
@@ -318,7 +318,13 @@ def _page_context(
     )
     context["stories"] = list_foot_stories(page=page) if context["is_plain"] else []
     if context["is_plain"] and isinstance(page, Category | Collection):
-        context["long_text"] = to_html(page.long_text)
+        opening, questions = split_headings(page.long_text)
+        context["long_text"] = {
+            "opening": to_html(opening),
+            "questions": [
+                {"title": title, "answer": to_html(text)} for title, text in questions
+            ],
+        }
     if searched is not None:
         context["searched"] = {
             "query": searched.query,

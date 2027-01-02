@@ -37,6 +37,7 @@ UPDATED_FIELDS = (
     "seo_title",
     "noun",
     "description",
+    "long_text",
     "rule",
     "short_line",
     "menu_line",
@@ -63,8 +64,8 @@ class Command(BaseCommand):
             action="store_true",
             help="Also bring the categories and filters that exist to what the file "
             "says: a category's name, heading, title for search engines, noun, "
-            "description, filing rule, menu texts, parent and place among its "
-            "siblings, the filter that its picture links set, a "
+            "description, text under the pieces, filing rule, menu texts, parent and "
+            "place among its siblings, the filter that its picture links set, a "
             "filter's name, type, filing rule and place, and the name, group, filing "
             "rule and place of its values. A category whose slug the file lists among "
             "its former_slugs gets the new one, and the old address redirects. A text "

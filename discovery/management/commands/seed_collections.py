@@ -42,6 +42,7 @@ COLLECTION_FIELDS = (
     "heading",
     "seo_title",
     "description",
+    "long_text",
 )
 
 type Row = dict[str, Any]

@@ -45,8 +45,10 @@ class ListingPage(models.Model):
         blank=True,
         db_default="",
         help_text="Stands under the pieces, on the first page of the list while no "
-        "filter is set: 80 to 200 words. Leave an empty line between paragraphs. "
-        "[a link](/collection/…) leads to a related page. Empty shows nothing.",
+        "filter is set: 110 to 250 words. Leave an empty line between paragraphs. A "
+        'line that starts with "## " is a heading, for a question that the paragraph '
+        "after it answers. [a link](/collection/…) leads to a related page. Empty "
+        "shows nothing.",
     )
     all_label = models.CharField(
         "label for all of it",

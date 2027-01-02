@@ -228,12 +228,25 @@
                 {% endif %}
             </section>
         </div>
-        {% if long_text %}
-            <div id="long-text" class="px-gutter pb-section">
-                <div class="max-w-prose space-y-4 text-sm leading-relaxed text-pretty text-prose md:text-base [&_a]:link [&_ul]:list-disc [&_ul]:pl-5">
-                    {{ long_text }}
+        {% if long_text.opening %}
+            <section id="long-text"
+                     aria-labelledby="long-text-title"
+                     class="list-text band band-muted mb-section py-section">
+                <div>
+                    <h2 id="long-text-title" class="heading-section">About these pieces</h2>
+                    <div class="list-text-prose mt-4 md:mt-5">{{ long_text.opening }}</div>
                 </div>
-            </div>
+                {% if long_text.questions %}
+                    <div class="list-text-questions">
+                        {% for question in long_text.questions %}
+                            <div>
+                                <h3 class="subtitle">{{ question.title }}</h3>
+                                <div class="list-text-prose mt-2">{{ question.answer }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
         {% endif %}
         {% if stories %}
             {% include "shop/partials/stories.html" %}

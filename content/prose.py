@@ -16,6 +16,7 @@ STARRED = re.compile(r"\*(.+?)\*")
 HIDDEN_LETTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 ADDRESS_STARTS = ("/", "#", "https://", "http://", "mailto:")
 ITEM = "- "
+HEADING = re.compile(r"^##[ \t]+(.+?)[ \t]*$", re.MULTILINE)
 SENTENCE_BREAK = re.compile(r"(?<=[.!?…])[”’\"']?\s+(?=[\"“‘'(]?[A-Z0-9])")
 SHORT_WORD = r"(?:^|[\s(“‘\"'])(?:{})\.$"
 SHORT_NAME, SHORT_COUNT = (
@@ -46,6 +47,15 @@ def to_html(text: str) -> SafeString:
         else:
             blocks.append(f"<p>{'<br>'.join(_inline(line) for line in lines)}</p>")
     return mark_safe("".join(blocks))
+
+
+def split_headings(text: str) -> tuple[str, list[tuple[str, str]]]:
+    """Return the text before the first heading, and each heading with its text.
+
+    A heading is a line that starts with "## ".
+    """
+    opening, *rest = HEADING.split(text.replace("\r\n", "\n"))
+    return opening, list(zip(rest[::2], rest[1::2], strict=True))
 
 
 def to_plain(text: str) -> str:

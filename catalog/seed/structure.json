@@ -6,7 +6,7 @@
       "menu_line": "Animals, dancers, gods, busts",
       "all_label": "All sculptures",
       "seo_title": "Sculptures & statues for sale, gods to goblins",
-      "description": "Statues, figurines and busts of animals and people, in every material and size.",
+      "description": "Horses, dancers, owls and busts. Most are bronze, the rest mainly cast iron, resin and glass.",
       "alt": "Bronze statuette of a huntress with bow and quiver",
       "rule": "What the piece shows decides, as it looks when closed. The first question that gets a yes decides.\na. Is it only a head, face, hand or torso of a person? Busts & faces.\nb. Is it a goblin, fairy, gnome, elf, dragon, mermaid or gargoyle, by its name on file or its look? Goblins & fantasy.\nc. Does a person dance or do acrobatics, by the name on file or by the pose described under Dancers? Dancers.\nd. Is the main figure a child, with or without feathered wings? Children & cherubs.\ne. Does the name on file give a figure of myth, faith or allegory, or has a grown figure feathered wings? Mythology & religion.\nf. Is a person the main figure, also with an animal? Women, or Men & couples.\ng. Has it feathers? Birds. Any other animal? Animals.",
       "subcategories": [
@@ -16,7 +16,7 @@
           "heading": "Animal *sculptures.*",
           "seo_title": "Animal sculptures & statues in metal and resin",
           "noun": "sculpture",
-          "description": "Dogs, horses, bulls, big cats, frogs and fish, lifelike, faceted or in sunglasses.",
+          "description": "Statues of dogs, horses, bulls, big cats, frogs and fish, lifelike, faceted or in sunglasses.",
           "rule": "Any animal without feathers, whole or only its head, lifelike, stylised, painted or dressed as a person. A person who rides, leads or hunts with it decides instead: Women or Men & couples. When the piece opens or shows two animals, the one in the name on file decides. A young deer called a faun is a fawn, so an animal."
         },
         {
@@ -25,7 +25,7 @@
           "heading": "Bird *sculptures.*",
           "seo_title": "Bird sculptures & statues in bronze and iron",
           "noun": "sculpture",
-          "description": "Owls, eagles, herons, roosters, parrots and a few penguins.",
+          "description": "Owls, eagles, herons and roosters in bronze and iron, glass birds for the shelf and the odd penguin.",
           "rule": "Any bird, whole or only its head, also dressed as a person. When a bird shares the piece with another animal or stands on a skull, the one the name on file gives first decides."
         },
         {
@@ -34,7 +34,7 @@
           "heading": "Sculptures of *women.*",
           "seo_title": "Bronze figurines & statues of women",
           "noun": "sculpture",
-          "description": "Female figures, nude or dressed, standing, seated and reclining.",
+          "description": "Female figures, nude or dressed, standing, reclining, or perched on a bar stool.",
           "rule": "One or more grown women who do not dance and whose name on file gives no figure of myth, faith or allegory. A title for a mood or an action, such as Awakening, is not an allegory. A woman with an animal or a child stays here. A woman and a man together go to Men & couples."
         },
         {
@@ -45,6 +45,7 @@
           "seo_title": "Bronze dancer sculptures, Art Deco to ballet",
           "noun": "sculpture",
           "description": "Art Deco dancers, ballerinas, modern nudes and acrobats. They can hold the pose for years.",
+          "long_text": "A dancer sculpture is one moment out of a whole evening, so look at the moment first. Some were stopped at the hard part: on the toes of one foot, in the splits at the top of a leap, or upside down on one hand. Others have been let off. A belly dancer has sunk into an armchair, chin in hand, and a ballet student waits with her arms behind her back.\n\nAbout a third are on stage in the nineteen-twenties, like the other [Art Deco figurines](/collection/art-deco/). Many of the modern ones have given up clothes, and some the face, until little but the line of arm and leg is left. The curvy women among them dance with their whole weight. Most are [bronze](/collection/bronze/); a few are cast iron, resin or striped glass.\n\n## What is a good gift for a dancer?\n\nA good gift for a dancer is a figure that does the same kind of dancing and does it correctly, because a dancer looks at the feet first. For ballet, that means a ballerina figurine on pointe or one in leg warmers, still practising. Gymnasts have their own, with ball and hoop. Whoever comes for the band may prefer our [gifts for music lovers](/collection/music/).\n\nFor the garden the search is shorter. A dancer statue that may stay there says \"All year\" under Outdoors on its page, as the rusted ballerinas in cast iron do, and several larger bronzes. Most others need a roof.",
           "rule": "The name on file says dancer, dancing, ballerina, acrobat, gymnast or juggler, whatever the age, or is the title of a stage dancer: Starfish, Dourga, Miss Kita, Ayouta, Stella, Con brio, Harlequinade, Scheherazade. When it does not, the pose decides: a leap, a turn, a balancing act, or standing on one foot or on the toes with the arms spread or raised. Not a dance: someone who sits, lies or holds the hands at the head, a stage costume alone, and a figure that the name says does something else, such as stretching or bathing. A grown figure with feathered wings or the name of an allegory is a dancer only when the name says so."
         },
         {
@@ -54,7 +55,7 @@
           "heading": "Sculptures of *men & couples.*",
           "seo_title": "Male statues & sculptures in bronze and iron",
           "noun": "sculpture",
-          "description": "Athletes, soldiers, riders, thinkers, market sellers and couples in love.",
+          "description": "Golfers, knights, thinkers, market sellers, couples in love and more than one Napoleon.",
           "rule": "Men who are real, historical or unnamed, alone or in a group: sportsmen, soldiers, knights, riders, sellers, Napoleon. Also every couple without a name from myth, and a person whose sex neither the name nor the photo shows; that person gets no value under Subject for it."
         },
         {
@@ -64,7 +65,7 @@
           "heading": "Sculptures of *children & cherubs.*",
           "seo_title": "Bronze figurines & statues of children & cherubs",
           "noun": "sculpture",
-          "description": "Boys, girls, cherubs and putti.",
+          "description": "Boys and girls with books, birds and cats, and cherubs with a taste for loud instruments.",
           "rule": "The main figure looks younger than about sixteen, with or without feathered wings, whatever its name, so a small Cupid too. A grown woman whom the name calls a girl goes to Women. A child who dances goes to Dancers, a hitching post to Sundials, weathervanes, stakes & arches, a child with insect wings to Goblins & fantasy, the Christ child with Mary to Mythology & religion."
         },
         {
@@ -73,7 +74,7 @@
           "heading": "Mythological & religious *sculptures.*",
           "seo_title": "Mythology statues, angels & religious figures",
           "noun": "sculpture",
-          "description": "Gods, heroes, angels, saints, Buddhas and Lady Justice.",
+          "description": "Greek and Roman gods, Lady Justice, Adam and Eve, Mary and Jesus, in bronze, cast stone or resin.",
           "rule": "A grown figure whose name on file comes from myth, the Bible or another faith, or is an allegory such as Justice, Victory or Night. Also a grown figure with feathered wings, a devil, Death in a robe and a Buddha. A figure that only looks ancient and has no such name goes to Women or Men & couples. A fragment with head and thighs still counts as whole."
         },
         {
@@ -82,7 +83,7 @@
           "heading": "Goblins & *fantasy figures.*",
           "seo_title": "Bronze goblin & fairy statues for home & garden",
           "noun": "sculpture",
-          "description": "Goblins, fairies, dragons and mermaids.",
+          "description": "Goblins who read, laugh and play the saxophone, with fairies, a mermaid and a dragon or two.",
           "rule": "The name on file says goblin, fairy, gnome, elf, dragon, mermaid or gargoyle, or the photo shows one. Such a name decides, whatever the wings look like. A person from a tale, such as Peter Pan, is a person. An animal with cogs or clothes stays in Animals."
         },
         {
@@ -90,7 +91,7 @@
           "name": "Busts & faces",
           "seo_title": "Bust & face sculptures in bronze, marble & resin",
           "noun": "sculpture",
-          "description": "Busts, faces, masks and hands, from Caesar and Napoleon to \"speak no evil\".",
+          "description": "Busts of Napoleon, Athena, Rembrandt and a plague doctor, and faces with a finger to their lips.",
           "rule": "Only part of a person: a head, face, mask, hand, or a torso without head or legs, whoever it is, also a god or a composer. An animal's head goes to Animals, a skull to Decorative skulls & chess pieces. A face that holds flowers goes to Vases, bowls & pots or to Planters & plant stands."
         }
       ]
@@ -122,7 +123,7 @@
           "former_slugs": ["benches-tables"],
           "name": "Garden furniture",
           "seo_title": "Metal garden furniture, benches & bistro sets",
-          "description": "Benches, bistro sets, chairs and tables in iron, made to live outdoors.",
+          "description": "Iron benches, bistro sets, chairs and bar tables that stay out all year. You may go in if it rains.",
           "rule": "Every folding or wrought iron bench, chair or table, sold alone or as a set: garden bench, half-round tree bench, bistro set, bar table, bar chair. A table named side, tea, butler or bathroom table and a stool with a tractor seat go to Small furniture & stands, a plant table to Planters & plant stands."
         },
         {
@@ -131,7 +132,7 @@
           "name": "Planters & plant stands",
           "heading": "Garden urns, planters & *plant stands.*",
           "seo_title": "Garden urns & planters in iron and cast stone",
-          "description": "Urns, planters, hanging baskets and plant stands, made to live outdoors.",
+          "description": "Urns, face planters and tiered plant stands that stay out all year. A few smile back.",
           "rule": "Material and size decide. In iron, stone, zinc or resin, and in bronze of 60 cm or more: urn, planter, jardinière, hanging basket. In any material: plant table, flower table, tiered plant stand. A smaller bronze urn and a pot in porcelain, ceramic, glass or wood go to Vases, bowls & pots. A pot with its own legs is a planter; a plant stand lifts a separate pot."
         },
         {
@@ -141,6 +142,7 @@
           "heading": "Bird baths, feeders & *cages.*",
           "seo_title": "Metal bird baths & decorative birdcages",
           "description": "Iron bird baths, some with company already on the rim. The cages are for show, not for birds.",
+          "long_text": "In metal, a bird's bath need not be a plain dish on a post. These are made of iron, and open like a flower, curl up like a leaf or rise on three scrolled legs. Most have iron birds on the rim already, which does not mean the place is taken.\n\nA tall stand lifts the water above the flowers, a low dish sits on a flat stone, and one set is for the wall. All may stay outside the whole year. Feeders are scarce: a fairy sits beside an open flower, and the flower holds the seed.\n\nThe decorative birdcages belong under a roof. They come in pairs with domed tops, and suit a fern better than a canary. Birds that need neither seed nor water are with the [bird decor](/collection/other-birds/), and benches with the [garden decor](/category/garden/).\n\n## How do you clean a bird bath?\n\nChange the water every day, and once a week scrub the basin, rinse it well and let it dry. Some of the germs that birds pass on do not survive drying out. Leave no trace of detergent.\n\n## Where should you put a bird bath?\n\nPut the bath in the open, where birds can see a cat coming, with a tree or a bush a short flight away.",
           "rule": "A bird drinks, bathes or eats from it, or it is a bird cage. A sculpture of a bird goes to Birds."
         },
         {
@@ -148,7 +150,7 @@
           "former_slugs": ["sundials-weathervanes"],
           "name": "Sundials, weathervanes, stakes & arches",
           "seo_title": "Garden sundials, weathervanes & wind spinners",
-          "description": "Sundials, weathervanes, wind spinners, stakes and garden arches, made to live outdoors.",
+          "description": "For the time, the wind and the neighbour's dog: sundials, weathervanes, wind spinners and stakes.",
           "rule": "A garden piece that is neither a figure nor a pot nor a seat: sundial, weathervane, wind spinner of any metal, garden stake, garden arch, column, patio heater, and every hitching post, also one shaped as a person or a horse head."
         }
       ]
@@ -159,7 +161,7 @@
       "menu_line": "Lamps, candle holders, lanterns",
       "all_label": "All lighting",
       "seo_title": "Decorative lighting, lamps & candelabra",
-      "description": "Tiffany-style stained glass lamps, tin lanterns, candelabra and candle holders, for light with some colour in it.",
+      "description": "Tiffany-style lamps, candelabra, candle holders and tin lanterns. Nothing for the ceiling.",
       "alt": "Stained glass table lamp with a floral shade",
       "subcategories": [
         {
@@ -168,7 +170,7 @@
           "heading": "Table lamps & *desk lamps.*",
           "seo_title": "Table lamps & industrial desk lamps",
           "noun": "lamp",
-          "description": "Table, desk and wall lamps, many of them in Tiffany style.",
+          "description": "Stained glass for the evening, plain iron for the desk. The desk lamps run on batteries.",
           "rule": "It has a bulb or a flex: a table, desk, wall, floor or hanging lamp, whatever figure forms its foot. Panes around the light on all sides make it a lantern."
         },
         {
@@ -178,7 +180,7 @@
           "heading": "Candle holders, candlesticks & *sconces.*",
           "seo_title": "Candle holders, candlesticks & wall sconces",
           "noun": "candle holder",
-          "description": "Candlesticks, candelabra and wall sconces for real candles.",
+          "description": "Bronze and porcelain for real candles. Parrots, cherubs and a few ladies have offered to hold them.",
           "rule": "It carries a candle in the open, on a table, on the floor or on a wall. When neither bulb nor flex shows and the name does not say electric, it is made for candles. A candle snuffer too."
         },
         {
@@ -186,7 +188,7 @@
           "name": "Lanterns",
           "seo_title": "Decorative metal lanterns, hanging & on stands",
           "noun": "lantern",
-          "description": "Lanterns to stand, hang or fix to a wall.",
+          "description": "Tin and iron lanterns for the floor, the table or the wall. A porch suits them, rain does not.",
           "rule": "The light stands behind glass or in a closed case with openings, for a candle or a battery, alone or as a pair. A figure that carries a lantern, a tray or a basket goes to Sculptures, unless the name on file calls it a lamp, a candle holder, a planter or a table."
         }
       ]
@@ -197,14 +199,14 @@
       "menu_line": "Mirrors, panels, hooks, shelves",
       "all_label": "All mirrors & wall decor",
       "seo_title": "Unusual wall decor, mirrors & coat hooks",
-      "description": "Everything that hangs on a wall.",
+      "description": "Ornate mirrors, iron trees of life, ship's wheels, and coat hooks shaped like animals.",
       "subcategories": [
         {
           "slug": "mirrors",
           "name": "Mirrors",
           "seo_title": "Gold & ornate mirrors, overmantle & full-length",
           "noun": "mirror",
-          "description": "Full-length, leaning and wall mirrors, most in an ornate frame.",
+          "description": "Gold and silver frames with scrolls and shells, full-length, for the wall or above the fireplace.",
           "rule": "A mirror to look into, framed or not. A tray with a mirror bottom goes to Tableware & baskets."
         },
         {
@@ -212,7 +214,7 @@
           "name": "Wall decor",
           "seo_title": "Metal wall art, wall sculptures & plaques",
           "noun": "wall decoration",
-          "description": "Trees of life, suns, crosses, wings, plaques and ship's wheels.",
+          "description": "Trees of life, suns and crosses, mostly in iron, plaques in cast stone, ship's wheels in wood.",
           "rule": "It hangs on a wall and is only looked at, also when it may hang outside or has small lights in it: panel, plaque, tree of life, sun, cross, wings, animal head made for the wall, ship's wheel, holy water font. A skull goes to Decorative skulls & chess pieces, also when it hangs."
         },
         {
@@ -221,6 +223,7 @@
           "heading": "Shelf brackets, towel rings & *hooks.*",
           "seo_title": "Cast iron shelf brackets, towel rings & hooks",
           "description": "Cast iron pigs, goats and cats for your coats and towels, and scrolled brackets for the shelf.",
+          "long_text": "From the front, cast iron shelf brackets show little more than an edge. The pattern is on the side: a spiral, a climbing stem, a row of small arches, a tied bunch of tulips. They are wasted in a corner, then, and do best where people walk past the end of the shelf. They come in pairs, in rust, cream, white or silver-grey, and the board is yours to find. Or take a wall shelf in one piece, carried by a lion or a calm woman with windblown hair.\n\nThe towel rings hang from animals. A horse, a pig or a wild boar holds it where the bit would go, and a white cow wears it through the nose. The monkey in a bow tie is for the toilet paper, and has colleagues among the [quirky kitchen accessories](/collection/kitchen-bathroom/). Goats, donkeys and tractors wait with the other [coat hooks](/collection/coat-hooks/).\n\n## How far apart should shelf brackets be?\n\nPut the brackets no more than about 60 cm apart, with the outer two a little way in from the ends of the board. Books are heavy and thin boards sag, so for either come down to about 40. The wall matters too; ask somebody who knows yours.",
           "rule": "It is fixed to a wall or a ceiling and holds something: coat hook, towel ring, toilet roll holder, pot rack, wall shelf, pair of shelf brackets."
         }
       ]
@@ -231,13 +234,13 @@
       "menu_line": "Vases, clocks, door knockers, small furniture",
       "all_label": "All home accessories",
       "seo_title": "Home accessories, vases & bookends",
-      "description": "Useful and decorative pieces for the table, the shelf, the desk and the door.",
+      "description": "Vases, bookends, bells, door knockers and tractor seat bar stools. Most of it is useful.",
       "subcategories": [
         {
           "slug": "vases-bowls-pots",
           "name": "Vases, bowls & pots",
           "seo_title": "Vases, bowls & jars in porcelain and glass",
-          "description": "Vases and bowls in cameo glass and porcelain, covered jars and indoor plant pots.",
+          "description": "Glass vases with a face, cameo glass with tulips and birds, painted bowls and indoor plant pots.",
           "rule": "Material decides. In glass, porcelain or ceramic, also with bronze mounts, and in bronze under 60 cm: vase, bowl, dish, centrepiece, covered jar, mantel urn, plant pot. A soap dish in any material counts as a bowl. A wooden plant pot too. A small lidded box goes to Bookends, boxes & clocks."
         },
         {
@@ -255,6 +258,7 @@
           "heading": "Bookends, boxes & *clocks.*",
           "seo_title": "Decorative animal bookends, clocks & boxes",
           "description": "Horses, owls and elephants hold up the books, and a kangaroo balances a clock on its nose.",
+          "long_text": "Left to itself, a row of books leans. Our decorative bookends see to that: elephants push with their foreheads, bulldogs stand on their hind legs, and two arms break out of their blocks to hold the row with open palms. They are metal book ends, in cast iron or bronze, and nearly all come [as a pair](/collection/sold-as-a-pair/). A painted toucan brings colour to a shelf; a brown horse head leaves that to the books.\n\n## What is a mystery clock?\n\nA mystery clock is a clock that hides what keeps it going. In the swinging kind the dial hangs together with the pendulum and the whole of it sways, here from a boy's hand, a woman's hand or a kangaroo's nose. If you would rather have a mantel clock without secrets, others stand under a glass dome with their gears in view. Clocks are the classic [retirement gift](/collection/retirement-gifts/), though less so with a kangaroo.\n\n## What is a trinket box?\n\nA trinket box is a small box with a lid, for things that have no place of their own: rings, a foreign coin, the key that fits nothing. Ours are porcelain, most of them with brass or bronze mounts, and birds are fond of them. For letters and cards there are openers and holders.",
           "rule": "It stands on a shelf or desk and has a job there: bookends, lidded box, inkwell, letter opener, paperweight, card or tablet holder, menu holder up to 40 cm for a table. Every clock too, also one for the wall. It is a bookend only when the name on file says so."
         },
         {
@@ -262,8 +266,9 @@
           "former_slugs": ["door-knockers-bells"],
           "name": "Door knockers, bells & mats",
           "heading": "Bells, door knockers & *mats.*",
-          "seo_title": "Bronze hand bells, desk bells & door knockers",
+          "seo_title": "Bronze hand bells & cast iron door knockers",
           "description": "A devil, an eagle or a skull for the front door, a bell for the table, and cast iron door mats.",
+          "long_text": "Follow a visitor through this page. He wipes his boots on a cast iron door mat of open scrolls, knocks, and is called to the table by a hand bell in the shape of a nun.\n\nThe table bells are bronze, and on the figures the clothes do the ringing: a habit, a long coat or a skirt is the bell, with the clapper where the legs should be. On the others the handle is a head, of a borzoi, a hound or a cat with a thick ruff. For a counter there is a desk bell with a button on top. A bronze bell has one advantage for anybody who rents: it needs no drill.\n\nA [door knocker](/collection/door-knockers/) does. There are leafy green men, scowling satyrs and a cat holding a mouse by the tail. As a [housewarming gift](/collection/gifts-for-a-new-home/) they compete with mats, lanterns and planters.\n\n## How does a boot jack work?\n\nYou stand on a boot jack with one foot, put the heel of the other boot into its notch and pull your leg up, so that the boot stays behind and your hands stay clean. Then the feet change places. Here the notch lies between the claws of a cast iron lobster.",
           "rule": "Every bell, whatever figure forms its handle, and what a visitor meets at the door: door knocker, hand bell, counter bell, wall bell, door mat, boot jack."
         },
         {
@@ -272,7 +277,7 @@
           "name": "Small furniture & stands",
           "heading": "Side tables, bar stools & *stands.*",
           "seo_title": "Side tables, bar stools & music stands",
-          "description": "Bar stools, tea tables, globe bars, music and umbrella stands.",
+          "description": "Cast iron stools, tea tables with a glazed cabinet, lyre music stands and a globe for the bottles.",
           "rule": "It stands on the floor indoors and is used: stool with a tractor, wooden or padded seat, side, tea, butler or bathroom table, globe that opens for bottles, umbrella stand, bin, laundry basket. Every music stand and every chalkboard or menu stand over 40 cm too."
         }
       ]
@@ -284,7 +289,7 @@
       "all_label": "All curiosities",
       "heading": "Curiosities & *quirky home decor.*",
       "seo_title": "Quirky home decor, curiosities & oddities",
-      "description": "Tin models, mechanical money boxes, gramophones, compasses and the odd diving helmet: objects that start a conversation.",
+      "description": "Tin models, mechanical money boxes, gramophones, compasses and the odd diving helmet. All of it new.",
       "alt": "Copper and brass diving helmet",
       "subcategories": [
         {
@@ -293,7 +298,7 @@
           "name": "Model cars, bikes & planes",
           "seo_title": "Metal model cars, motorbikes & planes on show",
           "noun": "model",
-          "description": "Cars, motorcycles, planes, trucks and a robot, mostly in tin.",
+          "description": "Tin motorcycles with sidecars, biplanes, and two fire wagons behind galloping horses. No kits.",
           "rule": "A small copy of a machine: car, bus, truck, tractor, motorcycle, bicycle, plane, boat, rocket, cannon, robot, horse-drawn wagon. A model that turns on a stake goes to Sundials, weathervanes, stakes & arches."
         },
         {
@@ -303,13 +308,14 @@
           "seo_title": "Cast iron money boxes & piggy banks for adults",
           "noun": "money box",
           "description": "Most of them move: the skeleton lifts your coin to its mouth, the clown turns upside down.",
+          "long_text": "A cast iron money box is a piggy bank for adults, and here the pigs are outnumbered. There are men in uniform, a wrestler with flowers for eyes, a rocket and an angler whose fish is getting away.\n\nThe quiet ones, such as the bull or the donkey with a slot in his back, pass for a small sculpture and suit a bookcase. Mechanical banks belong where guests can reach them, because they will. All are new, the worn paint included. Most also count as [gifts under fifty euro](/collection/gifts-under-50/), and all as [curiosities](/category/curiosities/).\n\n## How does a mechanical money box work?\n\nIn a mechanical bank a lever, or the weight of the coin, sets a figure moving, and the figure takes the money. American foundries made them in great numbers from about 1870, as toys that taught saving. In several of ours an arm rises and the face joins in: the fireman rolls his eyes, the football supporter dares to open one.\n\n## Why is it called a piggy bank?\n\nNobody knows for certain how the piggy bank got its name. The usual story is that coins were kept in jars of a clay called pygg, and the word turned into the animal. Word historians doubt it, though in Scotland a pig was indeed a pot.",
           "rule": "The name on file says bank, or it has a slot for coins, whatever figure it shows."
         },
         {
           "slug": "compasses-gramophones",
           "name": "Compasses & gramophones",
           "seo_title": "Gramophones for sale & brass compasses",
-          "description": "Compasses, telescopes, a sextant, diving helmets and gramophones.",
+          "description": "Telescopes, a sextant and a sundial compass in brass, and diving helmets for people who stay dry.",
           "rule": "It plays records, measures or finds the way, or is a model of such an instrument. A clock goes to Bookends, boxes & clocks. Diving helmets too. A globe that opens for bottles goes to Small furniture & stands."
         },
         {
@@ -317,7 +323,7 @@
           "former_slugs": ["skulls-oddities"],
           "name": "Decorative skulls & chess pieces",
           "seo_title": "Decorative skulls, skeletons & chess pieces",
-          "description": "Skulls, skeletons, chess kings and other things that fit nowhere else.",
+          "description": "Antelope, crocodile and mammoth skulls, none of them bone, with chess kings and a butter churn.",
           "rule": "Skulls and skeletons of people and animals, also on a wall, and the few objects no other subcategory describes: a set of chess pieces, a helmet on a stand, a loose tractor seat, a churn, a pulley."
         }
       ]

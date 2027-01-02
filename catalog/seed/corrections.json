@@ -1519,6 +1519,12 @@
       "sku": "SP-55",
       "attribute": "subject",
       "to": "bulldogs"
+    },
+    {
+      "sku": "KL-80",
+      "attribute": "subject",
+      "from": "lady-justice",
+      "to": "women"
     }
   ],
   "unpublish": [
